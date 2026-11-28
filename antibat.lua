@@ -1,917 +1,436 @@
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
-local HttpService = game:GetService("HttpService")
+local Players           = game:GetService("Players")
+local RunService        = game:GetService("RunService")
+local UserInputService  = game:GetService("UserInputService")
+local TweenService      = game:GetService("TweenService")
+local localPlayer       = Players.LocalPlayer
 
-repeat
-	task.wait()
-until game:IsLoaded()
+if _G.JK7AntiBatStandaloneRunning then
+	warn("[JK7 HUB Anti Bat] Already running")
+	return
+end
+_G.JK7AntiBatStandaloneRunning = true
 
-local localPlayer = Players.LocalPlayer
-local playerGui = localPlayer:WaitForChild("PlayerGui")
+local connection = nil
 
-pcall(function()
-	local existingGui = playerGui:FindFirstChild("22sHub")
-	if existingGui then
-		existingGui:Destroy()
+local spikeAmplitude   = 10000
+local spikePhase       = 0
+local spikeDirection   = 1
+
+_G.JK7AntiBatEnabled      = (_G.JK7AntiBatEnabled == true)
+_G._JK7AntiBatDesiredXZ   = nil
+_G._JK7AntiBatSpiking      = false
+
+local function disableSpike()
+	if connection then
+		pcall(function()
+			connection:Disconnect()
+		end)
+		connection = nil
 	end
-end)
 
-local antiBatEnabled = false
-local infJumpEnabled = false
-local toggleKey = Enum.KeyCode.N
-local listeningForKeybind = false
-local positionLocked = false
-local boxed = false
-local backgroundImage = "rbxassetid://107981254222019"
+	spikeAmplitude = 10000
+	spikePhase     = 0
+	spikeDirection = 1
+	_G._JK7AntiBatDesiredXZ = nil
+	_G._JK7AntiBatSpiking   = false
+end
 
-local backgroundList = {
-	"rbxassetid://107981254222019",
-	"rbxassetid://112972499444363",
-	"rbxassetid://83582398863137",
-	"rbxassetid://140407618818729",
-	"rbxassetid://79404041922584",
+local function enableSpike()
+	disableSpike()
+
+	connection = RunService.Heartbeat:Connect(function()
+		if not _G.JK7AntiBatEnabled then
+			return
+		end
+
+		local character = localPlayer.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not root or not root.Parent then
+			return
+		end
+
+		local savedXZ = Vector3.new(root.Velocity.X, 0, root.Velocity.Z)
+
+		spikeAmplitude = spikeAmplitude + 500 * spikeDirection
+
+		if spikeAmplitude >= 20000 then
+			spikeAmplitude = 10000
+			spikeDirection = -1
+		elseif spikeAmplitude <= 10000 then
+			spikeAmplitude = 10000
+			spikeDirection = 1
+		end
+
+		spikePhase = spikePhase + math.random() * 0.5
+		local magnitude = spikeAmplitude + math.random(-5000, 5000)
+		local spikeX = math.cos(spikePhase) * magnitude
+		local spikeZ = math.sin(spikePhase) * magnitude
+
+		_G._JK7AntiBatSpiking = true
+		root.Velocity = Vector3.new(spikeX, root.Velocity.Y, spikeZ)
+
+		RunService.RenderStepped:Wait()
+
+		if root.Parent then
+			local desired = _G._JK7AntiBatDesiredXZ
+			if desired then
+				root.Velocity = Vector3.new(desired.X, root.Velocity.Y, desired.Z)
+			else
+				root.Velocity = Vector3.new(savedXZ.X, root.Velocity.Y, savedXZ.Z)
+			end
+		end
+
+		_G._JK7AntiBatSpiking = false
+	end)
+end
+
+local function setEnabled(enabled)
+	enabled = enabled and true or false
+	_G.JK7AntiBatEnabled = enabled
+	if enabled then
+		enableSpike()
+	else
+		disableSpike()
+	end
+end
+
+_G.JK7AntiBat = {
+	setEnabled = setEnabled,
+	isEnabled  = function()
+		return _G.JK7AntiBatEnabled == true
+	end,
+	toggle = function()
+		setEnabled(not (_G.JK7AntiBatEnabled == true))
+	end,
 }
 
-local antiBatConnection = nil
-local antiRagdollConnection = nil
+task.spawn(function()
+	while _G.JK7AntiBatStandaloneRunning do
+		task.wait(0.5)
+		if _G.JK7AntiBatEnabled then
+			if not connection then
+				pcall(enableSpike)
+			end
+		elseif connection then
+			pcall(disableSpike)
+		end
+	end
+end)
 
-local function saveConfig()
-	local config = {
-		Keybind = toggleKey.Name,
-		AntiBat = antiBatEnabled,
-		InfJump = infJumpEnabled,
-		Background = backgroundImage,
-		Locked = positionLocked,
-		Boxed = boxed,
-	}
+localPlayer.CharacterAdded:Connect(function()
+	task.wait(0.1)
+	if _G.JK7AntiBatEnabled then
+		enableSpike()
+	else
+		disableSpike()
+	end
+end)
+
+local function safeParent(gui)
 	pcall(function()
-		writefile("22sHub_Config.json", HttpService:JSONEncode(config))
+		if gethui then
+			gui.Parent = gethui()
+		end
 	end)
+	if not gui.Parent then
+		pcall(function()
+			gui.Parent = game:GetService("CoreGui")
+		end)
+	end
+	if not gui.Parent then
+		pcall(function()
+			gui.Parent = localPlayer:WaitForChild("PlayerGui")
+		end)
+	end
 end
 
 pcall(function()
-	local ok, result = pcall(function()
-		if isfile and isfile("22sHub_Config.json") then
-			return HttpService:JSONDecode(readfile("22sHub_Config.json"))
+	local names = { "JK7AntiBat", "JK7 HUB Anti Bat" }
+	local parents = {}
+	pcall(function()
+		if gethui then
+			table.insert(parents, gethui())
 		end
 	end)
-	if ok then
-		ok = type(result) == "table"
-	end
-	if ok then
-		if result.Keybind and Enum.KeyCode[result.Keybind] then
-			toggleKey = Enum.KeyCode[result.Keybind]
-		end
-		if result.AntiBat ~= nil then
-			antiBatEnabled = result.AntiBat == true
-		end
-		if result.InfJump ~= nil then
-			infJumpEnabled = result.InfJump == true
-		end
-		if result.Background then
-			backgroundImage = result.Background
-		end
-		if result.Locked ~= nil then
-			positionLocked = result.Locked == true
-		end
-	end
-end)
-
-local function enableAntiBat()
-	local character = localPlayer.Character
-	if not character then
-		return
-	end
-	local humanoidRootPart = character:FindFirstChild("HumanoidRootPart")
-	if not humanoidRootPart then
-		return
-	end
-	if antiBatConnection then
-		antiBatConnection:Disconnect()
-	end
-	antiBatConnection = RunService.Heartbeat:Connect(function()
-		if not humanoidRootPart or not humanoidRootPart.Parent then
-			return
-		end
-		local savedVelocity = Vector3.new(humanoidRootPart.Velocity.X, 0, humanoidRootPart.Velocity.Z)
-		humanoidRootPart.Velocity = Vector3.new(1000, humanoidRootPart.Velocity.Y, 1000)
-		RunService.RenderStepped:Wait()
-		if humanoidRootPart and humanoidRootPart.Parent then
-			humanoidRootPart.Velocity = Vector3.new(savedVelocity.X, humanoidRootPart.Velocity.Y, savedVelocity.Z)
+	pcall(function()
+		table.insert(parents, game:GetService("CoreGui"))
+	end)
+	pcall(function()
+		if localPlayer:FindFirstChild("PlayerGui") then
+			table.insert(parents, localPlayer.PlayerGui)
 		end
 	end)
-end
-
-local function disableAntiBat()
-	if antiBatConnection then
-		antiBatConnection:Disconnect()
-		antiBatConnection = nil
-	end
-end
-
-local function startAntiRagdoll()
-	if antiRagdollConnection then
-		return
-	end
-	antiRagdollConnection = RunService.Heartbeat:Connect(function()
-		local character = localPlayer.Character
-		if not character then
-			return
-		end
-		local humanoid = character:FindFirstChildOfClass("Humanoid")
-		local humanoidRootPart = character:FindFirstChild("HumanoidRootPart")
-		if humanoid then
-			local state = humanoid:GetState()
-			if state == Enum.HumanoidStateType.Physics or state == Enum.HumanoidStateType.Ragdoll or state == Enum.HumanoidStateType.FallingDown then
-				humanoid:ChangeState(Enum.HumanoidStateType.Running)
-				workspace.CurrentCamera.CameraSubject = humanoid
-				pcall(function()
-					local playerModule = localPlayer.PlayerScripts:FindFirstChild("PlayerModule")
-					if playerModule then
-						local controlModule = playerModule:FindFirstChild("ControlModule")
-						if controlModule then
-							require(controlModule):Enable()
-						end
-					end
-				end)
-				if humanoidRootPart then
-					humanoidRootPart.Velocity = Vector3.new(0, 0, 0)
-					humanoidRootPart.RotVelocity = Vector3.new(0, 0, 0)
-				end
+	for _, parent in ipairs(parents) do
+		for _, name in ipairs(names) do
+			local existing = parent:FindFirstChild(name)
+			if existing then
+				pcall(function() existing:Destroy() end)
 			end
 		end
-		for _, descendant in ipairs(character:GetDescendants()) do
-			if descendant:IsA("LocalScript") and not descendant.Enabled then
-				descendant.Enabled = true
-			end
-		end
-	end)
-end
-
-localPlayer.CharacterAdded:Connect(function()
-	task.wait(0.3)
-	if antiBatEnabled then
-		enableAntiBat()
-	end
-	task.wait(0.5)
-	startAntiRagdoll()
-end)
-
-UserInputService.JumpRequest:Connect(function()
-	if not infJumpEnabled then
-		return
-	end
-	local character = localPlayer.Character
-	if not character then
-		return
-	end
-	local humanoidRootPart = character:FindFirstChild("HumanoidRootPart")
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if humanoidRootPart and humanoid then
-		local state = humanoid:GetState()
-		if state == Enum.HumanoidStateType.Jumping or state == Enum.HumanoidStateType.Freefall then
-			humanoidRootPart.Velocity = Vector3.new(humanoidRootPart.Velocity.X, 55, humanoidRootPart.Velocity.Z)
-		end
 	end
 end)
 
-local function createDiscordTag()
-	local character = localPlayer.Character
-	if not character then
-		return
-	end
-	local head = character:FindFirstChild("Head") or character:FindFirstChild("UpperTorso")
-	if not head then
-		return
-	end
-	local existingTag = head:FindFirstChild("22s_DiscordTag")
-	if existingTag then
-		existingTag:Destroy()
-	end
-	local billboardGui = Instance.new("BillboardGui")
-	billboardGui.Name = "22s_DiscordTag"
-	billboardGui.Parent = head
-	billboardGui.Adornee = head
-	billboardGui.Size = UDim2.new(0, 220, 0, 34)
-	billboardGui.StudsOffset = Vector3.new(0, 3, 0)
-	billboardGui.MaxDistance = 200
-	billboardGui.AlwaysOnTop = true
-	local discordLabel = Instance.new("TextLabel")
-	discordLabel.Parent = billboardGui
-	discordLabel.BackgroundTransparency = 1
-	discordLabel.Position = UDim2.new(0, 0, 0, 0)
-	discordLabel.Size = UDim2.new(1, 0, 0.55, 0)
-	discordLabel.Font = Enum.Font.GothamBlack
-	discordLabel.Text = "discord.gg/22shub"
-	discordLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-	discordLabel.TextScaled = true
-	discordLabel.TextXAlignment = Enum.TextXAlignment.Center
-	discordLabel.TextYAlignment = Enum.TextYAlignment.Center
-	discordLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-	discordLabel.TextStrokeTransparency = 0.2
-	local tagLabel = Instance.new("TextLabel")
-	tagLabel.Parent = billboardGui
-	tagLabel.BackgroundTransparency = 1
-	tagLabel.Position = UDim2.new(0, 0, 0.55, 0)
-	tagLabel.Size = UDim2.new(1, 0, 0.45, 0)
-	tagLabel.Font = Enum.Font.GothamBold
-	tagLabel.Text = "22s HUB"
-	tagLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
-	tagLabel.TextScaled = true
-	tagLabel.TextXAlignment = Enum.TextXAlignment.Center
-	tagLabel.TextYAlignment = Enum.TextYAlignment.Center
-	tagLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-	tagLabel.TextStrokeTransparency = 0.3
-end
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "JK7AntiBat"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.DisplayOrder = 99
+safeParent(screenGui)
 
-createDiscordTag()
-
-localPlayer.CharacterAdded:Connect(function()
-	task.wait(0.5)
-	createDiscordTag()
-end)
-
-local mainGui = Instance.new("ScreenGui")
-mainGui.Name = "22sHub"
-mainGui.IgnoreGuiInset = true
-mainGui.ResetOnSpawn = false
-mainGui.DisplayOrder = 10
-mainGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-mainGui.Parent = playerGui
-
-local mainWindow = Instance.new("Frame")
-mainWindow.Name = "Main"
-mainWindow.Active = true
-mainWindow.ClipsDescendants = true
-mainWindow.Position = UDim2.new(0.5, -160, 0.5, -130)
-mainWindow.Size = UDim2.new(0, 320, 0, 260)
-mainWindow.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
-mainWindow.BorderSizePixel = 0
-mainWindow.Parent = mainGui
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "Main"
+mainFrame.Size = UDim2.new(0, 220, 0, 118)
+mainFrame.Position = UDim2.new(0.5, -110, 0.5, 0)
+mainFrame.BackgroundColor3 = Color3.fromRGB(18, 12, 14)
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Parent = screenGui
 
 do
-	local windowCorner = Instance.new("UICorner")
-	windowCorner.CornerRadius = UDim.new(0, 14)
-	windowCorner.Parent = mainWindow
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 14)
+	corner.Parent = mainFrame
 end
 
 do
-	local windowStroke = Instance.new("UIStroke")
-	windowStroke.Color = Color3.fromRGB(255, 255, 255)
-	windowStroke.Thickness = 1.5
-	windowStroke.Transparency = 0.4
-	windowStroke.Parent = mainWindow
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(220, 220, 220)
+	stroke.Thickness = 1.4
+	stroke.Transparency = 0.35
+	stroke.Parent = mainFrame
 end
 
-local backgroundImageLabel = Instance.new("ImageLabel")
-backgroundImageLabel.Name = "BGImage"
-backgroundImageLabel.ZIndex = 0
-backgroundImageLabel.Size = UDim2.new(1, 0, 1, 0)
-backgroundImageLabel.BackgroundTransparency = 1
-backgroundImageLabel.Image = backgroundImage
-backgroundImageLabel.ScaleType = Enum.ScaleType.Crop
-backgroundImageLabel.Parent = mainWindow
-Instance.new("UICorner", backgroundImageLabel).CornerRadius = UDim.new(0, 14)
+local titleBar = Instance.new("Frame")
+titleBar.Name = "TitleBar"
+titleBar.Size = UDim2.new(1, 0, 0, 36)
+titleBar.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
+titleBar.BorderSizePixel = 0
+titleBar.Parent = mainFrame
 
 do
-	local tintFrame = Instance.new("Frame")
-	tintFrame.ZIndex = 1
-	tintFrame.Size = UDim2.new(1, 0, 1, 0)
-	tintFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-	tintFrame.BackgroundTransparency = 0.5
-	tintFrame.BorderSizePixel = 0
-	tintFrame.Parent = mainWindow
-	Instance.new("UICorner", tintFrame).CornerRadius = UDim.new(0, 14)
-end
-
-local header = Instance.new("Frame")
-header.Name = "Header"
-header.Active = true
-header.ZIndex = 4
-header.Size = UDim2.new(1, 0, 0, 50)
-header.BackgroundTransparency = 1
-header.Parent = mainWindow
-
-local titleLabel = Instance.new("TextLabel")
-titleLabel.ZIndex = 6
-titleLabel.Position = UDim2.new(0, 60, 0, 6)
-titleLabel.Size = UDim2.new(0.4, 0, 0, 22)
-titleLabel.BackgroundTransparency = 1
-titleLabel.Text = "22s HUB"
-titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-titleLabel.TextSize = 20
-titleLabel.Font = Enum.Font.GothamBlack
-titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-titleLabel.Parent = header
-
-local subtitleLabel = Instance.new("TextLabel")
-subtitleLabel.ZIndex = 6
-subtitleLabel.Position = UDim2.new(0, 60, 0, 30)
-subtitleLabel.Size = UDim2.new(0.7, 0, 0, 14)
-subtitleLabel.BackgroundTransparency = 1
-subtitleLabel.Text = "best free anti bat  •  discord.gg/22shub"
-subtitleLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
-subtitleLabel.TextSize = 9
-subtitleLabel.Font = Enum.Font.Gotham
-subtitleLabel.TextXAlignment = Enum.TextXAlignment.Left
-subtitleLabel.Parent = header
-
-local iconBox = Instance.new("Frame")
-iconBox.ZIndex = 6
-iconBox.Position = UDim2.new(0, 14, 0.5, -15)
-iconBox.Size = UDim2.new(0, 30, 0, 30)
-iconBox.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-iconBox.BorderSizePixel = 0
-iconBox.ClipsDescendants = true
-iconBox.Parent = header
-Instance.new("UICorner", iconBox).CornerRadius = UDim.new(0, 8)
-
-do
-	local iconImage = Instance.new("ImageLabel")
-	iconImage.ZIndex = 7
-	iconImage.Size = UDim2.new(1, 0, 1, 0)
-	iconImage.BackgroundTransparency = 1
-	iconImage.Image = backgroundList[1]
-	iconImage.ScaleType = Enum.ScaleType.Crop
-	iconImage.Parent = iconBox
-	Instance.new("UICorner", iconImage).CornerRadius = UDim.new(0, 8)
-end
-
-local headerButtons = Instance.new("Frame")
-headerButtons.ZIndex = 6
-headerButtons.AnchorPoint = Vector2.new(1, 0)
-headerButtons.Position = UDim2.new(1, -14, 0, 6)
-headerButtons.Size = UDim2.new(0, 90, 0, 22)
-headerButtons.BackgroundTransparency = 1
-headerButtons.Parent = header
-
-local function createHeaderButton(name, text, xOffset, width)
-	local button = Instance.new("TextButton")
-	button.Name = name
-	button.ZIndex = 7
-	button.Position = UDim2.new(0, xOffset, 0, 0)
-	button.Size = UDim2.new(0, width, 0, 22)
-	button.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-	button.BackgroundTransparency = 0.15
-	button.Text = text
-	button.TextColor3 = Color3.fromRGB(255, 255, 255)
-	button.TextSize = 10
-	button.Font = Enum.Font.GothamBlack
-	button.AutoButtonColor = false
-	button.Parent = headerButtons
-	Instance.new("UICorner", button).CornerRadius = UDim.new(0, 6)
-	local stroke = Instance.new("UIStroke", button)
-	stroke.Color = Color3.fromRGB(255, 255, 255)
-	stroke.Thickness = 1
-	stroke.Transparency = 0.4
-	return button
-end
-
-local lockButton = createHeaderButton("LockBtn", "🔓", 0, 24)
-local bgMenuButton = createHeaderButton("BGBtn", "BG", 30, 24)
-local boxButton = createHeaderButton("BoxBtn", "⧉", 60, 24)
-
-local contentArea = Instance.new("Frame")
-contentArea.ZIndex = 3
-contentArea.ClipsDescendants = true
-contentArea.Position = UDim2.new(0, 0, 0, 50)
-contentArea.Size = UDim2.new(1, 0, 1, -50)
-contentArea.BackgroundTransparency = 1
-contentArea.Parent = mainWindow
-
-local contentList = Instance.new("Frame")
-contentList.ZIndex = 3
-contentList.Size = UDim2.new(1, 0, 1, 0)
-contentList.BackgroundTransparency = 1
-contentList.Parent = contentArea
-
-local antiBatCard = Instance.new("Frame")
-antiBatCard.ZIndex = 5
-antiBatCard.Position = UDim2.new(0, 14, 0, 6)
-antiBatCard.Size = UDim2.new(1, -28, 0, 56)
-antiBatCard.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-antiBatCard.BackgroundTransparency = 0.2
-antiBatCard.BorderSizePixel = 0
-antiBatCard.Parent = contentList
-Instance.new("UICorner", antiBatCard).CornerRadius = UDim.new(0, 12)
-
-do
-	local cardStroke = Instance.new("UIStroke", antiBatCard)
-	cardStroke.Color = Color3.fromRGB(255, 255, 255)
-	cardStroke.Thickness = 1
-	cardStroke.Transparency = 0.6
-end
-
-local antiBatTitle = Instance.new("TextLabel")
-antiBatTitle.ZIndex = 6
-antiBatTitle.Position = UDim2.new(0, 14, 0, 10)
-antiBatTitle.Size = UDim2.new(1, -80, 0, 18)
-antiBatTitle.BackgroundTransparency = 1
-antiBatTitle.Text = "Enable Anti Bat"
-antiBatTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
-antiBatTitle.TextSize = 14
-antiBatTitle.Font = Enum.Font.GothamBold
-antiBatTitle.TextXAlignment = Enum.TextXAlignment.Left
-antiBatTitle.Parent = antiBatCard
-
-local antiBatStateLabel = Instance.new("TextLabel")
-antiBatStateLabel.ZIndex = 6
-antiBatStateLabel.Position = UDim2.new(0, 14, 0, 30)
-antiBatStateLabel.Size = UDim2.new(1, -80, 0, 14)
-antiBatStateLabel.BackgroundTransparency = 1
-antiBatStateLabel.Text = "OFF"
-antiBatStateLabel.TextColor3 = Color3.fromRGB(180, 180, 180)
-antiBatStateLabel.TextSize = 10
-antiBatStateLabel.Font = Enum.Font.Gotham
-antiBatStateLabel.TextXAlignment = Enum.TextXAlignment.Left
-antiBatStateLabel.Parent = antiBatCard
-
-local antiBatToggleTrack = Instance.new("Frame")
-antiBatToggleTrack.ZIndex = 6
-antiBatToggleTrack.AnchorPoint = Vector2.new(1, 0.5)
-antiBatToggleTrack.Position = UDim2.new(1, -14, 0.5, 0)
-antiBatToggleTrack.Size = UDim2.new(0, 50, 0, 24)
-antiBatToggleTrack.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
-antiBatToggleTrack.BorderSizePixel = 0
-antiBatToggleTrack.Parent = antiBatCard
-Instance.new("UICorner", antiBatToggleTrack).CornerRadius = UDim.new(1, 0)
-
-local antiBatKnob = Instance.new("Frame")
-antiBatKnob.ZIndex = 7
-antiBatKnob.Position = UDim2.new(0, 4, 0.5, -8)
-antiBatKnob.Size = UDim2.new(0, 16, 0, 16)
-antiBatKnob.BackgroundColor3 = Color3.fromRGB(220, 220, 220)
-antiBatKnob.BorderSizePixel = 0
-antiBatKnob.Parent = antiBatToggleTrack
-Instance.new("UICorner", antiBatKnob).CornerRadius = UDim.new(1, 0)
-
-local antiBatClick = Instance.new("TextButton")
-antiBatClick.ZIndex = 10
-antiBatClick.AnchorPoint = Vector2.new(1, 0.5)
-antiBatClick.Position = UDim2.new(1, -14, 0.5, 0)
-antiBatClick.Size = UDim2.new(0, 60, 0, 50)
-antiBatClick.BackgroundTransparency = 1
-antiBatClick.Text = ""
-antiBatClick.Parent = antiBatCard
-
-local keybindCard = Instance.new("Frame")
-keybindCard.ZIndex = 5
-keybindCard.Position = UDim2.new(0, 14, 0, 68)
-keybindCard.Size = UDim2.new(1, -28, 0, 56)
-keybindCard.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-keybindCard.BackgroundTransparency = 0.2
-keybindCard.BorderSizePixel = 0
-keybindCard.Parent = contentList
-Instance.new("UICorner", keybindCard).CornerRadius = UDim.new(0, 12)
-
-do
-	local cardStroke = Instance.new("UIStroke", keybindCard)
-	cardStroke.Color = Color3.fromRGB(255, 255, 255)
-	cardStroke.Thickness = 1
-	cardStroke.Transparency = 0.4
-end
-
-local keybindTitle = Instance.new("TextLabel")
-keybindTitle.ZIndex = 6
-keybindTitle.Position = UDim2.new(0, 14, 0.5, -9)
-keybindTitle.Size = UDim2.new(0.6, 0, 0, 18)
-keybindTitle.BackgroundTransparency = 1
-keybindTitle.Text = "Keybind"
-keybindTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
-keybindTitle.TextSize = 14
-keybindTitle.Font = Enum.Font.GothamBold
-keybindTitle.TextXAlignment = Enum.TextXAlignment.Left
-keybindTitle.Parent = keybindCard
-
-local keybindButton = Instance.new("TextButton")
-keybindButton.ZIndex = 8
-keybindButton.AnchorPoint = Vector2.new(1, 0.5)
-keybindButton.Position = UDim2.new(1, -14, 0.5, 0)
-keybindButton.Size = UDim2.new(0, 80, 0, 30)
-keybindButton.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
-keybindButton.BackgroundTransparency = 0.1
-keybindButton.Text = toggleKey.Name
-keybindButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-keybindButton.TextSize = 14
-keybindButton.Font = Enum.Font.GothamBlack
-keybindButton.AutoButtonColor = false
-keybindButton.Parent = keybindCard
-Instance.new("UICorner", keybindButton).CornerRadius = UDim.new(0, 6)
-
-do
-	local buttonStroke = Instance.new("UIStroke", keybindButton)
-	buttonStroke.Color = Color3.fromRGB(255, 255, 255)
-	buttonStroke.Thickness = 1
-	buttonStroke.Transparency = 0.6
-end
-
-local infJumpCard = Instance.new("Frame")
-infJumpCard.ZIndex = 4
-infJumpCard.Position = UDim2.new(0, 14, 0, 130)
-infJumpCard.Size = UDim2.new(1, -28, 0, 44)
-infJumpCard.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-infJumpCard.BackgroundTransparency = 0.2
-infJumpCard.BorderSizePixel = 0
-infJumpCard.Parent = contentList
-Instance.new("UICorner", infJumpCard).CornerRadius = UDim.new(0, 12)
-
-do
-	local cardStroke = Instance.new("UIStroke", infJumpCard)
-	cardStroke.Color = Color3.fromRGB(255, 255, 255)
-	cardStroke.Thickness = 1
-	cardStroke.Transparency = 0.6
-end
-
-local infJumpTitle = Instance.new("TextLabel")
-infJumpTitle.ZIndex = 6
-infJumpTitle.Position = UDim2.new(0, 14, 0.5, -9)
-infJumpTitle.Size = UDim2.new(0.6, 0, 0, 18)
-infJumpTitle.BackgroundTransparency = 1
-infJumpTitle.Text = "Inf Jump"
-infJumpTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
-infJumpTitle.TextSize = 14
-infJumpTitle.Font = Enum.Font.GothamBold
-infJumpTitle.TextXAlignment = Enum.TextXAlignment.Left
-infJumpTitle.Parent = infJumpCard
-
-local infJumpToggleTrack = Instance.new("Frame")
-infJumpToggleTrack.ZIndex = 6
-infJumpToggleTrack.AnchorPoint = Vector2.new(1, 0.5)
-infJumpToggleTrack.Position = UDim2.new(1, -14, 0.5, 0)
-infJumpToggleTrack.Size = UDim2.new(0, 44, 0, 24)
-infJumpToggleTrack.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
-infJumpToggleTrack.BorderSizePixel = 0
-infJumpToggleTrack.Parent = infJumpCard
-Instance.new("UICorner", infJumpToggleTrack).CornerRadius = UDim.new(1, 0)
-
-local infJumpKnob = Instance.new("Frame")
-infJumpKnob.ZIndex = 7
-infJumpKnob.Position = UDim2.new(0, 3, 0.5, -7)
-infJumpKnob.Size = UDim2.new(0, 14, 0, 14)
-infJumpKnob.BackgroundColor3 = Color3.fromRGB(220, 220, 220)
-infJumpKnob.BorderSizePixel = 0
-infJumpKnob.Parent = infJumpToggleTrack
-Instance.new("UICorner", infJumpKnob).CornerRadius = UDim.new(1, 0)
-
-local infJumpClick = Instance.new("TextButton")
-infJumpClick.ZIndex = 14
-infJumpClick.AnchorPoint = Vector2.new(1, 0.5)
-infJumpClick.Position = UDim2.new(1, -10, 0.5, 0)
-infJumpClick.Size = UDim2.new(0, 60, 0, 40)
-infJumpClick.BackgroundTransparency = 1
-infJumpClick.Text = ""
-infJumpClick.Parent = infJumpCard
-
-local resizeHandle = Instance.new("TextButton")
-resizeHandle.ZIndex = 15
-resizeHandle.AnchorPoint = Vector2.new(1, 1)
-resizeHandle.Position = UDim2.new(1, -2, 1, -2)
-resizeHandle.Size = UDim2.new(0, 12, 0, 12)
-resizeHandle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-resizeHandle.BackgroundTransparency = 0.55
-resizeHandle.Text = "◢"
-resizeHandle.TextColor3 = Color3.fromRGB(255, 255, 255)
-resizeHandle.TextSize = 10
-resizeHandle.Font = Enum.Font.GothamBold
-resizeHandle.AutoButtonColor = false
-resizeHandle.Parent = mainWindow
-Instance.new("UICorner", resizeHandle).CornerRadius = UDim.new(0, 4)
-
-do
-	local draggingResize = false
-	local dragStart = nil
-	local startSize = nil
-
-	resizeHandle.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			draggingResize = true
-			dragStart = input.Position
-			startSize = mainWindow.AbsoluteSize
-		end
-	end)
-
-	UserInputService.InputChanged:Connect(function(input)
-		if draggingResize and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-			local delta = input.Position - dragStart
-			local newWidth = math.clamp(startSize.X + delta.X, 260, 520)
-			local newHeight = math.clamp(startSize.Y + delta.Y, 200, 420)
-			mainWindow.Size = UDim2.new(0, newWidth, 0, newHeight)
-		end
-	end)
-
-	UserInputService.InputEnded:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			draggingResize = false
-		end
-	end)
-end
-
-local backgroundMenu = Instance.new("Frame")
-backgroundMenu.ZIndex = 20
-backgroundMenu.Visible = false
-backgroundMenu.AnchorPoint = Vector2.new(1, 0)
-backgroundMenu.Position = UDim2.new(1, -14, 0, 34)
-backgroundMenu.Size = UDim2.new(0, 180, 0, #backgroundList * 36 + 12)
-backgroundMenu.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
-backgroundMenu.BackgroundTransparency = 0.1
-backgroundMenu.BorderSizePixel = 0
-backgroundMenu.Parent = header
-Instance.new("UICorner", backgroundMenu).CornerRadius = UDim.new(0, 10)
-
-do
-	local menuStroke = Instance.new("UIStroke", backgroundMenu)
-	menuStroke.Color = Color3.fromRGB(255, 255, 255)
-	menuStroke.Thickness = 1
-	menuStroke.Transparency = 0.4
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 14)
+	corner.Parent = titleBar
 end
 
 do
-	local menuLayout = Instance.new("UIListLayout", backgroundMenu)
-	menuLayout.Padding = UDim.new(0, 5)
-	menuLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	local strip = Instance.new("Frame")
+	strip.Size = UDim2.new(1, 0, 0, 14)
+	strip.Position = UDim2.new(0, 0, 1, -14)
+	strip.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
+	strip.BorderSizePixel = 0
+	strip.Parent = titleBar
 end
 
 do
-	local menuPadding = Instance.new("UIPadding", backgroundMenu)
-	menuPadding.PaddingTop = UDim.new(0, 6)
-	menuPadding.PaddingBottom = UDim.new(0, 6)
-	menuPadding.PaddingLeft = UDim.new(0, 6)
-	menuPadding.PaddingRight = UDim.new(0, 6)
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.BackgroundTransparency = 1
+	titleLabel.Size = UDim2.new(1, -40, 1, 0)
+	titleLabel.Position = UDim2.new(0, 14, 0, 0)
+	titleLabel.Font = Enum.Font.GothamBold
+	titleLabel.TextSize = 14
+	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+	titleLabel.TextColor3 = Color3.fromRGB(245, 245, 245)
+	titleLabel.Text = "JK7 HUB Anti Bat"
+	titleLabel.Parent = titleBar
 end
 
-do
-	local backgroundButtonsList = {}
+local minimizeBtn = Instance.new("TextButton")
+minimizeBtn.Name = "Minimize"
+minimizeBtn.Size = UDim2.new(0, 28, 0, 28)
+minimizeBtn.Position = UDim2.new(1, -32, 0.5, -14)
+minimizeBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 32)
+minimizeBtn.Text = "–"
+minimizeBtn.TextColor3 = Color3.fromRGB(245, 245, 245)
+minimizeBtn.TextSize = 18
+minimizeBtn.Font = Enum.Font.GothamBold
+minimizeBtn.AutoButtonColor = false
+minimizeBtn.BorderSizePixel = 0
+minimizeBtn.Parent = titleBar
+Instance.new("UICorner", minimizeBtn).CornerRadius = UDim.new(0, 8)
 
-	for index, backgroundId in ipairs(backgroundList) do
-		local backgroundButton
-		do
-			backgroundButton = Instance.new("TextButton")
-			backgroundButton.ZIndex = 21
-			backgroundButton.Size = UDim2.new(1, 0, 0, 32)
-			backgroundButton.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-			backgroundButton.BackgroundTransparency = 0.2
-			backgroundButton.Text = ""
-			backgroundButton.AutoButtonColor = false
-			backgroundButton.Parent = backgroundMenu
-			Instance.new("UICorner", backgroundButton).CornerRadius = UDim.new(0, 6)
+local minimized = false
+local fullSize  = UDim2.new(0, 220, 0, 118)
+local miniSize  = UDim2.new(0, 220, 0, 36)
 
-			do
-				local thumbnail = Instance.new("ImageLabel")
-				thumbnail.ZIndex = 22
-				thumbnail.Position = UDim2.new(0, 4, 0.5, -12)
-				thumbnail.Size = UDim2.new(0, 24, 0, 24)
-				thumbnail.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-				thumbnail.BorderSizePixel = 0
-				thumbnail.Image = backgroundId
-				thumbnail.ScaleType = Enum.ScaleType.Crop
-				thumbnail.Parent = backgroundButton
-				Instance.new("UICorner", thumbnail).CornerRadius = UDim.new(0, 4)
-			end
-		end
-
-		do
-			local backgroundLabel = Instance.new("TextLabel")
-			backgroundLabel.ZIndex = 22
-			backgroundLabel.Position = UDim2.new(0, 34, 0, 0)
-			backgroundLabel.Size = UDim2.new(1, -12, 1, 0)
-			backgroundLabel.BackgroundTransparency = 1
-			backgroundLabel.Text = "Background " .. index .. (index == 1 and "  (default)" or "")
-			backgroundLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-			backgroundLabel.TextSize = 11
-			backgroundLabel.Font = Enum.Font.Gotham
-			backgroundLabel.TextXAlignment = Enum.TextXAlignment.Left
-			backgroundLabel.Parent = backgroundButton
-		end
-
-		do
-			local selectedDot = Instance.new("Frame")
-			selectedDot.ZIndex = 21
-			selectedDot.AnchorPoint = Vector2.new(1, 0.5)
-			selectedDot.Position = UDim2.new(1, -6, 0.5, 0)
-			selectedDot.Size = UDim2.new(0, 6, 0, 6)
-			selectedDot.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-			selectedDot.BorderSizePixel = 0
-			selectedDot.Visible = backgroundId == backgroundImage
-			selectedDot.Parent = backgroundButton
-			Instance.new("UICorner", selectedDot).CornerRadius = UDim.new(1, 0)
-
-			backgroundButton.MouseButton1Click:Connect(function()
-				backgroundImage = backgroundId
-				backgroundImageLabel.Image = backgroundId
-				for _, otherButton in ipairs(backgroundButtonsList) do
-					local selected = otherButton:FindFirstChild("Selected")
-					if selected then
-						selected.Visible = false
-					end
-				end
-				selectedDot.Visible = true
-				saveConfig()
-				backgroundMenu.Visible = false
-			end)
-		end
-
-		backgroundButtonsList[#backgroundButtonsList + 1] = backgroundButton
-	end
-end
-
-bgMenuButton.MouseButton1Click:Connect(function()
-	backgroundMenu.Visible = not backgroundMenu.Visible
-end)
-
-local function animateAntiBatToggle(knob, track, enabled, label)
-	TweenService:Create(knob, TweenInfo.new(0.15), {
-		Position = enabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8),
-		BackgroundColor3 = enabled and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(220, 220, 220),
-	}):Play()
-	TweenService:Create(track, TweenInfo.new(0.2), {
-		BackgroundColor3 = enabled and Color3.fromRGB(90, 90, 90) or Color3.fromRGB(60, 60, 60),
-	}):Play()
-	if label then
-		label.Text = enabled and "ON" or "OFF"
-		label.TextColor3 = enabled and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 180, 180)
-	end
-end
-
-local function animateInfJumpToggle(knob, track, enabled)
-	TweenService:Create(knob, TweenInfo.new(0.2), {
-		Position = enabled and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7),
-		BackgroundColor3 = enabled and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(220, 220, 220),
-	}):Play()
-	TweenService:Create(track, TweenInfo.new(0.15), {
-		BackgroundColor3 = enabled and Color3.fromRGB(90, 90, 90) or Color3.fromRGB(60, 60, 60),
-	}):Play()
-end
-
-local function setAntiBat(enabled)
-	antiBatEnabled = enabled == true
-	if antiBatEnabled then
-		enableAntiBat()
+minimizeBtn.MouseButton1Click:Connect(function()
+	minimized = not minimized
+	local content = mainFrame:FindFirstChild("Toggle")
+	local status  = mainFrame:FindFirstChild("Status")
+	if minimized then
+		mainFrame.Size = miniSize
+		if content then content.Visible = false end
+		if status  then status.Visible  = false end
+		minimizeBtn.Text = "+"
 	else
-		disableAntiBat()
+		mainFrame.Size = fullSize
+		if content then content.Visible = true end
+		if status  then status.Visible  = true end
+		minimizeBtn.Text = "–"
 	end
-	animateAntiBatToggle(antiBatKnob, antiBatToggleTrack, antiBatEnabled, antiBatStateLabel)
-	saveConfig()
-end
-
-local function setInfJump(enabled)
-	infJumpEnabled = enabled == true
-	animateInfJumpToggle(infJumpKnob, infJumpToggleTrack, infJumpEnabled)
-	saveConfig()
-end
-
-local function toggleFeatures()
-	local enableBoth = not (antiBatEnabled and infJumpEnabled)
-	setAntiBat(enableBoth)
-	setInfJump(enableBoth)
-end
-
-antiBatClick.MouseButton1Click:Connect(function()
-	setAntiBat(not antiBatEnabled)
 end)
 
-infJumpClick.MouseButton1Click:Connect(function()
-	setInfJump(not infJumpEnabled)
+local function removeBillboard(character)
+	if not character then return end
+	local head = character:FindFirstChild("Head")
+	if head then
+		local existing = head:FindFirstChild("JK7AntiBatBillboard")
+		if existing then
+			pcall(function() existing:Destroy() end)
+		end
+	end
+end
+
+local function attachBillboard(character)
+	if not character then return end
+	task.wait(0.2)
+	if localPlayer.Character ~= character then return end
+
+	removeBillboard(character)
+	local head = character:FindFirstChild("Head") or character:WaitForChild("Head", 5)
+	if not head then return end
+
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "JK7AntiBatBillboard"
+	billboard.Adornee = head
+	billboard.Size = UDim2.new(0, 220, 0, 52)
+	billboard.StudsOffset = Vector3.new(0, 2.5, 0)
+	billboard.AlwaysOnTop = true
+	billboard.MaxDistance = 120
+	billboard.Parent = head
+
+	local container = Instance.new("Frame")
+	container.BackgroundTransparency = 1
+	container.Size = UDim2.new(1, 0, 1, 0)
+	container.Parent = billboard
+
+	local line1 = Instance.new("TextLabel")
+	line1.BackgroundTransparency = 1
+	line1.Size = UDim2.new(1, 0, 0, 26)
+	line1.Position = UDim2.new(0, 0, 0, 0)
+	line1.Font = Enum.Font.GothamBlack
+	line1.TextSize = 16
+	line1.TextColor3 = Color3.fromRGB(255, 255, 255)
+	line1.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+	line1.TextStrokeTransparency = 0.5
+	line1.Text = "JK7 HUB Anti Bat"
+	line1.Parent = container
+
+	local line2 = Instance.new("TextLabel")
+	line2.BackgroundTransparency = 1
+	line2.Size = UDim2.new(1, 0, 0, 22)
+	line2.Position = UDim2.new(0, 0, 0, 26)
+	line2.Font = Enum.Font.GothamSemibold
+	line2.TextSize = 13
+	line2.TextColor3 = Color3.fromRGB(220, 220, 220)
+	line2.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+	line2.TextStrokeTransparency = 0.4
+	line2.Text = "JK7 HUB"
+	line2.Parent = container
+end
+
+if localPlayer.Character then
+	task.spawn(attachBillboard, localPlayer.Character)
+end
+localPlayer.CharacterAdded:Connect(function(character)
+	task.spawn(attachBillboard, character)
 end)
 
-keybindButton.MouseButton1Click:Connect(function()
-	if listeningForKeybind then
-		return
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Name = "Status"
+statusLabel.BackgroundTransparency = 1
+statusLabel.Size = UDim2.new(1, -28, 0, 18)
+statusLabel.Position = UDim2.new(0, 14, 0, 44)
+statusLabel.Font = Enum.Font.GothamSemibold
+statusLabel.TextSize = 12
+statusLabel.TextXAlignment = Enum.TextXAlignment.Left
+statusLabel.Text = "OFF"
+statusLabel.TextColor3 = Color3.fromRGB(255, 90, 90)
+statusLabel.Parent = mainFrame
+
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Name = "Toggle"
+toggleBtn.Size = UDim2.new(1, -28, 0, 36)
+toggleBtn.Position = UDim2.new(0, 14, 0, 68)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 32)
+toggleBtn.Text = "TURN ON"
+toggleBtn.TextColor3 = Color3.fromRGB(245, 245, 245)
+toggleBtn.TextSize = 14
+toggleBtn.Font = Enum.Font.GothamBold
+toggleBtn.AutoButtonColor = false
+toggleBtn.BorderSizePixel = 0
+toggleBtn.Parent = mainFrame
+Instance.new("UICorner", toggleBtn).CornerRadius = UDim.new(0, 10)
+
+do
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(200, 200, 200)
+	stroke.Thickness = 1.4
+	stroke.Transparency = 0.4
+	stroke.Parent = toggleBtn
+end
+
+local function refreshToggleVisual()
+	if _G.JK7AntiBatEnabled == true then
+		statusLabel.Text = "ON"
+		statusLabel.TextColor3 = Color3.fromRGB(160, 255, 160)
+		toggleBtn.Text = "TURN OFF"
+		toggleBtn.BackgroundColor3 = Color3.fromRGB(220, 220, 220)
+		toggleBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+	else
+		statusLabel.Text = "OFF"
+		statusLabel.TextColor3 = Color3.fromRGB(255, 90, 90)
+		toggleBtn.Text = "TURN ON"
+		toggleBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 32)
+		toggleBtn.TextColor3 = Color3.fromRGB(245, 245, 245)
 	end
-	listeningForKeybind = true
-	keybindButton.Text = "..."
-	keybindButton.TextColor3 = Color3.fromRGB(255, 200, 100)
+end
+
+toggleBtn.MouseButton1Click:Connect(function()
+	setEnabled(not (_G.JK7AntiBatEnabled == true))
+	refreshToggleVisual()
+end)
+
+local dragging = false
+local dragStart = nil
+local startPos  = nil
+
+titleBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch then
+		dragging  = true
+		dragStart = input.Position
+		startPos  = mainFrame.Position
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+		or input.UserInputType == Enum.UserInputType.Touch) then
+		local delta = input.Position - dragStart
+		mainFrame.Position = UDim2.new(
+			startPos.X.Scale, startPos.X.Offset + delta.X,
+			startPos.Y.Scale, startPos.Y.Offset + delta.Y
+		)
+	end
 end)
 
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
-	if gameProcessed then
-		return
-	end
-	if listeningForKeybind then
-		if input.UserInputType == Enum.UserInputType.Keyboard then
-			toggleKey = input.KeyCode
-			listeningForKeybind = false
-			keybindButton.Text = toggleKey.Name
-			keybindButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-			saveConfig()
-		end
-		return
-	end
-	if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == toggleKey then
-		toggleFeatures()
+	if gameProcessed then return end
+	if input.KeyCode == Enum.KeyCode.T then
+		setEnabled(not (_G.JK7AntiBatEnabled == true))
+		refreshToggleVisual()
 	end
 end)
 
-lockButton.MouseButton1Click:Connect(function()
-	positionLocked = not positionLocked
-	lockButton.Text = positionLocked and "🔒" or "🔓"
-	lockButton.TextColor3 = positionLocked and Color3.fromRGB(255, 200, 100) or Color3.fromRGB(255, 255, 255)
-	saveConfig()
-end)
-
-do
-	local fullSize = UDim2.new(0, 320, 0, 260)
-	local fullPosition = UDim2.new(0.5, -160, 0.5, -130)
-	local boxedSize = UDim2.new(0, 56, 0, 56)
-	local boxedPosition = UDim2.new(0.5, -28, 0.5, -28)
-
-	boxButton.MouseButton1Click:Connect(function()
-		boxed = not boxed
-
-		if boxed then
-			mainWindow.Size = boxedSize
-			mainWindow.Position = boxedPosition
-			contentArea.Visible = false
-			titleLabel.Visible = false
-			subtitleLabel.Visible = false
-			iconBox.Visible = false
-			headerButtons.Visible = false
-			backgroundMenu.Visible = false
-			resizeHandle.Visible = false
-			boxButton.Visible = true
-			boxButton.Position = UDim2.new(0.5, -12, 0.5, -12)
-			boxButton.Size = UDim2.new(0, 24, 0, 24)
-			boxButton.Text = "⧉"
-			boxButton.Parent = mainWindow
-		else
-			mainWindow.Size = fullSize
-			mainWindow.Position = fullPosition
-			contentArea.Visible = true
-			titleLabel.Visible = true
-			subtitleLabel.Visible = true
-			iconBox.Visible = true
-			headerButtons.Visible = true
-			resizeHandle.Visible = true
-			boxButton.Parent = headerButtons
-			boxButton.Position = UDim2.new(0, 60, 0, 0)
-			boxButton.Size = UDim2.new(0, 24, 0, 24)
-			boxButton.Text = "⧉"
-		end
-
-		saveConfig()
-	end)
+refreshToggleVisual()
+if _G.JK7AntiBatEnabled then
+	enableSpike()
 end
 
-do
-	local draggingWindow = false
-	local dragStart = nil
-	local startPosition = nil
-
-	header.InputBegan:Connect(function(input)
-		if positionLocked then
-			return
-		end
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			draggingWindow = true
-			dragStart = input.Position
-			startPosition = mainWindow.Position
-		end
-	end)
-
-	mainWindow.InputBegan:Connect(function(input)
-		if positionLocked then
-			return
-		end
-		if not boxed then
-			return
-		end
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			draggingWindow = true
-			dragStart = input.Position
-			startPosition = mainWindow.Position
-		end
-	end)
-
-	UserInputService.InputChanged:Connect(function(input)
-		if positionLocked then
-			return
-		end
-		local isDragMovement = draggingWindow
-		if draggingWindow then
-			isDragMovement = input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch
-		end
-		if isDragMovement then
-			local delta = input.Position - dragStart
-			mainWindow.Position = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X, startPosition.Y.Scale, startPosition.Y.Offset + delta.Y)
-		end
-	end)
-
-	UserInputService.InputEnded:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			draggingWindow = false
-		end
-	end)
-end
-
-startAntiRagdoll()
-animateAntiBatToggle(antiBatKnob, antiBatToggleTrack, antiBatEnabled, antiBatStateLabel)
-animateInfJumpToggle(infJumpKnob, infJumpToggleTrack, infJumpEnabled)
-
-if antiBatEnabled then
-	enableAntiBat()
-end
-
-keybindButton.Text = toggleKey.Name
-backgroundImageLabel.Image = backgroundImage
-lockButton.Text = positionLocked and "🔒" or "🔓"
+print("[JK7 HUB Anti Bat] Loaded | JK7 HUB | Keybind: T")
