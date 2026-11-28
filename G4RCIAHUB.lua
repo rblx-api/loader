@@ -10670,9 +10670,10 @@ do
             "Speed",
             "Combat",
             "Keybinds",
+            "Visual",
         }) do
             local textButton = Instance.new("TextButton", rootPart1954)
-            textButton.Size = UDim2.new(0.30, 0, 1, -6)
+            textButton.Size = UDim2.new(0.24, 0, 1, -6)
             textButton.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
             textButton.BackgroundTransparency = 0.35
             textButton.BorderSizePixel = 0
@@ -11054,6 +11055,144 @@ do
             end)
             return textBox
         end
+        -- VISUALS: controles conectados a las funciones visuales ya presentes en el hub.
+        do
+            local visualPage = data2022["Visual"]
+            if visualPage then
+                createFrame(visualPage, "Overlays")
+                mkToggle(visualPage, "Player ESP", function(on)
+                    if toggleESP then toggleESP(on) end
+                end)
+
+                createFrame(visualPage, "Lighting")
+                mkToggle(visualPage, "Neon Weather", function(on)
+                    if toggleNeonWeather then toggleNeonWeather(on) end
+                end)
+
+                local skyRow = createFrame2(visualPage, 40)
+                mkLabel(skyRow, "Sky Theme")
+                local skyLabel = Instance.new("TextLabel", skyRow)
+                skyLabel.Name = "VisualSkyThemeValue"
+                skyLabel.Size = UDim2.new(0, 104, 0, 24)
+                skyLabel.Position = UDim2.new(1, -142, 0.5, -12)
+                skyLabel.BackgroundTransparency = 1
+                skyLabel.Text = tostring(skyTheme or "Off")
+                skyLabel.TextColor3 = color4
+                skyLabel.Font = Enum.Font.GothamBold
+                skyLabel.TextSize = 10
+                skyLabel.ZIndex = 9
+                local skyLeft = Instance.new("TextButton", skyRow)
+                skyLeft.Size = UDim2.new(0, 24, 0, 24)
+                skyLeft.Position = UDim2.new(1, -166, 0.5, -12)
+                skyLeft.Text = "<"
+                local skyRight = Instance.new("TextButton", skyRow)
+                skyRight.Size = UDim2.new(0, 24, 0, 24)
+                skyRight.Position = UDim2.new(1, -32, 0.5, -12)
+                skyRight.Text = ">"
+                for _, button in ipairs({skyLeft, skyRight}) do
+                    button.BackgroundColor3 = color5
+                    button.BackgroundTransparency = 0.35
+                    button.TextColor3 = color4
+                    button.Font = Enum.Font.GothamBold
+                    button.TextSize = 12
+                    button.AutoButtonColor = false
+                    button.ZIndex = 9
+                    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 6)
+                    local stroke = Instance.new("UIStroke", button)
+                    stroke.Color = color3
+                    stroke.Thickness = 1
+                    stroke.Transparency = 0.35
+                end
+                local function cycleVisualSky(direction)
+                    local presets = SKY_PRESETS_LIST or {"Off"}
+                    if #presets == 0 then return end
+                    local current = 1
+                    for index, name in ipairs(presets) do
+                        if name == skyTheme then current = index break end
+                    end
+                    current = ((current - 1 + direction) % #presets) + 1
+                    skyTheme = presets[current]
+                    if applyCustomSky then pcall(applyCustomSky, skyTheme) end
+                    skyLabel.Text = tostring(skyTheme)
+                end
+                skyLeft.Activated:Connect(function() cycleVisualSky(-1) end)
+                skyRight.Activated:Connect(function() cycleVisualSky(1) end)
+
+                createFrame(visualPage, "Animations")
+                local animRow = createFrame2(visualPage, 40)
+                mkLabel(animRow, "Animation Pack")
+                local animValue = Instance.new("TextLabel", animRow)
+                animValue.Name = "VisualAnimationPackValue"
+                animValue.Size = UDim2.new(0, 92, 0, 24)
+                animValue.Position = UDim2.new(1, -130, 0.5, -12)
+                animValue.BackgroundTransparency = 1
+                animValue.Text = tostring(currentAnimPack or "Off")
+                animValue.TextColor3 = color4
+                animValue.Font = Enum.Font.GothamBold
+                animValue.TextSize = 10
+                animValue.ZIndex = 9
+                local animLeft = Instance.new("TextButton", animRow)
+                animLeft.Size = UDim2.new(0, 24, 0, 24)
+                animLeft.Position = UDim2.new(1, -154, 0.5, -12)
+                animLeft.Text = "<"
+                local animRight = Instance.new("TextButton", animRow)
+                animRight.Size = UDim2.new(0, 24, 0, 24)
+                animRight.Position = UDim2.new(1, -28, 0.5, -12)
+                animRight.Text = ">"
+                for _, button in ipairs({animLeft, animRight}) do
+                    button.BackgroundColor3 = color5
+                    button.BackgroundTransparency = 0.35
+                    button.TextColor3 = color4
+                    button.Font = Enum.Font.GothamBold
+                    button.TextSize = 12
+                    button.AutoButtonColor = false
+                    button.ZIndex = 9
+                    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 6)
+                    local stroke = Instance.new("UIStroke", button)
+                    stroke.Color = color3
+                    stroke.Thickness = 1
+                    stroke.Transparency = 0.35
+                end
+                local function cycleVisualAnimation(direction)
+                    local options = ANIM_PACK_ORDER or {{"Off", "Off"}}
+                    if #options == 0 then return end
+                    local current = 1
+                    for index, entry in ipairs(options) do
+                        if entry[2] == currentAnimPack then current = index break end
+                    end
+                    current = ((current - 1 + direction) % #options) + 1
+                    local name = options[current][2]
+                    if applyAnimationPack then applyAnimationPack(name) end
+                    currentAnimPack = name
+                    animValue.Text = tostring(name)
+                end
+                animLeft.Activated:Connect(function() cycleVisualAnimation(-1) end)
+                animRight.Activated:Connect(function() cycleVisualAnimation(1) end)
+
+                createFrame(visualPage, "Camera")
+                mkToggle(visualPage, "Custom FOV", function(on)
+                    if on then
+                        if enableCustomFov then enableCustomFov() end
+                    else
+                        if disableCustomFov then disableCustomFov() end
+                    end
+                end)
+                local fovRow = createFrame2(visualPage, 38)
+                mkLabel(fovRow, "FOV Value")
+                createTextBox(fovRow, fovValue or 70, 54, 62, function(value)
+                    fovValue = math.clamp(tonumber(value) or 70, 40, 120)
+                    if fovEnabled and enableCustomFov then enableCustomFov() end
+                end)
+                mkToggle(visualPage, "Stretch View", function(on)
+                    if on then
+                        if enableStretch then enableStretch() end
+                    else
+                        if disableStretch then disableStretch() end
+                    end
+                end)
+            end
+        end
+
         local function createTextButton(parent, kbEntry)
             local button = Instance.new("TextButton", parent)
             button.Size = UDim2.new(0, 80, 0, 24)
