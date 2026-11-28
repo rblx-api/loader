@@ -8538,22 +8538,38 @@ do
         local btnGrad = button:FindFirstChild("BtnGrad")
         local textLabel = button:FindFirstChild("TextLabel")
         local uiStroke = button:FindFirstChildOfClass("UIStroke")
-        button.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-        if btnGrad then
-            local blackGradientKeypoints = {}
-            blackGradientKeypoints[1] = ColorSequenceKeypoint.new(0, Color3.fromRGB(12, 12, 12))
-            blackGradientKeypoints[2] = ColorSequenceKeypoint.new(0.35, Color3.fromRGB(5, 5, 5))
-            blackGradientKeypoints[3] = ColorSequenceKeypoint.new(0.7, Color3.fromRGB(0, 0, 0))
-            blackGradientKeypoints[4] = ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0))
-            btnGrad.Color = ColorSequence.new(blackGradientKeypoints)
+        if active then
+            button.BackgroundColor3 = Color3.fromRGB(25, 105, 255)
+            if btnGrad then
+                btnGrad.Color = ColorSequence.new({
+                    ColorSequenceKeypoint.new(0, Color3.fromRGB(80, 165, 255)),
+                    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(30, 115, 255)),
+                    ColorSequenceKeypoint.new(1, Color3.fromRGB(5, 55, 170)),
+                })
+            end
+            if uiStroke then
+                uiStroke.Color = Color3.fromRGB(115, 190, 255)
+                uiStroke.Thickness = 1.5
+                uiStroke.Transparency = 0.05
+            end
+        else
+            button.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+            if btnGrad then
+                btnGrad.Color = ColorSequence.new({
+                    ColorSequenceKeypoint.new(0, Color3.fromRGB(12, 12, 12)),
+                    ColorSequenceKeypoint.new(0.35, Color3.fromRGB(5, 5, 5)),
+                    ColorSequenceKeypoint.new(0.7, Color3.fromRGB(0, 0, 0)),
+                    ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0)),
+                })
+            end
+            if uiStroke then
+                uiStroke.Color = Color3.fromRGB(65, 65, 65)
+                uiStroke.Thickness = 1
+                uiStroke.Transparency = 0.35
+            end
         end
         if textLabel then
             textLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-        end
-        if uiStroke then
-            uiStroke.Color = Color3.fromRGB(65, 65, 65)
-            uiStroke.Thickness = active and 1.5 or 1
-            uiStroke.Transparency = active and 0.1 or 0.35
         end
     end
     applyFloatingButtonScale = function()
