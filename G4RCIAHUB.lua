@@ -4280,6 +4280,35 @@ do
     end
 end
 _G.AntiDie = antiDie
+-- Combat: Anti Bat (ported from OL1V3R HUB v5)
+antiBatEnabled = antiBatEnabled or false
+local antiBatConnection = nil
+function stopAntiBat()
+    antiBatEnabled = false
+    if antiBatConnection then
+        antiBatConnection:Disconnect()
+        antiBatConnection = nil
+    end
+end
+function startAntiBat()
+    stopAntiBat()
+    antiBatEnabled = true
+    antiBatConnection = RunService.Heartbeat:Connect(function()
+        if not antiBatEnabled then return end
+        local character = localPlayer.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        if not root then return end
+        local velocity = root.Velocity
+        root.Velocity = Vector3.new(math.random(-4000, 4000), velocity.Y, math.random(-4000, 4000))
+        RunService.RenderStepped:Wait()
+        if root and root.Parent then root.Velocity = velocity end
+    end)
+end
+localPlayer.CharacterAdded:Connect(function()
+    task.wait(0.3)
+    if antiBatEnabled then startAntiBat() end
+end)
+
 antiFlingShield = {
     enabled = false,
     loop = nil,
@@ -10639,13 +10668,13 @@ do
         local data2022 = {}
         for i, text1960 in ipairs({
             "Speed",
-            "Custom",
+            "Combat",
             "Visual",
             "Settings",
             "Keybinds",
         }) do
             local textButton = Instance.new("TextButton", rootPart1954)
-            textButton.Size = UDim2.new(0.19, 0, 1, -6)
+            textButton.Size = UDim2.new(0.18, 0, 1, -6)
             textButton.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
             textButton.BackgroundTransparency = 0.35
             textButton.BorderSizePixel = 0
@@ -11376,191 +11405,6 @@ do
         end)
         infJumpSetVisual(infJumpEnabled == true)
 
-        local custom = data2022.Custom
-        createFrame(custom, "Aimbots")
-        autoBatSetVisual = mkToggle(custom, "Auto Bat", function(on)
-            if on then
-                enableAutoBat()
-            else
-                disableAutoBat()
-            end
-            if mobSetAutoBat then
-                mobSetAutoBat(on)
-            end
-        end)
-        local frame22154 = createFrame2(custom, 38)
-        mkLabel(frame22154, "Bat Aimbot Speed")
-        batSpeedBox = createTextBox(frame22154, BAT_AIMBOT_SPEED, 50, 56, function(bATAIMBOTSPEED)
-            if bATAIMBOTSPEED > 0 and bATAIMBOTSPEED <= 200 then
-                BAT_AIMBOT_SPEED = bATAIMBOTSPEED
-            end
-        end)
-        batDesyncTpSetVisual = mkToggle(custom, "TP BAT", function(on)
-            if on then
-                if not batDesyncTpEnabled then
-                    toggleBatDesyncTp()
-                end
-            elseif batDesyncTpEnabled then
-                toggleBatDesyncTp()
-            end
-        end)
-        if batDesyncTpSetVisual then
-            batDesyncTpSetVisual(batDesyncTpEnabled)
-        end
-        autoBatV2SetVisual = mkToggle(custom, "Bat Bypass", function(on)
-            if on then
-                enableBatV2()
-            else
-                disableBatV2()
-            end
-        end)
-        if autoBatV2SetVisual then
-            autoBatV2SetVisual(autoBatV2Enabled)
-        end
-        _G.AceAimbotSetVisual = autoBatV2SetVisual
-        createFrame(custom, "Counters")
-        setBatCounterVisual = mkToggle(custom, "Bat Counter", function(on)
-            batCounterEnabled = on
-            if on then
-                startBatCounter()
-            else
-                stopBatCounter()
-            end
-        end)
-        setBatCounterV2Visual = mkToggle(custom, "Bat Counter V2", function(on)
-            batCounterV2Enabled = on
-            if on then
-                startBatCounterV2()
-            else
-                stopBatCounterV2()
-            end
-        end)
-        setMedusaVisual = mkToggle(custom, "Medusa Counter", function(on)
-            medusaCounterEnabled = on
-            if on then
-                if localPlayer.Character then
-                    setupMedusaCounter(localPlayer.Character)
-                else
-                    stopMedusaCounter()
-                end
-            else
-                stopMedusaCounter()
-            end
-            if setMedusaVisual then
-                setMedusaVisual(on)
-            end
-        end)
-        createFrame(custom, "Defense")
-        bodyLockSetVisual = mkToggle(custom, "Body Lock", function(on)
-            bodyLockEnabled = on
-            if on then
-                if _blSuppressCount == 0 then
-                    startBodyLock()
-                end
-            else
-                stopBodyLock()
-            end
-        end)
-        local frame22163 = createFrame2(custom, 38)
-        mkLabel(frame22163, "Body Lock Range")
-        bodyLockRangeBox = createTextBox(frame22163, bodyLockRange, 50, 56, function(value)
-            if value and value > 0 then
-                bodyLockRange = clamp(floor(value), 5, 200)
-                if bodyLockRangeBox then
-                    bodyLockRangeBox.Text = tostring(bodyLockRange)
-                end
-            end
-        end)
-        setSafeModeVisual = mkToggle(custom, "Safe Mode", function(on)
-            antiKickEnabled = on
-            if on and _G.AmbitiousSafeModeForceStop then
-                _G.AmbitiousSafeModeForceStop("SAFE MODE")
-            end
-            saveAllSettings()
-        end)
-        setNoPlayerCollisionVisual = mkToggle(custom, "No Player Collision", function(on)
-            setNoPlayerCollision(on)
-            saveAllSettings()
-        end)
-        if setNoPlayerCollisionVisual then
-            setNoPlayerCollisionVisual(noPlayerCollisionEnabled)
-        end
-        createFrame(custom, "Survival")
-        local frame22167 = createFrame2(custom, 38)
-        mkLabel(frame22167, "Anti Ragdoll")
-        local text2232
-        if antiRagdollMode == "v1" then
-            text2232 = "V1"
-        else
-            text2232 = "Off"
-            if antiRagdollMode == "v2" then
-                text2232 = "V2"
-            end
-        end
-        local label2171 = createCarouselSelector(frame22167, text2232, {
-            "Off",
-            "V1",
-            "V2",
-        }, function(callback)
-            local lowercaseText = callback:lower()
-            setAntiRagdollMode(lowercaseText)
-        end)
-        _G.updateAntiRagdollUI = function(value)
-            local text = "Off"
-            if value == "v1" then
-                text = "V1"
-            elseif value == "v2" then
-                text = "V2"
-            end
-            if label2171 then
-                label2171.Text = text
-            end
-        end
-        _G.updateAntiRagdollUI(antiRagdollMode)
-        setUnwalkVisual = mkToggle(custom, "Unwalk", function(on)
-            unwalkEnabled = on
-            if on then
-                startUnwalk()
-            else
-                stopUnwalk()
-            end
-            saveAllSettings()
-        end)
-        setAntiDieVisual = mkToggle(custom, "Anti Die", function(on)
-            antiDieEnabled = on
-            if on then
-                antiDie.start()
-            else
-                antiDie.stop()
-            end
-            saveAllSettings()
-        end)
-        if setAntiDieVisual then
-            setAntiDieVisual(antiDieEnabled)
-        end
-        createFrame(custom, "Drop")
-        dropBrainrotSetVisual = mkToggle(custom, "Drop Brainrot", function(on)
-            if on then
-                executeDropWithToggle(function(value)
-                    dropBrainrotSetVisual(value)
-                    if mobSetDropBR then
-                        mobSetDropBR(value)
-                    end
-                end)
-            end
-        end)
-        setDropVisual = dropBrainrotSetVisual
-        local frame22179 = createFrame2(custom, 38)
-        mkLabel(frame22179, "Drop Mode")
-        dropModeBtnRef = createCarouselSelector(frame22179, dropMode == 1 and "Fling" or "Jump Drop", {
-            "Fling",
-            "Jump Drop",
-        }, function(direction)
-            if dropActive then
-                stopDropBrainrot()
-            end
-            dropMode = direction == "Fling" and 1 or 2
-        end)
         local visual = data2022.Visual
         createFrame(visual, "Interface")
         setEditModeVisual = mkToggle(visual, "Edit Button", function(on)
@@ -12170,6 +12014,132 @@ do
                 end)
             end
         end)
+        --=========================================================
+        -- Combat (integrated from OL1V3R HUB v5, wired to G4RCIA systems)
+        --=========================================================
+        local combatPage = data2022.Combat
+        createFrame(combatPage, "Defense")
+        local antiBatSetVisual = mkToggle(combatPage, "Anti Bat", function(on)
+            if on then startAntiBat() else stopAntiBat() end
+        end)
+        antiBatSetVisual(antiBatEnabled == true)
+
+        setAntiFlingVisual = mkToggle(combatPage, "Anti Fling", function(on)
+            antiFlingEnabled = on
+            if on then antiFlingShield.start() else antiFlingShield.stop() end
+            pcall(saveAllSettings)
+        end)
+        setAntiFlingVisual(antiFlingEnabled == true)
+        if antiFlingEnabled then pcall(function() antiFlingShield.start() end) end
+
+        setUnwalkVisual = mkToggle(combatPage, "Unwalk", function(on)
+            unwalkEnabled = on
+            if on then startUnwalk() else stopUnwalk() end
+            pcall(saveAllSettings)
+        end)
+        setUnwalkVisual(unwalkEnabled == true)
+
+        setAntiRagVisual = mkToggle(combatPage, "Anti Ragdoll", function(on)
+            if on then setAntiRagdollMode("v2") else setAntiRagdollMode("off") end
+        end)
+        setAntiRagVisual(antiRagdollMode == "v1" or antiRagdollMode == "v2")
+
+        createFrame(combatPage, "Bat")
+        autoBatSetVisual = mkToggle(combatPage, "Auto Bat", function(on)
+            if on then enableAutoBat() else disableAutoBat() end
+            pcall(saveAllSettings)
+        end)
+        autoBatSetVisual(autoBatEnabled == true)
+
+        autoBatV2SetVisual = mkToggle(combatPage, "Bypass Bat", function(on)
+            if on then enableBatV2() else disableBatV2() end
+            pcall(saveAllSettings)
+        end)
+        autoBatV2SetVisual(autoBatV2Enabled == true)
+
+        local bypassSpeedRow = createFrame2(combatPage, 38)
+        mkLabel(bypassSpeedRow, "Bypass Speed")
+        createTextBox(bypassSpeedRow, tonumber(_G.AceAntiBypassAimbotSpeed) or 50, 58, 68, function(value)
+            if value > 0 and value < 1000 then
+                _G.AceAntiBypassAimbotSpeed = value
+                if _G.AceAntiBypassSetSpeed then pcall(_G.AceAntiBypassSetSpeed, value) end
+                pcall(saveAllSettings)
+            end
+        end)
+
+        createFrame(combatPage, "Targeting")
+        bodyLockSetVisual = mkToggle(combatPage, "Lock Enemy", function(on)
+            bodyLockEnabled = on
+            if on then
+                if _blSuppressCount == 0 then startBodyLock() end
+            else
+                stopBodyLock()
+            end
+            pcall(saveAllSettings)
+        end)
+        bodyLockSetVisual(bodyLockEnabled == true)
+        local lockRangeRow = createFrame2(combatPage, 38)
+        mkLabel(lockRangeRow, "Lock Enemy Range")
+        bodyLockRangeBox = createTextBox(lockRangeRow, bodyLockRange or 20, 58, 68, function(value)
+            if value > 0 and value <= 200 then bodyLockRange = math.floor(value); pcall(saveAllSettings) end
+        end)
+
+        createFrame(combatPage, "Counters")
+        setBatCounterVisual = mkToggle(combatPage, "Bat Counter", function(on)
+            batCounterEnabled = on
+            if on then startBatCounter() else stopBatCounter() end
+            pcall(saveAllSettings)
+        end)
+        setBatCounterVisual(batCounterEnabled == true)
+        setMedusaVisual = mkToggle(combatPage, "Medusa Counter", function(on)
+            medusaCounterEnabled = on
+            if on then
+                if localPlayer.Character then setupMedusaCounter(localPlayer.Character) end
+            else
+                stopMedusaCounter()
+            end
+            pcall(saveAllSettings)
+        end)
+        setMedusaVisual(medusaCounterEnabled == true)
+
+        createFrame(combatPage, "Drop & TP Down")
+        dropBrainrotSetVisual = mkToggle(combatPage, "Drop Brainrot", function(on)
+            if on then
+                executeDropWithToggle(function(value)
+                    if dropBrainrotSetVisual then dropBrainrotSetVisual(value) end
+                end)
+            elseif dropActive then
+                stopDropBrainrot()
+            end
+        end)
+        dropBrainrotSetVisual(dropActive == true)
+        local dropModeRow = createFrame2(combatPage, 38)
+        mkLabel(dropModeRow, "DROP BR MODE")
+        local dropModeButton = Instance.new("TextButton", dropModeRow)
+        dropModeButton.Size = UDim2.new(0, 92, 0, 24)
+        dropModeButton.Position = UDim2.new(1, -102, 0.5, -12)
+        dropModeButton.BackgroundColor3 = color5
+        dropModeButton.BackgroundTransparency = 0.35
+        dropModeButton.BorderSizePixel = 0
+        dropModeButton.Text = dropMode == 1 and "Fling" or "Jump Drop"
+        dropModeButton.TextColor3 = color4
+        dropModeButton.Font = Enum.Font.GothamBold
+        dropModeButton.TextSize = 10
+        dropModeButton.ZIndex = 8
+        Instance.new("UICorner", dropModeButton).CornerRadius = UDim.new(0, 6)
+        dropModeButton.MouseButton1Click:Connect(function()
+            if dropActive then stopDropBrainrot() end
+            dropMode = dropMode == 1 and 2 or 1
+            dropModeButton.Text = dropMode == 1 and "Fling" or "Jump Drop"
+            pcall(saveAllSettings)
+        end)
+        local tpDownSetVisual = mkToggle(combatPage, "TP Down", function(on)
+            if on then
+                teleportDown()
+                task.delay(0.25, function() if tpDownSetVisual then tpDownSetVisual(false) end end)
+            end
+        end)
+
         local keybinds = data2022.Keybinds
         createFrame(keybinds, "Keybinds")
         createActionRow(keybinds, "Carry Mode", KB.CarryToggle)
