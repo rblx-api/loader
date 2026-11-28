@@ -10669,8 +10669,8 @@ do
         for i, text1960 in ipairs({
             "Speed",
             "Combat",
-            "Keybinds",
             "Visual",
+            "Keybinds",
         }) do
             local textButton = Instance.new("TextButton", rootPart1954)
             textButton.Size = UDim2.new(0.24, 0, 1, -6)
