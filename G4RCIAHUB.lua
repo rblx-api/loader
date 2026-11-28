@@ -4,44 +4,23 @@ local lookAtCFrame, getPlayersCached, waitForCharacterReady, carryController, co
 local velocityHookedRoots, registerVelocityRoot, installVelocityReadHook, isHumanoidRagdolled, applyMovementVelocity, applyAnimationPack, disableAnimationPack, autoStealConnection, autoStealState, autoStealBusy
 local getAutoStealVariantName, getAutoStealVariantIndex, teleportDown, antiRagdollController, antiRagdollV2State, enableAntiRagdollV2, disableAntiRagdollV2, antiDie, reapplyAntiDie, antiFlingShield
 local showRagdollCountdown
-local PRINTED_BRANDING = "G4RCIA HUB"
--- Metallic silver style for the G4RCIA HUB name only.
-local function applySilverBrandStyle(textObject)
-    if not textObject then return end
-    textObject.TextColor3 = Color3.fromRGB(225, 229, 236)
-    textObject.TextStrokeColor3 = Color3.fromRGB(35, 39, 47)
-    textObject.TextStrokeTransparency = 0.28
-    local gradient = textObject:FindFirstChild("G4RCIA_SilverGradient")
-    if not gradient then
-        gradient = Instance.new("UIGradient")
-        gradient.Name = "G4RCIA_SilverGradient"
-        gradient.Parent = textObject
-    end
-    gradient.Rotation = 90
-    gradient.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(105, 111, 123)),
-        ColorSequenceKeypoint.new(0.22, Color3.fromRGB(238, 241, 247)),
-        ColorSequenceKeypoint.new(0.48, Color3.fromRGB(160, 168, 180)),
-        ColorSequenceKeypoint.new(0.72, Color3.fromRGB(250, 251, 255)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(125, 132, 145))
-    })
-end
-local function addPrintedBranding(parent, position, size, textSize)
+local G4RCIA_BRANDING = "G4RCIA HUB"
+local function addG4RCIABranding(parent, position, size, textSize)
     if not parent then
         return nil
     end
-    local existing = parent:FindFirstChild("PrintedBranding")
+    local existing = parent:FindFirstChild("G4RCIABranding")
     if existing then
         return existing
     end
     local label = Instance.new("TextLabel")
-    label.Name = "PrintedBranding"
+    label.Name = "G4RCIABranding"
     label.Parent = parent
     label.Size = size or UDim2.new(1, -16, 0, 16)
     label.Position = position or UDim2.new(0, 8, 1, -20)
     label.BackgroundTransparency = 1
-    label.Text = PRINTED_BRANDING
-    applySilverBrandStyle(label)
+    label.Text = G4RCIA_BRANDING
+    label.TextColor3 = Color3.fromRGB(170, 85, 255)
     label.TextTransparency = 0.08
     label.Font = Enum.Font.GothamBold
     label.TextSize = textSize or 10
@@ -57,10 +36,10 @@ do
     local ReplicatedStorage
     do
         local introTweenService, introRunService, introPlayer, introTrack, introSongFileName, introSound, introHeartbeatConnection
-        if _G.BloodHoundsRunning then
+        if _G.G4RCIAHUBRunning then
             return
         end
-        _G.BloodHoundsRunning = true
+        _G.G4RCIAHUBRunning = true
         repeat
             task.wait()
         until game:IsLoaded()
@@ -89,16 +68,16 @@ do
         }
         currentIntroSongIndex = 1
         pcall(function()
-            if isfile and readfile and isfile("FictionHub.json") then
-                local settingsData = game:GetService("HttpService"):JSONDecode(readfile("FictionHub.json"))
-                if type(settingsData.G4RCIAHubSongIndex) == "number" then
+            if isfile and readfile and isfile("G4RCIAHUB.json") then
+                local settingsData = game:GetService("HttpService"):JSONDecode(readfile("G4RCIAHUB.json"))
+                if type(settingsData.g4rciaHubSongIndex) == "number" then
                     local songCount = #introSongIds
-                    currentIntroSongIndex = math.clamp(math.floor(settingsData.G4RCIAHubSongIndex), 1, songCount)
+                    currentIntroSongIndex = math.clamp(math.floor(settingsData.g4rciaHubSongIndex), 1, songCount)
                 end
             end
         end)
         introTrack = introSongIds[currentIntroSongIndex]
-        introSongFileName = "G4RCIAhub_intro_song_" .. currentIntroSongIndex .. ".mp3"
+        introSongFileName = "g4rciahub_intro_song_" .. currentIntroSongIndex .. ".mp3"
         introSound = nil
         introHeartbeatConnection = nil
         do
@@ -108,7 +87,7 @@ do
             introGuiParents[1] = CoreGui
             introGuiParents[2] = playerGui
             for _, guiParent in ipairs(introGuiParents) do
-                guiParent = guiParent and guiParent:FindFirstChild("G4RCIAHubIntro")
+                guiParent = guiParent and guiParent:FindFirstChild("G4RCIALettersIntro")
                 if guiParent then
                     guiParent:Destroy()
                 end
@@ -117,12 +96,12 @@ do
         do
             local introGui, introClosed, closeIntro
             introGui = Instance.new("ScreenGui")
-            introGui.Name = "G4RCIAHubIntro"
+            introGui.Name = "G4RCIALettersIntro"
             introGui.IgnoreGuiInset = true
             introGui.ResetOnSpawn = false
             introGui.DisplayOrder = 100000
             introGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
-            addPrintedBranding(introGui, UDim2.new(0, 0, 1, -42), UDim2.new(1, 0, 0, 22), 11)
+            addG4RCIABranding(introGui, UDim2.new(0, 0, 1, -42), UDim2.new(1, 0, 0, 22), 11)
             pcall(function()
                 if syn and syn.protect_gui then
                     syn.protect_gui(introGui)
@@ -135,38 +114,43 @@ do
             end
             do
                 local introLetters = {}
+                local introAnimationStart = os.clock()
+                local introRenderConnection = nil
                 introClosed = false
-                local introText = "G4RCIA HUB"
-                local letterCount = #introText
-                for i = 1, letterCount do
-                    local character = introText:sub(i, i)
-                    local textLabel = Instance.new("TextLabel", introGui)
-                    textLabel.Name = "G4RCIA_Letter_" .. i
-                    textLabel.AnchorPoint = Vector2.new(0.5, 0.5)
-                    textLabel.Size = UDim2.fromOffset(character == " " and 22 or 44, 68)
-                    local targetX = (i - (letterCount + 1) / 2) * 39
-                    textLabel.Position = UDim2.new(0.5, targetX + (i % 2 == 0 and 90 or -90), 0.5, -18)
-                    textLabel.BackgroundTransparency = 1
-                    textLabel.Text = character
-                    applySilverBrandStyle(textLabel)
-                    textLabel.TextStrokeColor3 = Color3.fromRGB(20, 20, 30)
-                    textLabel.TextStrokeTransparency = 0.2
-                    textLabel.Font = Enum.Font.GothamBlack
-                    textLabel.TextSize = 42
-                    textLabel.TextTransparency = 1
-                    textLabel.ZIndex = 3
+                for i, imageAssetId in ipairs({
+                    "rbxassetid://102527460927859",
+                    "rbxassetid://115218770459100",
+                    "rbxassetid://79239854929751",
+                    "rbxassetid://132491364078344",
+                    "rbxassetid://88405482927089",
+                }) do
+                    local imageLabel = Instance.new("ImageLabel", introGui)
+                    imageLabel.Name = "G4RCIALetter_" .. i
+                    imageLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+                    imageLabel.Size = UDim2.fromOffset(72, 72)
+                    imageLabel.Position = UDim2.new(0.5, (i - 3) * 40, 0.5, -18)
+                    imageLabel.BackgroundTransparency = 1
+                    imageLabel.Image = imageAssetId
+                    imageLabel.ImageColor3 = Color3.fromRGB(170, 85, 255)
+                    imageLabel.ScaleType = Enum.ScaleType.Fit
+                    imageLabel.ImageTransparency = 1
+                    imageLabel.ZIndex = 3
                     introLetters[i] = {
-                        image = textLabel,
-                        base = UDim2.new(0.5, targetX, 0.5, -18),
+                        image = imageLabel,
+                        base = imageLabel.Position,
                         G4RCIAHubIndex = i,
                     }
                     task.delay((i - 1) * 0.07, function()
-                        if textLabel.Parent then
-                            introTweenService:Create(
-                                textLabel,
-                                TweenInfo.new(0.42, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
-                                {Position = UDim2.new(0.5, targetX, 0.5, -18), TextTransparency = 0}
-                            ):Play()
+                        if imageLabel.Parent then
+                            introTweenService
+                                :Create(
+                                    imageLabel,
+                                    TweenInfo.new(0.42, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+                                    {
+                                        ImageTransparency = 0,
+                                    }
+                                )
+                                :Play()
                         end
                     end)
                 end
@@ -175,6 +159,9 @@ do
                         return
                     end
                     introClosed = true
+                    if introRenderConnection then
+                        introRenderConnection:Disconnect()
+                    end
                     if introHeartbeatConnection then
                         introHeartbeatConnection:Disconnect()
                         introHeartbeatConnection = nil
@@ -189,7 +176,7 @@ do
                         if letterEntry.image.Parent then
                             introTweenService
                                 :Create(letterEntry.image, TweenInfo.new(0.3), {
-                                    TextTransparency = 1,
+                                    ImageTransparency = 1,
                                 })
                                 :Play()
                         end
@@ -200,6 +187,18 @@ do
                         end
                     end)
                 end
+                introRenderConnection = introRunService.RenderStepped:Connect(function()
+                    local elapsedTime = os.clock() - introAnimationStart
+                    for _, letterEntry in ipairs(introLetters) do
+                        local image = letterEntry.image
+                        if image.Parent then
+                            local animationPhase = elapsedTime * 2.5 + letterEntry.G4RCIAHubIndex * 1.37
+                            image.Position = letterEntry.base
+                                + UDim2.fromOffset(math.sin(animationPhase) * 18, math.cos(animationPhase * 1.5) * 22)
+                            image.Rotation = math.sin(animationPhase * 0.72) * 7
+                        end
+                    end
+                end)
             end
             task.spawn(function()
                 local function resolveAssetPath(filePath)
@@ -263,9 +262,10 @@ do
                 skipIntroButton.ZIndex = 10
                 skipIntroButton.Activated:Connect(closeIntro)
             end
-            -- Never block the rest of the script on intro/audio completion.
-            -- The intro can be skipped, end with its song, or auto-close shortly.
-            task.delay(4.5, closeIntro)
+            task.delay(10, closeIntro)
+            while not introClosed do
+                task.wait(0.05)
+            end
         end
     end
     do
@@ -329,9 +329,11 @@ do
         BYPASS_AIMBOT_SPEED = 60
         MOBILE_PANEL_WIDTH = 128
         MOBILE_PANEL_HEIGHT = 294
-        CONFIG_FILE = "FictionHub.json"
+        CONFIG_FILE = "G4RCIAHUB.json"
         BAT_V2_HIT_DIST = 4.5
         _isDraggingButton = false
+        backgroundIndex = 1
+        backgroundImageTransparency = 0.55
         floatingButtonScale = 1
         progressBarScale = 1
         _floatingUIScales = {}
@@ -891,7 +893,7 @@ do
                             descendant.Text:find("discord.gg")
                             or descendant.Text:find("Spd:")
                             or descendant.Name == "DiscordText"
-                            or descendant.Name == "FictionHubSpeedIndicator"
+                            or descendant.Name == "G4RCIAHUBSpeedIndicator"
                             or descendant.Text:find("FPS")
                             or descendant.Text:find("speed")
                         then
@@ -1186,6 +1188,79 @@ do
     end
     currentOutfitIndex = 1
     outfitSelectorLabel = nil
+    BACKGROUND_IMAGES = {
+        {
+            label = "Off",
+            id = nil,
+        },
+        {
+            label = "BG 1",
+            id = "rbxassetid://77785523954153",
+        },
+        {
+            label = "BG 2",
+            id = "rbxassetid://122815453745063",
+        },
+        {
+            label = "BG 3",
+            id = "rbxassetid://77581705786454",
+        },
+        {
+            label = "BG 4",
+            id = "rbxassetid://86508089972764",
+        },
+        {
+            label = "BG 5",
+            id = "rbxassetid://99747773532595",
+        },
+        {
+            label = "BG 6",
+            id = "rbxassetid://139362780018712",
+        },
+        {
+            label = "BG 7",
+            id = "rbxassetid://81570223894096",
+        },
+        {
+            label = "BG 8",
+            id = "rbxassetid://94047991986188",
+        },
+        {
+            label = "BG 9",
+            id = "rbxassetid://118783198922289",
+        },
+        {
+            label = "BG 10",
+            id = "rbxassetid://101833990704596",
+        },
+        {
+            label = "BG 11",
+            id = "rbxassetid://109527418380162",
+        },
+    }
+    backgroundSelectorLabel = nil
+    backgroundImage = nil
+    backgroundImagePB = nil
+    applyBackground = function(index)
+        backgroundIndex = clamp(index or 1, 1, #BACKGROUND_IMAGES)
+        local background = BACKGROUND_IMAGES[backgroundIndex]
+        if not background then
+            return
+        end
+        local id = background.id or ""
+        local transparency = background.id and backgroundImageTransparency or 1
+        if backgroundImage and backgroundImage.Parent then
+            backgroundImage.Image = id
+            backgroundImage.ImageTransparency = transparency
+        end
+        if backgroundImagePB and backgroundImagePB.Parent then
+            backgroundImagePB.Image = id
+            backgroundImagePB.ImageTransparency = id ~= "" and math.min(transparency + 0.15, 1) or 1
+        end
+        if backgroundSelectorLabel then
+            backgroundSelectorLabel.Text = background.label
+        end
+    end
     do
         local function loadAvatarAsset(assetId)
             local ok, result = pcall(function()
@@ -1685,9 +1760,9 @@ do
                 if not parent or not parent:IsA("BasePart") then
                     return
                 end
-                local fictionHubSpeedIndicator = parent:FindFirstChild("FictionHubSpeedIndicator")
-                if fictionHubSpeedIndicator then
-                    fictionHubSpeedIndicator:Destroy()
+                local G4RCIAHUBSpeedIndicator = parent:FindFirstChild("G4RCIAHUBSpeedIndicator")
+                if G4RCIAHUBSpeedIndicator then
+                    G4RCIAHUBSpeedIndicator:Destroy()
                 end
                 local topAttachment = Instance.new("Attachment")
                 topAttachment.Name = "FlowerSkin_ExtraRedVFX"
@@ -3221,9 +3296,6 @@ do
             if progressPct then
                 progressPct.Text = "0%"
             end
-            if progressStatus then
-                progressStatus.Text = "AUTO AGARRE · EN PROCESO"
-            end
             task.spawn(function()
                 for _, f in ipairs(object885.hold) do
                     task.spawn(f)
@@ -3341,9 +3413,6 @@ do
                     end
                     object885.ready = true
                     autoStealBusy = false
-                    if progressStatus and autoStealState.AutoStealEnabled then
-                        progressStatus.Text = "AUTO AGARRE · BUSCANDO"
-                    end
                     return
                 end
                 if exitTo == 2 then
@@ -3355,9 +3424,6 @@ do
                     end
                     object885.ready = true
                     autoStealBusy = false
-                    if progressStatus and autoStealState.AutoStealEnabled then
-                        progressStatus.Text = "AUTO AGARRE · BUSCANDO"
-                    end
                     task.wait()
                     local elapsed, progress = findNearestPrompt()
                     if elapsed then
@@ -3374,9 +3440,6 @@ do
                         progressPct.Text = "0%"
                     end
                     object885.ready = true
-                    if progressStatus and autoStealState.AutoStealEnabled then
-                        progressStatus.Text = "AUTO AGARRE · BUSCANDO"
-                    end
                     return
                 end
                 autoStealBusy = false
@@ -3387,9 +3450,6 @@ do
                     progressPct.Text = "0%"
                 end
                 object885.ready = true
-                if progressStatus and autoStealState.AutoStealEnabled then
-                    progressStatus.Text = "AUTO AGARRE · BUSCANDO"
-                end
             end)
         end
         startAutoSteal = function()
@@ -3412,9 +3472,6 @@ do
             autoStealState.StealRadius = CONFIG.STEAL_RANGE
             autoStealState.AutoStealEnabled = true
             CONFIG.AUTO_STEAL_ENABLED = true
-            if progressStatus then
-                progressStatus.Text = "AUTO AGARRE · BUSCANDO"
-            end
             autoStealConnection = RunService.Heartbeat:Connect(function()
                 if not autoStealState.AutoStealEnabled or autoStealBusy then
                     return
@@ -3435,9 +3492,6 @@ do
         autoStealBusy = false
         autoStealState.AutoStealEnabled = false
         CONFIG.AUTO_STEAL_ENABLED = false
-        if progressStatus then
-            progressStatus.Text = "AUTO AGARRE · DESACTIVADO"
-        end
         if progressFill then
             TweenService:Create(progressFill, TweenInfo.new(0.2), {
                 Size = UDim2.new(0, 0, 1, 0),
@@ -3489,7 +3543,6 @@ do
     keyButtonRefs = {}
     progressFill = nil
     progressPct = nil
-    progressStatus = nil
     progressRadLbl = nil
     pbFrame = nil
     speedLabel = nil
@@ -4280,35 +4333,6 @@ do
     end
 end
 _G.AntiDie = antiDie
--- Combat: Anti Bat (ported from OL1V3R HUB v5)
-antiBatEnabled = antiBatEnabled or false
-local antiBatConnection = nil
-function stopAntiBat()
-    antiBatEnabled = false
-    if antiBatConnection then
-        antiBatConnection:Disconnect()
-        antiBatConnection = nil
-    end
-end
-function startAntiBat()
-    stopAntiBat()
-    antiBatEnabled = true
-    antiBatConnection = RunService.Heartbeat:Connect(function()
-        if not antiBatEnabled then return end
-        local character = localPlayer.Character
-        local root = character and character:FindFirstChild("HumanoidRootPart")
-        if not root then return end
-        local velocity = root.Velocity
-        root.Velocity = Vector3.new(math.random(-4000, 4000), velocity.Y, math.random(-4000, 4000))
-        RunService.RenderStepped:Wait()
-        if root and root.Parent then root.Velocity = velocity end
-    end)
-end
-localPlayer.CharacterAdded:Connect(function()
-    task.wait(0.3)
-    if antiBatEnabled then startAntiBat() end
-end)
-
 antiFlingShield = {
     enabled = false,
     loop = nil,
@@ -4635,7 +4659,7 @@ do
                                         end)
                                     end
                                     highlight = Instance.new("Highlight")
-                                    highlight.Name = "FictionHubESP"
+                                    highlight.Name = "G4RCIAHUBESP"
                                     highlight.FillColor = color
                                     highlight.FillTransparency = 0.72
                                     highlight.OutlineColor = color
@@ -5020,16 +5044,16 @@ do
         if not head then
             return
         end
-        local fictionHubSpeedIndicator = head:FindFirstChild("FictionHubSpeedIndicator")
-        if fictionHubSpeedIndicator then
-            fictionHubSpeedIndicator:Destroy()
+        local G4RCIAHUBSpeedIndicator = head:FindFirstChild("G4RCIAHUBSpeedIndicator")
+        if G4RCIAHUBSpeedIndicator then
+            G4RCIAHUBSpeedIndicator:Destroy()
         end
         local discordText = head:FindFirstChild("DiscordText")
         if discordText then
             discordText:Destroy()
         end
         local billboardGui = Instance.new("BillboardGui", head)
-        billboardGui.Name = "FictionHubSpeedIndicator"
+        billboardGui.Name = "G4RCIAHUBSpeedIndicator"
         billboardGui.Size = UDim2.new(0, 240, 0, 46)
         billboardGui.StudsOffset = newVector3(0, 2.35, 0)
         billboardGui.AlwaysOnTop = true
@@ -5047,7 +5071,7 @@ do
         speedLabel.TextSize = 18
         speedLabel.TextXAlignment = Enum.TextXAlignment.Center
         speedLabel.ZIndex = 10
-        addPrintedBranding(
+        addG4RCIABranding(
             billboardGui,
             UDim2.new(0, 0, 0, 25),
             UDim2.new(1, 0, 0, 18),
@@ -7205,7 +7229,7 @@ disableAntiLag = function()
         end)
     end
 end
-CUSTOM_FOV_BIND = "FictionHubCustomFOV"
+CUSTOM_FOV_BIND = "G4RCIAHUBCustomFOV"
 enableCustomFov = function()
     local currentCamera2 = workspace.CurrentCamera
     if currentCamera2 and origFOV == nil then
@@ -8514,38 +8538,47 @@ do
         local btnGrad = button:FindFirstChild("BtnGrad")
         local textLabel = button:FindFirstChild("TextLabel")
         local uiStroke = button:FindFirstChildOfClass("UIStroke")
+        button.BackgroundColor3 = Color3.fromRGB(255, 85, 255)
         if active then
-            button.BackgroundColor3 = Color3.fromRGB(25, 105, 255)
             if btnGrad then
-                btnGrad.Color = ColorSequence.new({
-                    ColorSequenceKeypoint.new(0, Color3.fromRGB(80, 165, 255)),
-                    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(30, 115, 255)),
-                    ColorSequenceKeypoint.new(1, Color3.fromRGB(5, 55, 170)),
-                })
+                local activeGradientKeypoints = {}
+                local activeGradientStart = ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255))
+                local activeGradientMiddle = ColorSequenceKeypoint.new(0.35, Color3.fromRGB(248, 248, 252))
+                local activeGradientEnd = ColorSequenceKeypoint.new(0.7, Color3.fromRGB(225, 40, 240))
+                activeGradientKeypoints[1] = activeGradientStart
+                activeGradientKeypoints[2] = activeGradientMiddle
+                activeGradientKeypoints[3] = activeGradientEnd
+                activeGradientKeypoints[4] = ColorSequenceKeypoint.new(1, Color3.fromRGB(195, 195, 208))
+                btnGrad.Color = ColorSequence.new(activeGradientKeypoints)
+            end
+            if textLabel then
+                textLabel.TextColor3 = Color3.fromRGB(15, 15, 18)
             end
             if uiStroke then
-                uiStroke.Color = Color3.fromRGB(115, 190, 255)
-                uiStroke.Thickness = 1.5
+                uiStroke.Color = Color3.fromRGB(255, 255, 255)
+                uiStroke.Thickness = 1.8
                 uiStroke.Transparency = 0.05
             end
         else
-            button.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
             if btnGrad then
-                btnGrad.Color = ColorSequence.new({
-                    ColorSequenceKeypoint.new(0, Color3.fromRGB(12, 12, 12)),
-                    ColorSequenceKeypoint.new(0.35, Color3.fromRGB(5, 5, 5)),
-                    ColorSequenceKeypoint.new(0.7, Color3.fromRGB(0, 0, 0)),
-                    ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0)),
-                })
+                local inactiveGradientKeypoints = {}
+                local inactiveGradientStart = ColorSequenceKeypoint.new(0, Color3.fromRGB(70, 70, 78))
+                local inactiveGradientMiddle = ColorSequenceKeypoint.new(0.35, Color3.fromRGB(28, 28, 34))
+                local inactiveGradientEnd = ColorSequenceKeypoint.new(0.7, Color3.fromRGB(10, 10, 14))
+                inactiveGradientKeypoints[1] = inactiveGradientStart
+                inactiveGradientKeypoints[2] = inactiveGradientMiddle
+                inactiveGradientKeypoints[3] = inactiveGradientEnd
+                inactiveGradientKeypoints[4] = ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0))
+                btnGrad.Color = ColorSequence.new(inactiveGradientKeypoints)
+            end
+            if textLabel then
+                textLabel.TextColor3 = Color3.fromRGB(85, 255, 255)
             end
             if uiStroke then
-                uiStroke.Color = Color3.fromRGB(65, 65, 65)
+                uiStroke.Color = Color3.fromRGB(70, 70, 78)
                 uiStroke.Thickness = 1
-                uiStroke.Transparency = 0.35
+                uiStroke.Transparency = 0.45
             end
-        end
-        if textLabel then
-            textLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
         end
     end
     applyFloatingButtonScale = function()
@@ -9378,10 +9411,10 @@ buildConfigTable = function()
         katanaSkinEnabled = katanaSkinEnabled,
         minecraftBatSkinEnabled = minecraftBatSkinEnabled,
         minecraftBatSkinColorMode = minecraftBatSkinColorMode,
-        G4RCIAHubSongIndex = currentIntroSongIndex,
-        G4RCIAHubAutoTPDown = G4RCIAHubAutoTPDown,
-        G4RCIAHubAutoTPDownHeight = G4RCIAHubAutoTPDownHeight,
-        G4RCIAHubShowE01Warning = G4RCIAHubShowE01Warning,
+        g4rciaHubSongIndex = currentIntroSongIndex,
+        g4rciaHubAutoTPDown = G4RCIAHubAutoTPDown,
+        g4rciaHubAutoTPDownHeight = G4RCIAHubAutoTPDownHeight,
+        g4rciaHubShowE01Warning = G4RCIAHubShowE01Warning,
         unwalk = unwalkEnabled,
         holdJumpEnabled = infJumpEnabled,
         holdJumpMode = infJumpMode,
@@ -9443,6 +9476,8 @@ buildConfigTable = function()
         editMode = editModeEnabled,
         floatingButtonScale = floatingButtonScale,
         outfitIndex = currentOutfitIndex,
+        backgroundIndex = backgroundIndex,
+        backgroundImageTransparency = backgroundImageTransparency,
         themeColor = currentColorTheme,
         useCarrySystem = useCarrySystem,
         autoStealVariant = autoStealVariant,
@@ -9575,13 +9610,13 @@ loadAllSettings = function()
             pcall(minecraftBatSkinController.Remove)
         end)
     end
-    if type(result.G4RCIAHubSongIndex) == "number" then
+    if type(result.g4rciaHubSongIndex) == "number" then
         local value = #introSongIds
-        currentIntroSongIndex = math.clamp(math.floor(result.G4RCIAHubSongIndex), 1, value)
+        currentIntroSongIndex = math.clamp(math.floor(result.g4rciaHubSongIndex), 1, value)
     end
-    G4RCIAHubAutoTPDown = result.G4RCIAHubAutoTPDown == true
-    G4RCIAHubAutoTPDownHeight = math.clamp(tonumber(result.G4RCIAHubAutoTPDownHeight) or G4RCIAHubAutoTPDownHeight, 0, 500)
-    G4RCIAHubShowE01Warning = result.G4RCIAHubShowE01Warning == true
+    G4RCIAHubAutoTPDown = result.g4rciaHubAutoTPDown == true
+    G4RCIAHubAutoTPDownHeight = math.clamp(tonumber(result.g4rciaHubAutoTPDownHeight) or G4RCIAHubAutoTPDownHeight, 0, 500)
+    G4RCIAHubShowE01Warning = result.g4rciaHubShowE01Warning == true
     if G4RCIAHubAutoTPDownSetVisual then
         G4RCIAHubAutoTPDownSetVisual(G4RCIAHubAutoTPDown)
     end
@@ -9737,6 +9772,12 @@ loadAllSettings = function()
                 outfitSelectorLabel.Text = outfits[currentOutfitIndex].label
             end
         end)
+    end
+    if result.backgroundIndex then
+        backgroundIndex = clamp(result.backgroundIndex, 1, #BACKGROUND_IMAGES)
+    end
+    if result.backgroundImageTransparency ~= nil then
+        backgroundImageTransparency = clamp(result.backgroundImageTransparency, 0, 1)
     end
     useCarrySystem = result.useCarrySystem or false
     autoStealVariant = clamp(tonumber(result.autoStealVariant) or 1, 1, 3)
@@ -9917,6 +9958,25 @@ forceResetUI = function()
     currentColorTheme = "Gris"
     selectedColor = colorThemes["Gris"]
     updateAllUIThemeColors(selectedColor)
+    backgroundIndex = 1
+    if backgroundImage then
+        applyBackground(1)
+    end
+    if contentPages and contentPages.Visual then
+        for _, child in ipairs(contentPages.Visual:GetChildren()) do
+            if child:IsA("Frame") and child:FindFirstChild("BackgroundPreview") then
+                local previewImage = child.BackgroundPreview:FindFirstChild("PreviewImage")
+                local previewPlaceholder = child.BackgroundPreview:FindFirstChild("PreviewPlaceholder")
+                if previewImage then
+                    previewImage.Image = ""
+                end
+                if previewPlaceholder then
+                    previewPlaceholder.Visible = true
+                end
+                break
+            end
+        end
+    end
     if miniBtn then
         miniBtn.TextColor3 = Color3.fromRGB(210, 210, 220)
     end
@@ -10116,6 +10176,9 @@ resetToFactoryDefaults = function()
         currentOutfitIndex = 1
         currentColorTheme = "Gris"
         selectedColor = colorThemes.Gris
+        backgroundIndex = 1
+        backgroundImageTransparency = 0.35
+        applyBackground(1)
         for k, entry in pairs(DEFAULT_KB) do
             if KB[k] then
                 KB[k].kb = entry.kb
@@ -10161,11 +10224,6 @@ end
 updateProgressBarVisibility = function()
     if pbFrame then
         pbFrame.Visible = CONFIG.AUTO_STEAL_ENABLED
-    end
-    if progressStatus then
-        progressStatus.Text = CONFIG.AUTO_STEAL_ENABLED
-            and (autoStealBusy and "AUTO AGARRE · EN PROCESO" or "AUTO AGARRE · BUSCANDO")
-            or "AUTO AGARRE · DESACTIVADO"
     end
 end
 applyShimmerToText = function(object, speed)
@@ -10225,7 +10283,7 @@ _G.AmbitiousApplyMobileButtonsHidden = function()
         InstaResetButton = "instaReset",
     }
     for _, entry in ipairs({
-        "FictionHubMobilePanel",
+        "G4RCIAHUBMobilePanel",
         "TpBatButton",
         "BatV2Button",
         "InstaResetButton",
@@ -10490,19 +10548,19 @@ do
         local textColor3 = color
         Color3.fromRGB(25, 25, 25)
         Color3.fromRGB(50, 50, 50)
-        local fictionHub = game:GetService("CoreGui"):FindFirstChild("FictionHub")
-        if fictionHub then
-            fictionHub:Destroy()
+        local G4RCIAHUB = game:GetService("CoreGui"):FindFirstChild("G4RCIAHUB")
+        if G4RCIAHUB then
+            G4RCIAHUB:Destroy()
         end
         local playerGui = localPlayer:FindFirstChild("PlayerGui")
         if playerGui then
-            local fictionHub2 = playerGui:FindFirstChild("FictionHub")
-            if fictionHub2 then
-                fictionHub2:Destroy()
+            local G4RCIAHUB2 = playerGui:FindFirstChild("G4RCIAHUB")
+            if G4RCIAHUB2 then
+                G4RCIAHUB2:Destroy()
             end
         end
         gui = Instance.new("ScreenGui")
-        gui.Name = "FictionHub"
+        gui.Name = "G4RCIAHUB"
         gui.ResetOnSpawn = false
         gui.DisplayOrder = 10
         gui.IgnoreGuiInset = true
@@ -10524,7 +10582,18 @@ do
         main.BorderSizePixel = 0
         main.ClipsDescendants = true
         Instance.new("UICorner", main).CornerRadius = UDim.new(0, 18)
-        addPrintedBranding(main, UDim2.new(0, 10, 1, -28), UDim2.new(1, -20, 0, 18), 10)
+        addG4RCIABranding(main, UDim2.new(0, 10, 1, -28), UDim2.new(1, -20, 0, 18), 10)
+        backgroundImage = Instance.new("ImageLabel", main)
+        backgroundImage.Name = "BackgroundImage"
+        backgroundImage.Size = UDim2.new(1, 0, 1, 0)
+        backgroundImage.Position = UDim2.new(0, 0, 0, 0)
+        backgroundImage.BackgroundTransparency = 1
+        backgroundImage.BorderSizePixel = 0
+        backgroundImage.Image = ""
+        backgroundImage.ScaleType = Enum.ScaleType.Stretch
+        backgroundImage.ImageTransparency = 1
+        backgroundImage.ZIndex = 1
+        Instance.new("UICorner", backgroundImage).CornerRadius = UDim.new(0, 18)
         mainUIScale = Instance.new("UIScale", main)
         mainUIScale.Scale = uiScaleValue / 100
         local frame = Instance.new("Frame", main)
@@ -10533,18 +10602,15 @@ do
         frame.Position = UDim2.new(0, 12, 0, 6)
         frame.BackgroundTransparency = 1
         frame.ZIndex = 20
-        local imageLabel = Instance.new("TextLabel", frame)
+        local imageLabel = Instance.new("ImageLabel", frame)
         imageLabel.Name = "TitleImage"
         imageLabel.AnchorPoint = Vector2.new(0.5, 0.5)
         imageLabel.Size = UDim2.new(1.2, 0, 1.2, 0)
         imageLabel.Position = UDim2.new(0.5, 0, 0.5, 0)
         imageLabel.BackgroundTransparency = 1
-        imageLabel.Text = "G4RCIA HUB"
-        applySilverBrandStyle(imageLabel)
-        imageLabel.TextStrokeColor3 = Color3.fromRGB(20, 20, 30)
-        imageLabel.TextStrokeTransparency = 0.2
-        imageLabel.Font = Enum.Font.GothamBlack
-        imageLabel.TextScaled = true
+        imageLabel.Image = "rbxassetid://129749560759368"
+        imageLabel.ImageColor3 = Color3.fromRGB(170, 85, 255)
+        imageLabel.ScaleType = Enum.ScaleType.Crop
         imageLabel.ZIndex = 21
         local textButton = Instance.new("TextButton", main)
         textButton.Size = UDim2.new(0, 32, 0, 32)
@@ -10585,18 +10651,14 @@ do
         miniBtn.ZIndex = 20
         miniBtn.Visible = false
         Instance.new("UICorner", miniBtn).CornerRadius = UDim.new(1, 0)
-        local rootPart = Instance.new("TextLabel", miniBtn)
+        local rootPart = Instance.new("ImageLabel", miniBtn)
         rootPart.Name = "MiniTitleImage"
         rootPart.AnchorPoint = Vector2.new(0.5, 0.5)
-        rootPart.Size = UDim2.new(0.94, 0, 0.9, 0)
+        rootPart.Size = UDim2.new(0.88, 0, 0.88, 0)
         rootPart.Position = UDim2.new(0.5, 0, 0.5, 0)
         rootPart.BackgroundTransparency = 1
-        rootPart.Text = "G4RCIA HUB"
-        applySilverBrandStyle(rootPart)
-        rootPart.TextStrokeColor3 = Color3.fromRGB(20, 20, 30)
-        rootPart.TextStrokeTransparency = 0.2
-        rootPart.Font = Enum.Font.GothamBlack
-        rootPart.TextScaled = true
+        rootPart.Image = "rbxassetid://129749560759368"
+        rootPart.ScaleType = Enum.ScaleType.Crop
         rootPart.ZIndex = 21
         local tween = nil
         local position = main.Position
@@ -10668,11 +10730,13 @@ do
         local data2022 = {}
         for i, text1960 in ipairs({
             "Speed",
-            "Combat",
+            "Custom",
+            "Visual",
+            "Settings",
             "Keybinds",
         }) do
             local textButton = Instance.new("TextButton", rootPart1954)
-            textButton.Size = UDim2.new(0.30, 0, 1, -6)
+            textButton.Size = UDim2.new(0.19, 0, 1, -6)
             textButton.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
             textButton.BackgroundTransparency = 0.35
             textButton.BorderSizePixel = 0
@@ -11319,215 +11383,1186 @@ do
             mkLabel(frame2, labelText)
             createTextButton(frame2, buttonText)
         end
-        -- SPEED PAGE: settings and movement controls ported to G4RCIA's UI.
-        local speedPage = data2022.Speed
-        createFrame(speedPage, "Movement Speeds")
-        local normalSpeedBox = createFrame2(speedPage, 38)
-        mkLabel(normalSpeedBox, "Normal Speed")
-        createTextBox(normalSpeedBox, NS, 54, 60, function(value)
-            if value > 0 and value < 250 then
-                NS = value
-                if carryController then carryController.normalSpeed = value end
-                if type(saveAllSettings) == "function" then pcall(saveAllSettings) end
+        local speed = data2022.Speed
+        createFrame(speed, "Base Speeds")
+        local frame2 = createFrame2(speed, 38)
+        mkLabel(frame2, "Normal Speed")
+        normalBox = createTextBox(frame2, NS, 50, 56, function(nS)
+            if nS > 0 and nS <= 500 then
+                NS = nS
+            end
+            return
+        end)
+        local frame22118 = createFrame2(speed, 38)
+        mkLabel(frame22118, "Carry Speed")
+        carryBox = createTextBox(frame22118, CS, 50, 56, function(cS)
+            if cS > 0 and cS <= 500 then
+                CS = cS
             end
         end)
-        local carrySpeedBox = createFrame2(speedPage, 38)
-        mkLabel(carrySpeedBox, "Carry Speed")
-        createTextBox(carrySpeedBox, CS, 54, 60, function(value)
-            if value > 0 and value < 250 then
-                CS = value
-                if carryController then carryController.carrySpeed = value end
-                if type(saveAllSettings) == "function" then pcall(saveAllSettings) end
+        local frame22120 = createFrame2(speed, 38)
+        mkLabel(frame22120, "Lagger Normal")
+        laggerBox = createTextBox(frame22120, LAGGER_SPEED, 50, 56, function(lAGGERSPEED)
+            if lAGGERSPEED > 0 and lAGGERSPEED <= 500 then
+                LAGGER_SPEED = lAGGERSPEED
             end
         end)
-        local laggerNormalBox = createFrame2(speedPage, 38)
-        mkLabel(laggerNormalBox, "Lagger Normal Speed")
-        createTextBox(laggerNormalBox, LAGGER_SPEED, 54, 60, function(value)
-            if value > 0 and value < 250 then
-                LAGGER_SPEED = value
-                if carryController then carryController.laggerSpeed = value end
-                if type(saveAllSettings) == "function" then pcall(saveAllSettings) end
+        local frame22122 = createFrame2(speed, 38)
+        mkLabel(frame22122, "Lagger Carry")
+        lagger2Box = createTextBox(frame22122, LAGGER_CARRY_SPEED, 50, 56, function(lAGGERCARRYSPEED)
+            if lAGGERCARRYSPEED > 0 and lAGGERCARRYSPEED <= 500 then
+                LAGGER_CARRY_SPEED = lAGGERCARRYSPEED
             end
         end)
-        local laggerCarryBox = createFrame2(speedPage, 38)
-        mkLabel(laggerCarryBox, "Lagger Carry Speed")
-        createTextBox(laggerCarryBox, LAGGER_CARRY_SPEED, 54, 60, function(value)
-            if value > 0 and value < 250 then
-                LAGGER_CARRY_SPEED = value
-                if carryController then carryController.laggerCarrySpeed = value end
-                if type(saveAllSettings) == "function" then pcall(saveAllSettings) end
+        local frame22124 = createFrame2(speed, 38)
+        mkLabel(frame22124, "Current Mode")
+        local text
+        if laggerCarryToggled then
+            text = "Lagger Carry"
+        elseif laggerToggled then
+            text = "Lagger"
+        else
+            text = "Normal"
+            if speedMode then
+                text = "Carry"
+            end
+        end
+        modeValLbl = createCarouselSelector(frame22124, text, {
+            "Normal",
+            "Carry",
+            "Lagger",
+            "Lagger Carry",
+        }, function(value)
+            speedMode = false
+            laggerToggled = false
+            laggerCarryToggled = false
+            if value == "Carry" then
+                speedMode = true
+            elseif value == "Lagger" then
+                laggerToggled = true
+            elseif value == "Lagger Carry" then
+                laggerCarryToggled = true
+            end
+            resetMovementState()
+            if mobSetCarry then
+                mobSetCarry(speedMode)
+            end
+            if mobSetLagger1 then
+                mobSetLagger1(laggerToggled)
+            end
+            if mobSetLagger2 then
+                mobSetLagger2(laggerCarryToggled)
             end
         end)
-
-        createFrame(speedPage, "Active Movement Mode")
-        modeValLbl = Instance.new("TextLabel", createFrame2(speedPage, 38))
-        modeValLbl.Size = UDim2.new(1, -20, 1, 0)
-        modeValLbl.Position = UDim2.new(0, 10, 0, 0)
-        modeValLbl.BackgroundTransparency = 1
-        modeValLbl.TextColor3 = Color3.fromRGB(240, 235, 240)
-        modeValLbl.Font = Enum.Font.GothamBold
-        modeValLbl.TextSize = 12
-        modeValLbl.TextXAlignment = Enum.TextXAlignment.Right
-        refreshSpeedModeLabel()
-        setCarryModeVisual = mkToggle(speedPage, "Carry Mode", function(on)
-            if on ~= (speedMode == true) then toggleCarryMode() end
-        end)
-        setCarryModeVisual(speedMode == true)
-        setLaggerModeVisual = mkToggle(speedPage, "Lagger Normal", function(on)
-            if on ~= (laggerToggled == true) then toggleLaggerMode() end
-        end)
-        setLaggerModeVisual(laggerToggled == true)
-        setLaggerCarryVisual = mkToggle(speedPage, "Lagger Carry", function(on)
-            if on ~= (laggerCarryToggled == true) then toggleLaggerCarryMode() end
-        end)
-        setLaggerCarryVisual(laggerCarryToggled == true)
-
-        createFrame(speedPage, "Auto Movement")
-        autoLeftSetVisual = mkToggle(speedPage, "Auto Left", function(on)
-            autoLeftEnabled = on
-            if on then startAutoLeft() else stopAutoLeft() end
-            if type(saveAllSettings) == "function" then pcall(saveAllSettings) end
-        end)
-        autoLeftSetVisual(autoLeftEnabled == true)
-        autoRightSetVisual = mkToggle(speedPage, "Auto Right", function(on)
-            autoRightEnabled = on
-            if on then startAutoRight() else stopAutoRight() end
-            if type(saveAllSettings) == "function" then pcall(saveAllSettings) end
-        end)
-        autoRightSetVisual(autoRightEnabled == true)
-
-        createFrame(speedPage, "Infinite Jump")
-        infJumpSetVisual = mkToggle(speedPage, "Infinite Jump", function(on)
-            if on then InfiniteJump.start() else InfiniteJump.stop() end
-            if type(saveAllSettings) == "function" then pcall(saveAllSettings) end
-        end)
-        infJumpSetVisual(infJumpEnabled == true)
-
-        -- Combat (integrated from OL1V3R HUB v5, wired to G4RCIA systems)
-        --=========================================================
-        local combatPage = data2022.Combat
-        createFrame(combatPage, "Defense")
-        local antiBatSetVisual = mkToggle(combatPage, "Anti Bat", function(on)
-            if on then startAntiBat() else stopAntiBat() end
-        end)
-        antiBatSetVisual(antiBatEnabled == true)
-
-        setAntiFlingVisual = mkToggle(combatPage, "Anti Fling", function(on)
-            antiFlingEnabled = on
-            if on then antiFlingShield.start() else antiFlingShield.stop() end
-            pcall(saveAllSettings)
-        end)
-        setAntiFlingVisual(antiFlingEnabled == true)
-        if antiFlingEnabled then pcall(function() antiFlingShield.start() end) end
-
-        setUnwalkVisual = mkToggle(combatPage, "Unwalk", function(on)
-            unwalkEnabled = on
-            if on then startUnwalk() else stopUnwalk() end
-            pcall(saveAllSettings)
-        end)
-        setUnwalkVisual(unwalkEnabled == true)
-
-        setAntiRagVisual = mkToggle(combatPage, "Anti Ragdoll", function(on)
-            if on then setAntiRagdollMode("v2") else setAntiRagdollMode("off") end
-        end)
-        setAntiRagVisual(antiRagdollMode == "v1" or antiRagdollMode == "v2")
-
-        createFrame(combatPage, "Bat")
-        autoBatSetVisual = mkToggle(combatPage, "Auto Bat", function(on)
-            if on then enableAutoBat() else disableAutoBat() end
-            pcall(saveAllSettings)
-        end)
-        autoBatSetVisual(autoBatEnabled == true)
-
-        autoBatV2SetVisual = mkToggle(combatPage, "Bypass Bat", function(on)
-            if on then enableBatV2() else disableBatV2() end
-            pcall(saveAllSettings)
-        end)
-        autoBatV2SetVisual(autoBatV2Enabled == true)
-
-        local bypassSpeedRow = createFrame2(combatPage, 38)
-        mkLabel(bypassSpeedRow, "Bypass Speed")
-        createTextBox(bypassSpeedRow, tonumber(_G.AceAntiBypassAimbotSpeed) or 50, 58, 68, function(value)
-            if value > 0 and value < 1000 then
-                _G.AceAntiBypassAimbotSpeed = value
-                if _G.AceAntiBypassSetSpeed then pcall(_G.AceAntiBypassSetSpeed, value) end
-                pcall(saveAllSettings)
-            end
-        end)
-
-        createFrame(combatPage, "Targeting")
-        bodyLockSetVisual = mkToggle(combatPage, "Lock Enemy", function(on)
-            bodyLockEnabled = on
-            if on then
-                if _blSuppressCount == 0 then startBodyLock() end
+        createFrame(speed, "Auto Carry System")
+        carrySystemToggleSetter = mkToggle(speed, "Auto Carry", function(useCarrySystem2127)
+            useCarrySystem = useCarrySystem2127
+            if useCarrySystem2127 then
+                carryController:start()
+                carryController.speedToggled = speedMode
+                if laggerCarryToggled then
+                    carryController:setLaggerMode(2)
+                elseif laggerToggled then
+                    carryController:setLaggerMode(1)
+                else
+                    carryController:setLaggerMode(0)
+                end
+                carryController:setSoftStealEnabled(true)
             else
-                stopBodyLock()
+                carryController:stop()
+                carryController:setSoftStealEnabled(false)
             end
-            pcall(saveAllSettings)
+            saveAllSettings()
         end)
-        bodyLockSetVisual(bodyLockEnabled == true)
-        local lockRangeRow = createFrame2(combatPage, 38)
-        mkLabel(lockRangeRow, "Lock Enemy Range")
-        bodyLockRangeBox = createTextBox(lockRangeRow, bodyLockRange or 20, 58, 68, function(value)
-            if value > 0 and value <= 200 then bodyLockRange = math.floor(value); pcall(saveAllSettings) end
+        local frame22128 = createFrame2(speed, 38)
+        mkLabel(frame22128, "Normal Speed")
+        carrySysNormalBox = createTextBox(frame22128, carryController.normalSpeed, 50, 56, function(value)
+            if value > 0 and value <= 500 then
+                carryController:setNormalSpeed(value)
+                saveAllSettings()
+            end
         end)
-
-        createFrame(combatPage, "Counters")
-        setBatCounterVisual = mkToggle(combatPage, "Bat Counter", function(on)
+        local frame22130 = createFrame2(speed, 38)
+        mkLabel(frame22130, "Carry Speed")
+        carrySysCarryBox = createTextBox(frame22130, carryController.carrySpeed, 50, 56, function(value)
+            if value > 0 and value <= 500 then
+                carryController:setCarrySpeed(value)
+                saveAllSettings()
+            end
+        end)
+        local frame22132 = createFrame2(speed, 38)
+        mkLabel(frame22132, "Lagger Speed")
+        carrySysLaggerBox = createTextBox(frame22132, carryController.laggerSpeed, 50, 56, function(value)
+            if value > 0 and value <= 500 then
+                carryController:setLaggerSpeed(value)
+                saveAllSettings()
+            end
+        end)
+        local frame22134 = createFrame2(speed, 38)
+        mkLabel(frame22134, "Lagger Carry Spd")
+        carrySysLaggerCarryBox = createTextBox(frame22134, carryController.laggerCarrySpeed, 50, 56, function(value)
+            if value > 0 and value <= 500 then
+                carryController:setLaggerCarrySpeed(value)
+                saveAllSettings()
+            end
+        end)
+        local frame22136 = createFrame2(speed, 38)
+        mkLabel(frame22136, "Soft Steal Speed")
+        carrySysSoftStealSpeedBox = createTextBox(frame22136, carryController.softStealSpeed, 50, 56, function(value)
+            if value > 0 and value <= 500 then
+                carryController:setSoftStealSpeed(value)
+                saveAllSettings()
+            end
+        end)
+        local frame22138 = createFrame2(speed, 38)
+        mkLabel(frame22138, "Soft Steal Radius")
+        carrySysSoftStealRadiusBox = createTextBox(frame22138, carryController.softStealRadius, 50, 56, function(value)
+            if value > 0 then
+                carryController:setSoftStealRadius(value)
+                saveAllSettings()
+            end
+        end)
+        createFrame(speed, "Auto Movement")
+        autoLeftSetVisual = mkToggle(speed, "Auto Left", function(on)
+            autoLeftEnabled = on
+            if on then
+                startAutoLeft()
+            else
+                stopAutoLeft()
+            end
+            if mobSetAutoLeft then
+                mobSetAutoLeft(on)
+            end
+        end)
+        autoRightSetVisual = mkToggle(speed, "Auto Right", function(on)
+            autoRightEnabled = on
+            if on then
+                startAutoRight()
+            else
+                stopAutoRight()
+            end
+            if mobSetAutoRight then
+                mobSetAutoRight(on)
+            end
+        end)
+        createFrame(speed, "Teleport")
+        local frame22142 = createFrame2(speed, 38)
+        mkLabel(frame22142, "TP Down")
+        local label = Instance.new("TextButton", frame22142)
+        label.Size = UDim2.new(0.58, 0, 1, 0)
+        label.BackgroundTransparency = 1
+        label.Text = ""
+        label.AutoButtonColor = false
+        label.ZIndex = 8
+        label.MouseButton1Click:Connect(function()
+            teleportDown()
+        end)
+        local textLabel = Instance.new("TextLabel", frame22142)
+        textLabel.Size = UDim2.new(0, 70, 1, 0)
+        textLabel.Position = UDim2.new(1, -78, 0, 0)
+        textLabel.BackgroundTransparency = 1
+        textLabel.Text = "ACTIVATE"
+        textLabel.TextColor3 = Color3.fromRGB(230, 230, 240)
+        textLabel.Font = Enum.Font.GothamBold
+        textLabel.TextSize = 9
+        textLabel.TextXAlignment = Enum.TextXAlignment.Right
+        textLabel.ZIndex = 8
+        G4RCIAHubAutoTPDownSetVisual = mkToggle(speed, "Auto TP Down", function(g4rciaHubAutoTPDown)
+            G4RCIAHubAutoTPDown = g4rciaHubAutoTPDown
+            saveAllSettings()
+        end)
+        local frame22146 = createFrame2(speed, 38)
+        mkLabel(frame22146, "TP Down Height")
+        createTextBox(frame22146, G4RCIAHubAutoTPDownHeight, 50, 56, function(value)
+            G4RCIAHubAutoTPDownHeight = math.clamp(value, 0, 500)
+            saveAllSettings()
+        end)
+        mirrorTPDownSetVisual = mkToggle(speed, "Mirror TP Down", function(value)
+            _G.AmbitiousSetMirrorTPDown(value)
+        end)
+        infJumpSetVisual = mkToggle(speed, "Hold Jump", function(value)
+            _G.setInfJumpInternal(value)
+            saveAllSettings()
+        end)
+        local frame22150 = createFrame2(speed, 38)
+        mkLabel(frame22150, "Jump Mode")
+        infJumpModeSetVisual = createCarouselSelector(frame22150, infJumpMode, {
+            "HOLD",
+            "MANUAL",
+        }, function(infJumpMode2151)
+            if infJumpMode2151 ~= "MANUAL" then
+                infJumpMode2151 = "HOLD"
+            end
+            infJumpMode = infJumpMode2151
+            if infJumpMode == "MANUAL" then
+                _G.AmbitiousStopNormalInfJumpHoldState()
+            end
+            saveAllSettings()
+        end)
+        local custom = data2022.Custom
+        createFrame(custom, "Aimbots")
+        autoBatSetVisual = mkToggle(custom, "Auto Bat", function(on)
+            if on then
+                enableAutoBat()
+            else
+                disableAutoBat()
+            end
+            if mobSetAutoBat then
+                mobSetAutoBat(on)
+            end
+        end)
+        local frame22154 = createFrame2(custom, 38)
+        mkLabel(frame22154, "Bat Aimbot Speed")
+        batSpeedBox = createTextBox(frame22154, BAT_AIMBOT_SPEED, 50, 56, function(bATAIMBOTSPEED)
+            if bATAIMBOTSPEED > 0 and bATAIMBOTSPEED <= 200 then
+                BAT_AIMBOT_SPEED = bATAIMBOTSPEED
+            end
+        end)
+        batDesyncTpSetVisual = mkToggle(custom, "TP BAT", function(on)
+            if on then
+                if not batDesyncTpEnabled then
+                    toggleBatDesyncTp()
+                end
+            elseif batDesyncTpEnabled then
+                toggleBatDesyncTp()
+            end
+        end)
+        if batDesyncTpSetVisual then
+            batDesyncTpSetVisual(batDesyncTpEnabled)
+        end
+        autoBatV2SetVisual = mkToggle(custom, "Bat Bypass", function(on)
+            if on then
+                enableBatV2()
+            else
+                disableBatV2()
+            end
+        end)
+        if autoBatV2SetVisual then
+            autoBatV2SetVisual(autoBatV2Enabled)
+        end
+        _G.AceAimbotSetVisual = autoBatV2SetVisual
+        createFrame(custom, "Counters")
+        setBatCounterVisual = mkToggle(custom, "Bat Counter", function(on)
             batCounterEnabled = on
-            if on then startBatCounter() else stopBatCounter() end
-            pcall(saveAllSettings)
+            if on then
+                startBatCounter()
+            else
+                stopBatCounter()
+            end
         end)
-        setBatCounterVisual(batCounterEnabled == true)
-        setMedusaVisual = mkToggle(combatPage, "Medusa Counter", function(on)
+        setBatCounterV2Visual = mkToggle(custom, "Bat Counter V2", function(on)
+            batCounterV2Enabled = on
+            if on then
+                startBatCounterV2()
+            else
+                stopBatCounterV2()
+            end
+        end)
+        setMedusaVisual = mkToggle(custom, "Medusa Counter", function(on)
             medusaCounterEnabled = on
             if on then
-                if localPlayer.Character then setupMedusaCounter(localPlayer.Character) end
+                if localPlayer.Character then
+                    setupMedusaCounter(localPlayer.Character)
+                else
+                    stopMedusaCounter()
+                end
             else
                 stopMedusaCounter()
             end
-            pcall(saveAllSettings)
+            if setMedusaVisual then
+                setMedusaVisual(on)
+            end
         end)
-        setMedusaVisual(medusaCounterEnabled == true)
-
-        createFrame(combatPage, "Drop & TP Down")
-        dropBrainrotSetVisual = mkToggle(combatPage, "Drop Brainrot", function(on)
+        createFrame(custom, "Defense")
+        bodyLockSetVisual = mkToggle(custom, "Body Lock", function(on)
+            bodyLockEnabled = on
+            if on then
+                if _blSuppressCount == 0 then
+                    startBodyLock()
+                end
+            else
+                stopBodyLock()
+            end
+        end)
+        local frame22163 = createFrame2(custom, 38)
+        mkLabel(frame22163, "Body Lock Range")
+        bodyLockRangeBox = createTextBox(frame22163, bodyLockRange, 50, 56, function(value)
+            if value and value > 0 then
+                bodyLockRange = clamp(floor(value), 5, 200)
+                if bodyLockRangeBox then
+                    bodyLockRangeBox.Text = tostring(bodyLockRange)
+                end
+            end
+        end)
+        setSafeModeVisual = mkToggle(custom, "Safe Mode", function(on)
+            antiKickEnabled = on
+            if on and _G.AmbitiousSafeModeForceStop then
+                _G.AmbitiousSafeModeForceStop("SAFE MODE")
+            end
+            saveAllSettings()
+        end)
+        setNoPlayerCollisionVisual = mkToggle(custom, "No Player Collision", function(on)
+            setNoPlayerCollision(on)
+            saveAllSettings()
+        end)
+        if setNoPlayerCollisionVisual then
+            setNoPlayerCollisionVisual(noPlayerCollisionEnabled)
+        end
+        createFrame(custom, "Survival")
+        local frame22167 = createFrame2(custom, 38)
+        mkLabel(frame22167, "Anti Ragdoll")
+        local text2232
+        if antiRagdollMode == "v1" then
+            text2232 = "V1"
+        else
+            text2232 = "Off"
+            if antiRagdollMode == "v2" then
+                text2232 = "V2"
+            end
+        end
+        local label2171 = createCarouselSelector(frame22167, text2232, {
+            "Off",
+            "V1",
+            "V2",
+        }, function(callback)
+            local lowercaseText = callback:lower()
+            setAntiRagdollMode(lowercaseText)
+        end)
+        _G.updateAntiRagdollUI = function(value)
+            local text = "Off"
+            if value == "v1" then
+                text = "V1"
+            elseif value == "v2" then
+                text = "V2"
+            end
+            if label2171 then
+                label2171.Text = text
+            end
+        end
+        _G.updateAntiRagdollUI(antiRagdollMode)
+        setUnwalkVisual = mkToggle(custom, "Unwalk", function(on)
+            unwalkEnabled = on
+            if on then
+                startUnwalk()
+            else
+                stopUnwalk()
+            end
+            saveAllSettings()
+        end)
+        setAntiDieVisual = mkToggle(custom, "Anti Die", function(on)
+            antiDieEnabled = on
+            if on then
+                antiDie.start()
+            else
+                antiDie.stop()
+            end
+            saveAllSettings()
+        end)
+        if setAntiDieVisual then
+            setAntiDieVisual(antiDieEnabled)
+        end
+        createFrame(custom, "Drop")
+        dropBrainrotSetVisual = mkToggle(custom, "Drop Brainrot", function(on)
             if on then
                 executeDropWithToggle(function(value)
-                    if dropBrainrotSetVisual then dropBrainrotSetVisual(value) end
+                    dropBrainrotSetVisual(value)
+                    if mobSetDropBR then
+                        mobSetDropBR(value)
+                    end
                 end)
-            elseif dropActive then
-                stopDropBrainrot()
             end
         end)
-        dropBrainrotSetVisual(dropActive == true)
-        local dropModeRow = createFrame2(combatPage, 38)
-        mkLabel(dropModeRow, "DROP BR MODE")
-        local dropModeButton = Instance.new("TextButton", dropModeRow)
-        dropModeButton.Size = UDim2.new(0, 92, 0, 24)
-        dropModeButton.Position = UDim2.new(1, -102, 0.5, -12)
-        dropModeButton.BackgroundColor3 = color5
-        dropModeButton.BackgroundTransparency = 0.35
-        dropModeButton.BorderSizePixel = 0
-        dropModeButton.Text = dropMode == 1 and "Fling" or "Jump Drop"
-        dropModeButton.TextColor3 = color4
-        dropModeButton.Font = Enum.Font.GothamBold
-        dropModeButton.TextSize = 10
-        dropModeButton.ZIndex = 8
-        Instance.new("UICorner", dropModeButton).CornerRadius = UDim.new(0, 6)
-        dropModeButton.MouseButton1Click:Connect(function()
-            if dropActive then stopDropBrainrot() end
-            dropMode = dropMode == 1 and 2 or 1
-            dropModeButton.Text = dropMode == 1 and "Fling" or "Jump Drop"
+        setDropVisual = dropBrainrotSetVisual
+        local frame22179 = createFrame2(custom, 38)
+        mkLabel(frame22179, "Drop Mode")
+        dropModeBtnRef = createCarouselSelector(frame22179, dropMode == 1 and "Fling" or "Jump Drop", {
+            "Fling",
+            "Jump Drop",
+        }, function(direction)
+            if dropActive then
+                stopDropBrainrot()
+            end
+            dropMode = direction == "Fling" and 1 or 2
+        end)
+        local visual = data2022.Visual
+        createFrame(visual, "Interface")
+        setEditModeVisual = mkToggle(visual, "Edit Button", function(on)
+            toggleEditMode(on)
+            if on and uiLocked then
+                editModeEnabled = false
+                setEditModeVisual(false)
+            end
+        end)
+        if setEditModeVisual then
+            setEditModeVisual(editModeEnabled)
+        end
+        setLockUIVisual = mkToggle(visual, "Lock UI", function(on)
+            toggleLockUI(on)
+            if on and editModeEnabled then
+                editModeEnabled = false
+                if setEditModeVisual then
+                    setEditModeVisual(false)
+                end
+            end
+        end)
+        setESPVIsual = mkToggle(visual, "Player ESP", function(on)
+            toggleESP(on)
+        end)
+        createFrame(visual, "Camera")
+        setFovVisual = mkToggle(visual, "FOV", function(on)
+            if on then
+                enableCustomFov()
+            else
+                disableCustomFov()
+            end
+        end)
+        if setFovVisual then
+            setFovVisual(fovEnabled)
+        end
+        local frame22186 = createFrame2(visual, 38)
+        mkLabel(frame22186, "FOV Value")
+        fovSliderSet = mkSlider(frame22186, 20, 120, fovValue, function(fovValue2187)
+            fovValue = fovValue2187
+            if not fovEnabled then
+                enableCustomFov()
+                if setFovVisual then
+                    setFovVisual(true)
+                end
+            end
+            local currentCamera2 = workspace.CurrentCamera
+            if currentCamera2 then
+                pcall(function()
+                    currentCamera2.FieldOfView = fovValue
+                end)
+            end
+            return
+        end)
+        setNoCamCollisionVisual = mkToggle(visual, "No Cam Collision", function(on)
+            if on then
+                enableNoCamCollision()
+            else
+                disableNoCamCollision()
+            end
+            saveAllSettings()
+        end)
+        if setNoCamCollisionVisual then
+            setNoCamCollisionVisual(noCamCollisionEnabled)
+        end
+        local frame22190 = createFrame2(visual, 38)
+        mkLabel(frame22190, "Stretch Rez")
+        local object2255, object2256 = mkPill(frame22190, 48)
+        local object2257 = false
+        local function stretchToggleSetter(s)
+            object2257 = s
+            animPill(object2255, object2256, s)
+            if s then
+                enableStretch()
+            else
+                disableStretch()
+            end
+            stretchEnabled = s
+        end
+        local label2196 = Instance.new("TextButton", object2255)
+        label2196.Size = UDim2.new(1, 0, 1, 0)
+        label2196.BackgroundTransparency = 1
+        label2196.Text = ""
+        label2196.AutoButtonColor = false
+        label2196.ZIndex = 10
+        label2196.MouseButton1Click:Connect(function()
+            stretchToggleSetter(not object2257)
+        end)
+        _G.stretchToggleSetter = stretchToggleSetter
+        createFrame(visual, "Performance")
+        setAntiLagVisual = mkToggle(visual, "Anti Lag", function(on)
+            if on then
+                enableAntiLag()
+            else
+                disableAntiLag()
+            end
+        end)
+        G4RCIAHubShowE01WarningSetVisual = mkToggle(visual, "Show E01 Warning", function(on)
+            G4RCIAHubShowE01Warning = on
+            saveAllSettings()
+        end)
+        createFrame(visual, "Environment")
+        local frame22199 = createFrame2(visual, 38)
+        mkLabel(frame22199, "Sky Theme")
+        skySelectorLabel = createCarouselSelector(frame22199, skyTheme, SKY_PRESETS_LIST, function(skyTheme2200)
+            skyTheme = skyTheme2200
+            pcall(applyCustomSky, skyTheme2200)
             pcall(saveAllSettings)
         end)
-        local tpDownSetVisual = mkToggle(combatPage, "TP Down", function(on)
-            if on then
-                teleportDown()
-                task.delay(0.25, function() if tpDownSetVisual then tpDownSetVisual(false) end end)
+        createFrame(visual, "Personalización")
+
+        -- Opciones visuales adicionales portadas de OL1V3R HUB.
+        -- Se mantienen como funciones cosméticas y usan APIs opcionales si están cargadas.
+        local function addVisualLauncher(labelText, buttonText, callback)
+            local row = createFrame2(visual, 38)
+            mkLabel(row, labelText)
+            local openButton = Instance.new("TextButton", row)
+            openButton.Size = UDim2.new(0, 76, 0, 24)
+            openButton.Position = UDim2.new(1, -84, 0.5, -12)
+            openButton.BackgroundColor3 = INP
+            openButton.BackgroundTransparency = 0.18
+            openButton.BorderSizePixel = 0
+            openButton.Text = buttonText
+            openButton.TextColor3 = WHITE
+            openButton.Font = Enum.Font.GothamBold
+            openButton.TextSize = 10
+            openButton.AutoButtonColor = false
+            openButton.ZIndex = 8
+            Instance.new("UICorner", openButton).CornerRadius = UDim.new(1, 0)
+            openButton.Activated:Connect(callback)
+        end
+
+        addVisualLauncher("Outfits V2", "OPEN", function()
+            local api = _G.AmbitiousOutfits
+            if api and type(api.open) == "function" then
+                pcall(api.open)
+            else
+                warn("[G4RCIA HUB] Outfits V2 no está disponible en esta sesión.")
             end
         end)
 
+        addVisualLauncher("CUSTOM SKINS", "OPEN", function()
+            if type(_G._KawatanOpenSkinGallery) == "function" then
+                pcall(_G._KawatanOpenSkinGallery)
+            else
+                warn("[G4RCIA HUB] La galería CUSTOM SKINS no está cargada.")
+            end
+        end)
+
+        do
+            local medusaFrame = createFrame2(visual, 38)
+            mkLabel(medusaFrame, "Medusa Skin")
+            local medusaSkins = {
+                {id = "Default", text = "Default"},
+                {id = "Skull", text = "Skull"},
+                {id = "GoldenDesertEagle", text = "Golden Eagle"},
+            }
+            local function getMedusaSkinIndex()
+                local current = _G.RivalMedusaSkin or "Default"
+                for i, skin in ipairs(medusaSkins) do
+                    if skin.id == current then return i end
+                end
+                return 1
+            end
+            createCarouselSelector(
+                medusaFrame,
+                medusaSkins[getMedusaSkinIndex()].text,
+                { "Default", "Skull", "Golden Eagle" },
+                function(value)
+                    local selected
+                    for _, skin in ipairs(medusaSkins) do
+                        if skin.text == value then selected = skin; break end
+                    end
+                    if selected and type(_G.RivalSetMedusaSkin) == "function" then
+                        pcall(_G.RivalSetMedusaSkin, selected.id)
+                    elseif selected then
+                        warn("[G4RCIA HUB] El selector Medusa necesita que el módulo de skins esté cargado.")
+                    end
+                end
+            )
+        end
+        local batSkin = mkToggle(visual, "Bat Skin", function(direction)
+            katanaSkinEnabled = direction
+            if direction then
+                pcall(function()
+                    katanaSkinController.ApplySkin("KATANA")
+                end)
+            else
+                pcall(function()
+                    katanaSkinController.ApplySkin("NONE")
+                end)
+            end
+            saveAllSettings()
+        end)
+        if batSkin then
+            batSkin(katanaSkinEnabled)
+        end
+        MinecraftBatSetVisual = mkToggle(visual, "Minecraft Bat", function(enabled)
+            minecraftBatSkinEnabled = enabled
+            minecraftBatSkinController.State.enabled = enabled
+            if enabled then
+                pcall(minecraftBatSkinController.Apply)
+            else
+                pcall(minecraftBatSkinController.Remove)
+            end
+            saveAllSettings()
+        end)
+        if MinecraftBatSetVisual then
+            MinecraftBatSetVisual(minecraftBatSkinEnabled)
+        end
+        local frame22204 = createFrame2(visual, 38)
+        mkLabel(frame22204, "MC Bat Color")
+        MinecraftBatColorSelector = createCarouselSelector(frame22204, minecraftBatSkinColorMode, {
+            "Default",
+            "Abyss Blue",
+            "Venom Green",
+            "Royal Gold",
+            "Velvet Rose",
+            "Crimson Night",
+            "RGB",
+        }, function(minecraftBatSkinColorMode2205)
+            minecraftBatSkinColorMode = minecraftBatSkinColorMode2205
+            minecraftBatSkinController.SetColorMode(minecraftBatSkinColorMode2205)
+            saveAllSettings()
+        end)
+        local frame22206 = createFrame2(visual, 38)
+        mkLabel(frame22206, "Anim Pack")
+        local data2271 = {}
+        for _, entry in ipairs(ANIM_PACK_ORDER) do
+            table.insert(data2271, entry[2])
+        end
+        animSelectorLabel = createCarouselSelector(frame22206, currentAnimPack, data2271, function(value)
+            if value == "Off" then
+                disableAnimationPack()
+            else
+                applyAnimationPack(value)
+            end
+        end)
+        local frame22211 = createFrame2(visual, 38)
+        mkLabel(frame22211, "Outfit")
+        local data2276 = {}
+        for _, entry2214 in ipairs(outfits) do
+            table.insert(data2276, entry2214.label)
+        end
+        outfitSelectorLabel = createCarouselSelector(
+            frame22211,
+            outfits[currentOutfitIndex].label,
+            data2276,
+            function(value)
+                for i, entry in ipairs(outfits) do
+                    if entry.label == value then
+                        currentOutfitIndex = i
+                        pcall(function()
+                            applyOutfitByIndex(currentOutfitIndex)
+                        end)
+                        saveAllSettings()
+                        break
+                    end
+                end
+            end
+        )
+        local frame22218 = createFrame2(visual, 56)
+        mkLabel(frame22218, "Background")
+        local rootPart2219 = Instance.new("Frame", frame22218)
+        rootPart2219.Name = "BackgroundPreview"
+        rootPart2219.Size = UDim2.new(0, 56, 0, 44)
+        rootPart2219.Position = UDim2.new(1, -250, 0.5, -22)
+        rootPart2219.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
+        rootPart2219.BackgroundTransparency = 0.15
+        rootPart2219.BorderSizePixel = 0
+        rootPart2219.ClipsDescendants = true
+        rootPart2219.ZIndex = 8
+        Instance.new("UICorner", rootPart2219).CornerRadius = UDim.new(0, 8)
+        local uiStroke = Instance.new("UIStroke", rootPart2219)
+        uiStroke.Color = color3
+        uiStroke.Thickness = 1.2
+        uiStroke.Transparency = 0.55
+        local rootPart2221 = Instance.new("ImageLabel", rootPart2219)
+        rootPart2221.Name = "PreviewImage"
+        rootPart2221.Size = UDim2.new(1, 0, 1, 0)
+        rootPart2221.Position = UDim2.new(0, 0, 0, 0)
+        rootPart2221.BackgroundTransparency = 1
+        rootPart2221.Image = ""
+        rootPart2221.ScaleType = Enum.ScaleType.Crop
+        rootPart2221.ZIndex = 9
+        Instance.new("UICorner", rootPart2221).CornerRadius = UDim.new(0, 8)
+        local label2222 = Instance.new("TextLabel", rootPart2219)
+        label2222.Name = "PreviewPlaceholder"
+        label2222.Size = UDim2.new(1, 0, 1, 0)
+        label2222.BackgroundTransparency = 1
+        label2222.Text = "OFF"
+        label2222.TextColor3 = Color3.fromRGB(160, 160, 170)
+        label2222.Font = Enum.Font.GothamBlack
+        label2222.TextSize = 12
+        label2222.ZIndex = 10
+        local function updateBackgroundPreview(index)
+            local background = BACKGROUND_IMAGES[index]
+            if not background or not background.id or background.id == "" then
+                rootPart2221.Image = ""
+                label2222.Visible = true
+                uiStroke.Color = color3
+            else
+                rootPart2221.Image = background.id
+                label2222.Visible = false
+                uiStroke.Color = getThemeColor()
+            end
+        end
+        local function pulseBackgroundPreview()
+            rootPart2219.Size = UDim2.new(0, 56, 0, 44)
+            TweenService:Create(rootPart2219, TweenInfo.new(0.15, Enum.EasingStyle.Back), {
+                Size = UDim2.new(0, 60, 0, 47),
+            }):Play()
+            task.delay(0.15, function()
+                TweenService:Create(rootPart2219, TweenInfo.new(0.15), {
+                    Size = UDim2.new(0, 56, 0, 44),
+                }):Play()
+            end)
+        end
+        rootPart2219.MouseEnter:Connect(function()
+            TweenService:Create(uiStroke, TweenInfo.new(0.12), {
+                Color = getThemeColor(),
+                Transparency = 0.05,
+            }):Play()
+        end)
+        rootPart2219.MouseLeave:Connect(function()
+            local background = BACKGROUND_IMAGES[backgroundIndex]
+            local hasNoImage = not background or not background.id or background.id == ""
+            TweenService:Create(uiStroke, TweenInfo.new(0.12), {
+                Color = hasNoImage and color3 or getThemeColor(),
+                Transparency = hasNoImage and 0.55 or 0.2,
+            }):Play()
+        end)
+        local data2293 = {}
+        for _, entry2231 in ipairs(BACKGROUND_IMAGES) do
+            table.insert(data2293, entry2231.label)
+        end
+        backgroundSelectorLabel = createCarouselSelector(
+            frame22218,
+            BACKGROUND_IMAGES[backgroundIndex].label,
+            data2293,
+            function(value)
+                for i, entry in ipairs(BACKGROUND_IMAGES) do
+                    if entry.label == value then
+                        applyBackground(i)
+                        updateBackgroundPreview(i)
+                        pulseBackgroundPreview()
+                        saveAllSettings()
+                        break
+                    end
+                end
+            end
+        )
+        if backgroundSelectorLabel then
+            local parent = backgroundSelectorLabel.Parent
+            if parent and parent:IsA("Frame") then
+                parent.Size = UDim2.new(0, 175, 0, 30)
+                parent.Position = UDim2.new(1, -183, 0.5, -15)
+            end
+        end
+        updateBackgroundPreview(backgroundIndex)
+        local settings_ = data2022.Settings
+        createFrame(settings_, "Intro")
+        local frame22237 = createFrame2(settings_, 38)
+        mkLabel(frame22237, "Intro Song")
+        local data2302 = {}
+        for i = 1, #introSongIds do
+            data2302[i] = "Song " .. i
+        end
+        createCarouselSelector(frame22237, "Song " .. currentIntroSongIndex, data2302, function(callback)
+            currentIntroSongIndex = math.clamp(tonumber(callback:match("%d+")) or 1, 1, #introSongIds)
+            saveAllSettings()
+        end)
+        createFrame(settings_, "Auto Steal")
+        setInstaGrab = mkToggle(settings_, "Auto Steal", function(autoStealEnabled)
+            CONFIG.AUTO_STEAL_ENABLED = autoStealEnabled
+            if autoStealEnabled then
+                pcall(startAutoSteal)
+            else
+                stopAutoSteal()
+            end
+            updateProgressBarVisibility()
+        end)
+        local frame22242 = createFrame2(settings_, 38)
+        mkLabel(frame22242, "Steal Radius")
+        radInput = createTextBox(frame22242, CONFIG.STEAL_RANGE, 50, 56, function(value)
+            if value and value >= 5 and value <= 300 then
+                CONFIG.STEAL_RANGE = floor(value + 0.5)
+                autoStealState.StealRadius = CONFIG.STEAL_RANGE
+                radInput.Text = tostring(CONFIG.STEAL_RANGE)
+                saveAllSettings()
+            end
+        end)
+        local frame22244 = createFrame2(settings_, 38)
+        mkLabel(frame22244, "Steal Version")
+        local object2309 = AUTO_STEAL_VARIANT_NAMES
+        autoStealVariantLabel = createCarouselSelector(
+            frame22244,
+            getAutoStealVariantName(autoStealVariant),
+            object2309,
+            function(value)
+                autoStealVariant = getAutoStealVariantIndex(value)
+                saveAllSettings()
+            end
+        )
+        createFrame(settings_, "UI Settings")
+        local frame22247 = createFrame2(settings_, 38)
+        mkLabel(frame22247, "UI Scale")
+        uiScaleBox = createTextBox(frame22247, uiScaleValue, 50, 56, function(value)
+            local n = clamp(floor(value + 0.5), 50, 150)
+            uiScaleValue = n
+            if mainUIScale then
+                mainUIScale.Scale = n / 100
+            end
+            saveAllSettings()
+        end)
+        local frame22250 = createFrame2(settings_, 38)
+        mkLabel(frame22250, "Float Scale")
+        createTextBox(frame22250, floor(floatingButtonScale * 100), 50, 56, function(value)
+            floatingButtonScale = clamp(value, 50, 200) / 100
+            applyFloatingButtonScale()
+            saveAllSettings()
+        end)
+        local frame22252 = createFrame2(settings_, 38)
+        mkLabel(frame22252, "Steal Bar Scale")
+        createTextBox(frame22252, floor(progressBarScale * 100), 50, 56, function(value)
+            progressBarScale = clamp(value, 50, 200) / 100
+            if pbScale then
+                pbScale.Scale = progressBarScale
+            end
+            saveAllSettings()
+        end)
+        createFrame(settings_, "Mobile Buttons")
+        local frame22254 = createFrame2(settings_, 38)
+        mkLabel(frame22254, "Hide Mobile Buttons")
+        local object2322, object2323 = mkPill(frame22254, 48)
+        local ambitiousHideMobileButtons = _G.AmbitiousHideMobileButtons == true
+        local function updateMobileButtonsPill(hidden)
+            ambitiousHideMobileButtons = hidden
+            animPill(object2322, object2323, hidden)
+        end
+        updateMobileButtonsPill(ambitiousHideMobileButtons)
+        local label2260 = Instance.new("TextButton", object2322)
+        label2260.Size = UDim2.new(1, 0, 1, 0)
+        label2260.BackgroundTransparency = 1
+        label2260.Text = ""
+        label2260.AutoButtonColor = false
+        label2260.ZIndex = 10
+        label2260.MouseButton1Click:Connect(function()
+            ambitiousHideMobileButtons = not ambitiousHideMobileButtons
+            _G.AmbitiousHideMobileButtons = ambitiousHideMobileButtons
+            updateMobileButtonsPill(ambitiousHideMobileButtons)
+            _G.AmbitiousApplyMobileButtonsHidden()
+            saveAllSettings()
+        end)
+        local value2328 = #data * 34 + (#data - 1) * 6 + 8
+        local frame22262 = createFrame2(settings_, 38)
+        mkLabel(frame22262, "Buttons to Hide")
+        local vector = Instance.new("Frame", settings_)
+        vector.Name = "HideButtonsList"
+        vector.BackgroundTransparency = 1
+        vector.Size = UDim2.new(1, -4, 0, value2328)
+        vector.LayoutOrder = nextLayoutOrder(settings_)
+        vector.ZIndex = 7
+        vector.ClipsDescendants = true
+        vector.Visible = false
+        local uiListLayout2 = Instance.new("UIListLayout", vector)
+        uiListLayout2.Padding = UDim.new(0, 6)
+        uiListLayout2.SortOrder = Enum.SortOrder.LayoutOrder
+        uiListLayout2.HorizontalAlignment = Enum.HorizontalAlignment.Center
+        Instance.new("UIPadding", vector).PaddingTop = UDim.new(0, 4)
+        for i, entry2266 in ipairs(data) do
+            local frame = Instance.new("Frame", vector)
+            frame.Name = "HideOpt_" .. entry2266.key
+            frame.BackgroundColor3 = color2
+            frame.BackgroundTransparency = 0.7
+            frame.Size = UDim2.new(1, -4, 0, 34)
+            frame.BorderSizePixel = 0
+            frame.LayoutOrder = i
+            frame.ZIndex = 7
+            Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 9)
+            local uiStroke2 = Instance.new("UIStroke", frame)
+            uiStroke2.Color = color3
+            uiStroke2.Thickness = 1
+            uiStroke2.Transparency = 0.5
+            local textLabel = Instance.new("TextLabel", frame)
+            textLabel.BackgroundTransparency = 1
+            textLabel.Text = entry2266.label
+            textLabel.TextColor3 = Color3.fromRGB(235, 235, 240)
+            textLabel.Font = Enum.Font.GothamBold
+            textLabel.TextSize = 11
+            textLabel.TextXAlignment = Enum.TextXAlignment.Left
+            textLabel.Position = UDim2.new(0, 12, 0, 0)
+            textLabel.Size = UDim2.new(1, -70, 1, 0)
+            textLabel.ZIndex = 8
+            local object = _G.AmbitiousMobileHideIncluded(entry2266.key)
+            local rootPart = Instance.new("Frame", frame)
+            rootPart.Name = "Track"
+            rootPart.Size = UDim2.new(0, 34, 0, 18)
+            rootPart.AnchorPoint = Vector2.new(0.5, 0.5)
+            rootPart.Position = UDim2.new(1, -48, 0.5, 0)
+            rootPart.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+            rootPart.BackgroundTransparency = object and 0 or 0.2
+            rootPart.BorderSizePixel = 0
+            rootPart.ZIndex = 8
+            Instance.new("UICorner", rootPart).CornerRadius = UDim.new(0, 9)
+            local uiStroke3 = Instance.new("UIStroke", rootPart)
+            uiStroke3.Color = color3
+            uiStroke3.Thickness = 1
+            uiStroke3.Transparency = 0.45
+            local rootPart2273 = Instance.new("Frame", rootPart)
+            rootPart2273.Name = "Knob"
+            rootPart2273.Size = UDim2.new(0, 13, 0, 13)
+            rootPart2273.AnchorPoint = Vector2.new(0, 0)
+            rootPart2273.Position = object and UDim2.new(1, -16, 0.5, -6) or UDim2.new(0, 3, 0.5, -6)
+            rootPart2273.BackgroundColor3 = object and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 18, 22)
+            rootPart2273.BorderSizePixel = 0
+            rootPart2273.ZIndex = 9
+            Instance.new("UICorner", rootPart2273).CornerRadius = UDim.new(1, 0)
+            local textButton = Instance.new("TextButton", rootPart)
+            textButton.Size = UDim2.new(1, 0, 1, 0)
+            textButton.BackgroundTransparency = 1
+            textButton.Text = ""
+            textButton.AutoButtonColor = false
+            textButton.ZIndex = 10
+            textButton.MouseButton1Click:Connect(function()
+                local ok = not _G.AmbitiousMobileHideIncluded(entry2266.key)
+                _G.AmbitiousMobileHideList[entry2266.key] = ok
+                animPill(rootPart, rootPart2273, ok)
+                _G.AmbitiousApplyMobileButtonsHidden()
+                saveAllSettings()
+            end)
+        end
+        local rootPart2276 = Instance.new("TextButton", frame22262)
+        rootPart2276.Size = UDim2.new(0, 28, 0, 24)
+        rootPart2276.Position = UDim2.new(1, -38, 0.5, -12)
+        rootPart2276.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+        rootPart2276.Text = "▼"
+        rootPart2276.TextColor3 = Color3.fromRGB(220, 220, 230)
+        rootPart2276.Font = Enum.Font.GothamBold
+        rootPart2276.TextSize = 14
+        rootPart2276.AutoButtonColor = false
+        rootPart2276.ZIndex = 8
+        Instance.new("UICorner", rootPart2276).CornerRadius = UDim.new(0, 6)
+        local visible = false
+        rootPart2276.MouseButton1Click:Connect(function()
+            visible = not visible
+            vector.Visible = visible
+            rootPart2276.Text = visible and "▲" or "▼"
+        end)
+        createFrame(settings_, "Config Management")
+        local frame22278 = createFrame2(settings_, 44)
+        frame22278.Size = UDim2.new(1, 0, 0, 44)
+        local rootPart2279 = Instance.new("TextButton", frame22278)
+        rootPart2279.Size = UDim2.new(1, -20, 0.82, 0)
+        rootPart2279.Position = UDim2.new(0, 10, 0.09, 0)
+        rootPart2279.BackgroundColor3 = Color3.fromRGB(85, 255, 255)
+        rootPart2279.BorderSizePixel = 0
+        rootPart2279.Text = ""
+        rootPart2279.AutoButtonColor = false
+        rootPart2279.ZIndex = 8
+        Instance.new("UICorner", rootPart2279).CornerRadius = UDim.new(1, 0)
+        local uiGradient = Instance.new("UIGradient", rootPart2279)
+        uiGradient.Rotation = 90
+        local data2349 = {}
+        local object2350 = ColorSequenceKeypoint.new(0, Color3.fromRGB(120, 120, 130))
+        local object2351 = ColorSequenceKeypoint.new(0.5, Color3.fromRGB(60, 60, 70))
+        data2349[1] = object2350
+        data2349[2] = object2351
+        data2349[3] = ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 20, 26))
+        uiGradient.Color = ColorSequence.new(data2349)
+        local uiStroke2 = Instance.new("UIStroke", rootPart2279)
+        uiStroke2.Color = Color3.fromRGB(200, 200, 215)
+        uiStroke2.Thickness = 1.5
+        uiStroke2.Transparency = 0.55
+        local label2285 = Instance.new("TextLabel", rootPart2279)
+        label2285.Size = UDim2.new(1, 0, 1, 0)
+        label2285.BackgroundTransparency = 1
+        label2285.Text = "SAVE CONFIG"
+        label2285.TextColor3 = Color3.fromRGB(85, 255, 85)
+        label2285.Font = Enum.Font.GothamBlack
+        label2285.TextSize = 13
+        label2285.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+        label2285.TextStrokeTransparency = 0.55
+        label2285.ZIndex = 9
+        rootPart2279.MouseEnter:Connect(function()
+            TweenService:Create(rootPart2279, TweenInfo.new(0.14, Enum.EasingStyle.Quad), {
+                Size = UDim2.new(1, -12, 0.92, 0),
+                Position = UDim2.new(0, 6, 0.04, 0),
+            }):Play()
+            TweenService:Create(uiStroke2, TweenInfo.new(0.14), {
+                Transparency = 0.05,
+            }):Play()
+        end)
+        rootPart2279.MouseLeave:Connect(function()
+            TweenService:Create(rootPart2279, TweenInfo.new(0.14, Enum.EasingStyle.Quad), {
+                Size = UDim2.new(1, -20, 0.82, 0),
+                Position = UDim2.new(0, 10, 0.09, 0),
+            }):Play()
+            TweenService:Create(uiStroke2, TweenInfo.new(0.14), {
+                Transparency = 0.35,
+            }):Play()
+        end)
+        rootPart2279.MouseButton1Click:Connect(function()
+            label2285.Text = saveAllSettings() and "SAVED ✓" or "ERROR"
+            task.delay(1.2, function()
+                if label2285 and label2285.Parent then
+                    label2285.Text = "SAVE CONFIG"
+                end
+            end)
+        end)
+        local frame22286 = createFrame2(settings_, 44)
+        frame22286.Size = UDim2.new(1, 0, 0, 44)
+        local rootPart2287 = Instance.new("TextButton", frame22286)
+        rootPart2287.Size = UDim2.new(1, -20, 0.82, 0)
+        rootPart2287.Position = UDim2.new(0, 10, 0.09, 0)
+        rootPart2287.BackgroundColor3 = Color3.fromRGB(85, 255, 255)
+        rootPart2287.BorderSizePixel = 0
+        rootPart2287.Text = ""
+        rootPart2287.AutoButtonColor = false
+        rootPart2287.ZIndex = 8
+        Instance.new("UICorner", rootPart2287).CornerRadius = UDim.new(1, 0)
+        local uiGradient2 = Instance.new("UIGradient", rootPart2287)
+        uiGradient2.Rotation = 90
+        local data2361 = {}
+        local object2362 = ColorSequenceKeypoint.new(0, Color3.fromRGB(80, 90, 110))
+        local object2363 = ColorSequenceKeypoint.new(0.5, Color3.fromRGB(45, 55, 75))
+        data2361[1] = object2362
+        data2361[2] = object2363
+        data2361[3] = ColorSequenceKeypoint.new(1, Color3.fromRGB(18, 22, 32))
+        uiGradient2.Color = ColorSequence.new(data2361)
+        local uiStroke3 = Instance.new("UIStroke", rootPart2287)
+        uiStroke3.Color = Color3.fromRGB(150, 175, 210)
+        uiStroke3.Thickness = 1.5
+        uiStroke3.Transparency = 0.35
+        local label2293 = Instance.new("TextLabel", rootPart2287)
+        label2293.Size = UDim2.new(1, 0, 1, 0)
+        label2293.BackgroundTransparency = 1
+        label2293.Text = "RESET POSITIONS"
+        label2293.TextColor3 = Color3.fromRGB(85, 255, 255)
+        label2293.Font = Enum.Font.GothamBlack
+        label2293.TextSize = 13
+        label2293.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+        label2293.TextStrokeTransparency = 0.55
+        label2293.ZIndex = 9
+        rootPart2287.MouseEnter:Connect(function()
+            TweenService:Create(rootPart2287, TweenInfo.new(0.14, Enum.EasingStyle.Quad), {
+                Size = UDim2.new(1, -12, 0.92, 0),
+                Position = UDim2.new(0, 6, 0.04, 0),
+            }):Play()
+            TweenService:Create(uiStroke3, TweenInfo.new(0.14), {
+                Transparency = 0.05,
+            }):Play()
+        end)
+        rootPart2287.MouseLeave:Connect(function()
+            TweenService:Create(rootPart2287, TweenInfo.new(0.14, Enum.EasingStyle.Quad), {
+                Size = UDim2.new(1, -20, 0.82, 0),
+                Position = UDim2.new(0, 10, 0.09, 0),
+            }):Play()
+            TweenService:Create(uiStroke3, TweenInfo.new(0.14), {
+                Transparency = 0.35,
+            }):Play()
+        end)
+        local isEnabled = false
+        rootPart2287.MouseButton1Click:Connect(function()
+            if isEnabled then
+                return
+            end
+            isEnabled = true
+            resetFloatingPositions()
+            label2293.Text = "RESET ✓"
+            task.delay(1.2, function()
+                if label2293 and label2293.Parent then
+                    label2293.Text = "RESET POSITIONS"
+                    isEnabled = false
+                end
+            end)
+        end)
+        local frame22295 = createFrame2(settings_, 44)
+        frame22295.Size = UDim2.new(1, 0, 0, 44)
+        local rootPart2296 = Instance.new("TextButton", frame22295)
+        rootPart2296.Size = UDim2.new(1, -20, 0.82, 0)
+        rootPart2296.Position = UDim2.new(0, 10, 0.09, 0)
+        rootPart2296.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        rootPart2296.BorderSizePixel = 0
+        rootPart2296.Text = ""
+        rootPart2296.AutoButtonColor = false
+        rootPart2296.ZIndex = 8
+        Instance.new("UICorner", rootPart2296).CornerRadius = UDim.new(1, 0)
+        local uiGradient3 = Instance.new("UIGradient", rootPart2296)
+        uiGradient3.Rotation = 90
+        local data2374 = {}
+        local object2375 = ColorSequenceKeypoint.new(0, Color3.fromRGB(180, 45, 80))
+        local object2376 = ColorSequenceKeypoint.new(0.5, Color3.fromRGB(120, 25, 55))
+        data2374[1] = object2375
+        data2374[2] = object2376
+        data2374[3] = ColorSequenceKeypoint.new(1, Color3.fromRGB(60, 10, 30))
+        uiGradient3.Color = ColorSequence.new(data2374)
+        local uiStroke4 = Instance.new("UIStroke", rootPart2296)
+        uiStroke4.Color = Color3.fromRGB(255, 130, 170)
+        uiStroke4.Thickness = 1.5
+        uiStroke4.Transparency = 0.35
+        local label2302 = Instance.new("TextLabel", rootPart2296)
+        label2302.Size = UDim2.new(1, 0, 1, 0)
+        label2302.BackgroundTransparency = 1
+        label2302.Text = "DELETE SETTINGS"
+        label2302.TextColor3 = Color3.fromRGB(255, 255, 255)
+        label2302.Font = Enum.Font.GothamBlack
+        label2302.TextSize = 13
+        label2302.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+        label2302.TextStrokeTransparency = 0.55
+        label2302.ZIndex = 9
+        rootPart2296.MouseEnter:Connect(function()
+            TweenService:Create(rootPart2296, TweenInfo.new(0.14, Enum.EasingStyle.Quad), {
+                Size = UDim2.new(1, -12, 0.92, 0),
+                Position = UDim2.new(0, 6, 0.04, 0),
+            }):Play()
+            TweenService:Create(uiStroke4, TweenInfo.new(0.14), {
+                Transparency = 0.05,
+            }):Play()
+        end)
+        rootPart2296.MouseLeave:Connect(function()
+            TweenService:Create(rootPart2296, TweenInfo.new(0.14, Enum.EasingStyle.Quad), {
+                Size = UDim2.new(1, -20, 0.82, 0),
+                Position = UDim2.new(0, 10, 0.09, 0),
+            }):Play()
+            TweenService:Create(uiStroke4, TweenInfo.new(0.14), {
+                Transparency = 0.35,
+            }):Play()
+        end)
+        local value2384 = 0
+        local isEnabled2385 = false
+        rootPart2296.MouseButton1Click:Connect(function()
+            if isEnabled2385 then
+                return
+            end
+            if value2384 == 0 then
+                value2384 = 1
+                label2302.Text = "CONFIRM?"
+                local object = uiGradient3
+                local data = {}
+                local object2389 = ColorSequenceKeypoint.new(0, Color3.fromRGB(230, 70, 100))
+                local object2390 = ColorSequenceKeypoint.new(0.5, Color3.fromRGB(180, 40, 70))
+                data[1] = object2389
+                data[2] = object2390
+                data[3] = ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 15, 40))
+                object.Color = ColorSequence.new(data)
+                task.delay(2, function()
+                    if rootPart2296 and rootPart2296.Parent and value2384 == 1 then
+                        value2384 = 0
+                        label2302.Text = "DELETE SETTINGS"
+                        local object = uiGradient3
+                        local data = {}
+                        local object2397 = ColorSequenceKeypoint.new(0, Color3.fromRGB(180, 45, 80))
+                        local object2398 = ColorSequenceKeypoint.new(0.5, Color3.fromRGB(120, 25, 55))
+                        data[1] = object2397
+                        data[2] = object2398
+                        data[3] = ColorSequenceKeypoint.new(1, Color3.fromRGB(60, 10, 30))
+                        object.Color = ColorSequence.new(data)
+                    end
+                end)
+            elseif value2384 == 1 then
+                isEnabled2385 = true
+                label2302.Text = pcall(resetToFactoryDefaults) and "DELETED ✓" or "ERROR"
+                value2384 = 0
+                task.delay(1.5, function()
+                    if label2302 and label2302.Parent then
+                        label2302.Text = "DELETE SETTINGS"
+                        local object = uiGradient3
+                        local data = {}
+                        local object2406 = ColorSequenceKeypoint.new(0, Color3.fromRGB(180, 45, 80))
+                        local object2407 = ColorSequenceKeypoint.new(0.5, Color3.fromRGB(120, 25, 55))
+                        data[1] = object2406
+                        data[2] = object2407
+                        data[3] = ColorSequenceKeypoint.new(1, Color3.fromRGB(60, 10, 30))
+                        object.Color = ColorSequence.new(data)
+                        isEnabled2385 = false
+                    end
+                end)
+            end
+        end)
         local keybinds = data2022.Keybinds
         createFrame(keybinds, "Keybinds")
         createActionRow(keybinds, "Carry Mode", KB.CarryToggle)
@@ -11547,7 +12582,7 @@ do
         vector2318.LayoutOrder = nextLayoutOrder(keybinds)
         vector2318.ZIndex = 7
         pbFrame = Instance.new("Frame", gui)
-        pbFrame.Size = UDim2.new(0, 320, 0, 76)
+        pbFrame.Size = UDim2.new(0, 320, 0, 70)
         pbFrame.Position = UDim2.new(0.5, -160, 1, -60)
         pbFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
         pbFrame.BackgroundTransparency = 0
@@ -11556,15 +12591,26 @@ do
         pbFrame.ClipsDescendants = true
         pbFrame.Visible = CONFIG.AUTO_STEAL_ENABLED
         pbFrame.ZIndex = 10
-        local printedProgressBranding = addPrintedBranding(
+        local G4RCIAProgressBranding = addG4RCIABranding(
             pbFrame,
             UDim2.new(0, 8, 1, -18),
             UDim2.new(1, -16, 0, 14),
             9
         )
-        if printedProgressBranding then
-            printedProgressBranding.Name = "DiscordLabel"
+        if G4RCIAProgressBranding then
+            G4RCIAProgressBranding.Name = "DiscordLabel"
         end
+        backgroundImagePB = Instance.new("ImageLabel", pbFrame)
+        backgroundImagePB.Name = "BackgroundImagePB"
+        backgroundImagePB.Size = UDim2.new(1, 0, 1, 0)
+        backgroundImagePB.Position = UDim2.new(0, 0, 0, 0)
+        backgroundImagePB.BackgroundTransparency = 1
+        backgroundImagePB.BorderSizePixel = 0
+        backgroundImagePB.Image = ""
+        backgroundImagePB.ScaleType = Enum.ScaleType.Crop
+        backgroundImagePB.ImageTransparency = 1
+        backgroundImagePB.ZIndex = 1
+        Instance.new("UICorner", backgroundImagePB).CornerRadius = UDim.new(0, 14)
         pbScale = Instance.new("UIScale", pbFrame)
         pbScale.Scale = progressBarScale
         if savedProgressBarPos then
@@ -11578,27 +12624,16 @@ do
         Instance.new("UICorner", pbFrame).CornerRadius = UDim.new(0, 14)
         fpsNeon = Instance.new("TextLabel", pbFrame)
         fpsNeon.Name = "FPSNeon"
-        fpsNeon.Size = UDim2.new(0, 112, 0, 14)
-        fpsNeon.Position = UDim2.new(1, -124, 0, 6)
+        fpsNeon.Size = UDim2.new(1, -20, 0, 14)
+        fpsNeon.Position = UDim2.new(0, 12, 0, 6)
         fpsNeon.BackgroundTransparency = 1
         fpsNeon.Text = "--FPS · --ms"
         fpsNeon.TextColor3 = Color3.fromRGB(210, 210, 220)
         fpsNeon.Font = Enum.Font.SciFi
         fpsNeon.TextSize = 11
-        fpsNeon.TextXAlignment = Enum.TextXAlignment.Right
+        fpsNeon.TextXAlignment = Enum.TextXAlignment.Left
         fpsNeon.TextStrokeTransparency = 1
         fpsNeon.ZIndex = 13
-        progressStatus = Instance.new("TextLabel", pbFrame)
-        progressStatus.Name = "AutoGrabStatus"
-        progressStatus.Size = UDim2.new(0, 170, 0, 14)
-        progressStatus.Position = UDim2.new(0, 12, 0, 6)
-        progressStatus.BackgroundTransparency = 1
-        progressStatus.Text = "AUTO AGARRE · BUSCANDO"
-        progressStatus.TextColor3 = Color3.fromRGB(210, 210, 220)
-        progressStatus.Font = Enum.Font.GothamBold
-        progressStatus.TextSize = 10
-        progressStatus.TextXAlignment = Enum.TextXAlignment.Left
-        progressStatus.ZIndex = 13
         local rootPart2320 = Instance.new("Frame", pbFrame)
         rootPart2320.Name = "ProgressRow"
         rootPart2320.Size = UDim2.new(1, -24, 0, 14)
@@ -11681,7 +12716,7 @@ do
     local isActive, object, isPlayerRagdolled, hasAnimationalEquipped, findNearbyArmedPlayer, tryHitBatCounterV2
     createMobilePanel = function()
         local screenGui = Instance.new("ScreenGui")
-        screenGui.Name = "FictionHubMobilePanel"
+        screenGui.Name = "G4RCIAHUBMobilePanel"
         screenGui.ResetOnSpawn = false
         screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
         pcall(function()
@@ -11711,7 +12746,7 @@ do
         btnContainer.Size = UDim2.new(1, 0, 1, 0)
         btnContainer.BackgroundTransparency = 1
         btnContainer.ClipsDescendants = false
-        addPrintedBranding(
+        addG4RCIABranding(
             container,
             UDim2.new(0, 0, 1, -16),
             UDim2.new(1, 0, 0, 14),
@@ -11847,9 +12882,6 @@ do
                         position2 = nil
                         movedDistance = 0
                         _isDraggingButton = false
-                        -- Keep the persistent state selected by the button callback.
-                        -- Do not use temporary press/release coloring.
-                        paintFloatingBtn(button, active)
                     end
                 end
             end
@@ -13063,6 +14095,33 @@ updateUIFromLoaded = function()
     if outfitSelectorLabel then
         outfitSelectorLabel.Text = outfits[currentOutfitIndex].label
     end
+    if backgroundImage then
+        applyBackground(backgroundIndex)
+    end
+    if contentPages and contentPages.Visual then
+        for _, child in ipairs(contentPages.Visual:GetChildren()) do
+            if child:IsA("Frame") and child:FindFirstChild("BackgroundPreview") then
+                local backgroundPreview = child.BackgroundPreview
+                local previewImage = backgroundPreview:FindFirstChild("PreviewImage")
+                local previewPlaceholder = backgroundPreview:FindFirstChild("PreviewPlaceholder")
+                local object = BACKGROUND_IMAGES[backgroundIndex]
+                if previewImage then
+                    if object and object.id and object.id ~= "" then
+                        previewImage.Image = object.id
+                        if previewPlaceholder then
+                            previewPlaceholder.Visible = false
+                        end
+                    else
+                        previewImage.Image = ""
+                        if previewPlaceholder then
+                            previewPlaceholder.Visible = true
+                        end
+                    end
+                end
+                break
+            end
+        end
+    end
     if MobilePanel then
         local floatingPanel = MobilePanel:FindFirstChild("FloatingPanel")
         if floatingPanel then
@@ -13234,6 +14293,42 @@ MobilePanel = createMobilePanel()
 tpBatFloatingButton = createTpBatFloatingButton()
 batV2FloatingButton = createBatV2FloatingButton()
 instaResetFloatingButton = createInstaResetFloatingButton()
+
+-- Colores solicitados: letras G4RCIA moradas y botones naranjas con texto negro.
+do
+    local g4rciaPurple = Color3.fromRGB(170, 85, 255)
+    local buttonOrange = Color3.fromRGB(255, 145, 0)
+    local buttonBlack = Color3.fromRGB(0, 0, 0)
+    local function applyG4RCIAColors(root)
+        if not root then
+            return
+        end
+        for _, object in ipairs(root:GetDescendants()) do
+            if object:IsA("TextButton") and object.BackgroundTransparency < 1 then
+                object.BackgroundColor3 = buttonOrange
+                object.BackgroundTransparency = 0
+                object.TextColor3 = buttonBlack
+                for _, child in ipairs(object:GetDescendants()) do
+                    if child:IsA("TextLabel") then
+                        child.TextColor3 = buttonBlack
+                    end
+                end
+            elseif object:IsA("ImageLabel") and
+                (object.Name == "TitleImage" or object.Name:match("^G4RCIALetter_")) then
+                object.ImageColor3 = g4rciaPurple
+            elseif object:IsA("TextLabel") and object.Name == "G4RCIABranding" then
+                object.TextColor3 = g4rciaPurple
+            end
+        end
+    end
+
+    applyG4RCIAColors(gui)
+    applyG4RCIAColors(MobilePanel)
+    applyG4RCIAColors(tpBatFloatingButton)
+    applyG4RCIAColors(batV2FloatingButton)
+    applyG4RCIAColors(instaResetFloatingButton)
+end
+
 do
     local function createLastPositionTracker()
         local trackerPlayersService = game:GetService("Players")
@@ -13558,9 +14653,9 @@ do
         }
         return rootPart
     end
-    local G4RCIAHubLastPosMarker = createLastPositionTracker()
-    _G.G4RCIAHubLastPosMarker = G4RCIAHubLastPosMarker
-    G4RCIAHubLastPosMarker.Start()
+    local g4rciaHubLastPosMarker = createLastPositionTracker()
+    _G.G4RCIAHubLastPosMarker = g4rciaHubLastPosMarker
+    g4rciaHubLastPosMarker.Start()
 end
 if loadAllSettings() then
     updateUIFromLoaded()
@@ -13850,98 +14945,4 @@ do
         end
     end)
 end
-
--- White press feedback for visible UI buttons (cosmetic only).
-do
-    local boundButtons = setmetatable({}, { __mode = "k" })
-
-    local function bindWhitePressEffect(button)
-        if not button or not button:IsA("GuiButton") or boundButtons[button] then
-            return
-        end
-        boundButtons[button] = true
-
-        local pressed = false
-        local originalBackground
-        local originalTransparency
-        local originalGradient
-        local gradientColor
-        local activeTween
-
-        local function setPressed(state)
-            if state then
-                if pressed then
-                    return
-                end
-                pressed = true
-                originalBackground = button.BackgroundColor3
-                originalTransparency = button.BackgroundTransparency
-                local gradient = button:FindFirstChildOfClass("UIGradient")
-                originalGradient = gradient
-                gradientColor = gradient and gradient.Color or nil
-
-                if activeTween then
-                    activeTween:Cancel()
-                end
-                button.BackgroundTransparency = math.min(originalTransparency, 0.15)
-                activeTween = TweenService:Create(
-                    button,
-                    TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-                    { BackgroundColor3 = Color3.new(1, 1, 1) }
-                )
-                activeTween:Play()
-                if gradient then
-                    gradient.Color = ColorSequence.new(Color3.new(1, 1, 1))
-                end
-            elseif pressed then
-                pressed = false
-                if activeTween then
-                    activeTween:Cancel()
-                end
-                activeTween = TweenService:Create(
-                    button,
-                    TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-                    {
-                        BackgroundColor3 = originalBackground,
-                        BackgroundTransparency = originalTransparency,
-                    }
-                )
-                activeTween:Play()
-                if originalGradient and originalGradient.Parent == button and gradientColor then
-                    originalGradient.Color = gradientColor
-                end
-            end
-        end
-
-        button.InputBegan:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1
-                or input.UserInputType == Enum.UserInputType.Touch then
-                setPressed(true)
-            end
-        end)
-
-        button.InputEnded:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1
-                or input.UserInputType == Enum.UserInputType.Touch then
-                setPressed(false)
-            end
-        end)
-    end
-
-    local function watchButtonContainer(container)
-        if not container then
-            return
-        end
-        for _, descendant in ipairs(container:GetDescendants()) do
-            bindWhitePressEffect(descendant)
-        end
-        container.DescendantAdded:Connect(function(descendant)
-            bindWhitePressEffect(descendant)
-        end)
-    end
-
-    watchButtonContainer(main)
-    watchButtonContainer(MobilePanel)
-end
-
 return
