@@ -11292,222 +11292,90 @@ do
             mkLabel(frame2, labelText)
             createTextButton(frame2, buttonText)
         end
-        local speed = data2022.Speed
-        createFrame(speed, "Base Speeds")
-        local frame2 = createFrame2(speed, 38)
-        mkLabel(frame2, "Normal Speed")
-        normalBox = createTextBox(frame2, NS, 50, 56, function(nS)
-            if nS > 0 and nS <= 500 then
-                NS = nS
-            end
-            return
-        end)
-        local frame22118 = createFrame2(speed, 38)
-        mkLabel(frame22118, "Carry Speed")
-        carryBox = createTextBox(frame22118, CS, 50, 56, function(cS)
-            if cS > 0 and cS <= 500 then
-                CS = cS
+        -- SPEED PAGE: settings and movement controls ported to G4RCIA's UI.
+        local speedPage = data2022.Speed
+        createFrame(speedPage, "Movement Speeds")
+        local normalSpeedBox = createFrame2(speedPage, 38)
+        mkLabel(normalSpeedBox, "Normal Speed")
+        createTextBox(normalSpeedBox, NS, 54, 60, function(value)
+            if value > 0 and value < 250 then
+                NS = value
+                if carryController then carryController.normalSpeed = value end
+                if type(saveAllSettings) == "function" then pcall(saveAllSettings) end
             end
         end)
-        local frame22120 = createFrame2(speed, 38)
-        mkLabel(frame22120, "Lagger Normal")
-        laggerBox = createTextBox(frame22120, LAGGER_SPEED, 50, 56, function(lAGGERSPEED)
-            if lAGGERSPEED > 0 and lAGGERSPEED <= 500 then
-                LAGGER_SPEED = lAGGERSPEED
+        local carrySpeedBox = createFrame2(speedPage, 38)
+        mkLabel(carrySpeedBox, "Carry Speed")
+        createTextBox(carrySpeedBox, CS, 54, 60, function(value)
+            if value > 0 and value < 250 then
+                CS = value
+                if carryController then carryController.carrySpeed = value end
+                if type(saveAllSettings) == "function" then pcall(saveAllSettings) end
             end
         end)
-        local frame22122 = createFrame2(speed, 38)
-        mkLabel(frame22122, "Lagger Carry")
-        lagger2Box = createTextBox(frame22122, LAGGER_CARRY_SPEED, 50, 56, function(lAGGERCARRYSPEED)
-            if lAGGERCARRYSPEED > 0 and lAGGERCARRYSPEED <= 500 then
-                LAGGER_CARRY_SPEED = lAGGERCARRYSPEED
+        local laggerNormalBox = createFrame2(speedPage, 38)
+        mkLabel(laggerNormalBox, "Lagger Normal Speed")
+        createTextBox(laggerNormalBox, LAGGER_SPEED, 54, 60, function(value)
+            if value > 0 and value < 250 then
+                LAGGER_SPEED = value
+                if carryController then carryController.laggerSpeed = value end
+                if type(saveAllSettings) == "function" then pcall(saveAllSettings) end
             end
         end)
-        local frame22124 = createFrame2(speed, 38)
-        mkLabel(frame22124, "Current Mode")
-        local text
-        if laggerCarryToggled then
-            text = "Lagger Carry"
-        elseif laggerToggled then
-            text = "Lagger"
-        else
-            text = "Normal"
-            if speedMode then
-                text = "Carry"
-            end
-        end
-        modeValLbl = createCarouselSelector(frame22124, text, {
-            "Normal",
-            "Carry",
-            "Lagger",
-            "Lagger Carry",
-        }, function(value)
-            speedMode = false
-            laggerToggled = false
-            laggerCarryToggled = false
-            if value == "Carry" then
-                speedMode = true
-            elseif value == "Lagger" then
-                laggerToggled = true
-            elseif value == "Lagger Carry" then
-                laggerCarryToggled = true
-            end
-            resetMovementState()
-            if mobSetCarry then
-                mobSetCarry(speedMode)
-            end
-            if mobSetLagger1 then
-                mobSetLagger1(laggerToggled)
-            end
-            if mobSetLagger2 then
-                mobSetLagger2(laggerCarryToggled)
+        local laggerCarryBox = createFrame2(speedPage, 38)
+        mkLabel(laggerCarryBox, "Lagger Carry Speed")
+        createTextBox(laggerCarryBox, LAGGER_CARRY_SPEED, 54, 60, function(value)
+            if value > 0 and value < 250 then
+                LAGGER_CARRY_SPEED = value
+                if carryController then carryController.laggerCarrySpeed = value end
+                if type(saveAllSettings) == "function" then pcall(saveAllSettings) end
             end
         end)
-        createFrame(speed, "Auto Carry System")
-        carrySystemToggleSetter = mkToggle(speed, "Auto Carry", function(useCarrySystem2127)
-            useCarrySystem = useCarrySystem2127
-            if useCarrySystem2127 then
-                carryController:start()
-                carryController.speedToggled = speedMode
-                if laggerCarryToggled then
-                    carryController:setLaggerMode(2)
-                elseif laggerToggled then
-                    carryController:setLaggerMode(1)
-                else
-                    carryController:setLaggerMode(0)
-                end
-                carryController:setSoftStealEnabled(true)
-            else
-                carryController:stop()
-                carryController:setSoftStealEnabled(false)
-            end
-            saveAllSettings()
+
+        createFrame(speedPage, "Active Movement Mode")
+        modeValLbl = Instance.new("TextLabel", createFrame2(speedPage, 38))
+        modeValLbl.Size = UDim2.new(1, -20, 1, 0)
+        modeValLbl.Position = UDim2.new(0, 10, 0, 0)
+        modeValLbl.BackgroundTransparency = 1
+        modeValLbl.TextColor3 = Color3.fromRGB(240, 235, 240)
+        modeValLbl.Font = Enum.Font.GothamBold
+        modeValLbl.TextSize = 12
+        modeValLbl.TextXAlignment = Enum.TextXAlignment.Right
+        refreshSpeedModeLabel()
+        setCarryModeVisual = mkToggle(speedPage, "Carry Mode", function(on)
+            if on ~= (speedMode == true) then toggleCarryMode() end
         end)
-        local frame22128 = createFrame2(speed, 38)
-        mkLabel(frame22128, "Normal Speed")
-        carrySysNormalBox = createTextBox(frame22128, carryController.normalSpeed, 50, 56, function(value)
-            if value > 0 and value <= 500 then
-                carryController:setNormalSpeed(value)
-                saveAllSettings()
-            end
+        setCarryModeVisual(speedMode == true)
+        setLaggerModeVisual = mkToggle(speedPage, "Lagger Normal", function(on)
+            if on ~= (laggerToggled == true) then toggleLaggerMode() end
         end)
-        local frame22130 = createFrame2(speed, 38)
-        mkLabel(frame22130, "Carry Speed")
-        carrySysCarryBox = createTextBox(frame22130, carryController.carrySpeed, 50, 56, function(value)
-            if value > 0 and value <= 500 then
-                carryController:setCarrySpeed(value)
-                saveAllSettings()
-            end
+        setLaggerModeVisual(laggerToggled == true)
+        setLaggerCarryVisual = mkToggle(speedPage, "Lagger Carry", function(on)
+            if on ~= (laggerCarryToggled == true) then toggleLaggerCarryMode() end
         end)
-        local frame22132 = createFrame2(speed, 38)
-        mkLabel(frame22132, "Lagger Speed")
-        carrySysLaggerBox = createTextBox(frame22132, carryController.laggerSpeed, 50, 56, function(value)
-            if value > 0 and value <= 500 then
-                carryController:setLaggerSpeed(value)
-                saveAllSettings()
-            end
-        end)
-        local frame22134 = createFrame2(speed, 38)
-        mkLabel(frame22134, "Lagger Carry Spd")
-        carrySysLaggerCarryBox = createTextBox(frame22134, carryController.laggerCarrySpeed, 50, 56, function(value)
-            if value > 0 and value <= 500 then
-                carryController:setLaggerCarrySpeed(value)
-                saveAllSettings()
-            end
-        end)
-        local frame22136 = createFrame2(speed, 38)
-        mkLabel(frame22136, "Soft Steal Speed")
-        carrySysSoftStealSpeedBox = createTextBox(frame22136, carryController.softStealSpeed, 50, 56, function(value)
-            if value > 0 and value <= 500 then
-                carryController:setSoftStealSpeed(value)
-                saveAllSettings()
-            end
-        end)
-        local frame22138 = createFrame2(speed, 38)
-        mkLabel(frame22138, "Soft Steal Radius")
-        carrySysSoftStealRadiusBox = createTextBox(frame22138, carryController.softStealRadius, 50, 56, function(value)
-            if value > 0 then
-                carryController:setSoftStealRadius(value)
-                saveAllSettings()
-            end
-        end)
-        createFrame(speed, "Auto Movement")
-        autoLeftSetVisual = mkToggle(speed, "Auto Left", function(on)
+        setLaggerCarryVisual(laggerCarryToggled == true)
+
+        createFrame(speedPage, "Auto Movement")
+        autoLeftSetVisual = mkToggle(speedPage, "Auto Left", function(on)
             autoLeftEnabled = on
-            if on then
-                startAutoLeft()
-            else
-                stopAutoLeft()
-            end
-            if mobSetAutoLeft then
-                mobSetAutoLeft(on)
-            end
+            if on then startAutoLeft() else stopAutoLeft() end
+            if type(saveAllSettings) == "function" then pcall(saveAllSettings) end
         end)
-        autoRightSetVisual = mkToggle(speed, "Auto Right", function(on)
+        autoLeftSetVisual(autoLeftEnabled == true)
+        autoRightSetVisual = mkToggle(speedPage, "Auto Right", function(on)
             autoRightEnabled = on
-            if on then
-                startAutoRight()
-            else
-                stopAutoRight()
-            end
-            if mobSetAutoRight then
-                mobSetAutoRight(on)
-            end
+            if on then startAutoRight() else stopAutoRight() end
+            if type(saveAllSettings) == "function" then pcall(saveAllSettings) end
         end)
-        createFrame(speed, "Teleport")
-        local frame22142 = createFrame2(speed, 38)
-        mkLabel(frame22142, "TP Down")
-        local label = Instance.new("TextButton", frame22142)
-        label.Size = UDim2.new(0.58, 0, 1, 0)
-        label.BackgroundTransparency = 1
-        label.Text = ""
-        label.AutoButtonColor = false
-        label.ZIndex = 8
-        label.MouseButton1Click:Connect(function()
-            teleportDown()
+        autoRightSetVisual(autoRightEnabled == true)
+
+        createFrame(speedPage, "Infinite Jump")
+        infJumpSetVisual = mkToggle(speedPage, "Infinite Jump", function(on)
+            if on then InfiniteJump.start() else InfiniteJump.stop() end
+            if type(saveAllSettings) == "function" then pcall(saveAllSettings) end
         end)
-        local textLabel = Instance.new("TextLabel", frame22142)
-        textLabel.Size = UDim2.new(0, 70, 1, 0)
-        textLabel.Position = UDim2.new(1, -78, 0, 0)
-        textLabel.BackgroundTransparency = 1
-        textLabel.Text = "ACTIVATE"
-        textLabel.TextColor3 = Color3.fromRGB(230, 230, 240)
-        textLabel.Font = Enum.Font.GothamBold
-        textLabel.TextSize = 9
-        textLabel.TextXAlignment = Enum.TextXAlignment.Right
-        textLabel.ZIndex = 8
-        G4RCIAHubAutoTPDownSetVisual = mkToggle(speed, "Auto TP Down", function(G4RCIAHubAutoTPDown)
-            G4RCIAHubAutoTPDown = G4RCIAHubAutoTPDown
-            saveAllSettings()
-        end)
-        local frame22146 = createFrame2(speed, 38)
-        mkLabel(frame22146, "TP Down Height")
-        createTextBox(frame22146, G4RCIAHubAutoTPDownHeight, 50, 56, function(value)
-            G4RCIAHubAutoTPDownHeight = math.clamp(value, 0, 500)
-            saveAllSettings()
-        end)
-        mirrorTPDownSetVisual = mkToggle(speed, "Mirror TP Down", function(value)
-            _G.AmbitiousSetMirrorTPDown(value)
-        end)
-        infJumpSetVisual = mkToggle(speed, "Hold Jump", function(value)
-            _G.setInfJumpInternal(value)
-            saveAllSettings()
-        end)
-        local frame22150 = createFrame2(speed, 38)
-        mkLabel(frame22150, "Jump Mode")
-        infJumpModeSetVisual = createCarouselSelector(frame22150, infJumpMode, {
-            "HOLD",
-            "MANUAL",
-        }, function(infJumpMode2151)
-            if infJumpMode2151 ~= "MANUAL" then
-                infJumpMode2151 = "HOLD"
-            end
-            infJumpMode = infJumpMode2151
-            if infJumpMode == "MANUAL" then
-                _G.AmbitiousStopNormalInfJumpHoldState()
-            end
-            saveAllSettings()
-        end)
+        infJumpSetVisual(infJumpEnabled == true)
+
         local custom = data2022.Custom
         createFrame(custom, "Aimbots")
         autoBatSetVisual = mkToggle(custom, "Auto Bat", function(on)
