@@ -332,8 +332,6 @@ do
         CONFIG_FILE = "FictionHub.json"
         BAT_V2_HIT_DIST = 4.5
         _isDraggingButton = false
-        backgroundIndex = 1
-        backgroundImageTransparency = 0.55
         floatingButtonScale = 1
         progressBarScale = 1
         _floatingUIScales = {}
@@ -1188,79 +1186,6 @@ do
     end
     currentOutfitIndex = 1
     outfitSelectorLabel = nil
-    BACKGROUND_IMAGES = {
-        {
-            label = "Off",
-            id = nil,
-        },
-        {
-            label = "BG 1",
-            id = "rbxassetid://77785523954153",
-        },
-        {
-            label = "BG 2",
-            id = "rbxassetid://122815453745063",
-        },
-        {
-            label = "BG 3",
-            id = "rbxassetid://77581705786454",
-        },
-        {
-            label = "BG 4",
-            id = "rbxassetid://86508089972764",
-        },
-        {
-            label = "BG 5",
-            id = "rbxassetid://99747773532595",
-        },
-        {
-            label = "BG 6",
-            id = "rbxassetid://139362780018712",
-        },
-        {
-            label = "BG 7",
-            id = "rbxassetid://81570223894096",
-        },
-        {
-            label = "BG 8",
-            id = "rbxassetid://94047991986188",
-        },
-        {
-            label = "BG 9",
-            id = "rbxassetid://118783198922289",
-        },
-        {
-            label = "BG 10",
-            id = "rbxassetid://101833990704596",
-        },
-        {
-            label = "BG 11",
-            id = "rbxassetid://109527418380162",
-        },
-    }
-    backgroundSelectorLabel = nil
-    backgroundImage = nil
-    backgroundImagePB = nil
-    applyBackground = function(index)
-        backgroundIndex = clamp(index or 1, 1, #BACKGROUND_IMAGES)
-        local background = BACKGROUND_IMAGES[backgroundIndex]
-        if not background then
-            return
-        end
-        local id = background.id or ""
-        local transparency = background.id and backgroundImageTransparency or 1
-        if backgroundImage and backgroundImage.Parent then
-            backgroundImage.Image = id
-            backgroundImage.ImageTransparency = transparency
-        end
-        if backgroundImagePB and backgroundImagePB.Parent then
-            backgroundImagePB.Image = id
-            backgroundImagePB.ImageTransparency = id ~= "" and math.min(transparency + 0.15, 1) or 1
-        end
-        if backgroundSelectorLabel then
-            backgroundSelectorLabel.Text = background.label
-        end
-    end
     do
         local function loadAvatarAsset(assetId)
             local ok, result = pcall(function()
@@ -3296,6 +3221,9 @@ do
             if progressPct then
                 progressPct.Text = "0%"
             end
+            if progressStatus then
+                progressStatus.Text = "AUTO AGARRE · EN PROCESO"
+            end
             task.spawn(function()
                 for _, f in ipairs(object885.hold) do
                     task.spawn(f)
@@ -3413,6 +3341,9 @@ do
                     end
                     object885.ready = true
                     autoStealBusy = false
+                    if progressStatus and autoStealState.AutoStealEnabled then
+                        progressStatus.Text = "AUTO AGARRE · BUSCANDO"
+                    end
                     return
                 end
                 if exitTo == 2 then
@@ -3424,6 +3355,9 @@ do
                     end
                     object885.ready = true
                     autoStealBusy = false
+                    if progressStatus and autoStealState.AutoStealEnabled then
+                        progressStatus.Text = "AUTO AGARRE · BUSCANDO"
+                    end
                     task.wait()
                     local elapsed, progress = findNearestPrompt()
                     if elapsed then
@@ -3440,6 +3374,9 @@ do
                         progressPct.Text = "0%"
                     end
                     object885.ready = true
+                    if progressStatus and autoStealState.AutoStealEnabled then
+                        progressStatus.Text = "AUTO AGARRE · BUSCANDO"
+                    end
                     return
                 end
                 autoStealBusy = false
@@ -3450,6 +3387,9 @@ do
                     progressPct.Text = "0%"
                 end
                 object885.ready = true
+                if progressStatus and autoStealState.AutoStealEnabled then
+                    progressStatus.Text = "AUTO AGARRE · BUSCANDO"
+                end
             end)
         end
         startAutoSteal = function()
@@ -3472,6 +3412,9 @@ do
             autoStealState.StealRadius = CONFIG.STEAL_RANGE
             autoStealState.AutoStealEnabled = true
             CONFIG.AUTO_STEAL_ENABLED = true
+            if progressStatus then
+                progressStatus.Text = "AUTO AGARRE · BUSCANDO"
+            end
             autoStealConnection = RunService.Heartbeat:Connect(function()
                 if not autoStealState.AutoStealEnabled or autoStealBusy then
                     return
@@ -3492,6 +3435,9 @@ do
         autoStealBusy = false
         autoStealState.AutoStealEnabled = false
         CONFIG.AUTO_STEAL_ENABLED = false
+        if progressStatus then
+            progressStatus.Text = "AUTO AGARRE · DESACTIVADO"
+        end
         if progressFill then
             TweenService:Create(progressFill, TweenInfo.new(0.2), {
                 Size = UDim2.new(0, 0, 1, 0),
@@ -3543,6 +3489,7 @@ do
     keyButtonRefs = {}
     progressFill = nil
     progressPct = nil
+    progressStatus = nil
     progressRadLbl = nil
     pbFrame = nil
     speedLabel = nil
@@ -9467,8 +9414,6 @@ buildConfigTable = function()
         editMode = editModeEnabled,
         floatingButtonScale = floatingButtonScale,
         outfitIndex = currentOutfitIndex,
-        backgroundIndex = backgroundIndex,
-        backgroundImageTransparency = backgroundImageTransparency,
         themeColor = currentColorTheme,
         useCarrySystem = useCarrySystem,
         autoStealVariant = autoStealVariant,
@@ -9764,12 +9709,6 @@ loadAllSettings = function()
             end
         end)
     end
-    if result.backgroundIndex then
-        backgroundIndex = clamp(result.backgroundIndex, 1, #BACKGROUND_IMAGES)
-    end
-    if result.backgroundImageTransparency ~= nil then
-        backgroundImageTransparency = clamp(result.backgroundImageTransparency, 0, 1)
-    end
     useCarrySystem = result.useCarrySystem or false
     autoStealVariant = clamp(tonumber(result.autoStealVariant) or 1, 1, 3)
     if autoStealVariantLabel then
@@ -9949,25 +9888,6 @@ forceResetUI = function()
     currentColorTheme = "Gris"
     selectedColor = colorThemes["Gris"]
     updateAllUIThemeColors(selectedColor)
-    backgroundIndex = 1
-    if backgroundImage then
-        applyBackground(1)
-    end
-    if contentPages and contentPages.Visual then
-        for _, child in ipairs(contentPages.Visual:GetChildren()) do
-            if child:IsA("Frame") and child:FindFirstChild("BackgroundPreview") then
-                local previewImage = child.BackgroundPreview:FindFirstChild("PreviewImage")
-                local previewPlaceholder = child.BackgroundPreview:FindFirstChild("PreviewPlaceholder")
-                if previewImage then
-                    previewImage.Image = ""
-                end
-                if previewPlaceholder then
-                    previewPlaceholder.Visible = true
-                end
-                break
-            end
-        end
-    end
     if miniBtn then
         miniBtn.TextColor3 = Color3.fromRGB(210, 210, 220)
     end
@@ -10167,9 +10087,6 @@ resetToFactoryDefaults = function()
         currentOutfitIndex = 1
         currentColorTheme = "Gris"
         selectedColor = colorThemes.Gris
-        backgroundIndex = 1
-        backgroundImageTransparency = 0.35
-        applyBackground(1)
         for k, entry in pairs(DEFAULT_KB) do
             if KB[k] then
                 KB[k].kb = entry.kb
@@ -10215,6 +10132,11 @@ end
 updateProgressBarVisibility = function()
     if pbFrame then
         pbFrame.Visible = CONFIG.AUTO_STEAL_ENABLED
+    end
+    if progressStatus then
+        progressStatus.Text = CONFIG.AUTO_STEAL_ENABLED
+            and (autoStealBusy and "AUTO AGARRE · EN PROCESO" or "AUTO AGARRE · BUSCANDO")
+            or "AUTO AGARRE · DESACTIVADO"
     end
 end
 applyShimmerToText = function(object, speed)
@@ -10574,17 +10496,6 @@ do
         main.ClipsDescendants = true
         Instance.new("UICorner", main).CornerRadius = UDim.new(0, 18)
         addPrintedBranding(main, UDim2.new(0, 10, 1, -28), UDim2.new(1, -20, 0, 18), 10)
-        backgroundImage = Instance.new("ImageLabel", main)
-        backgroundImage.Name = "BackgroundImage"
-        backgroundImage.Size = UDim2.new(1, 0, 1, 0)
-        backgroundImage.Position = UDim2.new(0, 0, 0, 0)
-        backgroundImage.BackgroundTransparency = 1
-        backgroundImage.BorderSizePixel = 0
-        backgroundImage.Image = ""
-        backgroundImage.ScaleType = Enum.ScaleType.Stretch
-        backgroundImage.ImageTransparency = 1
-        backgroundImage.ZIndex = 1
-        Instance.new("UICorner", backgroundImage).CornerRadius = UDim.new(0, 18)
         mainUIScale = Instance.new("UIScale", main)
         mainUIScale.Scale = uiScaleValue / 100
         local frame = Instance.new("Frame", main)
@@ -11971,105 +11882,6 @@ do
                 end
             end
         )
-        local frame22218 = createFrame2(visual, 56)
-        mkLabel(frame22218, "Background")
-        local rootPart2219 = Instance.new("Frame", frame22218)
-        rootPart2219.Name = "BackgroundPreview"
-        rootPart2219.Size = UDim2.new(0, 56, 0, 44)
-        rootPart2219.Position = UDim2.new(1, -250, 0.5, -22)
-        rootPart2219.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
-        rootPart2219.BackgroundTransparency = 0.15
-        rootPart2219.BorderSizePixel = 0
-        rootPart2219.ClipsDescendants = true
-        rootPart2219.ZIndex = 8
-        Instance.new("UICorner", rootPart2219).CornerRadius = UDim.new(0, 8)
-        local uiStroke = Instance.new("UIStroke", rootPart2219)
-        uiStroke.Color = color3
-        uiStroke.Thickness = 1.2
-        uiStroke.Transparency = 0.55
-        local rootPart2221 = Instance.new("ImageLabel", rootPart2219)
-        rootPart2221.Name = "PreviewImage"
-        rootPart2221.Size = UDim2.new(1, 0, 1, 0)
-        rootPart2221.Position = UDim2.new(0, 0, 0, 0)
-        rootPart2221.BackgroundTransparency = 1
-        rootPart2221.Image = ""
-        rootPart2221.ScaleType = Enum.ScaleType.Crop
-        rootPart2221.ZIndex = 9
-        Instance.new("UICorner", rootPart2221).CornerRadius = UDim.new(0, 8)
-        local label2222 = Instance.new("TextLabel", rootPart2219)
-        label2222.Name = "PreviewPlaceholder"
-        label2222.Size = UDim2.new(1, 0, 1, 0)
-        label2222.BackgroundTransparency = 1
-        label2222.Text = "OFF"
-        label2222.TextColor3 = Color3.fromRGB(160, 160, 170)
-        label2222.Font = Enum.Font.GothamBlack
-        label2222.TextSize = 12
-        label2222.ZIndex = 10
-        local function updateBackgroundPreview(index)
-            local background = BACKGROUND_IMAGES[index]
-            if not background or not background.id or background.id == "" then
-                rootPart2221.Image = ""
-                label2222.Visible = true
-                uiStroke.Color = color3
-            else
-                rootPart2221.Image = background.id
-                label2222.Visible = false
-                uiStroke.Color = getThemeColor()
-            end
-        end
-        local function pulseBackgroundPreview()
-            rootPart2219.Size = UDim2.new(0, 56, 0, 44)
-            TweenService:Create(rootPart2219, TweenInfo.new(0.15, Enum.EasingStyle.Back), {
-                Size = UDim2.new(0, 60, 0, 47),
-            }):Play()
-            task.delay(0.15, function()
-                TweenService:Create(rootPart2219, TweenInfo.new(0.15), {
-                    Size = UDim2.new(0, 56, 0, 44),
-                }):Play()
-            end)
-        end
-        rootPart2219.MouseEnter:Connect(function()
-            TweenService:Create(uiStroke, TweenInfo.new(0.12), {
-                Color = getThemeColor(),
-                Transparency = 0.05,
-            }):Play()
-        end)
-        rootPart2219.MouseLeave:Connect(function()
-            local background = BACKGROUND_IMAGES[backgroundIndex]
-            local hasNoImage = not background or not background.id or background.id == ""
-            TweenService:Create(uiStroke, TweenInfo.new(0.12), {
-                Color = hasNoImage and color3 or getThemeColor(),
-                Transparency = hasNoImage and 0.55 or 0.2,
-            }):Play()
-        end)
-        local data2293 = {}
-        for _, entry2231 in ipairs(BACKGROUND_IMAGES) do
-            table.insert(data2293, entry2231.label)
-        end
-        backgroundSelectorLabel = createCarouselSelector(
-            frame22218,
-            BACKGROUND_IMAGES[backgroundIndex].label,
-            data2293,
-            function(value)
-                for i, entry in ipairs(BACKGROUND_IMAGES) do
-                    if entry.label == value then
-                        applyBackground(i)
-                        updateBackgroundPreview(i)
-                        pulseBackgroundPreview()
-                        saveAllSettings()
-                        break
-                    end
-                end
-            end
-        )
-        if backgroundSelectorLabel then
-            local parent = backgroundSelectorLabel.Parent
-            if parent and parent:IsA("Frame") then
-                parent.Size = UDim2.new(0, 175, 0, 30)
-                parent.Position = UDim2.new(1, -183, 0.5, -15)
-            end
-        end
-        updateBackgroundPreview(backgroundIndex)
         local settings_ = data2022.Settings
         createFrame(settings_, "Intro")
         local frame22237 = createFrame2(settings_, 38)
@@ -12509,7 +12321,7 @@ do
         vector2318.LayoutOrder = nextLayoutOrder(keybinds)
         vector2318.ZIndex = 7
         pbFrame = Instance.new("Frame", gui)
-        pbFrame.Size = UDim2.new(0, 320, 0, 70)
+        pbFrame.Size = UDim2.new(0, 320, 0, 76)
         pbFrame.Position = UDim2.new(0.5, -160, 1, -60)
         pbFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
         pbFrame.BackgroundTransparency = 0
@@ -12527,17 +12339,6 @@ do
         if printedProgressBranding then
             printedProgressBranding.Name = "DiscordLabel"
         end
-        backgroundImagePB = Instance.new("ImageLabel", pbFrame)
-        backgroundImagePB.Name = "BackgroundImagePB"
-        backgroundImagePB.Size = UDim2.new(1, 0, 1, 0)
-        backgroundImagePB.Position = UDim2.new(0, 0, 0, 0)
-        backgroundImagePB.BackgroundTransparency = 1
-        backgroundImagePB.BorderSizePixel = 0
-        backgroundImagePB.Image = ""
-        backgroundImagePB.ScaleType = Enum.ScaleType.Crop
-        backgroundImagePB.ImageTransparency = 1
-        backgroundImagePB.ZIndex = 1
-        Instance.new("UICorner", backgroundImagePB).CornerRadius = UDim.new(0, 14)
         pbScale = Instance.new("UIScale", pbFrame)
         pbScale.Scale = progressBarScale
         if savedProgressBarPos then
@@ -12551,16 +12352,27 @@ do
         Instance.new("UICorner", pbFrame).CornerRadius = UDim.new(0, 14)
         fpsNeon = Instance.new("TextLabel", pbFrame)
         fpsNeon.Name = "FPSNeon"
-        fpsNeon.Size = UDim2.new(1, -20, 0, 14)
-        fpsNeon.Position = UDim2.new(0, 12, 0, 6)
+        fpsNeon.Size = UDim2.new(0, 112, 0, 14)
+        fpsNeon.Position = UDim2.new(1, -124, 0, 6)
         fpsNeon.BackgroundTransparency = 1
         fpsNeon.Text = "--FPS · --ms"
         fpsNeon.TextColor3 = Color3.fromRGB(210, 210, 220)
         fpsNeon.Font = Enum.Font.SciFi
         fpsNeon.TextSize = 11
-        fpsNeon.TextXAlignment = Enum.TextXAlignment.Left
+        fpsNeon.TextXAlignment = Enum.TextXAlignment.Right
         fpsNeon.TextStrokeTransparency = 1
         fpsNeon.ZIndex = 13
+        progressStatus = Instance.new("TextLabel", pbFrame)
+        progressStatus.Name = "AutoGrabStatus"
+        progressStatus.Size = UDim2.new(0, 170, 0, 14)
+        progressStatus.Position = UDim2.new(0, 12, 0, 6)
+        progressStatus.BackgroundTransparency = 1
+        progressStatus.Text = "AUTO AGARRE · BUSCANDO"
+        progressStatus.TextColor3 = Color3.fromRGB(210, 210, 220)
+        progressStatus.Font = Enum.Font.GothamBold
+        progressStatus.TextSize = 10
+        progressStatus.TextXAlignment = Enum.TextXAlignment.Left
+        progressStatus.ZIndex = 13
         local rootPart2320 = Instance.new("Frame", pbFrame)
         rootPart2320.Name = "ProgressRow"
         rootPart2320.Size = UDim2.new(1, -24, 0, 14)
@@ -14024,33 +13836,6 @@ updateUIFromLoaded = function()
     end)
     if outfitSelectorLabel then
         outfitSelectorLabel.Text = outfits[currentOutfitIndex].label
-    end
-    if backgroundImage then
-        applyBackground(backgroundIndex)
-    end
-    if contentPages and contentPages.Visual then
-        for _, child in ipairs(contentPages.Visual:GetChildren()) do
-            if child:IsA("Frame") and child:FindFirstChild("BackgroundPreview") then
-                local backgroundPreview = child.BackgroundPreview
-                local previewImage = backgroundPreview:FindFirstChild("PreviewImage")
-                local previewPlaceholder = backgroundPreview:FindFirstChild("PreviewPlaceholder")
-                local object = BACKGROUND_IMAGES[backgroundIndex]
-                if previewImage then
-                    if object and object.id and object.id ~= "" then
-                        previewImage.Image = object.id
-                        if previewPlaceholder then
-                            previewPlaceholder.Visible = false
-                        end
-                    else
-                        previewImage.Image = ""
-                        if previewPlaceholder then
-                            previewPlaceholder.Visible = true
-                        end
-                    end
-                end
-                break
-            end
-        end
     end
     if MobilePanel then
         local floatingPanel = MobilePanel:FindFirstChild("FloatingPanel")
