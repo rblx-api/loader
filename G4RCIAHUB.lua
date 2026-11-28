@@ -12760,21 +12760,6 @@ do
                     position = input.Position
                     position2 = button.Position
                     _isDraggingButton = true
-                    -- Blue press feedback; keep the button text white and readable.
-                    button.BackgroundColor3 = Color3.fromRGB(25, 105, 255)
-                    local pressGradient = button:FindFirstChild("BtnGrad")
-                    if pressGradient then
-                        pressGradient.Color = ColorSequence.new({
-                            ColorSequenceKeypoint.new(0, Color3.fromRGB(80, 165, 255)),
-                            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(30, 115, 255)),
-                            ColorSequenceKeypoint.new(1, Color3.fromRGB(5, 55, 170)),
-                        })
-                    end
-                    local pressStroke = button:FindFirstChildOfClass("UIStroke")
-                    if pressStroke then
-                        pressStroke.Color = Color3.fromRGB(115, 190, 255)
-                        pressStroke.Transparency = 0.05
-                    end
                 end
             end
             local function onInputChanged(input)
@@ -12824,7 +12809,8 @@ do
                         position2 = nil
                         movedDistance = 0
                         _isDraggingButton = false
-                        -- Restore the normal/active appearance when the press ends.
+                        -- Keep the persistent state selected by the button callback.
+                        -- Do not use temporary press/release coloring.
                         paintFloatingBtn(button, active)
                     end
                 end
