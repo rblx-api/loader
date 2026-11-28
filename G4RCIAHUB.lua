@@ -5,6 +5,27 @@ local velocityHookedRoots, registerVelocityRoot, installVelocityReadHook, isHuma
 local getAutoStealVariantName, getAutoStealVariantIndex, teleportDown, antiRagdollController, antiRagdollV2State, enableAntiRagdollV2, disableAntiRagdollV2, antiDie, reapplyAntiDie, antiFlingShield
 local showRagdollCountdown
 local PRINTED_BRANDING = "G4RCIA HUB"
+-- Metallic silver style for the G4RCIA HUB name only.
+local function applySilverBrandStyle(textObject)
+    if not textObject then return end
+    textObject.TextColor3 = Color3.fromRGB(225, 229, 236)
+    textObject.TextStrokeColor3 = Color3.fromRGB(35, 39, 47)
+    textObject.TextStrokeTransparency = 0.28
+    local gradient = textObject:FindFirstChild("G4RCIA_SilverGradient")
+    if not gradient then
+        gradient = Instance.new("UIGradient")
+        gradient.Name = "G4RCIA_SilverGradient"
+        gradient.Parent = textObject
+    end
+    gradient.Rotation = 90
+    gradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(105, 111, 123)),
+        ColorSequenceKeypoint.new(0.22, Color3.fromRGB(238, 241, 247)),
+        ColorSequenceKeypoint.new(0.48, Color3.fromRGB(160, 168, 180)),
+        ColorSequenceKeypoint.new(0.72, Color3.fromRGB(250, 251, 255)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(125, 132, 145))
+    })
+end
 local function addPrintedBranding(parent, position, size, textSize)
     if not parent then
         return nil
@@ -20,7 +41,7 @@ local function addPrintedBranding(parent, position, size, textSize)
     label.Position = position or UDim2.new(0, 8, 1, -20)
     label.BackgroundTransparency = 1
     label.Text = PRINTED_BRANDING
-    label.TextColor3 = Color3.fromRGB(210, 210, 220)
+    applySilverBrandStyle(label)
     label.TextTransparency = 0.08
     label.Font = Enum.Font.GothamBold
     label.TextSize = textSize or 10
@@ -127,7 +148,7 @@ do
                     textLabel.Position = UDim2.new(0.5, targetX + (i % 2 == 0 and 90 or -90), 0.5, -18)
                     textLabel.BackgroundTransparency = 1
                     textLabel.Text = character
-                    textLabel.TextColor3 = Color3.fromRGB(245, 245, 255)
+                    applySilverBrandStyle(textLabel)
                     textLabel.TextStrokeColor3 = Color3.fromRGB(20, 20, 30)
                     textLabel.TextStrokeTransparency = 0.2
                     textLabel.Font = Enum.Font.GothamBlack
@@ -10563,7 +10584,7 @@ do
         imageLabel.Position = UDim2.new(0.5, 0, 0.5, 0)
         imageLabel.BackgroundTransparency = 1
         imageLabel.Text = "G4RCIA HUB"
-        imageLabel.TextColor3 = Color3.fromRGB(245, 245, 255)
+        applySilverBrandStyle(imageLabel)
         imageLabel.TextStrokeColor3 = Color3.fromRGB(20, 20, 30)
         imageLabel.TextStrokeTransparency = 0.2
         imageLabel.Font = Enum.Font.GothamBlack
@@ -10615,7 +10636,7 @@ do
         rootPart.Position = UDim2.new(0.5, 0, 0.5, 0)
         rootPart.BackgroundTransparency = 1
         rootPart.Text = "G4RCIA HUB"
-        rootPart.TextColor3 = Color3.fromRGB(245, 245, 255)
+        applySilverBrandStyle(rootPart)
         rootPart.TextStrokeColor3 = Color3.fromRGB(20, 20, 30)
         rootPart.TextStrokeTransparency = 0.2
         rootPart.Font = Enum.Font.GothamBlack
@@ -12723,6 +12744,21 @@ do
                     position = input.Position
                     position2 = button.Position
                     _isDraggingButton = true
+                    -- Blue press feedback; keep the button text white and readable.
+                    button.BackgroundColor3 = Color3.fromRGB(25, 105, 255)
+                    local pressGradient = button:FindFirstChild("BtnGrad")
+                    if pressGradient then
+                        pressGradient.Color = ColorSequence.new({
+                            ColorSequenceKeypoint.new(0, Color3.fromRGB(80, 165, 255)),
+                            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(30, 115, 255)),
+                            ColorSequenceKeypoint.new(1, Color3.fromRGB(5, 55, 170)),
+                        })
+                    end
+                    local pressStroke = button:FindFirstChildOfClass("UIStroke")
+                    if pressStroke then
+                        pressStroke.Color = Color3.fromRGB(115, 190, 255)
+                        pressStroke.Transparency = 0.05
+                    end
                 end
             end
             local function onInputChanged(input)
@@ -12772,6 +12808,8 @@ do
                         position2 = nil
                         movedDistance = 0
                         _isDraggingButton = false
+                        -- Restore the normal/active appearance when the press ends.
+                        paintFloatingBtn(button, active)
                     end
                 end
             end
