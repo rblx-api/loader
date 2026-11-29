@@ -10670,10 +10670,11 @@ do
             "Speed",
             "Combat",
             "Visual",
+            "Settings",
             "Keybinds",
         }) do
             local textButton = Instance.new("TextButton", rootPart1954)
-            textButton.Size = UDim2.new(0.24, 0, 1, -6)
+            textButton.Size = UDim2.new(0.19, 0, 1, -6)
             textButton.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
             textButton.BackgroundTransparency = 0.35
             textButton.BorderSizePixel = 0
@@ -11685,6 +11686,113 @@ do
         vector2318.BackgroundTransparency = 1
         vector2318.LayoutOrder = nextLayoutOrder(keybinds)
         vector2318.ZIndex = 7
+
+        -- SETTINGS: panel de configuración integrado junto a Visual.
+        local settingsPage = data2022.Settings
+        createFrame(settingsPage, "Automation")
+        local setAutoSteal = mkToggle(settingsPage, "Auto Steal", function(on)
+            CONFIG.AUTO_STEAL_ENABLED = on == true
+            if on then pcall(startAutoSteal) else pcall(stopAutoSteal) end
+            if updateProgressBarVisibility then updateProgressBarVisibility() end
+            pcall(saveAllSettings)
+        end)
+        setAutoSteal(CONFIG.AUTO_STEAL_ENABLED == true)
+
+        createFrame(settingsPage, "General")
+        local setLockUI = mkToggle(settingsPage, "Lock UI", function(on)
+            if toggleLockUI then toggleLockUI(on) else uiLocked = on end
+            pcall(saveAllSettings)
+        end)
+        setLockUI(uiLocked == true)
+
+        local scaleRow = createFrame2(settingsPage, 38)
+        mkLabel(scaleRow, "UI Scale (%)")
+        local scaleBox = createTextBox(scaleRow, uiScaleValue or 78, 54, 62, function(value)
+            local n = math.clamp(math.floor(value + 0.5), 50, 150)
+            uiScaleValue = n
+            if mainUIScale then mainUIScale.Scale = n / 100 end
+            pcall(saveAllSettings)
+        end)
+
+        local buttonScaleRow = createFrame2(settingsPage, 38)
+        mkLabel(buttonScaleRow, "Button Scale (%)")
+        local buttonScaleBox = createTextBox(buttonScaleRow, math.floor((floatingButtonScale or 1) * 100 + 0.5), 54, 62, function(value)
+            local n = math.clamp(math.floor(value + 0.5), 50, 200)
+            floatingButtonScale = n / 100
+            if applyFloatingButtonScale then applyFloatingButtonScale() end
+            pcall(saveAllSettings)
+        end)
+
+        local progressScaleRow = createFrame2(settingsPage, 38)
+        mkLabel(progressScaleRow, "Steal Bar Scale (%)")
+        local progressScaleBox = createTextBox(progressScaleRow, math.floor((progressBarScale or 1) * 100 + 0.5), 54, 62, function(value)
+            local n = math.clamp(math.floor(value + 0.5), 50, 200)
+            progressBarScale = n / 100
+            if pbScale then pbScale.Scale = progressBarScale end
+            pcall(saveAllSettings)
+        end)
+
+        local radiusRow = createFrame2(settingsPage, 38)
+        mkLabel(radiusRow, "Steal Radius")
+        local radiusBox
+        radiusBox = createTextBox(radiusRow, CONFIG.STEAL_RANGE or 61, 54, 62, function(value)
+            if value >= 5 and value <= 300 then
+                CONFIG.STEAL_RANGE = math.floor(value + 0.5)
+                if Steal then Steal.StealRadius = CONFIG.STEAL_RANGE end
+                pcall(saveAllSettings)
+            else
+                radiusBox.Text = tostring(CONFIG.STEAL_RANGE or 61)
+            end
+        end)
+
+        createFrame(settingsPage, "Configuration")
+        local function makeSettingsButton(label, callback)
+            local row = createFrame2(settingsPage, 42)
+            local button = Instance.new("TextButton", row)
+            button.Size = UDim2.new(1, -12, 0, 30)
+            button.Position = UDim2.new(0, 6, 0.5, -15)
+            button.BackgroundColor3 = Color3.fromRGB(235, 235, 240)
+            button.BackgroundTransparency = 0.04
+            button.BorderSizePixel = 0
+            button.Text = label
+            button.TextColor3 = Color3.fromRGB(20, 20, 24)
+            button.Font = Enum.Font.GothamBold
+            button.TextSize = 11
+            button.AutoButtonColor = false
+            button.ZIndex = 9
+            Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
+            button.Activated:Connect(callback)
+            return button
+        end
+
+        local saveConfigButton
+        saveConfigButton = makeSettingsButton("SAVE CONFIG", function()
+            local ok = pcall(saveAllSettings)
+            if saveConfigButton and saveConfigButton.Parent then
+                saveConfigButton.Text = ok and "SAVED" or "SAVE ERROR"
+                task.delay(1.2, function()
+                    if saveConfigButton and saveConfigButton.Parent then saveConfigButton.Text = "SAVE CONFIG" end
+                end)
+            end
+        end)
+        makeSettingsButton("RESET POSITIONS", function()
+            if resetFloatingPositions then resetFloatingPositions() end
+            pcall(saveAllSettings)
+        end)
+        makeSettingsButton("RESET ALL SETTINGS", function()
+            if resetToFactoryDefaults then
+                local ok = resetToFactoryDefaults()
+                if ok then
+                    scaleBox.Text = tostring(uiScaleValue or 78)
+                    buttonScaleBox.Text = tostring(math.floor((floatingButtonScale or 1) * 100 + 0.5))
+                    radiusBox.Text = tostring(CONFIG.STEAL_RANGE or 61)
+                    progressScaleBox.Text = tostring(math.floor((progressBarScale or 1) * 100 + 0.5))
+                    if setLockUI then setLockUI(uiLocked == true) end
+                    if setAutoSteal then setAutoSteal(CONFIG.AUTO_STEAL_ENABLED == true) end
+                end
+            end
+        end)
+
         pbFrame = Instance.new("Frame", gui)
         pbFrame.Size = UDim2.new(0, 320, 0, 76)
         pbFrame.Position = UDim2.new(0.5, -160, 1, -60)
