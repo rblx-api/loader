@@ -2527,56 +2527,33 @@ do
             end
         end
     end
-    -- Infinite Jump portado de SHADOW: JumpRequest + PreSimulation, compatible con teclado y móvil.
+    -- Infinite Jump moderado mediante JumpRequest, compatible con teclado y móvil.
     do
         local InfiniteJumpState = {
             enabled = false,
-            mode = "hold",
-            jumpPower = 55,
-            minVelocity = 35,
-            fallClamp = -120,
+            mode = "manual",
+            -- Impulso moderado: solo se aplica al recibir una nueva pulsación.
+            jumpPower = 34,
+            minVelocity = 34,
             jumpConn = nil,
-            preSimConn = nil,
         }
-        local function applyInfiniteJumpBoost(root)
-            if not root or not root.Parent then return end
-            local velocity = root.AssemblyLinearVelocity
-            if velocity.Y < InfiniteJumpState.minVelocity then
-                root.AssemblyLinearVelocity = newVector3(velocity.X, InfiniteJumpState.jumpPower, velocity.Z)
-            end
-            if velocity.Y < InfiniteJumpState.fallClamp then
-                root.AssemblyLinearVelocity = newVector3(velocity.X, InfiniteJumpState.fallClamp, velocity.Z)
-            end
-        end
         local function onInfiniteJumpRequest()
             if not InfiniteJumpState.enabled then return end
             local character = localPlayer.Character
-            local root = character and character:FindFirstChild("HumanoidRootPart")
-            if root then
-                pcall(function()
-                    root.AssemblyLinearVelocity = newVector3(
-                        root.AssemblyLinearVelocity.X,
-                        InfiniteJumpState.jumpPower,
-                        root.AssemblyLinearVelocity.Z
-                    )
-                end)
-            end
-        end
-        local function onInfiniteJumpPreSimulation()
-            if not InfiniteJumpState.enabled or InfiniteJumpState.mode ~= "hold" then return end
-            local character = localPlayer.Character
             local humanoid = character and character:FindFirstChildOfClass("Humanoid")
             local root = character and character:FindFirstChild("HumanoidRootPart")
-            if not humanoid or not root then return end
-            local held = UserInputService:IsKeyDown(Enum.KeyCode.Space)
-                or UserInputService:IsKeyDown(Enum.KeyCode.ButtonA)
-                or humanoid.Jump == true
-            if held then
-                applyInfiniteJumpBoost(root)
-            elseif root.AssemblyLinearVelocity.Y < InfiniteJumpState.fallClamp then
+            if not humanoid or humanoid.Health <= 0 or not root then return end
+            pcall(function()
                 local velocity = root.AssemblyLinearVelocity
-                root.AssemblyLinearVelocity = newVector3(velocity.X, InfiniteJumpState.fallClamp, velocity.Z)
-            end
+                -- No acumula impulsos mientras el personaje ya sube rápido.
+                if velocity.Y < InfiniteJumpState.minVelocity then
+                    root.AssemblyLinearVelocity = newVector3(
+                        velocity.X,
+                        InfiniteJumpState.jumpPower,
+                        velocity.Z
+                    )
+                end
+            end)
         end
         InfiniteJump = {
             start = function()
@@ -2586,9 +2563,7 @@ do
                 -- Evita que el controlador antiguo duplique el impulso.
                 infJumpMode = "MANUAL"
                 if InfiniteJumpState.jumpConn then InfiniteJumpState.jumpConn:Disconnect() end
-                if InfiniteJumpState.preSimConn then InfiniteJumpState.preSimConn:Disconnect() end
                 InfiniteJumpState.jumpConn = UserInputService.JumpRequest:Connect(onInfiniteJumpRequest)
-                InfiniteJumpState.preSimConn = RunService.PreSimulation:Connect(onInfiniteJumpPreSimulation)
             end,
             stop = function()
                 InfiniteJumpState.enabled = false
@@ -2597,24 +2572,13 @@ do
                     InfiniteJumpState.jumpConn:Disconnect()
                     InfiniteJumpState.jumpConn = nil
                 end
-                if InfiniteJumpState.preSimConn then
-                    InfiniteJumpState.preSimConn:Disconnect()
-                    InfiniteJumpState.preSimConn = nil
-                end
-                local character = localPlayer.Character
-                local root = character and character:FindFirstChild("HumanoidRootPart")
-                if root then
-                    pcall(function()
-                        local velocity = root.AssemblyLinearVelocity
-                        root.AssemblyLinearVelocity = newVector3(velocity.X, 0, velocity.Z)
-                    end)
-                end
             end,
             isRunning = function()
                 return InfiniteJumpState.enabled == true
             end,
             setJumpPower = function(power)
-                InfiniteJumpState.jumpPower = clamp(tonumber(power) or 55, 10, 200)
+                InfiniteJumpState.jumpPower = clamp(tonumber(power) or 34, 24, 42)
+                InfiniteJumpState.minVelocity = InfiniteJumpState.jumpPower
             end,
             setMode = function(mode)
                 InfiniteJumpState.mode = mode == "manual" and "manual" or "hold"
@@ -8628,17 +8592,17 @@ do
         local textLabel = button:FindFirstChild("TextLabel")
         local uiStroke = button:FindFirstChildOfClass("UIStroke")
         if active then
-            -- Persistent selected state: bright red until the toggle is turned off.
-            button.BackgroundColor3 = Color3.fromRGB(175, 20, 25)
+            -- Estado activo: rojo persistente para todos los botones flotantes.
+            button.BackgroundColor3 = Color3.fromRGB(210, 25, 35)
             if btnGrad then
                 btnGrad.Color = ColorSequence.new({
                     ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 75, 75)),
-                    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(205, 25, 30)),
-                    ColorSequenceKeypoint.new(1, Color3.fromRGB(105, 5, 10)),
+                    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(220, 25, 35)),
+                    ColorSequenceKeypoint.new(1, Color3.fromRGB(125, 5, 15)),
                 })
             end
             if uiStroke then
-                uiStroke.Color = Color3.fromRGB(255, 95, 95)
+                uiStroke.Color = Color3.fromRGB(255, 105, 105)
                 uiStroke.Thickness = 1.5
                 uiStroke.Transparency = 0.05
             end
@@ -10315,20 +10279,18 @@ applyShimmerToText = function(object, speed)
     return uiGradient
 end
 getDefaultButtonPosition = function(btnName)
-    local value = ({
-        DropBR = 0,
-        AutoLeft = 1,
-        AutoBat = 2,
-        AutoRight = 3,
-        TpDown = 4,
-        Carry = 5,
-        Lagger1 = 6,
-        Lagger2 = 7,
-        BatV2 = 8,
-        Float = 9,
-        InstaReset = 10,
+    local index = ({
+        DropBR = 0, AutoLeft = 1, AutoBat = 2, AutoRight = 3,
+        TpDown = 4, Carry = 5, Lagger1 = 6, Lagger2 = 7,
+        BatV2 = 8, Float = 9, InstaReset = 10,
     })[btnName] or 0
-    return value % 2 * 68, floor(value / 2) * 78
+    local camera = Workspace.CurrentCamera
+    local viewport = camera and camera.ViewportSize or Vector2.new(844, 390)
+    local spacingX = 92 * (floatingButtonScale or 1) + 10
+    local spacingY = 52 * (floatingButtonScale or 1) + 10
+    local startX = math.max(8, viewport.X - spacingX * 3 - 18)
+    local startY = math.max(110, viewport.Y - spacingY * 3 - 96)
+    return startX + (index % 3) * spacingX, startY + math.floor(index / 3) * spacingY
 end
 _G.AmbitiousHideMobileButtons = _G.AmbitiousHideMobileButtons == true
 _G.AmbitiousMobileHideList = _G.AmbitiousMobileHideList or {}
@@ -12094,12 +12056,12 @@ do
         end
         local container = Instance.new("Frame", screenGui)
         container.Name = "FloatingPanel"
-        container.Size = UDim2.new(0, 128, 0, 450)
-        container.Position = UDim2.new(0, 10, 0, 0)
+        container.Size = UDim2.new(1, 0, 1, 0)
+        container.Position = UDim2.new(0, 0, 0, 0)
         container.BackgroundTransparency = 1
         container.BorderSizePixel = 0
-        container.Active = true
-        container.Selectable = true
+        container.Active = false
+        container.Selectable = false
         container.ClipsDescendants = false
         local uiScale = Instance.new("UIScale", container)
         uiScale.Scale = floatingButtonScale
@@ -12109,33 +12071,19 @@ do
         btnContainer.Size = UDim2.new(1, 0, 1, 0)
         btnContainer.BackgroundTransparency = 1
         btnContainer.ClipsDescendants = false
-        addPrintedBranding(
-            container,
-            UDim2.new(0, 0, 1, -16),
-            UDim2.new(1, 0, 0, 14),
-            8
-        )
+        -- Shadow-style floating controls: no legacy panel branding or stacked menu.
         Color3.fromRGB(255, 255, 85)
         local color = Color3.fromRGB(8, 8, 10)
         local buttons = {}
-        local activeFloatingDragButton = nil
         local buttonTexts = {
-            "DROP\nBR",
-            "AUTO\nLEFT",
-            "BAT\nAIMBOT",
-            "AUTO\nRIGHT",
-            "TP\nDOWN",
-            "CARRY\nSPD",
-            "LAGGER\nNORMAL",
-            "LAGGER\nCARRY",
-            "BAT\nBYPASS",
-            "FLOAT",
-            "INSTA\nRESET",
+            "DROP\nBR", "AUTO\nLEFT", "AUTO\nBAT", "AUTO\nRIGHT",
+            "TP\nDOWN", "CARRY\nSPD", "LAGGER\nNORMAL", "LAGGER\nCARRY",
+            "BAT\nBYPASS", "FLOAT", "INSTA\nRESET",
         }
         local function createButton(name, text, order, isToggle, callback)
             local button = Instance.new("TextButton", btnContainer)
             button.Name = name
-            button.Size = UDim2.new(0, 60, 0, 60)
+            button.Size = UDim2.new(0, 64, 0, 64)
             button.BackgroundColor3 = color
             button.BorderSizePixel = 0
             button.Text = ""
@@ -12143,13 +12091,7 @@ do
             button.ZIndex = 10
             local savedPosition = savedButtonPositions[name]
             if savedPosition then
-                local panelWidth = btnContainer.AbsoluteSize.X > 0 and btnContainer.AbsoluteSize.X or 128
-                local panelHeight = btnContainer.AbsoluteSize.Y > 0 and btnContainer.AbsoluteSize.Y or 450
-                local maxX = math.max(0, panelWidth - 60)
-                local maxY = math.max(0, panelHeight - 60)
-                local savedX = math.clamp(tonumber(savedPosition.X) or 0, 0, maxX)
-                local savedY = math.clamp(tonumber(savedPosition.Y) or 0, 0, maxY)
-                button.Position = UDim2.new(0, savedX, 0, savedY)
+                button.Position = UDim2.new(0, savedPosition.X or 0, 0, savedPosition.Y or 0)
             else
                 local defX, defY = getDefaultButtonPosition(name)
                 button.Position = UDim2.new(0, defX, 0, defY)
@@ -12160,14 +12102,12 @@ do
             uiGradient.Name = "BtnGrad"
             uiGradient.Rotation = 90
             local data = {}
-            local object = ColorSequenceKeypoint.new(0, Color3.fromRGB(70, 70, 78))
-            local object2464 = ColorSequenceKeypoint.new(0.35, Color3.fromRGB(28, 28, 34))
-            local object2465 = ColorSequenceKeypoint.new(0.7, Color3.fromRGB(10, 10, 14))
+            local object = ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 0, 0))
+            local object2464 = ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0))
             data[1] = object
             data[2] = object2464
-            data[3] = object2465
-            data[4] = ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0))
             uiGradient.Color = ColorSequence.new(data)
+            uiGradient.Enabled = false
             local uiStroke = Instance.new("UIStroke", button)
             uiStroke.Color = Color3.fromRGB(70, 70, 78)
             uiStroke.Thickness = 1
@@ -12179,8 +12119,8 @@ do
             label.BackgroundTransparency = 1
             label.Text = text
             label.TextColor3 = Color3.fromRGB(255, 255, 255)
-            label.Font = Enum.Font.GothamBlack
-            label.TextSize = 10
+            label.Font = Enum.Font.GothamBold
+            label.TextSize = 13
             label.TextWrapped = true
             label.ZIndex = 11
             local active = false
@@ -12190,100 +12130,80 @@ do
                 paintFloatingBtn(button, state)
             end
             setActive(false)
-            -- Each floating button owns its pointer. A single global owner prevents
-            -- overlapping InputChanged handlers from moving several buttons at once.
             local dragging = false
             local hasMoved = false
             local position = nil
             local position2 = nil
             local movedDistance = 0
-            local activeInput = nil
             local function onInputBegan(input)
-                if input.UserInputType ~= Enum.UserInputType.MouseButton1
-                    and input.UserInputType ~= Enum.UserInputType.Touch then
-                    return
+                if
+                    input.UserInputType == Enum.UserInputType.MouseButton1
+                    or input.UserInputType == Enum.UserInputType.Touch
+                then
+                    dragging = true
+                    hasMoved = false
+                    movedDistance = 0
+                    position = input.Position
+                    position2 = button.Position
+                    _isDraggingButton = true
                 end
-                if activeFloatingDragButton and activeFloatingDragButton ~= button then
-                    return
-                end
-                activeFloatingDragButton = button
-                activeInput = input
-                dragging = true
-                hasMoved = false
-                movedDistance = 0
-                position = input.Position
-                position2 = button.Position
-                _isDraggingButton = true
             end
             local function onInputChanged(input)
-                if not dragging or activeFloatingDragButton ~= button then
+                if not dragging then
                     return
                 end
-                local isPointerMove =
-                    (activeInput and activeInput.UserInputType == Enum.UserInputType.Touch and input == activeInput)
-                    or (activeInput and activeInput.UserInputType == Enum.UserInputType.MouseButton1
-                        and input.UserInputType == Enum.UserInputType.MouseMovement)
-                if not isPointerMove then
-                    return
-                end
-                local delta = input.Position - position
-                movedDistance = delta.Magnitude
-                if editModeEnabled and not uiLocked and movedDistance > 4 then
-                    hasMoved = true
-                    local parentSize = btnContainer.AbsoluteSize
-                    local panelWidth = parentSize.X > 0 and parentSize.X or 128
-                    local panelHeight = parentSize.Y > 0 and parentSize.Y or 450
-                    local buttonWidth = button.AbsoluteSize.X > 0 and button.AbsoluteSize.X or 60
-                    local buttonHeight = button.AbsoluteSize.Y > 0 and button.AbsoluteSize.Y or 60
-                    local maxX = math.max(0, panelWidth - buttonWidth)
-                    local maxY = math.max(0, panelHeight - buttonHeight)
-                    local x = math.clamp(position2.X.Offset + delta.X, 0, maxX)
-                    local y = math.clamp(position2.Y.Offset + delta.Y, 0, maxY)
-                    button.Position = UDim2.new(0, x, 0, y)
+                if
+                    input.UserInputType == Enum.UserInputType.MouseMovement
+                    or input.UserInputType == Enum.UserInputType.Touch
+                then
+                    local delta = input.Position - position
+                    movedDistance = delta.Magnitude
+                    if not uiLocked then
+                        hasMoved = true
+                        button.Position = UDim2.new(0, position2.X.Offset + delta.X, 0, position2.Y.Offset + delta.Y)
+                    end
                 end
             end
             local function onInputEnded(input)
-                if not dragging or activeFloatingDragButton ~= button then
-                    return
-                end
-                local isThisPointer = input == activeInput
-                    or (activeInput and activeInput.UserInputType == Enum.UserInputType.MouseButton1
-                        and input.UserInputType == Enum.UserInputType.MouseButton1)
-                if not isThisPointer then
-                    return
-                end
-                if movedDistance < 4 then
-                    if isToggle then
-                        if editModeEnabled and not uiLocked then
-                            if callback then callback(function() end) end
-                        elseif callback then
-                            callback(setActive)
+                if
+                    input.UserInputType == Enum.UserInputType.MouseButton1
+                    or input.UserInputType == Enum.UserInputType.Touch
+                then
+                    if dragging then
+                        if movedDistance < 3 then
+                            if isToggle then
+                                if editModeEnabled and not uiLocked then
+                                    if callback then
+                                        callback(function() end)
+                                    end
+                                elseif callback then
+                                    callback(setActive)
+                                end
+                            elseif callback then
+                                callback(setActive, active)
+                            end
+                        elseif not uiLocked and hasMoved then
+                            savedButtonPositions[name] = {
+                                X = button.Position.X.Offset,
+                                Y = button.Position.Y.Offset,
+                            }
+                            pcall(saveAllSettings)
                         end
-                    elseif callback then
-                        callback(setActive, active)
+                        dragging = false
+                        hasMoved = false
+                        position = nil
+                        position2 = nil
+                        movedDistance = 0
+                        _isDraggingButton = false
+                        -- Keep the persistent state selected by the button callback.
+                        -- Do not use temporary press/release coloring.
+                        paintFloatingBtn(button, active)
                     end
-                elseif editModeEnabled and not uiLocked and hasMoved then
-                    savedButtonPositions[name] = {
-                        X = button.Position.X.Offset,
-                        Y = button.Position.Y.Offset,
-                    }
-                    pcall(saveAllSettings)
                 end
-                dragging = false
-                hasMoved = false
-                position = nil
-                position2 = nil
-                activeInput = nil
-                movedDistance = 0
-                if activeFloatingDragButton == button then
-                    activeFloatingDragButton = nil
-                end
-                _isDraggingButton = false
-                paintFloatingBtn(button, active)
             end
             button.InputBegan:Connect(onInputBegan)
-            UserInputService.InputChanged:Connect(onInputChanged)
-            UserInputService.InputEnded:Connect(onInputEnded)
+            button.InputChanged:Connect(onInputChanged)
+            button.InputEnded:Connect(onInputEnded)
             buttons[name] = {
                 btn = button,
                 setActive = setActive,
@@ -12311,14 +12231,11 @@ do
                     if autoBatEnabled then
                         return
                     end
-                    setActive(true)
+                    setActive(not active)
                     executeDropWithToggle(function(value)
                         if dropBrainrotSetVisual then
                             dropBrainrotSetVisual(value)
                         end
-                    end)
-                    task.delay(0.3, function()
-                        setActive(false)
                     end)
                 end
             elseif name == "AutoLeft" then
@@ -12359,10 +12276,7 @@ do
             elseif name == "TpDown" then
                 callback = function(setActive)
                     teleportDown()
-                    setActive(true)
-                    task.delay(0.2, function()
-                        setActive(false)
-                    end)
+                    setActive(not active)
                 end
             elseif name == "Carry" then
                 callback = function(setActive)
@@ -12442,11 +12356,10 @@ do
                 end
             elseif name == "InstaReset" then
                 callback = function(setActive)
-                    setActive(true)
+                    setActive(not active)
                     if _G.InstaReset and _G.InstaReset.Trigger then
                         _G.InstaReset.Trigger()
                     end
-                    task.delay(0.25, function() setActive(false) end)
                 end
             end
             mobSetAutoBat = buttons.AutoBat and buttons.AutoBat.setActive
@@ -13691,8 +13604,8 @@ do
 end
 buildGui()
 MobilePanel = createMobilePanel()
-tpBatFloatingButton = createTpBatFloatingButton()
--- Bat Bypass and Insta Reset now live in the SHADOW-style mobile button panel.
+-- Shadow-style mobile panel replaces the legacy standalone floating controls.
+tpBatFloatingButton = nil
 batV2FloatingButton = nil
 instaResetFloatingButton = nil
 do
