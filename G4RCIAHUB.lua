@@ -2527,18 +2527,100 @@ do
             end
         end
     end
-    InfiniteJump = {
-        start = function()
-            _G.setInfJumpInternal(true)
-        end,
-        stop = function()
-            _G.setInfJumpInternal(false)
-        end,
-        isRunning = function()
-            return infJumpEnabled == true
-        end,
-        setJumpPower = function() end,
-    }
+    -- Infinite Jump portado de SHADOW: JumpRequest + PreSimulation, compatible con teclado y móvil.
+    do
+        local InfiniteJumpState = {
+            enabled = false,
+            mode = "hold",
+            jumpPower = 55,
+            minVelocity = 35,
+            fallClamp = -120,
+            jumpConn = nil,
+            preSimConn = nil,
+        }
+        local function applyInfiniteJumpBoost(root)
+            if not root or not root.Parent then return end
+            local velocity = root.AssemblyLinearVelocity
+            if velocity.Y < InfiniteJumpState.minVelocity then
+                root.AssemblyLinearVelocity = newVector3(velocity.X, InfiniteJumpState.jumpPower, velocity.Z)
+            end
+            if velocity.Y < InfiniteJumpState.fallClamp then
+                root.AssemblyLinearVelocity = newVector3(velocity.X, InfiniteJumpState.fallClamp, velocity.Z)
+            end
+        end
+        local function onInfiniteJumpRequest()
+            if not InfiniteJumpState.enabled then return end
+            local character = localPlayer.Character
+            local root = character and character:FindFirstChild("HumanoidRootPart")
+            if root then
+                pcall(function()
+                    root.AssemblyLinearVelocity = newVector3(
+                        root.AssemblyLinearVelocity.X,
+                        InfiniteJumpState.jumpPower,
+                        root.AssemblyLinearVelocity.Z
+                    )
+                end)
+            end
+        end
+        local function onInfiniteJumpPreSimulation()
+            if not InfiniteJumpState.enabled or InfiniteJumpState.mode ~= "hold" then return end
+            local character = localPlayer.Character
+            local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+            local root = character and character:FindFirstChild("HumanoidRootPart")
+            if not humanoid or not root then return end
+            local held = UserInputService:IsKeyDown(Enum.KeyCode.Space)
+                or UserInputService:IsKeyDown(Enum.KeyCode.ButtonA)
+                or humanoid.Jump == true
+            if held then
+                applyInfiniteJumpBoost(root)
+            elseif root.AssemblyLinearVelocity.Y < InfiniteJumpState.fallClamp then
+                local velocity = root.AssemblyLinearVelocity
+                root.AssemblyLinearVelocity = newVector3(velocity.X, InfiniteJumpState.fallClamp, velocity.Z)
+            end
+        end
+        InfiniteJump = {
+            start = function()
+                if InfiniteJumpState.enabled then return end
+                InfiniteJumpState.enabled = true
+                infJumpEnabled = true
+                -- Evita que el controlador antiguo duplique el impulso.
+                infJumpMode = "MANUAL"
+                if InfiniteJumpState.jumpConn then InfiniteJumpState.jumpConn:Disconnect() end
+                if InfiniteJumpState.preSimConn then InfiniteJumpState.preSimConn:Disconnect() end
+                InfiniteJumpState.jumpConn = UserInputService.JumpRequest:Connect(onInfiniteJumpRequest)
+                InfiniteJumpState.preSimConn = RunService.PreSimulation:Connect(onInfiniteJumpPreSimulation)
+            end,
+            stop = function()
+                InfiniteJumpState.enabled = false
+                infJumpEnabled = false
+                if InfiniteJumpState.jumpConn then
+                    InfiniteJumpState.jumpConn:Disconnect()
+                    InfiniteJumpState.jumpConn = nil
+                end
+                if InfiniteJumpState.preSimConn then
+                    InfiniteJumpState.preSimConn:Disconnect()
+                    InfiniteJumpState.preSimConn = nil
+                end
+                local character = localPlayer.Character
+                local root = character and character:FindFirstChild("HumanoidRootPart")
+                if root then
+                    pcall(function()
+                        local velocity = root.AssemblyLinearVelocity
+                        root.AssemblyLinearVelocity = newVector3(velocity.X, 0, velocity.Z)
+                    end)
+                end
+            end,
+            isRunning = function()
+                return InfiniteJumpState.enabled == true
+            end,
+            setJumpPower = function(power)
+                InfiniteJumpState.jumpPower = clamp(tonumber(power) or 55, 10, 200)
+            end,
+            setMode = function(mode)
+                InfiniteJumpState.mode = mode == "manual" and "manual" or "hold"
+            end,
+        }
+    end
     getActiveMoveSpeed = function()
         if laggerCarryToggled then
             return LAGGER_CARRY_SPEED
@@ -10241,6 +10323,9 @@ getDefaultButtonPosition = function(btnName)
         Carry = 5,
         Lagger1 = 6,
         Lagger2 = 7,
+        BatV2 = 8,
+        Float = 9,
+        InstaReset = 10,
     })[btnName] or 0
     return value % 2 * 68, floor(value / 2) * 78
 end
@@ -11985,6 +12070,10 @@ do
         makeDraggable(main)
     end
 end
+-- Float button behavior ported from SHADOW.
+do
+    LustFloat={RISE=17,RATE=55,CYCLE=2.5,PAUSE=0.5,SAMPLE=0.08,PIT_MARGIN=15,conn=nil,thread=nil,charConn=nil,running=false,locked=false,targetY=nil,baseY=nil,baseGround=nil,safeValid=false,safeX=0,safeZ=0,safeY=0,cycleToken=0,respawnToken=0,params=nil}function LustFloat.getHRP()local c=localPlayer and localPlayer.Character if not c then return nil,nil end return c:FindFirstChild("HumanoidRootPart"),c:FindFirstChildOfClass("Humanoid")end function LustFloat.findGround(char,hrp)local F=LustFloat local params=F.params if not params then params=RaycastParams.new()params.FilterType=Enum.RaycastFilterType.Exclude params.IgnoreWater=true pcall(function()params.RespectCanCollide=true end)F.params=params end local filter={char}for _,plr in ipairs(Players:GetPlayers())do if plr~=localPlayer and plr.Character then filter[#filter+1]=plr.Character end end local half=math.max((hrp.Size.Y or 2)*0.5,1)local origin=hrp.Position local startY=origin.Y-half-0.1 for _=1,6 do params.FilterDescendantsInstances=filter local res=Workspace:Raycast(Vector3.new(origin.X,startY,origin.Z),Vector3.new(0,-1000,0),params)if not res then return nil,half end local part=res.Instance if part and part:IsA("BasePart")and part.CanCollide then local model=part:FindFirstAncestorOfClass("Model")if not(model and model:FindFirstChildOfClass("Humanoid"))then return res.Position.Y,half end end if part then filter[#filter+1]=part end startY=res.Position.Y-0.05 end return nil,half end function LustFloat.safeGround(g)local F=LustFloat return g and(not F.baseGround or g>=F.baseGround-F.PIT_MARGIN)end function LustFloat.groundTP()local F=LustFloat local char=localPlayer and localPlayer.Character local hrp,hum=F.getHRP()if not char or not hrp or not hum or hum.Health<=0 then return end local pos=hrp.Position local groundY,half=F.findGround(char,hrp)if not F.safeGround(groundY)and F.safeValid then groundY=F.safeY end local targetY;if groundY then half=half or 1 local off=hum.RigType~=Enum.HumanoidRigType.R6 and half+(hum.HipHeight or half*2)or half*3 if off<1 or off>12 then off=half*3 end targetY=groundY+off+0.15 elseif F.baseY then targetY=F.baseY end if targetY and targetY>-400 then pcall(function()hrp.CFrame=CFrame.new(pos.X,targetY,pos.Z)*hrp.CFrame.Rotation hrp.AssemblyLinearVelocity=Vector3.zero hrp.AssemblyAngularVelocity=Vector3.zero end)end end function LustFloat.startLoop()local F=LustFloat if F.conn then return end F.locked=false F.targetY=nil local char0=localPlayer and localPlayer.Character local root0=char0 and char0:FindFirstChild("HumanoidRootPart")local hum0=char0 and char0:FindFirstChildOfClass("Humanoid")if hum0 and hum0.FloorMaterial~=Enum.Material.Air then pcall(function()hum0:ChangeState(Enum.HumanoidStateType.Freefall)end)end F.safeValid=false F.baseGround=nil if char0 and root0 then local ok,g=pcall(F.findGround,char0,root0)if ok and g then F.baseGround=g F.safeX,F.safeZ,F.safeY=root0.Position.X,root0.Position.Z,g F.safeValid=true end end local cChar,cRoot,cHum=nil,nil,nil local sample=0 F.conn=RunService.Heartbeat:Connect(function(dt)if not F.running then return end local char=localPlayer and localPlayer.Character if char~=cChar or not cRoot or not cRoot.Parent then cChar=char cRoot=char and char:FindFirstChild("HumanoidRootPart")or nil cHum=char and char:FindFirstChildOfClass("Humanoid")or nil end if not cRoot or not cHum or cHum.Health<=0 then return end local cf,pos,vel=cRoot.CFrame,cRoot.Position,cRoot.AssemblyLinearVelocity sample=sample+dt if sample>=F.SAMPLE then sample=0 local ok,g=pcall(F.findGround,cChar,cRoot)if ok and F.safeGround(g)then F.safeX,F.safeZ,F.safeY=pos.X,pos.Z,g F.safeValid=true elseif ok and F.safeValid and F.baseGround and pos.Y<F.baseGround-F.PIT_MARGIN and vel.Y<-8 then cRoot.CFrame=CFrame.new(F.safeX,pos.Y,F.safeZ)*cf.Rotation end end if not F.targetY then F.baseY=pos.Y F.targetY=pos.Y+F.RISE end local y=F.targetY if not F.locked then y=math.min(pos.Y+F.RATE*dt,F.targetY)if y>=F.targetY then F.locked=true end end cRoot.CFrame=CFrame.new(cRoot.Position.X,y,cRoot.Position.Z)*cf.Rotation cRoot.AssemblyLinearVelocity=Vector3.new(vel.X,0,vel.Z)end)end function LustFloat.stopLoop(tpDown)local F=LustFloat if F.conn then pcall(function()F.conn:Disconnect()end)F.conn=nil end if tpDown then pcall(F.groundTP)end end function LustFloat.spawnCycle()local F=LustFloat F.cycleToken=F.cycleToken+1 local token=F.cycleToken if F.thread then pcall(task.cancel,F.thread)end F.thread=task.spawn(function()while F.running and F.cycleToken==token do task.wait(F.CYCLE)if not F.running or F.cycleToken~=token then break end F.stopLoop(true)task.wait(F.PAUSE)if F.running and F.cycleToken==token then F.startLoop()end end F.thread=nil end)end function LustFloat.enable()local F=LustFloat if F.running then return end F.running=true F.startLoop()F.spawnCycle()end function LustFloat.disable()local F=LustFloat if not F.running then return end F.running=false F.cycleToken=F.cycleToken+1 if F.thread then pcall(task.cancel,F.thread)F.thread=nil end F.stopLoop(true)F.safeValid=false F.baseGround=nil end function LustFloatSet(state)if state then LustFloat.enable()else LustFloat.disable()end end function LustFloatToggle()LustFloatSet(not LustFloat.running)end LustFloat.charConn=localPlayer.CharacterAdded:Connect(function(char)if not LustFloat.running then return end LustFloat.cycleToken=LustFloat.cycleToken+1 LustFloat.stopLoop(false)task.spawn(function()local hrp=char:WaitForChild("HumanoidRootPart",5)local hum=char:WaitForChild("Humanoid",5)if not hrp or not hum then return end task.wait(0.3)if LustFloat.running then LustFloat.startLoop()LustFloat.spawnCycle()end end)end)
+end
 do
     local isActive, object, isPlayerRagdolled, hasAnimationalEquipped, findNearbyArmedPlayer, tryHitBatCounterV2
     createMobilePanel = function()
@@ -12004,7 +12093,7 @@ do
         end
         local container = Instance.new("Frame", screenGui)
         container.Name = "FloatingPanel"
-        container.Size = UDim2.new(0, 128, 0, 294)
+        container.Size = UDim2.new(0, 128, 0, 450)
         container.Position = UDim2.new(0, 10, 0, 0)
         container.BackgroundTransparency = 1
         container.BorderSizePixel = 0
@@ -12037,6 +12126,9 @@ do
             "CARRY\nSPD",
             "LAGGER\nNORMAL",
             "LAGGER\nCARRY",
+            "BAT\nBYPASS",
+            "FLOAT",
+            "INSTA\nRESET",
         }
         local function createButton(name, text, order, isToggle, callback)
             local button = Instance.new("TextButton", btnContainer)
@@ -12180,6 +12272,9 @@ do
             "Carry",
             "Lagger1",
             "Lagger2",
+            "BatV2",
+            "Float",
+            "InstaReset",
         }) do
             local text = buttonTexts[i]
             local callback
@@ -12281,29 +12376,49 @@ do
                     end
                     refreshSpeedModeLabel()
                 end
-            else
-                callback = nil
-                if name == "Lagger2" then
-                    callback = function(setActive)
-                        if speedMode then
-                            speedMode = false
-                            if mobSetCarry then
-                                mobSetCarry(false)
-                            end
-                        end
-                        if not laggerCarryToggled then
-                            laggerCarryToggled = true
-                            laggerToggled = false
-                            setActive(true)
-                            if buttons.Lagger1 and buttons.Lagger1.setActive then
-                                buttons.Lagger1.setActive(false)
-                            end
-                        else
-                            laggerToggled = false
-                            setActive(false)
-                        end
-                        refreshSpeedModeLabel()
+            elseif name == "Lagger2" then
+                callback = function(setActive)
+                    if speedMode then
+                        speedMode = false
+                        if mobSetCarry then mobSetCarry(false) end
                     end
+                    if not laggerCarryToggled then
+                        laggerCarryToggled = true
+                        laggerToggled = false
+                        setActive(true)
+                        if buttons.Lagger1 and buttons.Lagger1.setActive then buttons.Lagger1.setActive(false) end
+                    else
+                        laggerCarryToggled = false
+                        setActive(false)
+                    end
+                    refreshSpeedModeLabel()
+                end
+            elseif name == "BatV2" then
+                callback = function(setActive)
+                    if autoBatV2Enabled then
+                        disableBatV2()
+                        setActive(false)
+                    else
+                        enableBatV2()
+                        setActive(autoBatV2Enabled == true)
+                    end
+                end
+            elseif name == "Float" then
+                callback = function(setActive)
+                    if LustFloat.running then
+                        LustFloat.disable()
+                    else
+                        LustFloat.enable()
+                    end
+                    setActive(LustFloat.running == true)
+                end
+            elseif name == "InstaReset" then
+                callback = function(setActive)
+                    setActive(true)
+                    if _G.InstaReset and _G.InstaReset.Trigger then
+                        _G.InstaReset.Trigger()
+                    end
+                    task.delay(0.25, function() setActive(false) end)
                 end
             end
             mobSetAutoBat = buttons.AutoBat and buttons.AutoBat.setActive
@@ -12339,6 +12454,9 @@ do
             if name == "Lagger2" then
                 mobSetLagger2 = setActive
             end
+            if name == "BatV2" then
+                mobSetBatV2 = setActive
+            end
         end
         if buttons.AutoBat and buttons.AutoBat.setActive then
             buttons.AutoBat.setActive(autoBatEnabled)
@@ -12357,6 +12475,12 @@ do
         end
         if buttons.Lagger2 and buttons.Lagger2.setActive then
             buttons.Lagger2.setActive(laggerCarryToggled)
+        end
+        if buttons.BatV2 and buttons.BatV2.setActive then
+            buttons.BatV2.setActive(autoBatV2Enabled == true)
+        end
+        if buttons.Float and buttons.Float.setActive then
+            buttons.Float.setActive(LustFloat and LustFloat.running == true)
         end
         if savedMobilePanelPos then
             container.Position = UDim2.new(
@@ -13540,8 +13664,9 @@ end
 buildGui()
 MobilePanel = createMobilePanel()
 tpBatFloatingButton = createTpBatFloatingButton()
-batV2FloatingButton = createBatV2FloatingButton()
-instaResetFloatingButton = createInstaResetFloatingButton()
+-- Bat Bypass and Insta Reset now live in the SHADOW-style mobile button panel.
+batV2FloatingButton = nil
+instaResetFloatingButton = nil
 do
     local function createLastPositionTracker()
         local trackerPlayersService = game:GetService("Players")
