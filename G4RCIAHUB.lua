@@ -10314,20 +10314,18 @@ applyShimmerToText = function(object, speed)
     return uiGradient
 end
 getDefaultButtonPosition = function(btnName)
-    local value = ({
-        DropBR = 0,
-        AutoLeft = 1,
-        AutoBat = 2,
-        AutoRight = 3,
-        TpDown = 4,
-        Carry = 5,
-        Lagger1 = 6,
-        Lagger2 = 7,
-        BatV2 = 8,
-        Float = 9,
-        InstaReset = 10,
+    local index = ({
+        DropBR = 0, AutoLeft = 1, AutoBat = 2, AutoRight = 3,
+        TpDown = 4, Carry = 5, Lagger1 = 6, Lagger2 = 7,
+        BatV2 = 8, Float = 9, InstaReset = 10,
     })[btnName] or 0
-    return value % 2 * 68, floor(value / 2) * 78
+    local camera = Workspace.CurrentCamera
+    local viewport = camera and camera.ViewportSize or Vector2.new(844, 390)
+    local spacingX = 92 * (floatingButtonScale or 1) + 10
+    local spacingY = 52 * (floatingButtonScale or 1) + 10
+    local startX = math.max(8, viewport.X - spacingX * 3 - 18)
+    local startY = math.max(110, viewport.Y - spacingY * 3 - 96)
+    return startX + (index % 3) * spacingX, startY + math.floor(index / 3) * spacingY
 end
 _G.AmbitiousHideMobileButtons = _G.AmbitiousHideMobileButtons == true
 _G.AmbitiousMobileHideList = _G.AmbitiousMobileHideList or {}
@@ -12093,12 +12091,12 @@ do
         end
         local container = Instance.new("Frame", screenGui)
         container.Name = "FloatingPanel"
-        container.Size = UDim2.new(0, 128, 0, 450)
-        container.Position = UDim2.new(0, 10, 0, 0)
+        container.Size = UDim2.new(1, 0, 1, 0)
+        container.Position = UDim2.new(0, 0, 0, 0)
         container.BackgroundTransparency = 1
         container.BorderSizePixel = 0
-        container.Active = true
-        container.Selectable = true
+        container.Active = false
+        container.Selectable = false
         container.ClipsDescendants = false
         local uiScale = Instance.new("UIScale", container)
         uiScale.Scale = floatingButtonScale
@@ -12108,32 +12106,19 @@ do
         btnContainer.Size = UDim2.new(1, 0, 1, 0)
         btnContainer.BackgroundTransparency = 1
         btnContainer.ClipsDescendants = false
-        addPrintedBranding(
-            container,
-            UDim2.new(0, 0, 1, -16),
-            UDim2.new(1, 0, 0, 14),
-            8
-        )
+        -- Shadow-style floating controls: no legacy panel branding or stacked menu.
         Color3.fromRGB(255, 255, 85)
         local color = Color3.fromRGB(8, 8, 10)
         local buttons = {}
         local buttonTexts = {
-            "DROP\nBR",
-            "AUTO\nLEFT",
-            "BAT\nAIMBOT",
-            "AUTO\nRIGHT",
-            "TP\nDOWN",
-            "CARRY\nSPD",
-            "LAGGER\nNORMAL",
-            "LAGGER\nCARRY",
-            "BAT\nBYPASS",
-            "FLOAT",
-            "INSTA\nRESET",
+            "DROP\nBR", "AUTO\nLEFT", "AUTO\nBAT", "AUTO\nRIGHT",
+            "TP\nDOWN", "CARRY\nSPD", "LAGGER\nNORMAL", "LAGGER\nCARRY",
+            "BAT\nBYPASS", "FLOAT", "INSTA\nRESET",
         }
         local function createButton(name, text, order, isToggle, callback)
             local button = Instance.new("TextButton", btnContainer)
             button.Name = name
-            button.Size = UDim2.new(0, 60, 0, 60)
+            button.Size = UDim2.new(0, 64, 0, 64)
             button.BackgroundColor3 = color
             button.BorderSizePixel = 0
             button.Text = ""
@@ -12152,14 +12137,12 @@ do
             uiGradient.Name = "BtnGrad"
             uiGradient.Rotation = 90
             local data = {}
-            local object = ColorSequenceKeypoint.new(0, Color3.fromRGB(70, 70, 78))
-            local object2464 = ColorSequenceKeypoint.new(0.35, Color3.fromRGB(28, 28, 34))
-            local object2465 = ColorSequenceKeypoint.new(0.7, Color3.fromRGB(10, 10, 14))
+            local object = ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 0, 0))
+            local object2464 = ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0))
             data[1] = object
             data[2] = object2464
-            data[3] = object2465
-            data[4] = ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0))
             uiGradient.Color = ColorSequence.new(data)
+            uiGradient.Enabled = false
             local uiStroke = Instance.new("UIStroke", button)
             uiStroke.Color = Color3.fromRGB(70, 70, 78)
             uiStroke.Thickness = 1
@@ -12171,8 +12154,8 @@ do
             label.BackgroundTransparency = 1
             label.Text = text
             label.TextColor3 = Color3.fromRGB(255, 255, 255)
-            label.Font = Enum.Font.GothamBlack
-            label.TextSize = 10
+            label.Font = Enum.Font.GothamBold
+            label.TextSize = 13
             label.TextWrapped = true
             label.ZIndex = 11
             local active = false
@@ -13663,8 +13646,8 @@ do
 end
 buildGui()
 MobilePanel = createMobilePanel()
-tpBatFloatingButton = createTpBatFloatingButton()
--- Bat Bypass and Insta Reset now live in the SHADOW-style mobile button panel.
+-- Shadow-style mobile panel replaces the legacy standalone floating controls.
+tpBatFloatingButton = nil
 batV2FloatingButton = nil
 instaResetFloatingButton = nil
 do
