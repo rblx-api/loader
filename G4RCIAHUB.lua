@@ -5,6 +5,23 @@ local velocityHookedRoots, registerVelocityRoot, installVelocityReadHook, isHuma
 local getAutoStealVariantName, getAutoStealVariantIndex, teleportDown, antiRagdollController, antiRagdollV2State, enableAntiRagdollV2, disableAntiRagdollV2, antiDie, reapplyAntiDie, antiFlingShield
 local showRagdollCountdown
 local PRINTED_BRANDING = "G4RCIA HUB"
+-- Fondos decorativos de estilo muñeca anime (tomados de la selección del OL1V3R HUB).
+local G4RCIA_ANIME_BACKGROUNDS = {
+    "rbxassetid://75019554884418",
+    "rbxassetid://109739111751982",
+    "rbxassetid://119243661145369",
+    "rbxassetid://98380324189575",
+}
+local G4RCIAAnimeBackgroundIndex = 1
+local G4RCIAAnimeBackgroundLayer = nil
+local function applyG4RCIAAnimeBackground()
+    if G4RCIAAnimeBackgroundLayer and G4RCIAAnimeBackgroundLayer.Parent then
+        local index = math.clamp(tonumber(G4RCIAAnimeBackgroundIndex) or 1, 1, #G4RCIA_ANIME_BACKGROUNDS)
+        G4RCIAAnimeBackgroundIndex = index
+        G4RCIAAnimeBackgroundLayer.Image = G4RCIA_ANIME_BACKGROUNDS[index]
+        G4RCIAAnimeBackgroundLayer.Visible = true
+    end
+end
 -- Metallic silver style for the G4RCIA HUB name only.
 local function applySilverBrandStyle(textObject)
     if not textObject then return end
@@ -2381,8 +2398,12 @@ do
         if not rootPart then
             return
         end
-        local velocity = rootPart.Velocity
-        rootPart.Velocity = newVector3(velocity.X, value or 50, velocity.Z)
+        local jumpVelocity = tonumber(value) or 50
+        pcall(function()
+            humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+        end)
+        local velocity = rootPart.AssemblyLinearVelocity
+        rootPart.AssemblyLinearVelocity = newVector3(velocity.X, math.max(velocity.Y, jumpVelocity), velocity.Z)
     end
     _G.AmbitiousStopNormalInfJumpHoldState = function()
         local ambitiousNormalInfJump = _G.AmbitiousNormalInfJump
@@ -2393,7 +2414,17 @@ do
         ambitiousNormalInfJump.mobileActive = false
     end
     UserInputService.JumpRequest:Connect(function()
-        _G.AmbitiousApplyNormalInfJumpBoost(50)
+        if not infJumpEnabled then
+            return
+        end
+        local character = localPlayer.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if humanoid and humanoid.Health > 0 then
+            pcall(function()
+                humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+            end)
+            _G.AmbitiousApplyNormalInfJumpBoost(50)
+        end
     end)
     UserInputService.InputBegan:Connect(function(input)
         if UserInputService:GetFocusedTextBox() then
@@ -9364,6 +9395,7 @@ buildConfigTable = function()
         fovEnabled = fovEnabled,
         fovValue = fovValue,
         uiScale = uiScaleValue,
+        animeBackgroundIndex = G4RCIAAnimeBackgroundIndex,
         animPack = currentAnimPack,
         espEnabled = espEnabled,
         antiLag = antiLagEnabled,
@@ -9527,6 +9559,8 @@ loadAllSettings = function()
     speedMode = result.carryMode or false
     laggerCarryToggled = result.laggerCarryToggled or false
     uiScaleValue = result.uiScale or 78
+    G4RCIAAnimeBackgroundIndex = math.clamp(math.floor(tonumber(result.animeBackgroundIndex) or 1), 1, #G4RCIA_ANIME_BACKGROUNDS)
+    applyG4RCIAAnimeBackground()
     if mainUIScale then
         mainUIScale.Scale = uiScaleValue / 100
     end
@@ -10085,6 +10119,8 @@ resetToFactoryDefaults = function()
             setFovVisual(false)
         end
         uiScaleValue = 78
+        G4RCIAAnimeBackgroundIndex = 1
+        applyG4RCIAAnimeBackground()
         if mainUIScale then
             mainUIScale.Scale = 1
         end
@@ -10524,6 +10560,17 @@ do
         main.BorderSizePixel = 0
         main.ClipsDescendants = true
         Instance.new("UICorner", main).CornerRadius = UDim.new(0, 18)
+        G4RCIAAnimeBackgroundLayer = Instance.new("ImageLabel", main)
+        G4RCIAAnimeBackgroundLayer.Name = "AnimeDollBackground"
+        G4RCIAAnimeBackgroundLayer.Size = UDim2.new(1, 0, 1, 0)
+        G4RCIAAnimeBackgroundLayer.Position = UDim2.new(0, 0, 0, 0)
+        G4RCIAAnimeBackgroundLayer.BackgroundTransparency = 1
+        G4RCIAAnimeBackgroundLayer.BorderSizePixel = 0
+        G4RCIAAnimeBackgroundLayer.ScaleType = Enum.ScaleType.Crop
+        G4RCIAAnimeBackgroundLayer.ImageTransparency = 0.42
+        G4RCIAAnimeBackgroundLayer.ZIndex = 1
+        Instance.new("UICorner", G4RCIAAnimeBackgroundLayer).CornerRadius = UDim.new(0, 18)
+        applyG4RCIAAnimeBackground()
         addPrintedBranding(main, UDim2.new(0, 10, 1, -28), UDim2.new(1, -20, 0, 18), 10)
         mainUIScale = Instance.new("UIScale", main)
         mainUIScale.Scale = uiScaleValue / 100
@@ -11764,6 +11811,20 @@ do
             button.Activated:Connect(callback)
             return button
         end
+
+        createFrame(settingsPage, "Anime Doll Backgrounds")
+        local animeBackgroundButton
+        local function refreshAnimeBackgroundButton()
+            if animeBackgroundButton and animeBackgroundButton.Parent then
+                animeBackgroundButton.Text = "FONDO: MUÑECA ANIME " .. tostring(G4RCIAAnimeBackgroundIndex)
+            end
+        end
+        animeBackgroundButton = makeSettingsButton("FONDO: MUÑECA ANIME " .. tostring(G4RCIAAnimeBackgroundIndex), function()
+            G4RCIAAnimeBackgroundIndex = (G4RCIAAnimeBackgroundIndex % #G4RCIA_ANIME_BACKGROUNDS) + 1
+            applyG4RCIAAnimeBackground()
+            refreshAnimeBackgroundButton()
+            pcall(saveAllSettings)
+        end)
 
         local saveConfigButton
         saveConfigButton = makeSettingsButton("SAVE CONFIG", function()
