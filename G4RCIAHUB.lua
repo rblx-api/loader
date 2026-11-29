@@ -2527,56 +2527,33 @@ do
             end
         end
     end
-    -- Infinite Jump portado de SHADOW: JumpRequest + PreSimulation, compatible con teclado y móvil.
+    -- Infinite Jump moderado mediante JumpRequest, compatible con teclado y móvil.
     do
         local InfiniteJumpState = {
             enabled = false,
-            mode = "hold",
-            jumpPower = 55,
-            minVelocity = 35,
-            fallClamp = -120,
+            mode = "manual",
+            -- Impulso moderado: solo se aplica al recibir una nueva pulsación.
+            jumpPower = 34,
+            minVelocity = 34,
             jumpConn = nil,
-            preSimConn = nil,
         }
-        local function applyInfiniteJumpBoost(root)
-            if not root or not root.Parent then return end
-            local velocity = root.AssemblyLinearVelocity
-            if velocity.Y < InfiniteJumpState.minVelocity then
-                root.AssemblyLinearVelocity = newVector3(velocity.X, InfiniteJumpState.jumpPower, velocity.Z)
-            end
-            if velocity.Y < InfiniteJumpState.fallClamp then
-                root.AssemblyLinearVelocity = newVector3(velocity.X, InfiniteJumpState.fallClamp, velocity.Z)
-            end
-        end
         local function onInfiniteJumpRequest()
             if not InfiniteJumpState.enabled then return end
             local character = localPlayer.Character
-            local root = character and character:FindFirstChild("HumanoidRootPart")
-            if root then
-                pcall(function()
-                    root.AssemblyLinearVelocity = newVector3(
-                        root.AssemblyLinearVelocity.X,
-                        InfiniteJumpState.jumpPower,
-                        root.AssemblyLinearVelocity.Z
-                    )
-                end)
-            end
-        end
-        local function onInfiniteJumpPreSimulation()
-            if not InfiniteJumpState.enabled or InfiniteJumpState.mode ~= "hold" then return end
-            local character = localPlayer.Character
             local humanoid = character and character:FindFirstChildOfClass("Humanoid")
             local root = character and character:FindFirstChild("HumanoidRootPart")
-            if not humanoid or not root then return end
-            local held = UserInputService:IsKeyDown(Enum.KeyCode.Space)
-                or UserInputService:IsKeyDown(Enum.KeyCode.ButtonA)
-                or humanoid.Jump == true
-            if held then
-                applyInfiniteJumpBoost(root)
-            elseif root.AssemblyLinearVelocity.Y < InfiniteJumpState.fallClamp then
+            if not humanoid or humanoid.Health <= 0 or not root then return end
+            pcall(function()
                 local velocity = root.AssemblyLinearVelocity
-                root.AssemblyLinearVelocity = newVector3(velocity.X, InfiniteJumpState.fallClamp, velocity.Z)
-            end
+                -- No acumula impulsos mientras el personaje ya sube rápido.
+                if velocity.Y < InfiniteJumpState.minVelocity then
+                    root.AssemblyLinearVelocity = newVector3(
+                        velocity.X,
+                        InfiniteJumpState.jumpPower,
+                        velocity.Z
+                    )
+                end
+            end)
         end
         InfiniteJump = {
             start = function()
@@ -2586,9 +2563,7 @@ do
                 -- Evita que el controlador antiguo duplique el impulso.
                 infJumpMode = "MANUAL"
                 if InfiniteJumpState.jumpConn then InfiniteJumpState.jumpConn:Disconnect() end
-                if InfiniteJumpState.preSimConn then InfiniteJumpState.preSimConn:Disconnect() end
                 InfiniteJumpState.jumpConn = UserInputService.JumpRequest:Connect(onInfiniteJumpRequest)
-                InfiniteJumpState.preSimConn = RunService.PreSimulation:Connect(onInfiniteJumpPreSimulation)
             end,
             stop = function()
                 InfiniteJumpState.enabled = false
@@ -2597,24 +2572,13 @@ do
                     InfiniteJumpState.jumpConn:Disconnect()
                     InfiniteJumpState.jumpConn = nil
                 end
-                if InfiniteJumpState.preSimConn then
-                    InfiniteJumpState.preSimConn:Disconnect()
-                    InfiniteJumpState.preSimConn = nil
-                end
-                local character = localPlayer.Character
-                local root = character and character:FindFirstChild("HumanoidRootPart")
-                if root then
-                    pcall(function()
-                        local velocity = root.AssemblyLinearVelocity
-                        root.AssemblyLinearVelocity = newVector3(velocity.X, 0, velocity.Z)
-                    end)
-                end
             end,
             isRunning = function()
                 return InfiniteJumpState.enabled == true
             end,
             setJumpPower = function(power)
-                InfiniteJumpState.jumpPower = clamp(tonumber(power) or 55, 10, 200)
+                InfiniteJumpState.jumpPower = clamp(tonumber(power) or 34, 24, 42)
+                InfiniteJumpState.minVelocity = InfiniteJumpState.jumpPower
             end,
             setMode = function(mode)
                 InfiniteJumpState.mode = mode == "manual" and "manual" or "hold"
@@ -12193,7 +12157,7 @@ do
                 then
                     local delta = input.Position - position
                     movedDistance = delta.Magnitude
-                    if editModeEnabled and not uiLocked then
+                    if not uiLocked then
                         hasMoved = true
                         button.Position = UDim2.new(0, position2.X.Offset + delta.X, 0, position2.Y.Offset + delta.Y)
                     end
@@ -12217,7 +12181,7 @@ do
                             elseif callback then
                                 callback(setActive, active)
                             end
-                        elseif editModeEnabled and not uiLocked and hasMoved then
+                        elseif not uiLocked and hasMoved then
                             savedButtonPositions[name] = {
                                 X = button.Position.X.Offset,
                                 Y = button.Position.Y.Offset,
