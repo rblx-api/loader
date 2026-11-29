@@ -2398,14 +2398,12 @@ do
         if not rootPart then
             return
         end
-        -- Use Roblox's normal jump controller instead of forcing root velocity.
-        -- This avoids extreme vertical impulses that can trigger character resets.
+        local jumpVelocity = tonumber(value) or 50
         pcall(function()
-            humanoid.UseJumpPower = true
-            humanoid.JumpPower = 32
-            humanoid.Jump = true
             humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
         end)
+        local velocity = rootPart.AssemblyLinearVelocity
+        rootPart.AssemblyLinearVelocity = newVector3(velocity.X, math.max(velocity.Y, jumpVelocity), velocity.Z)
     end
     _G.AmbitiousStopNormalInfJumpHoldState = function()
         local ambitiousNormalInfJump = _G.AmbitiousNormalInfJump
@@ -2535,8 +2533,8 @@ do
             enabled = false,
             mode = "manual",
             -- Impulso moderado: solo se aplica al recibir una nueva pulsación.
-            jumpPower = 22,
-            minVelocity = 22,
+            jumpPower = 34,
+            minVelocity = 34,
             jumpConn = nil,
         }
         local function onInfiniteJumpRequest()
@@ -2546,11 +2544,15 @@ do
             local root = character and character:FindFirstChild("HumanoidRootPart")
             if not humanoid or humanoid.Health <= 0 or not root then return end
             pcall(function()
-                -- Reuse the normal, low Roblox jump instead of injecting velocity.
-                humanoid.UseJumpPower = true
-                humanoid.JumpPower = 32
-                humanoid.Jump = true
-                humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+                local velocity = root.AssemblyLinearVelocity
+                -- No acumula impulsos mientras el personaje ya sube rápido.
+                if velocity.Y < InfiniteJumpState.minVelocity then
+                    root.AssemblyLinearVelocity = newVector3(
+                        velocity.X,
+                        InfiniteJumpState.jumpPower,
+                        velocity.Z
+                    )
+                end
             end)
         end
         InfiniteJump = {
@@ -2575,7 +2577,7 @@ do
                 return InfiniteJumpState.enabled == true
             end,
             setJumpPower = function(power)
-                InfiniteJumpState.jumpPower = clamp(tonumber(power) or 22, 18, 28)
+                InfiniteJumpState.jumpPower = clamp(tonumber(power) or 34, 24, 42)
                 InfiniteJumpState.minVelocity = InfiniteJumpState.jumpPower
             end,
             setMode = function(mode)
@@ -10284,11 +10286,12 @@ getDefaultButtonPosition = function(btnName)
     })[btnName] or 0
     local camera = Workspace.CurrentCamera
     local viewport = camera and camera.ViewportSize or Vector2.new(844, 390)
-    -- Keep a clear gap between every 64x64 button, including vertically.
-    local spacingX = 78 * (floatingButtonScale or 1) + 10
-    local spacingY = 78 * (floatingButtonScale or 1) + 10
-    local startX = math.max(8, viewport.X - spacingX * 3 - 18)
-    local startY = math.max(8, viewport.Y - spacingY * 3 - 96)
+    local scale = floatingButtonScale or 1
+    local buttonSize = 64 * scale
+    local spacingX = 74 * scale + 10
+    local spacingY = 74 * scale + 10
+    local startX = math.max(8, viewport.X - (spacingX * 2 + buttonSize) - 8)
+    local startY = math.max(8, viewport.Y - (spacingY * 3 + buttonSize) - 8)
     return startX + (index % 3) * spacingX, startY + math.floor(index / 3) * spacingY
 end
 _G.AmbitiousHideMobileButtons = _G.AmbitiousHideMobileButtons == true
@@ -12074,38 +12077,14 @@ do
         Color3.fromRGB(255, 255, 85)
         local color = Color3.fromRGB(8, 8, 10)
         local buttons = {}
-        -- Only one floating button may own a drag at a time.
+        -- One floating button owns the pointer at a time; this prevents
+        -- multiple buttons from reacting to the same drag gesture.
         local activeDragButton = nil
-        local activeDragInput = nil
         local buttonTexts = {
             "DROP\nBR", "AUTO\nLEFT", "AUTO\nBAT", "AUTO\nRIGHT",
             "TP\nDOWN", "CARRY\nSPD", "LAGGER\nNORMAL", "LAGGER\nCARRY",
             "BAT\nBYPASS", "FLOAT", "INSTA\nRESET",
         }
-        do
-            local names = {"DropBR", "AutoLeft", "AutoBat", "AutoRight", "TpDown", "Carry", "Lagger1", "Lagger2", "BatV2", "Float", "InstaReset"}
-            local hasOverlap = false
-            for i = 1, #names do
-                local a = savedButtonPositions[names[i]]
-                if a then
-                    for j = i + 1, #names do
-                        local b = savedButtonPositions[names[j]]
-                        if b then
-                            local dx = math.abs((a.X or 0) - (b.X or 0))
-                            local dy = math.abs((a.Y or 0) - (b.Y or 0))
-                            if dx < 70 and dy < 70 then
-                                hasOverlap = true
-                                break
-                            end
-                        end
-                    end
-                end
-                if hasOverlap then break end
-            end
-            if hasOverlap then
-                savedButtonPositions = {}
-            end
-        end
         local function createButton(name, text, order, isToggle, callback)
             local button = Instance.new("TextButton", btnContainer)
             button.Name = name
@@ -12116,8 +12095,36 @@ do
             button.AutoButtonColor = false
             button.ZIndex = 10
             local savedPosition = savedButtonPositions[name]
-            if savedPosition then
-                button.Position = UDim2.new(0, savedPosition.X or 0, 0, savedPosition.Y or 0)
+            local useSavedPosition = savedPosition
+                and tonumber(savedPosition.X) ~= nil
+                and tonumber(savedPosition.Y) ~= nil
+            if useSavedPosition then
+                local camera = Workspace.CurrentCamera
+                local viewport = camera and camera.ViewportSize or Vector2.new(844, 390)
+                local scale = floatingButtonScale or 1
+                local savedX, savedY = tonumber(savedPosition.X), tonumber(savedPosition.Y)
+                -- Ignore stale/corrupt saved coordinates that put buttons
+                -- outside the screen or on top of another saved button.
+                if savedX < 0 or savedY < 0
+                    or savedX + 64 * scale > viewport.X
+                    or savedY + 64 * scale > viewport.Y then
+                    useSavedPosition = false
+                else
+                    for otherName, otherPosition in pairs(savedButtonPositions) do
+                        if otherName ~= name and type(otherPosition) == "table"
+                            and tonumber(otherPosition.X) and tonumber(otherPosition.Y) then
+                            local dx = math.abs(savedX - tonumber(otherPosition.X))
+                            local dy = math.abs(savedY - tonumber(otherPosition.Y))
+                            if dx < 64 * scale and dy < 64 * scale then
+                                useSavedPosition = false
+                                break
+                            end
+                        end
+                    end
+                end
+            end
+            if useSavedPosition then
+                button.Position = UDim2.new(0, tonumber(savedPosition.X), 0, tonumber(savedPosition.Y))
             else
                 local defX, defY = getDefaultButtonPosition(name)
                 button.Position = UDim2.new(0, defX, 0, defY)
@@ -12161,16 +12168,17 @@ do
             local position = nil
             local position2 = nil
             local movedDistance = 0
+            local activeInput = nil
             local function onInputBegan(input)
-                if uiLocked or (activeDragButton and activeDragButton ~= button) then
-                    return
-                end
                 if
                     input.UserInputType == Enum.UserInputType.MouseButton1
                     or input.UserInputType == Enum.UserInputType.Touch
                 then
+                    if activeDragButton and activeDragButton ~= button then
+                        return
+                    end
                     activeDragButton = button
-                    activeDragInput = input
+                    activeInput = input
                     dragging = true
                     hasMoved = false
                     movedDistance = 0
@@ -12180,73 +12188,74 @@ do
                 end
             end
             local function onInputChanged(input)
-                if not dragging or activeDragButton ~= button or not activeDragInput then
+                if not dragging or activeDragButton ~= button or uiLocked then
                     return
                 end
-                local isMouseMove = activeDragInput.UserInputType == Enum.UserInputType.MouseButton1
-                    and input.UserInputType == Enum.UserInputType.MouseMovement
-                local isTouchMove = activeDragInput.UserInputType == Enum.UserInputType.Touch
-                    and input.UserInputType == Enum.UserInputType.Touch
-                    and input == activeDragInput
-                if not (isMouseMove or isTouchMove) then
+                if activeInput and activeInput.UserInputType == Enum.UserInputType.Touch then
+                    if input ~= activeInput then return end
+                elseif input.UserInputType ~= Enum.UserInputType.MouseMovement then
                     return
                 end
                 local delta = input.Position - position
                 movedDistance = delta.Magnitude
-                if movedDistance > 6 and not uiLocked then
+                if movedDistance > 12 then
                     hasMoved = true
-                    button.Position = UDim2.new(
-                        0, position2.X.Offset + delta.X,
-                        0, position2.Y.Offset + delta.Y
-                    )
+                end
+                if hasMoved then
+                    local camera = Workspace.CurrentCamera
+                    local viewport = camera and camera.ViewportSize or Vector2.new(844, 390)
+                    local x = math.clamp(position2.X.Offset + delta.X, 0, math.max(0, viewport.X - button.AbsoluteSize.X))
+                    local y = math.clamp(position2.Y.Offset + delta.Y, 0, math.max(0, viewport.Y - button.AbsoluteSize.Y))
+                    button.Position = UDim2.new(0, x, 0, y)
                 end
             end
             local function onInputEnded(input)
-                if not dragging or activeDragButton ~= button then
-                    return
-                end
-                local isMouseEnd = activeDragInput
-                    and activeDragInput.UserInputType == Enum.UserInputType.MouseButton1
-                    and input.UserInputType == Enum.UserInputType.MouseButton1
-                local isTouchEnd = activeDragInput
-                    and activeDragInput.UserInputType == Enum.UserInputType.Touch
-                    and input == activeDragInput
-                if not (isMouseEnd or isTouchEnd) then
-                    return
-                end
-                if movedDistance < 6 then
-                    if isToggle then
-                        if editModeEnabled and not uiLocked then
-                            if callback then
-                                callback(function() end)
-                            end
-                        elseif callback then
-                            callback(setActive)
-                        end
-                    elseif callback then
-                        callback(setActive, active)
+                if
+                    input.UserInputType == Enum.UserInputType.MouseButton1
+                    or input.UserInputType == Enum.UserInputType.Touch
+                then
+                    if activeInput and activeInput.UserInputType == Enum.UserInputType.Touch
+                        and input ~= activeInput then
+                        return
                     end
-                elseif not uiLocked and hasMoved then
-                    savedButtonPositions[name] = {
-                        X = button.Position.X.Offset,
-                        Y = button.Position.Y.Offset,
-                    }
-                    pcall(saveAllSettings)
+                    if dragging and activeDragButton == button then
+                        -- Lock mode freezes position only. It must never disable taps.
+                        local shouldActivate = uiLocked or movedDistance <= 12
+                        if shouldActivate then
+                            if isToggle then
+                                if editModeEnabled and not uiLocked then
+                                    if callback then
+                                        callback(function() end)
+                                    end
+                                elseif callback then
+                                    callback(setActive)
+                                end
+                            elseif callback then
+                                callback(setActive, active)
+                            end
+                        elseif not uiLocked and hasMoved then
+                            savedButtonPositions[name] = {
+                                X = button.Position.X.Offset,
+                                Y = button.Position.Y.Offset,
+                            }
+                            pcall(saveAllSettings)
+                        end
+                        dragging = false
+                        hasMoved = false
+                        position = nil
+                        position2 = nil
+                        movedDistance = 0
+                        activeInput = nil
+                        activeDragButton = nil
+                        _isDraggingButton = false
+                        -- Keep the persistent state selected by the button callback.
+                        -- Do not use temporary press/release coloring.
+                        paintFloatingBtn(button, active)
+                    end
                 end
-                dragging = false
-                hasMoved = false
-                position = nil
-                position2 = nil
-                movedDistance = 0
-                activeDragButton = nil
-                activeDragInput = nil
-                _isDraggingButton = false
-                -- Keep the persistent state selected by the button callback.
-                paintFloatingBtn(button, active)
             end
             button.InputBegan:Connect(onInputBegan)
-            -- Track movement globally so the selected button keeps ownership even
-            -- after the pointer/finger leaves its 64x64 hit area.
+            -- Track movement/release globally so dragging continues outside the button.
             UserInputService.InputChanged:Connect(onInputChanged)
             UserInputService.InputEnded:Connect(onInputEnded)
             buttons[name] = {
@@ -14279,8 +14288,72 @@ do
             return
         end
         boundButtons[button] = true
-        -- Disable the white press flash. Toggle callbacks keep persistent colors.
-        button.AutoButtonColor = false
+
+        local pressed = false
+        local originalBackground
+        local originalTransparency
+        local originalGradient
+        local gradientColor
+        local activeTween
+
+        local function setPressed(state)
+            if state then
+                if pressed then
+                    return
+                end
+                pressed = true
+                originalBackground = button.BackgroundColor3
+                originalTransparency = button.BackgroundTransparency
+                local gradient = button:FindFirstChildOfClass("UIGradient")
+                originalGradient = gradient
+                gradientColor = gradient and gradient.Color or nil
+
+                if activeTween then
+                    activeTween:Cancel()
+                end
+                button.BackgroundTransparency = math.min(originalTransparency, 0.15)
+                activeTween = TweenService:Create(
+                    button,
+                    TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+                    { BackgroundColor3 = Color3.new(1, 1, 1) }
+                )
+                activeTween:Play()
+                if gradient then
+                    gradient.Color = ColorSequence.new(Color3.new(1, 1, 1))
+                end
+            elseif pressed then
+                pressed = false
+                if activeTween then
+                    activeTween:Cancel()
+                end
+                activeTween = TweenService:Create(
+                    button,
+                    TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+                    {
+                        BackgroundColor3 = originalBackground,
+                        BackgroundTransparency = originalTransparency,
+                    }
+                )
+                activeTween:Play()
+                if originalGradient and originalGradient.Parent == button and gradientColor then
+                    originalGradient.Color = gradientColor
+                end
+            end
+        end
+
+        button.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1
+                or input.UserInputType == Enum.UserInputType.Touch then
+                setPressed(true)
+            end
+        end)
+
+        button.InputEnded:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1
+                or input.UserInputType == Enum.UserInputType.Touch then
+                setPressed(false)
+            end
+        end)
     end
 
     local function watchButtonContainer(container)
@@ -14298,3 +14371,5 @@ do
     watchButtonContainer(main)
     watchButtonContainer(MobilePanel)
 end
+
+return
