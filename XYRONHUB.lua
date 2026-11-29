@@ -180,7 +180,7 @@ do
         shadow.Text = word
         shadow.TextSize = size
         shadow.TextColor3 = Color3.fromRGB(85, 85, 85)
-        shadow.TextTransparency = 1
+        shadow.TextTransparency = 0.38
         shadow.ZIndex = z
         shadow.Parent = black
 
@@ -194,9 +194,9 @@ do
         label.Text = word
         label.TextSize = size
         label.TextColor3 = Color3.fromRGB(250, 250, 250)
-        label.TextTransparency = 1
+        label.TextTransparency = 0
         label.TextStrokeColor3 = Color3.fromRGB(145, 145, 145)
-        label.TextStrokeTransparency = 1
+        label.TextStrokeTransparency = 0.72
         label.ZIndex = z + 1
         label.Parent = black
 
@@ -226,7 +226,7 @@ do
     hat.Size = UDim2.fromOffset(29, 17)
     hat.Rotation = -24
     hat.BackgroundColor3 = Color3.fromRGB(190, 20, 30)
-    hat.BackgroundTransparency = 1
+    hat.BackgroundTransparency = 0
     hat.BorderSizePixel = 0
     hat.ZIndex = 10
     hat.Parent = black
@@ -240,7 +240,7 @@ do
     hatBrim.Position = UDim2.new(0.5, 0, 1, -1)
     hatBrim.Size = UDim2.new(1.25, 0, 0, 6)
     hatBrim.BackgroundColor3 = Color3.fromRGB(245, 245, 245)
-    hatBrim.BackgroundTransparency = 1
+    hatBrim.BackgroundTransparency = 0
     hatBrim.BorderSizePixel = 0
     hatBrim.ZIndex = 11
     hatBrim.Parent = hat
@@ -252,11 +252,102 @@ do
     pom.Position = UDim2.new(1, 2, 0, 0)
     pom.Size = UDim2.fromOffset(9, 9)
     pom.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-    pom.BackgroundTransparency = 1
+    pom.BackgroundTransparency = 0
     pom.BorderSizePixel = 0
     pom.ZIndex = 12
     pom.Parent = hat
     corner(pom)
+
+    -- Barra de progreso bajo el título (se llena en pixeles, con %).
+    local PROG_W, PROG_H = 240, 12
+    local progBg = Instance.new("Frame")
+    progBg.Name = "IntroProgressBg"
+    progBg.AnchorPoint = Vector2.new(0.5, 0.5)
+    progBg.Position = UDim2.fromScale(0.5, 0.66)
+    progBg.Size = UDim2.fromOffset(PROG_W, PROG_H)
+    progBg.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+    progBg.BackgroundTransparency = 0
+    progBg.BorderSizePixel = 0
+    progBg.ClipsDescendants = true
+    progBg.ZIndex = 12
+    progBg.Parent = black
+    local progBgCorner = Instance.new("UICorner")
+    progBgCorner.CornerRadius = UDim.new(0, 6)
+    progBgCorner.Parent = progBg
+
+    -- Miniatura del avatar del jugador junto a la barra de progreso.
+    local progressAvatar = Instance.new("ImageLabel")
+    progressAvatar.Name = "ProgressPlayerAvatar"
+    progressAvatar.AnchorPoint = Vector2.new(0.5, 0.5)
+    progressAvatar.Position = UDim2.new(0.5, -(PROG_W / 2) - 20, 0.66, 0)
+    progressAvatar.Size = UDim2.fromOffset(28, 28)
+    progressAvatar.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+    progressAvatar.BackgroundTransparency = 0
+    progressAvatar.BorderSizePixel = 0
+    progressAvatar.Image = ""
+    progressAvatar.ScaleType = Enum.ScaleType.Crop
+    progressAvatar.ZIndex = 16
+    progressAvatar.Parent = black
+
+    local progressAvatarCorner = Instance.new("UICorner")
+    progressAvatarCorner.CornerRadius = UDim.new(1, 0)
+    progressAvatarCorner.Parent = progressAvatar
+
+    local progressAvatarStroke = Instance.new("UIStroke")
+    progressAvatarStroke.Color = Color3.fromRGB(210, 210, 220)
+    progressAvatarStroke.Thickness = 1
+    progressAvatarStroke.Transparency = 0.15
+    progressAvatarStroke.Parent = progressAvatar
+
+    task.spawn(function()
+        local okThumb, imageUrl = pcall(function()
+            return Players:GetUserThumbnailAsync(
+                LP.UserId,
+                Enum.ThumbnailType.HeadShot,
+                Enum.ThumbnailSize.Size150x150
+            )
+        end)
+        if okThumb and imageUrl and progressAvatar and progressAvatar.Parent then
+            progressAvatar.Image = imageUrl
+        end
+    end)
+
+    local progFill = Instance.new("Frame")
+    progFill.Name = "IntroProgressFill"
+    progFill.AnchorPoint = Vector2.new(0, 0)
+    progFill.Position = UDim2.fromOffset(0, 0)
+    progFill.Size = UDim2.fromOffset(0, PROG_H)
+    progFill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    progFill.BackgroundTransparency = 0
+    progFill.BorderSizePixel = 0
+    progFill.ZIndex = 13
+    progFill.Parent = progBg
+    local progFillCorner = Instance.new("UICorner")
+    progFillCorner.CornerRadius = UDim.new(0, 6)
+    progFillCorner.Parent = progFill
+
+    local progGrad = Instance.new("UIGradient")
+    progGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(220, 220, 230)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(180, 180, 195))
+    })
+    progGrad.Parent = progFill
+
+    local progPct = Instance.new("TextLabel")
+    progPct.Name = "IntroProgressPct"
+    progPct.Size = UDim2.new(1, 0, 1, 0)
+    progPct.BackgroundTransparency = 1
+    progPct.Text = "0%"
+    progPct.Font = Enum.Font.GothamBlack
+    progPct.TextSize = 10
+    progPct.TextColor3 = Color3.fromRGB(255, 255, 255)
+    progPct.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    progPct.TextStrokeTransparency = 0.35
+    progPct.TextXAlignment = Enum.TextXAlignment.Center
+    progPct.TextYAlignment = Enum.TextYAlignment.Center
+    progPct.ZIndex = 15
+    progPct.Parent = progBg
 
     local hint = Instance.new("TextLabel")
     hint.Name = "SkipHint"
@@ -349,8 +440,11 @@ do
                 TextStrokeTransparency = 1
             })
         end
-        for _, obj in ipairs({halo, hat, hatBrim, pom}) do
+        for _, obj in ipairs({halo, hat, hatBrim, pom, progBg, progFill}) do
             tween(obj, 0.35, nil, nil, {BackgroundTransparency = 1})
+        end
+        if progPct then
+            tween(progPct, 0.35, nil, nil, {TextTransparency = 1, TextStrokeTransparency = 1})
         end
         for _, ring in ipairs(rings) do
             tween(ring.frame, 0.3, nil, nil, {BackgroundTransparency = 1})
@@ -402,64 +496,38 @@ do
     end)
 
     task.spawn(function()
-        task.wait(0.2)
         if finished then return end
 
-        -- XYRON entra con zoom, rebote y halo.
-        xyron.TextSize = 38
-        xyronShadow.TextSize = 38
-        tween(xyron, 1.0, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
-            TextTransparency = 0,
-            TextSize = 62,
-            TextStrokeTransparency = 0.72
-        })
-        tween(xyronShadow, 1.0, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
-            TextTransparency = 0.38,
-            TextSize = 62
-        })
-        tween(halo, 1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {
-            BackgroundTransparency = 0.94,
-            Size = UDim2.fromOffset(460, 190)
-        })
+        -- Título + gorro ya visibles. Barra se llena en pixeles (0 -> PROG_W).
+        task.spawn(function()
+            local duration = 1.4
+            local t0 = tick()
+            while not finished do
+                local a = math.clamp((tick() - t0) / duration, 0, 1)
+                local w = math.floor(PROG_W * a + 0.5)
+                progFill.Size = UDim2.fromOffset(w, PROG_H)
+                if progPct then progPct.Text = tostring(math.floor(a * 100 + 0.5)) .. "%" end
+                if a >= 1 then break end
+                task.wait()
+            end
+            if not finished then
+                progFill.Size = UDim2.fromOffset(PROG_W, PROG_H)
+                if progPct then progPct.Text = "100%" end
+            end
+        end)
+
+        halo.BackgroundTransparency = 0.94
+        halo.Size = UDim2.fromOffset(460, 190)
         for i, ringData in ipairs(rings) do
-            task.delay((i - 1) * 0.16, function()
+            task.delay((i - 1) * 0.08, function()
                 if finished then return end
                 ringData.stroke.Transparency = 0.35
-                tween(ringData.frame, 1.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {
+                tween(ringData.frame, 1.0, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {
                     Size = UDim2.fromOffset(220 + i * 78, 110 + i * 34)
                 })
-                tween(ringData.stroke, 1.45, nil, nil, {Transparency = 1})
+                tween(ringData.stroke, 1.0, nil, nil, {Transparency = 1})
             end)
         end
-
-        task.wait(0.75)
-        if finished then return end
-
-        -- HUB cae y rebota justo en el centro debajo de XYRON.
-        hub.Position = UDim2.fromScale(0.5, 0.34)
-        hubShadow.Position = UDim2.fromScale(0.5, 0.34) + UDim2.fromOffset(0, 6)
-        hub.TextSize = 20
-        hubShadow.TextSize = 20
-        tween(hub, 0.9, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out, {
-            Position = UDim2.fromScale(0.5, 0.565),
-            TextTransparency = 0,
-            TextSize = 30,
-            TextStrokeTransparency = 0.78
-        })
-        tween(hubShadow, 0.9, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out, {
-            Position = UDim2.fromScale(0.5, 0.565) + UDim2.fromOffset(0, 6),
-            TextTransparency = 0.42,
-            TextSize = 30
-        })
-
-        -- El gorrito cae ligeramente y se acomoda sobre la X.
-        hat.Position = UDim2.fromScale(0.397, 0.29)
-        tween(hat, 0.85, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out, {
-            Position = UDim2.fromScale(0.397, 0.365),
-            BackgroundTransparency = 0
-        })
-        tween(hatBrim, 0.55, nil, nil, {BackgroundTransparency = 0})
-        tween(pom, 0.55, nil, nil, {BackgroundTransparency = 0})
 
         -- Destellos expansivos alrededor del nombre.
         for i, dot in ipairs(particles) do
@@ -467,14 +535,14 @@ do
             local rx = 0.13 + ((i % 4) * 0.01)
             local ry = 0.09 + ((i % 3) * 0.01)
             dot.Position = UDim2.fromScale(0.5, 0.5)
-            tween(dot, 0.85, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, {
+            tween(dot, 0.6, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, {
                 Position = UDim2.fromScale(0.5 + math.cos(angle) * rx,
                     0.5 + math.sin(angle) * ry),
                 BackgroundTransparency = 0.1
             })
-            task.delay(0.7, function()
+            task.delay(0.5, function()
                 if dot and dot.Parent then
-                    tween(dot, 0.55, nil, nil, {BackgroundTransparency = 1})
+                    tween(dot, 0.4, nil, nil, {BackgroundTransparency = 1})
                 end
             end)
         end
@@ -504,12 +572,12 @@ do
             end
         end)
 
-        task.wait(1.0)
+        task.wait(0.25)
         if finished then return end
-        tween(hint, 0.45, nil, nil, {TextTransparency = 0})
+        tween(hint, 0.25, nil, nil, {TextTransparency = 0})
 
-        -- Duración aproximada de 12 segundos, salvo que el jugador la salte.
-        task.wait(8.0)
+        -- Duración ~6s, o se salta con 2 taps.
+        task.wait(5.5)
         if not finished then finishIntro() end
     end)
 end
@@ -3654,6 +3722,7 @@ local function executeSteal(prompt, podName)
 end
 
 function startAutoSteal()
+    if updateProgressBarVisibility then pcall(updateProgressBarVisibility) end
     if stealConnection then
         local connected = false
         pcall(function() connected = stealConnection.Connected == true end)
@@ -3692,6 +3761,7 @@ function stopAutoSteal()
     Steal.AutoStealEnabled = false
     CONFIG.AUTO_STEAL_ENABLED = false
     updateStealProgress(0, "READY")
+    if updateProgressBarVisibility then pcall(updateProgressBarVisibility) end
 end
 
 medusaDebounce = false
@@ -3819,17 +3889,26 @@ function updateStealProgress(value, state)
 
     if progressTween then pcall(function() progressTween:Cancel() end) end
     if progressFill then
+        -- Relleno por escala X (0..1) + forzamos layout para que se vea.
         local target = UDim2.new(value, 0, 1, 0)
-        progressTween = TS:Create(progressFill, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {Size = target})
+        progressFill.Visible = true
+        progressFill.BackgroundTransparency = 0
+        progressTween = TS:Create(progressFill, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = target})
         progressTween:Play()
         if state == "CANCELLED" then
             progressFill.BackgroundColor3 = Color3.fromRGB(200, 70, 70)
         else
-            progressFill.BackgroundColor3 = Color3.fromRGB(245, 245, 245)
+            progressFill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        end
+        -- Fallback instantáneo por si el tween no aplica en el ejecutor.
+        if value <= 0 or value >= 1 then
+            progressFill.Size = target
         end
     end
-    if progressPct then progressPct.Text = _floor(value * 100 + 0.5) .. "%" end
-    -- The status word is intentionally omitted from the visual HUD.
+    if progressPct then
+        progressPct.Text = _floor(value * 100 + 0.5) .. "%"
+        progressPct.Visible = true
+    end
     if progressStatus then progressStatus.Visible = false end
 end
 
@@ -7623,19 +7702,73 @@ function toggleVividGraphics(on)
     saveAllSettings(true)
 end
 
-function applyHideButtons(state)
-    hideButtonsEnabled = state
-    if MobilePanel then
-        for _, child in ipairs(MobilePanel:GetChildren()) do
-            if child:IsA("TextButton") then
-                child.Visible = not state
+local _hideButtonsAnimToken = 0
+
+function applyHideButtons(state, animated)
+    hideButtonsEnabled = state == true
+    if not MobilePanel then return end
+
+    _hideButtonsAnimToken = _hideButtonsAnimToken + 1
+    local token = _hideButtonsAnimToken
+    local duration = (animated == false) and 0 or 0.22
+
+    for _, child in ipairs(MobilePanel:GetChildren()) do
+        if child:IsA("TextButton") then
+            local scale = child:FindFirstChildOfClass("UIScale")
+            if not scale then
+                scale = Instance.new("UIScale")
+                scale.Scale = floatingButtonScale
+                scale.Parent = child
+                table.insert(_floatingUIScales, scale)
+            end
+
+            if hideButtonsEnabled then
+                if duration <= 0 then
+                    child.Visible = false
+                    scale.Scale = 0
+                else
+                    task.spawn(function()
+                        local tween = TS:Create(scale, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+                            Scale = 0
+                        })
+                        tween:Play()
+                        pcall(function()
+                            TS:Create(child, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+                                BackgroundTransparency = 1
+                            }):Play()
+                        end)
+                        tween.Completed:Wait()
+                        if token ~= _hideButtonsAnimToken then return end
+                        if hideButtonsEnabled then
+                            child.Visible = false
+                        end
+                    end)
+                end
+            else
+                child.Visible = true
+                if duration <= 0 then
+                    scale.Scale = floatingButtonScale
+                    pcall(function() child.BackgroundTransparency = 0 end)
+                else
+                    scale.Scale = 0
+                    task.spawn(function()
+                        TS:Create(scale, TweenInfo.new(duration, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+                            Scale = floatingButtonScale
+                        }):Play()
+                        pcall(function()
+                            TS:Create(child, TweenInfo.new(duration * 0.85, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                                BackgroundTransparency = 0
+                            }):Play()
+                        end)
+                    end)
+                end
             end
         end
     end
 end
 
 function toggleHideButtons(on)
-    applyHideButtons(on)
+    applyHideButtons(on, true)
     if setHideButtonsVisual then setHideButtonsVisual(on) end
     saveAllSettings(true)
 end
@@ -7672,6 +7805,7 @@ function paintFloatingBtn(btnFrame, active)
     if ornamentRight then ornamentRight.TextColor3 = gray end
 end
 function applyFloatingButtonScale()
+    if hideButtonsEnabled then return end
     for _, uiScale in ipairs(_floatingUIScales) do
         if uiScale and uiScale.Parent then
             uiScale.Scale = floatingButtonScale
@@ -8593,8 +8727,42 @@ function resetToFactoryDefaults()
     return ok
 end
 
+local _autoStealHudTween = nil
 function updateProgressBarVisibility()
-    if pbFrame then pbFrame.Visible = true end
+    local shouldShow = (CONFIG and CONFIG.AUTO_STEAL_ENABLED == true) or false
+    if pbFrame then
+        if _autoStealHudTween then pcall(function() _autoStealHudTween:Cancel() end) end
+        if shouldShow then
+            pbFrame.Visible = true
+            pbFrame.BackgroundTransparency = 1
+            for _, obj in ipairs(pbFrame:GetDescendants()) do
+                if obj:IsA("TextLabel") then obj.TextTransparency = 1
+                elseif obj:IsA("Frame") then obj.BackgroundTransparency = 1 end
+            end
+            _autoStealHudTween = TS:Create(pbFrame, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {BackgroundTransparency = 0})
+            _autoStealHudTween:Play()
+            for _, obj in ipairs(pbFrame:GetDescendants()) do
+                if obj:IsA("TextLabel") then TS:Create(obj, TweenInfo.new(0.28), {TextTransparency = 0}):Play()
+                elseif obj:IsA("Frame") and obj.Name ~= "StealProgressFill" then
+                    local target = obj.Name == "StealProgressTrack" and 0 or obj.BackgroundTransparency
+                    TS:Create(obj, TweenInfo.new(0.28), {BackgroundTransparency = target}):Play()
+                end
+            end
+        else
+            _autoStealHudTween = TS:Create(pbFrame, TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {BackgroundTransparency = 1})
+            _autoStealHudTween:Play()
+            for _, obj in ipairs(pbFrame:GetDescendants()) do
+                if obj:IsA("TextLabel") then TS:Create(obj, TweenInfo.new(0.2), {TextTransparency = 1}):Play()
+                elseif obj:IsA("Frame") then TS:Create(obj, TweenInfo.new(0.2), {BackgroundTransparency = 1}):Play() end
+            end
+            task.delay(0.26, function()
+                if pbFrame and pbFrame.Parent and not ((CONFIG and CONFIG.AUTO_STEAL_ENABLED) == true) then
+                    pbFrame.Visible = false
+                end
+            end)
+        end
+    end
+    -- Los botones flotantes conservan su uso independiente; no se ocultan al apagar Auto Steal.
 end
 
 function applyShimmerToText(obj, speed, baseColor)
@@ -8874,17 +9042,77 @@ function buildGui()
     Instance.new("UICorner", scriptHeader).CornerRadius = UDim.new(0, 13)
     drag(main, 130)
 
-    -- Título gráfico OL1V3R HUB (solo la imagen del logo solicitada).
-    local panelTitleImage = Instance.new("ImageLabel", scriptHeader)
-    panelTitleImage.Name = "PanelTitleImage"
-    panelTitleImage.Size = UDim2.new(1, -30, 1, -18)
-    panelTitleImage.Position = UDim2.new(0, 15, 0, 9)
-    panelTitleImage.BackgroundTransparency = 1
-    panelTitleImage.Image = "rbxassetid://95424119277604"
-    panelTitleImage.ScaleType = Enum.ScaleType.Fit
-    panelTitleImage.ImageColor3 = Color3.fromRGB(255, 255, 255)
-    panelTitleImage.ZIndex = 10
-    scriptLogoRef = nil
+    -- Título de interfaz: XYRON / HUB apilado, diseño limpio.
+    local titleHolder = Instance.new("Frame", scriptHeader)
+    titleHolder.Name = "PanelTitleHolder"
+    titleHolder.Size = UDim2.new(1, -16, 1, -16)
+    titleHolder.Position = UDim2.new(0, 8, 0, 10)
+    titleHolder.BackgroundTransparency = 1
+    titleHolder.ZIndex = 30
+
+    local titleXyron = Instance.new("TextLabel", titleHolder)
+    titleXyron.Name = "TitleXyron"
+    titleXyron.Size = UDim2.new(1, 0, 0, 58)
+    titleXyron.Position = UDim2.new(0, 0, 0, 8)
+    titleXyron.BackgroundTransparency = 1
+    titleXyron.Text = "XYRON"
+    titleXyron.Font = Enum.Font.GothamBlack
+    titleXyron.TextSize = 48
+    titleXyron.TextColor3 = Color3.fromRGB(255, 255, 255)
+    titleXyron.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    titleXyron.TextStrokeTransparency = 0.55
+    titleXyron.TextXAlignment = Enum.TextXAlignment.Center
+    titleXyron.TextYAlignment = Enum.TextYAlignment.Bottom
+    titleXyron.ZIndex = 31
+    local xyronGrad = Instance.new("UIGradient", titleXyron)
+    xyronGrad.Rotation = 0
+    xyronGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0.00, Color3.fromRGB(210, 210, 220)),
+        ColorSequenceKeypoint.new(0.45, Color3.fromRGB(255, 255, 255)),
+        ColorSequenceKeypoint.new(1.00, Color3.fromRGB(175, 175, 185)),
+    })
+
+    local titleHub = Instance.new("TextLabel", titleHolder)
+    titleHub.Name = "TitleHub"
+    titleHub.Size = UDim2.new(1, 0, 0, 36)
+    titleHub.Position = UDim2.new(0, 0, 0, 62)
+    titleHub.BackgroundTransparency = 1
+    titleHub.Text = "HUB"
+    titleHub.Font = Enum.Font.GothamBold
+    titleHub.TextSize = 28
+    titleHub.TextColor3 = Color3.fromRGB(235, 235, 245)
+    titleHub.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    titleHub.TextStrokeTransparency = 0.6
+    titleHub.TextXAlignment = Enum.TextXAlignment.Center
+    titleHub.TextYAlignment = Enum.TextYAlignment.Top
+    titleHub.ZIndex = 31
+    local hubGrad = Instance.new("UIGradient", titleHub)
+    hubGrad.Rotation = 0
+    hubGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0.00, Color3.fromRGB(190, 190, 200)),
+        ColorSequenceKeypoint.new(0.50, Color3.fromRGB(255, 255, 255)),
+        ColorSequenceKeypoint.new(1.00, Color3.fromRGB(160, 160, 170)),
+    })
+
+    local titleLine = Instance.new("Frame", titleHolder)
+    titleLine.Name = "TitleAccent"
+    titleLine.AnchorPoint = Vector2.new(0.5, 0)
+    titleLine.Size = UDim2.new(0, 72, 0, 2)
+    titleLine.Position = UDim2.new(0.5, 0, 0, 100)
+    titleLine.BackgroundColor3 = Color3.fromRGB(220, 220, 230)
+    titleLine.BackgroundTransparency = 0.25
+    titleLine.BorderSizePixel = 0
+    titleLine.ZIndex = 31
+    Instance.new("UICorner", titleLine).CornerRadius = UDim.new(1, 0)
+    local lineGrad = Instance.new("UIGradient", titleLine)
+    lineGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0.00, Color3.fromRGB(80, 80, 90)),
+        ColorSequenceKeypoint.new(0.50, Color3.fromRGB(255, 255, 255)),
+        ColorSequenceKeypoint.new(1.00, Color3.fromRGB(80, 80, 90)),
+    })
+
+    scriptLogoRef = titleXyron
+    pcall(function() applyRivalTitleTheme(currentRivalTitleTheme, true) end)
 
     local bgImage = Instance.new("ImageLabel", main)
     bgImage.Name = "BackgroundImage"
@@ -9052,6 +9280,43 @@ function buildGui()
     do
         local vabedo = loadVabedoFont()
         if vabedo then pcall(function() miniTitle.FontFace = vabedo end) end
+    end
+
+    -- Gorro de Navidad en la esquina superior izquierda del botón menú.
+    do
+        local hat = Instance.new("Frame")
+        hat.Name = "SantaHat"
+        hat.AnchorPoint = Vector2.new(0, 0)
+        hat.Position = UDim2.new(0, 6, 0, 4)
+        hat.Size = UDim2.fromOffset(28, 17)
+        hat.Rotation = -18
+        hat.BackgroundColor3 = Color3.fromRGB(200, 30, 40)
+        hat.BorderSizePixel = 0
+        hat.ZIndex = 40
+        hat.Parent = miniBtn
+        Instance.new("UICorner", hat).CornerRadius = UDim.new(0.8, 0)
+
+        local brim = Instance.new("Frame")
+        brim.Name = "WhiteBrim"
+        brim.AnchorPoint = Vector2.new(0.5, 0.5)
+        brim.Position = UDim2.new(0.5, 0, 1, 0)
+        brim.Size = UDim2.new(1.28, 0, 0, 6)
+        brim.BackgroundColor3 = Color3.fromRGB(245, 245, 250)
+        brim.BorderSizePixel = 0
+        brim.ZIndex = 41
+        brim.Parent = hat
+        Instance.new("UICorner", brim).CornerRadius = UDim.new(1, 0)
+
+        local pom = Instance.new("Frame")
+        pom.Name = "PomPom"
+        pom.AnchorPoint = Vector2.new(0.5, 0.5)
+        pom.Position = UDim2.new(1, 2, 0, 0)
+        pom.Size = UDim2.fromOffset(8, 8)
+        pom.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        pom.BorderSizePixel = 0
+        pom.ZIndex = 42
+        pom.Parent = hat
+        Instance.new("UICorner", pom).CornerRadius = UDim.new(1, 0)
     end
 
     local _mainAnimating = false
@@ -10060,6 +10325,20 @@ function buildGui()
         if rhLockSetB then rhLockSetB(v) end
     end
     if uiLocked then setLockUIVisual(true) end
+
+    -- Hide floating buttons with animation (persists).
+    do
+        local hideBtnToggle = mkToggle(configPage, "Hide Buttons", function(on)
+            toggleHideButtons(on == true)
+        end)
+        setHideButtonsVisual = function(v)
+            if hideBtnToggle then hideBtnToggle(v == true) end
+        end
+        if hideButtonsEnabled then
+            setHideButtonsVisual(true)
+        end
+    end
+
     do
         local row = mkRow(configPage, 42)
         mkLabel(row, "UI Scale")
@@ -10440,12 +10719,12 @@ function buildGui()
     local BAR_W = isMobileStealBar and 270 or 360
     local BAR_H = isMobileStealBar and 54 or 64
     pbFrame.Size = UDim2.new(0, BAR_W, 0, BAR_H)
-    pbFrame.Position = UDim2.new(1, -BAR_W - 18, 0, 18)
+    pbFrame.Position = UDim2.new(1, -BAR_W - 18, 0.5, -BAR_H / 2)
     pbFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
     pbFrame.BackgroundTransparency = 0
     pbFrame.BorderSizePixel = 0
     pbFrame.Active = true
-    pbFrame.Visible = true
+    pbFrame.Visible = (CONFIG and CONFIG.AUTO_STEAL_ENABLED == true) or false
     pbFrame.ZIndex = 500
     Instance.new("UICorner", pbFrame).CornerRadius = UDim.new(0, isMobileStealBar and 18 or 22)
 
@@ -10496,29 +10775,60 @@ function buildGui()
     infoLabel.TextStrokeTransparency = 1
     infoLabel.ZIndex = 504
 
+    -- Miniatura del avatar junto a la barra de progreso de Auto Steal.
+    local stealAvatar = Instance.new("ImageLabel", pbFrame)
+    stealAvatar.Name = "AutoStealPlayerAvatar"
+    stealAvatar.Size = UDim2.fromOffset(isMobileStealBar and 22 or 26, isMobileStealBar and 22 or 26)
+    stealAvatar.Position = UDim2.new(0, isMobileStealBar and 9 or 12, 1, isMobileStealBar and -25 or -29)
+    stealAvatar.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+    stealAvatar.BackgroundTransparency = 0
+    stealAvatar.BorderSizePixel = 0
+    stealAvatar.Image = ""
+    stealAvatar.ScaleType = Enum.ScaleType.Crop
+    stealAvatar.ZIndex = 506
+    Instance.new("UICorner", stealAvatar).CornerRadius = UDim.new(1, 0)
+    local stealAvatarStroke = Instance.new("UIStroke", stealAvatar)
+    stealAvatarStroke.Color = Color3.fromRGB(210, 210, 220)
+    stealAvatarStroke.Thickness = 1
+    stealAvatarStroke.Transparency = 0.15
+
+    task.spawn(function()
+        local okThumb, imageUrl = pcall(function()
+            return Players:GetUserThumbnailAsync(
+                LP.UserId,
+                Enum.ThumbnailType.HeadShot,
+                Enum.ThumbnailSize.Size150x150
+            )
+        end)
+        if okThumb and imageUrl and stealAvatar and stealAvatar.Parent then
+            stealAvatar.Image = imageUrl
+        end
+    end)
+
     local stealTrack = Instance.new("Frame", pbFrame)
     stealTrack.Name = "StealProgressTrack"
-    stealTrack.Size = UDim2.new(1, isMobileStealBar and -28 or -36, 0, isMobileStealBar and 15 or 17)
-    stealTrack.Position = UDim2.new(0, isMobileStealBar and 14 or 18, 1, isMobileStealBar and -20 or -24)
-    stealTrack.BackgroundColor3 = Color3.fromRGB(38, 38, 42)
+    stealTrack.Size = UDim2.new(1, isMobileStealBar and -58 or -68, 0, isMobileStealBar and 16 or 18)
+    stealTrack.Position = UDim2.new(0, isMobileStealBar and 38 or 46, 1, isMobileStealBar and -22 or -26)
+    stealTrack.BackgroundColor3 = Color3.fromRGB(28, 28, 32)
     stealTrack.BackgroundTransparency = 0
     stealTrack.BorderSizePixel = 0
+    stealTrack.ClipsDescendants = true
     stealTrack.ZIndex = 501
     Instance.new("UICorner", stealTrack).CornerRadius = UDim.new(1, 0)
     local trackStroke = Instance.new("UIStroke", stealTrack)
     trackStroke.Color = Color3.fromRGB(175, 175, 175)
-    trackStroke.Thickness = 1
-    trackStroke.Transparency = 0.12
     trackStroke.Thickness = 1.25
+    trackStroke.Transparency = 0.12
 
     progressFill = Instance.new("Frame", stealTrack)
     progressFill.Name = "StealProgressFill"
+    progressFill.AnchorPoint = Vector2.new(0, 0)
+    progressFill.Position = UDim2.new(0, 0, 0, 0)
     progressFill.Size = UDim2.new(0, 0, 1, 0)
     progressFill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     progressFill.BackgroundTransparency = 0
     progressFill.BorderSizePixel = 0
     progressFill.ZIndex = 502
-    progressFill.ClipsDescendants = true
     Instance.new("UICorner", progressFill).CornerRadius = UDim.new(1, 0)
 
     local fillGrad = Instance.new("UIGradient", progressFill)
@@ -10530,18 +10840,21 @@ function buildGui()
         ColorSequenceKeypoint.new(1, Color3.fromRGB(115, 115, 115)),
     })
 
-    progressPct = Instance.new("TextLabel", pbFrame)
+    -- % centrado DENTRO de la barra.
+    progressPct = Instance.new("TextLabel", stealTrack)
     progressPct.Name = "StealProgressPercent"
-    progressPct.Size = UDim2.new(0, isMobileStealBar and 42 or 52, 0, 15)
-    progressPct.Position = UDim2.new(0, isMobileStealBar and 10 or 14, 0, isMobileStealBar and 20 or 25)
+    progressPct.Size = UDim2.new(1, 0, 1, 0)
+    progressPct.Position = UDim2.new(0, 0, 0, 0)
     progressPct.BackgroundTransparency = 1
     progressPct.Text = "0%"
-    progressPct.TextColor3 = Color3.fromRGB(245, 248, 252)
-    progressPct.Font = Enum.Font.GothamBold
+    progressPct.TextColor3 = Color3.fromRGB(255, 255, 255)
+    progressPct.Font = Enum.Font.GothamBlack
     progressPct.TextSize = isMobileStealBar and 10 or 11
-    progressPct.TextXAlignment = Enum.TextXAlignment.Left
-    progressPct.TextStrokeTransparency = 1
-    progressPct.ZIndex = 504
+    progressPct.TextXAlignment = Enum.TextXAlignment.Center
+    progressPct.TextYAlignment = Enum.TextYAlignment.Center
+    progressPct.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    progressPct.TextStrokeTransparency = 0.3
+    progressPct.ZIndex = 510
 
     updateStealProgress(0, "READY")
 
@@ -11883,7 +12196,7 @@ if gui and main then
 
     if hideButtonsEnabled then
         _bootSection("applyHideButtons", function()
-            applyHideButtons(true)
+            applyHideButtons(true, false)
             if setHideButtonsVisual then setHideButtonsVisual(true) end
         end)
     end
