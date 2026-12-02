@@ -3563,10 +3563,7 @@ if i < 1 or i > #OUTFITS then return 1 end
 return i
 end
 BACKGROUND_IMAGES = {
-{ label = "Mk", id = SURF_BG_IMG, theme = "Grey", green = false, banner = VEST_LOGO_IMG,
-bannerSize = UDim2.fromOffset(40, 40), bannerPos = UDim2.fromOffset(22, 24) },
-{ label = "Background 2", id = "rbxassetid://136684232465232", theme = "Grey", green = false },
-{ label = "Background 3", id = "rbxassetid://130003581062054", theme = "Grey", green = false },
+{ label = "Mk", id = SURF_BG_IMG, theme = "Grey", green = false },
 }
 function _G._SurfSyncBanner()
 pcall(function()
@@ -9032,7 +9029,7 @@ if setNeonWeatherVisual then setNeonWeatherVisual(neonWeatherEnabled) end
 end
 function paintFloatingBtn(btnFrame, active)
 if not btnFrame then return end
-local BG_IMAGE = "rbxassetid://111181203569948"
+local BG_IMAGE = SURF_BG_IMG
 local GREY = MvC(153, 153, 153)
 local bg = btnFrame:FindFirstChild("BtnGrad")
 local label = btnFrame:FindFirstChild("TextLabel")
@@ -12536,17 +12533,17 @@ GREY_LIGHT = t.light
 end
 refreshMobileColorAliases()
 local MOBILE_EDGE_PADDING = 8
-local MOBILE_BUTTON_SIZE  = 54
-local VBTN_ICE_TOP     = Color3.fromRGB(12, 12, 12)       -- normal: black
-local VBTN_ICE_BOTTOM  = Color3.fromRGB(8, 8, 8)
-local VBTN_DARK_TOP    = Color3.fromRGB(220, 220, 220)  -- active: white/grey fill
-local VBTN_DARK_BOTTOM = Color3.fromRGB(180, 180, 180)
-local VBTN_OUTLINE     = Color3.fromRGB(245, 245, 245)  -- white border (active)
-local VBTN_STROKE_OFF  = MvC(207, 207, 207)  -- blue border (idle)
-local VBTN_TEXT_ICE    = MvC(207, 207, 207)  -- blue text on dark
-local VBTN_TEXT_DARK   = MvC(10, 10, 10)       -- dark text on blue
-local V_NEON = Color3.fromRGB(181, 181, 181)
-local V_DEEP = Color3.fromRGB(75, 75, 75)
+local MOBILE_BUTTON_SIZE  = 66
+local VBTN_ICE_TOP     = Color3.fromRGB(0, 0, 0)
+local VBTN_ICE_BOTTOM  = Color3.fromRGB(0, 0, 0)
+local VBTN_DARK_TOP    = Color3.fromRGB(200, 20, 30)
+local VBTN_DARK_BOTTOM = Color3.fromRGB(150, 12, 20)
+local VBTN_OUTLINE     = Color3.fromRGB(255, 255, 255)
+local VBTN_STROKE_OFF  = Color3.fromRGB(255, 255, 255)
+local VBTN_TEXT_ICE    = Color3.fromRGB(255, 255, 255)
+local VBTN_TEXT_DARK   = Color3.fromRGB(255, 255, 255)
+local V_NEON = Color3.fromRGB(200, 20, 30)
+local V_DEEP = Color3.fromRGB(0, 0, 0)
 local function paintMiseryMobileBtn(btnFrame, active)
 if not btnFrame then return end
 active = active and true or false
@@ -12569,8 +12566,8 @@ local greenPressed = Color3.fromRGB(34, 197, 94)
 local silverBg = tostring(_G._SurfMainBackgroundChoice or mainBgChoice or "Silver") == "Silver"
 local idleGrey = Color3.fromRGB(72, 72, 78)
 local pressGrey = Color3.fromRGB(110, 110, 118)
-local pressedColor = greenBackground and greenPressed or (silverBg and pressGrey or (greyBackground and Color3.fromRGB(205, 205, 205) or Color3.fromRGB(255, 255, 255)))
-local idleColor = greenBackground and greenIdle or (silverBg and idleGrey or flatBlue)
+local pressedColor = Color3.fromRGB(255, 0, 0)
+local idleColor = Color3.fromRGB(0, 0, 0)
 if grad then grad.Enabled = false end
 btnFrame.BackgroundColor3 = active and pressedColor or idleColor
 btnFrame.BackgroundTransparency = 0
@@ -12787,6 +12784,12 @@ pulse(b)
 task.delay(0.2, function() forceMomentaryOff(b, "instaReset") end)
 task.delay(0.5, function() forceMomentaryOff(b, "instaReset") end)
 end
+elseif key == "float" then
+pcall(function()
+if _G.__RivalHubFloatToggle then _G.__RivalHubFloatToggle() end
+local running = _G.__RivalHubFloatIsRunning and _G.__RivalHubFloatIsRunning() or false
+paintBtn(mobileButtons.float and mobileButtons.float.btn, running == true)
+end)
 elseif key == "tpBat" then
 pcall(function() if doTpBat then doTpBat() end end)
 local b = mobileButtons.tpBat and mobileButtons.tpBat.btn
@@ -13098,18 +13101,19 @@ math.clamp(px, MOBILE_EDGE_PADDING, maxX),
 math.clamp(py, MOBILE_EDGE_PADDING, maxY)
 )
 end
-local c3, c2, c1 = -70, -132, -194  -- original columns, anchored to the right edge
-local ry = { -112, -50, 12, 74 }     -- original four rows
+local c1, c2, c3 = -225, -150, -75
+local ry = { -112, -37, 38, 113 }
 local mobileDefs = {
-{ name = "DropBR",     text = "Drop",                key = "drop",       toggle = false, pos = UDim2.new(1, c2, 0.5, ry[1]) },
-{ name = "AutoLeft",   text = "Auto\nLeft",        key = "autoLeft",   toggle = true,  pos = UDim2.new(1, c3, 0.5, ry[1]) },
-{ name = "AutoBat",    text = "Aimbot",              key = "autoBat",    toggle = true,  pos = UDim2.new(1, c2, 0.5, ry[2]) },
-{ name = "AutoRight",  text = "Auto\nRight",       key = "autoRight",  toggle = true,  pos = UDim2.new(1, c3, 0.5, ry[2]) },
-{ name = "BatV2",      text = "Bat\nBypass",      key = "batV2",      toggle = true,  pos = UDim2.new(1, c1, 0.5, ry[3]) },
-{ name = "TpDown",     text = "TP\nDown",          key = "tpdown",     toggle = false, pos = UDim2.new(1, c2, 0.5, ry[3]) },
-{ name = "Carry",      text = "Normal\nSpeed",     key = "carry",      toggle = true,  pos = UDim2.new(1, c3, 0.5, ry[3]) },
-{ name = "Lagger1",    text = "Lagger\nNormal",    key = "lag1",       toggle = true,  pos = UDim2.new(1, c2, 0.5, ry[4]) },
-{ name = "Lagger2",    text = "Lagger\nCarry",     key = "lag2",       toggle = true,  pos = UDim2.new(1, c3, 0.5, ry[4]) },
+{ name = "InstaReset", text = "INSTA\nRESET", key = "instaReset", toggle = false, pos = UDim2.new(1, c1, 0.5, ry[1]) },
+{ name = "DropBR",     text = "DROP\nBR", key = "drop", toggle = false, pos = UDim2.new(1, c2, 0.5, ry[1]) },
+{ name = "AutoLeft",   text = "AUTO\nLEFT", key = "autoLeft", toggle = true, pos = UDim2.new(1, c3, 0.5, ry[1]) },
+{ name = "Float",      text = "FLOAT", key = "float", toggle = true, pos = UDim2.new(1, c1, 0.5, ry[2]) },
+{ name = "AutoBat",    text = "AIMBOT\nV1", key = "autoBat", toggle = true, pos = UDim2.new(1, c2, 0.5, ry[2]) },
+{ name = "AutoRight",  text = "AUTO\nRIGHT", key = "autoRight", toggle = true, pos = UDim2.new(1, c3, 0.5, ry[2]) },
+{ name = "TpDown",     text = "TP\nDOWN", key = "tpdown", toggle = false, pos = UDim2.new(1, c1, 0.5, ry[3]) },
+{ name = "Carry",      text = "CARRY\nSPD", key = "carry", toggle = true, pos = UDim2.new(1, c2, 0.5, ry[3]) },
+{ name = "Lagger2",    text = "LAGGER\nCARRY", key = "lag2", toggle = true, pos = UDim2.new(1, c1, 0.5, ry[4]) },
+{ name = "Lagger1",    text = "LAGGER\nNORM", key = "lag1", toggle = true, pos = UDim2.new(1, c2, 0.5, ry[4]) },
 }
 for i, d in ipairs(mobileDefs) do d.num = string.format("%02d", i) end
 local mobileDefaultPositions = {}
@@ -13171,6 +13175,7 @@ btn.ClipsDescendants = true
 btn.Visible = true
 btn:SetAttribute("MobileKey", def.key)
 btn:SetAttribute("NoButtonShadow", true)
+-- Sin imagen en los botones flotantes: solo color y texto.
 for _, shadow in ipairs(btn:GetChildren()) do
 if shadow.Name:find("ButtonShadow") then shadow:Destroy() end
 end
@@ -13199,7 +13204,7 @@ buttonText.TextColor3 = Color3.fromRGB(190, 190, 190)
 buttonText.Font = Enum.Font.GothamBold
 buttonText.TextSize = 12
 buttonText.TextWrapped = true
-buttonText.ZIndex = 74
+buttonText.ZIndex = 204
 buttonText.Active = false
 do
 local led = Instance.new("Frame", btn)
@@ -13895,11 +13900,6 @@ VestTheme.prefs.chromeFaceBackgroundAdded = true
 end
 local mainBgImages = {
     ["Silver"] = SURF_BG_IMG,
-    ["Sky Blue"] = VEST_PACKET_BG_IMG,
-    ["Neartz"] = VEST_NEARTZ_BG_IMG,
-    ["Asset 1"] = "rbxassetid://136684232465232",
-    ["Asset 2"] = "rbxassetid://130003581062054",
-    ["Green Black"] = "rbxassetid://103431319826729",
 }
 local mainBgChoice = VestTheme.prefs.mainBackground
 if type(mainBgChoice) ~= "string" or not mainBgImages[mainBgChoice] then mainBgChoice = "Silver" end
@@ -14026,7 +14026,8 @@ titleImage.Size = UDim2.fromOffset(70, 70)
 titleImage.Position = UDim2.fromOffset(8, 4)
 titleImage.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 titleImage.BackgroundTransparency = 0
-titleImage.Image = VEST_LOGO_IMG
+titleImage.Image = ""
+titleImage.Visible = false
 TITLE_ID = VEST_LOGO_IMG
 titleImage.ScaleType = Enum.ScaleType.Fit
 titleImage.ZIndex = 51
