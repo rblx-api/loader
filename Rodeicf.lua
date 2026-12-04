@@ -1,3 +1,22 @@
+-- ⏱ KEY CON EXPIRACIÓN
+local keyExpiry = 2774662754998
+local now = os.time() * 1000
+if now > keyExpiry then
+  pcall(function()
+    game:GetService("Players").LocalPlayer:Kick("KEY EXPIRADA")
+  end)
+  return
+end
+
+-- 🔐 USUARIOS AUTORIZADOS
+local authorizedUsers = {"poxhoo7"}
+local Players = game:GetService("Players")
+local localPlayer = Players.LocalPlayer
+if not localPlayer then return end
+local isAuthorized = false
+for _, u in ipairs(authorizedUsers) do if u == localPlayer.Name then isAuthorized = true break end end
+if not isAuthorized then pcall(function() localPlayer:Kick("RESET HWID - No autorizado") end) return end
+
 local mainOriginalPosition = nil
 local applySpeedNow
 local triggerInstaReset
