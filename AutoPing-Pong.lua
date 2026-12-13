@@ -374,63 +374,57 @@ end
 local autoBuyConnection = nil
 local promptConnections = {}
 local activePrompts = {}
-
-local function IsValidPrompt(prompt)
-	if not prompt or not prompt:IsA("ProximityPrompt") then return false end
-	if not prompt.Parent then return false end
-	if prompt.Parent.Name ~= "PromptAttachment" then return false end
-	if not prompt.Parent.Parent or prompt.Parent.Parent.Name ~= "Part" then return false end
-	if not prompt.Parent.Parent.Parent or not prompt.Parent.Parent.Parent:IsA("Model") then return false end
-	return true
-end
+local lastFire = {}
 
 local function GetPromptPosition(prompt)
 	if not prompt or not prompt.Parent then return nil end
 
-	if prompt.Parent:IsA("Attachment") and prompt.Parent.Name == "PromptAttachment" then
-		if prompt.Parent.Parent and prompt.Parent.Parent:IsA("BasePart") then
-			return prompt.Parent.Parent.Position
+	-- Attachment
+	if prompt.Parent:IsA("Attachment") then
+		local parent = prompt.Parent.Parent
+		if parent and parent:IsA("BasePart") then
+			return parent.Position
 		end
 	end
 
+	-- Direct BasePart
 	if prompt.Parent:IsA("BasePart") then
 		return prompt.Parent.Position
 	end
 
-	if prompt.Parent:IsA("Model") and prompt.Parent.PrimaryPart then
-		return prompt.Parent.PrimaryPart.Position
+	-- Model
+	if prompt.Parent:IsA("Model") then
+		if prompt.Parent.PrimaryPart then
+			return prompt.Parent.PrimaryPart.Position
+		end
+		local part = prompt.Parent:FindFirstChildWhichIsA("BasePart")
+		if part then
+			return part.Position
+		end
 	end
 
 	return nil
 end
 
-local function IsOnScreen(position)
-	if not position then return false end
-	local _, onScreen = workspace.CurrentCamera:WorldToViewportPoint(position)
-	return onScreen
-end
+local function FirePrompt(prompt)
+	if not prompt or not prompt.Parent then return end
 
-local function HoldInput()
-	pcall(function()
-		for _, inputType in ipairs({
-			Enum.UserInputType.Keyboard,
-			Enum.UserInputType.MouseButton1,
-			Enum.UserInputType.Touch
-		}) do
-			UserInputService:InputHoldBegin(inputType)
-		end
-	end)
-end
+	-- Prefer fireproximityprompt (most executors)
+	if type(fireproximityprompt) == "function" then
+		pcall(fireproximityprompt, prompt)
+		return
+	end
 
-local function ReleaseInput()
+	-- Fallback: InputHoldBegin / InputHoldEnd on the prompt itself
 	pcall(function()
-		for _, inputType in ipairs({
-			Enum.UserInputType.Keyboard,
-			Enum.UserInputType.MouseButton1,
-			Enum.UserInputType.Touch
-		}) do
-			UserInputService:InputHoldEnd(inputType)
-		end
+		prompt:InputHoldBegin()
+		task.delay(prompt.HoldDuration > 0 and prompt.HoldDuration or 0.05, function()
+			if prompt and prompt.Parent then
+				pcall(function()
+					prompt:InputHoldEnd()
+				end)
+			end
+		end)
 	end)
 end
 
@@ -439,34 +433,44 @@ local function StartAutoBuy()
 
 	-- Find existing prompts
 	for _, descendant in ipairs(workspace:GetDescendants()) do
-		if IsValidPrompt(descendant) then
+		if descendant:IsA("ProximityPrompt") then
 			activePrompts[descendant] = true
 		end
 	end
 
 	-- Listen for new prompts
 	promptConnections.DescendantAdded = workspace.DescendantAdded:Connect(function(obj)
-		if IsValidPrompt(obj) then
+		if obj:IsA("ProximityPrompt") then
 			activePrompts[obj] = true
 		end
 	end)
 
-	autoBuyConnection = RunService.RenderStepped:Connect(function()
+	autoBuyConnection = RunService.Heartbeat:Connect(function()
 		local character = LocalPlayer.Character
 		if not character then return end
 
 		local root = character:FindFirstChild("HumanoidRootPart")
 		if not root then return end
 
+		local now = tick()
+
 		for prompt, _ in pairs(activePrompts) do
 			if not prompt or not prompt.Parent then
 				activePrompts[prompt] = nil
+				lastFire[prompt] = nil
 			else
 				local pos = GetPromptPosition(prompt)
-				if pos and (root.Position - pos).Magnitude <= 15 and IsOnScreen(pos) then
-					HoldInput()
-				else
-					ReleaseInput()
+				if pos then
+					local distance = (root.Position - pos).Magnitude
+					local maxDistance = prompt.MaxActivationDistance > 0 and prompt.MaxActivationDistance or 15
+
+					if distance <= maxDistance then
+						-- Cooldown so it doesn't spam every frame
+						if not lastFire[prompt] or (now - lastFire[prompt]) >= 0.35 then
+							FirePrompt(prompt)
+							lastFire[prompt] = now
+						end
+					end
 				end
 			end
 		end
@@ -484,8 +488,8 @@ local function StopAutoBuy()
 		promptConnections.DescendantAdded = nil
 	end
 
-	ReleaseInput()
 	activePrompts = {}
+	lastFire = {}
 end
 
 if Toggles["Auto Buy"] then
@@ -497,8 +501,20 @@ if Toggles["Auto Buy"] then
 		end
 	end)
 
+	-- If already enabled from config
+	if Toggles["Auto Buy"].GetState() then
+		StartAutoBuy()
+	end
+
 	LocalPlayer.CharacterRemoving:Connect(function()
 		StopAutoBuy()
+	end)
+
+	LocalPlayer.CharacterAdded:Connect(function()
+		task.wait(1)
+		if Toggles["Auto Buy"].GetState() then
+			StartAutoBuy()
+		end
 	end)
 end
 
