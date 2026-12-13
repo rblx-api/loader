@@ -243,8 +243,6 @@ end
 local Toggles = {}
 
 local featureNames = {
-	"Desync",
-	"Floor Steal",
 	"Anchor",
 	"Auto Buy",
 }
