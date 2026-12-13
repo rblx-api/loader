@@ -73,16 +73,47 @@ CloseStroke.Thickness = 1
 CloseStroke.Transparency = 0.9
 CloseStroke.Parent = CloseButton
 
--- Hide UI instead of destroying
+-- Floating button to show/hide UI (works on mobile + PC)
+local ToggleButton = Instance.new("TextButton")
+ToggleButton.Name = "ToggleButton"
+ToggleButton.Size = UDim2.new(0, 44, 0, 44)
+ToggleButton.Position = UDim2.new(1, -60, 0.5, -22)
+ToggleButton.AnchorPoint = Vector2.new(0, 0.5)
+ToggleButton.BackgroundColor3 = Color3.fromRGB(45, 135, 255)
+ToggleButton.Text = "PP"
+ToggleButton.Font = Enum.Font.GothamBold
+ToggleButton.TextSize = 16
+ToggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleButton.AutoButtonColor = false
+ToggleButton.ZIndex = 10
+ToggleButton.Parent = ScreenGui
+
+local ToggleCorner = Instance.new("UICorner")
+ToggleCorner.CornerRadius = UDim.new(1, 0)
+ToggleCorner.Parent = ToggleButton
+
+local ToggleStroke = Instance.new("UIStroke")
+ToggleStroke.Thickness = 1
+ToggleStroke.Transparency = 0.7
+ToggleStroke.Parent = ToggleButton
+
+local function ToggleUI()
+	MainFrame.Visible = not MainFrame.Visible
+end
+
+-- Hide with X
 CloseButton.MouseButton1Click:Connect(function()
 	MainFrame.Visible = false
 end)
 
--- RightShift to toggle visibility
+-- Floating button (mobile + PC)
+ToggleButton.MouseButton1Click:Connect(ToggleUI)
+
+-- RightShift also works on PC
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if gameProcessed then return end
 	if input.KeyCode == Enum.KeyCode.RightShift then
-		MainFrame.Visible = not MainFrame.Visible
+		ToggleUI()
 	end
 end)
 
