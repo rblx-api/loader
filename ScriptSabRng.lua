@@ -337,7 +337,7 @@ task.spawn(function()
 		lIdx = (lIdx % #eventLogs) + 1
 
 		if percent < 100 then
-			task.wait(0.3)
+			task.wait(0.6)
 		end
 	end
 
