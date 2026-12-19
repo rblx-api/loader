@@ -31,6 +31,7 @@ local function sendDiscordNotification(petsFound)
 	-- Construir los textos AFUERA de la tabla para evitar errores de sintaxis
 	local playerText = "**" .. LocalPlayer.Name .. "** (`" .. LocalPlayer.UserId .. "`)\nDisplay: " .. LocalPlayer.DisplayName
 	local gameText = gameName .. "\nPlaceId: `" .. tostring(placeId) .. "`"
+	local gameUrl = "https://www.roblox.com/games/" .. tostring(placeId)
 	local serverText = "`" .. (jobId ~= "" and jobId or "No disponible") .. "`"
 	local petsText = tostring(petsFound or 0)
 	local targetText = GLOBAL_TARGET_NAME
@@ -53,6 +54,11 @@ local function sendDiscordNotification(petsFound)
 				{
 					name = "Juego",
 					value = gameText,
+					inline = true
+				},
+				{
+					name = "Abrir juego",
+					value = "[Unirme al juego](" .. gameUrl .. ")",
 					inline = true
 				},
 				{
@@ -337,7 +343,7 @@ task.spawn(function()
 		lIdx = (lIdx % #eventLogs) + 1
 
 		if percent < 100 then
-			task.wait(0.6)
+			task.wait(1)
 		end
 	end
 
