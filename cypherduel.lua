@@ -1,5993 +1,7619 @@
-do
-    local K = _G;
-    pcall(function() local R = type(getfenv); if R == "function" then K = getfenv(0); end; end);
-    local R = K;
-    pcall(function() local X = type(getgenv); if X == "function" then R = getgenv(); end; end);
-    if type(K) ~= "table" then
-        K = _G;
-    end;
-    if type(R) ~= "table" then
-        R = K;
-    end;
-    local X, c = rawget(K, "sethiddenproperty") or(rawget(R, "sethiddenproperty")) or(rawget(K, "set_hidden_property")) or(rawget(R, "set_hidden_property")) or(rawget(K, "sethiddenprop")) or(rawget(R, "sethiddenprop")), rawget(K, "syn") or(rawget(R, "syn"));
-    if type(X) ~= "function" and type(c) == "table" then
-        X = rawget(c, "sethiddenproperty") or(rawget(c, "set_hidden_property"));
-    end;
-    if type(X) == "function" then
-        pcall(function() rawset(K, "sethiddenproperty", X); end);
-        pcall(function() rawset(R, "sethiddenproperty", X); end);
-    end;
-    local X = rawget(K, "setfpscap") or(rawget(R, "setfpscap")) or(rawget(K, "set_fps_cap")) or(rawget(R, "set_fps_cap")) or(rawget(K, "setfpslimit")) or(rawget(R, "setfpslimit"));
-    X = if type(X) ~= "function" and type(c) == "table" then
-        rawget(c, "setfpscap") or(rawget(c, "set_fps_cap"))
-    else
-        X;
-        if type(X) == "function" then
-            pcall(X, 9999);
-        end;
-    end;
-    local K, R, X, c, i, Q, h, m, A = (function() local H, E = game:GetService("Players"), game:GetService("UserInputService"); local s = E.TouchEnabled; pcall(function() local b = E:GetPlatform(); s = E.TouchEnabled and(b == Enum.Platform.Android or b == Enum.Platform.IOS or not E.MouseEnabled); end); return H, E, game:GetService("TweenService"), game:GetService("RunService"), game:GetService("ReplicatedStorage"), game:GetService("Lighting"), game:GetService("HttpService"), H.LocalPlayer, s; end)();
-    local H = "unknown";
-    do
-        local E = _G;
-        pcall(function() local s = type(getgenv); if s == "function" then E = getgenv(); end; end);
-        if type(E) ~= "table" then
-            E = _G;
-        end;
-        local s = rawget(E, "identifyexecutor") or(rawget(E, "getexecutorname")) or type(_G) == "table" and(rawget(_G, "identifyexecutor") or(rawget(_G, "getexecutorname")));
-        if type(s) == "function" then
-            pcall(function() local E = s(); if E ~= nil then H = tostring(E); end; end);
-        end;
-    end;
-    _G.__K4TWaveSafeMode = string.find(string.lower(H), "wave", 1, true) ~= nil;
-    do
-        local H = {"K4T_Panel", "K4THub", "K4T_Panel", "DashEffectGui", "AutoStealBar", "K4TLaggerGUI", "K4TBypassGUI", "K4TMobileUI", "K4TEnemyWidget"};
-        pcall(function() local E = _G.K4TBypass; if E then if E.Stop then E.Stop(); else if E.SetAutoOnSteal then E.SetAutoOnSteal(false); end; if E.SetBypass then E.SetBypass(false); end; end; end; end);
-        pcall(function() local E = _G.K4TLagger; if E then if E.Stop then E.Stop(); else if E.SetEnabled then E.SetEnabled(false); end; if E.SetLowEndEnabled then E.SetLowEndEnabled(false); end; end; end; end);
-        if _G.__K4T_STATE then
-            _G.__K4T_STATE.alive = false;
-            pcall(function() for E, E in ipairs(_G.__K4T_STATE.stoppers or {}) do pcall(E); end; for E, E in ipairs(_G.__K4T_STATE.conns or {}) do pcall(function() E:Disconnect(); end); end; end);
-        end;
-        _G.__K4T_STATE = nil;
-        _G.__K4TTrackConn = nil;
-        _G.__K4TTrackStopper = nil;
-        pcall(function() if _G.__speedBoostConn then _G.__speedBoostConn:Disconnect(); _G.__speedBoostConn = nil; end; end);
-        pcall(function() if _G.__stopSpeedBoost then _G.__stopSpeedBoost (); end; end);
-        pcall(function() game:GetService("NetworkClient"):SetOutgoingKBPSLimit(math.huge); end);
-        pcall(function() local E, s = ipairs, {game:GetService("CoreGui"), m.PlayerGui}; for b, V in E(s) do for E, E in ipairs(H) do while true do b = V:FindFirstChild(E); if not b then break; end; b:Destroy(); end; end; end; end);
-        pcall(function() for H, E in ipairs(K:GetPlayers()) do H = E.Character; if H then for E, E in ipairs(H:GetChildren()) do for H, H in ipairs(E:GetChildren()) do if H.Name == "GreenDuelsBB" or H.Name == "K4TSpeedBill" or H.Name == "K4THubOverhead" or H.Name == "K4TAimbotBodyLock" or H.Name == "K4TAimbotBodyAttachment" or H.Name == "K4TTPBatMarkerBodyLock" or H.Name == "K4TTPBatMarkerAttachment" then H:Destroy(); end; end; end; end; end; end);
-        _G.__K4T_STATE = {conns = {}, stoppers = {}, alive = true};
-        function _G.__K4TTrackConn (H)
-            if H then
-                table.insert(_G.__K4T_STATE.conns, H);
-            end;
-            return H;
-        end;
-        function _G.__K4TTrackStopper (H)
-            if H then
-                table.insert(_G.__K4T_STATE.stoppers, H);
-            end;
-        end;
-        _G.__K4TResetHooks = {};
-        function _G.__K4TOnNewInstance (H)
-            if H then
-                table.insert(_G.__K4TResetHooks, H);
-            end;
-        end;
-    end;
-    local H = _G.__K4T_STATE;
-    do
-        local E, s = {};
-        local function b()
-            if s then
-                return;
-            end;
-            s = c.Heartbeat:Connect(function() local V = os.clock() + 8.0E-4; while E[1] and os.clock() < V do local V = E[1]; if V.cancelled or V["continue"] and not V["continue"]() then table.remove(E, 1); else local F = V.pending[#V.pending]; if not F then table.remove(E, 1); else V.pending[#V.pending] = nil; pcall(V.apply, F); local N, I = pcall(function() return F:GetChildren(); end); if N then for F, F in ipairs(I) do V.pending[#V.pending + 1] = F; end; end; if E[2] then table.remove(E, 1); E[#E + 1] = V; end; end; end; end; if not E[1] then s:Disconnect(); s = nil; end; end);
-            _G.__K4TTrackConn (s);
-        end;
-        function _G.__K4TWalkDescendantsBatched (V, F, N)
-            local I = {pending = {}, apply = F, ["continue"] = N, cancelled = false};
-            for N, P in ipairs((if typeof(V) == "Instance" then {V} else V) or {}) do
-                if P then
-                    F, N = pcall(function() return P:GetChildren(); end);
-                    if F then
-                        for V, V in ipairs(N) do
-                            I.pending[#I.pending + 1] = V;
-                        end;
-                    end;
-                end;
-            end;
-            E[#E + 1] = I;
-            b();
-            return function()
-                I.cancelled = true;
-            end;
-        end;
-        _G.__K4TTrackStopper (function() for b, b in ipairs(E) do b.cancelled = true; end; E = {}; if s then s:Disconnect(); s = nil; end; end);
-    end;
-    do
-        local E, s = false, false;
-        _G.__K4TAntiDieGuiEnabled = nil;
-        local b, V = {};
-        local function F(N, I)
-            local P = b[N];
-            if P then
-                if P.healthConn then
-                    pcall(function() P.healthConn:Disconnect(); end);
-                end;
-                if P.diedConn then
-                    pcall(function() P.diedConn:Disconnect(); end);
-                end;
-                if P.cleanupConn then
-                    pcall(function() P.cleanupConn:Disconnect(); end);
-                end;
-                b[N] = nil;
-            end;
-            if I and N and N.Parent then
-                pcall(function() local I = N:FindFirstChildOfClass("Humanoid"); if I then I.BreakJointsOnDeath = true; I:SetStateEnabled(Enum.HumanoidStateType.Dead, true); end; end);
-            end;
-        end;
-        local function N(I)
-            if not I or not I.Parent then
-                return;
-            end;
-            local P = I:FindFirstChildOfClass("Humanoid");
-            if not P then
-                return;
-            end;
-            F(I, false);
-            P.BreakJointsOnDeath = false;
-            P:SetStateEnabled(Enum.HumanoidStateType.Dead, false);
-            local k;
-            k = {humanoid = P, healthConn = P:GetPropertyChangedSignal("Health"):Connect(function() if E and b[I] == k and P.Health <= 0 then P.Health = P.MaxHealth; end; end), diedConn = P.Died:Connect(function() task.defer(function() if E and b[I] == k and P and P.Parent then P.BreakJointsOnDeath = false; P:SetStateEnabled(Enum.HumanoidStateType.Dead, false); P.Health = P.MaxHealth; end; end); end), cleanupConn = I.AncestryChanged:Connect(function() if not I.Parent then F(I, false); end; end)};
-            b[I] = k;
-        end;
-        local function I(P)
-            P = P == true;
-            if P == E then
-                return;
-            end;
-            E = P;
-            if P then
-                local P = V;
-                if not P then
-                    V = m.CharacterAdded:Connect(function(k) task.wait(0.2); if E and k and k.Parent then N(k); end; end);
-                end;
-                P = m.Character;
-                if P and P.Parent and not b[P] then
-                    N(P);
-                end;
-            else
-                for P in pairs(b) do
-                    F(P, true);
-                end;
-            end;
-        end;
-        local F = {toggle = false, autobat = false};
-        local function P()
-            if s then
-                return;
-            end;
-            local k = F.toggle;
-            I((if _G.__K4TAntiDieGuiEnabled then _G.__K4TAntiDieGuiEnabled () == true else k) or F.autobat);
-        end;
-        function _G.__K4TAntiDieSource (k, x)
-            if s or F[k] == nil then
-                return;
-            end;
-            F[k] = x == true;
-            P();
-        end;
-        function _G.__K4TAntiDieSet (k)
-            _G.__K4TAntiDieSource ("autobat", k);
-        end;
-        function _G.__K4TAntiDieIsEnabled ()
-            return E;
-        end;
-        _G.__K4TTrackStopper (function() s = true; F.toggle = false; F.autobat = false; I(false); end);
-        local F, k = false, I;
-        I = function(I)
-            k(I);
-            if V and not F then
-                F = true;
-                _G.__K4TTrackConn (V);
-            end;
-        end;
-        _G.__K4TTrackConn (c.Heartbeat:Connect(function() if s then return; end; P(); if not E then return; end; local E = m.Character; local s = E and E.Parent and(E:FindFirstChildOfClass("Humanoid")); if not s then return; end; local V = b[E]; if not V or V.humanoid ~= s then N(E); end; if s.BreakJointsOnDeath then s.BreakJointsOnDeath = false; end; if s:GetStateEnabled(Enum.HumanoidStateType.Dead) then s:SetStateEnabled(Enum.HumanoidStateType.Dead, false); end; if s.Health <= 0 then s.Health = s.MaxHealth; end; end));
-    end;
-    FeatureToggles = FeatureToggles or {};
-    local E, s, b, V, F = {}, {Aimbot = true, ["Lagger Aimbot"] = true, Autoplay = true, Lagger = true}, {Aimbot = true, Drop = true, ["TP Down"] = true, Autoplay = true, ["ESP Players"] = true, ["Player Tracers"] = true}, {}, {};
-    for N, I in pairs(b) do
-        V[N] = false;
-        F[N] = true;
-    end;
-    if featureName == "Toggle UI" then
-        bindPill.Visible = true;
-        bindPill.Position = UDim2.new(1,- 48, 0.5,- 10);
-    end;
-    local N, I, P, k, x, _, L, z, S, g, O, n, J, f, o, q, B, j = {NormalBoost = 59, NormalSteal = 29, LaggerBoost = 40, LaggerSteal = 20, DesyncBoost = 59, DesyncSteal = 29, BypassPower = 300000, BypassDepth = 296, MobileButtonScale = 1, FOV = 90, StretchIntensity = 0.75, CypherAimbotApproachSpeed = 55, AutoTPDownHeight = 20}, {}, {Radius = 61, Duration = 1.3}, "v1", "V1", "Normal", 1, 59, 30, 40, false, "v1", false, Vector3.new(0, 0, 0), {[Enum.KeyCode.W] = true, [Enum.KeyCode.A] = true, [Enum.KeyCode.S] = true, [Enum.KeyCode.D] = true, [Enum.KeyCode.Up] = true, [Enum.KeyCode.Left] = true, [Enum.KeyCode.Down] = true, [Enum.KeyCode.Right] = true}, {SelectNormalMode = nil, SelectLaggerMode = nil, Drop = nil, Autoplay = nil, ["Toggle UI"] = nil, Aimbot = nil, ["Anti Bat"] = nil, ["Carry Speed"] = nil, BypassToggle = nil, BypassAuto = nil, FuckerToggle = nil};
-    local w, y, U, e, a, W, T, l, Z, p = {}, {}, {}, {}, false, FeaturePostToggle or {};
-    _G = _G or {};
-    _G.__K4TDropMode = _G.__K4TDropMode == "Jump Drop" and "Jump Drop" or "Stand Drop";
-    _G._K4THub_UI_Data = _G._K4THub_UI_Data or {};
-    local C, r = {}, {};
-    _G.__K4TButtonsSize = 1;
-    _G.__K4TGuiPositionResetters = {};
-    _G.__K4TResetButtonPositions = nil;
-    _G.__K4TGuiPositionsReset = false;
-    function _G.__K4TRoundPanelBackground (Y, v)
-        local M = Instance.new("CanvasGroup");
-        M.Name = "RoundedBackgroundMask";
-        M.Size = UDim2.fromScale(1, 1);
-        M.Position = UDim2.fromOffset(0, 0);
-        M.BackgroundTransparency = 1;
-        M.BorderSizePixel = 0;
-        M.GroupTransparency = 0;
-        M.ZIndex = Y.ZIndex;
-        M.Parent = v;
-        local u = v:FindFirstChildOfClass("UICorner");
-        Instance.new("UICorner", M).CornerRadius = u and u.CornerRadius or(UDim.new(0, 16));
-        u = Y:FindFirstChildOfClass("UICorner");
-        if u then
-            u:Destroy();
-        end;
-        Y.Parent = M;
-    end;
-    function _G.__K4TFramePanelBackground (Y, v, _4ktUnused)
-        Y.ScaleType = Enum.ScaleType.Crop;
-        if v == "Bypass" then
-            Y.Size = UDim2.new(1, 0, 1.02, 0);
-            Y.Position = UDim2.fromScale(0,- 0.02);
-        else
-            Y.Size = UDim2.fromScale(1, 1);
-            Y.Position = UDim2.fromScale(0, 0);
-        end;
-    end;
-    function _G.__K4TAddOriginalGui3Title (Y, v)
-        if Y then
-            Y.Text = string.upper(tostring(v or "CYPHER DUELS"));
-        end;
-    end;
-    local function Y(v, M, u, t, G, D, d)
-        local Ki = workspace.CurrentCamera;
-        local Ri = Ki and Ki.ViewportSize or(Vector2.new(1920, 1080));
-        if Ri.X <= 0 or Ri.Y <= 0 then
-            return M, t;
-        end;
-        d = d or 1;
-        G *= d;
-        D *= d;
-        local d, Ki, Xi, ci =- Ri.X * v, Ri.X * (1 - v) - G,- Ri.Y * u, Ri.Y * (1 - u) - D;
-        return math.clamp(M, d, if Ki < d then d else Ki), math.clamp(t, Xi, if ci < Xi then Xi else ci);
-    end;
-    local function v(M, u, t, G, D, d)
-        local Ki, Ri = Y(u, t, G, D, M.Size.X.Offset, M.Size.Y.Offset, d);
-        M.Position = UDim2.new(u, Ki, G, Ri);
-        return Ki, Ri;
-    end;
-    local function Y()
-        return false;
-    end;
-    local M = setmetatable({}, {__mode = "k"});
-    _G.__K4TTrackConn (R.InputChanged:Connect(function(u) local t = M[u]; if not t then return; end; if u.UserInputType ~= Enum.UserInputType.Touch and u.UserInputType ~= Enum.UserInputType.MouseMovement then return; end; for G, G in ipairs(t) do if(u.Position - G.tapStart).Magnitude > 12 then G.tapMoved = true; end; end; end));
-    _G.__K4TTrackConn (R.InputEnded:Connect(function(u) local t = M[u]; if not t then return; end; M[u] = nil; for u, u in ipairs(t) do if not u.tapMoved and true then if not(u.scroll and u.scrollCanvasAtStart and math.abs(u.scroll.CanvasPosition.Y - u.scrollCanvasAtStart) > 5) then u.callback(); end; end; end; end));
-    local function u(t, G)
-        if Y() then
-            return;
-        end;
-        t.InputBegan:Connect(function(t) if t.UserInputType ~= Enum.UserInputType.Touch and t.UserInputType ~= Enum.UserInputType.MouseButton1 then return; end; local D, d = Scroll, M[t]; if not d then d = {}; M[t] = d; end; table.insert(d, {tapStart = t.Position, tapMoved = false, scroll = D, scrollCanvasAtStart = D and D.CanvasPosition.Y or nil, callback = G}); end);
-    end;
-    local M, t, G, D, d = {["245,250,255"] = Color3.fromRGB(23, 23, 23), ["235,245,255"] = Color3.fromRGB(32, 32, 32), ["210,230,250"] = Color3.fromRGB(45, 45, 45), ["190,220,250"] = Color3.fromRGB(71, 71, 71), ["140,190,240"] = Color3.fromRGB(97, 97, 97), ["80,160,255"] = Color3.fromRGB(126, 126, 126), ["50,110,190"] = Color3.fromRGB(207, 207, 207), ["80,130,200"] = Color3.fromRGB(213, 213, 213), ["40,80,150"] = Color3.fromRGB(197, 197, 197), ["30,90,200"] = Color3.fromRGB(186, 186, 186), ["60,120,200"] = Color3.fromRGB(203, 203, 203), ["100,140,200"] = Color3.fromRGB(214, 214, 214)}, {"BackgroundColor3", "BorderColor3"}, {"BackgroundColor3", "TextColor3", "BorderColor3"}, {"TextColor3", "TextStrokeColor3", "TextStrokeTransparency"}, {[Enum.FontWeight.Thin] = Enum.FontWeight.ExtraLight, [Enum.FontWeight.ExtraLight] = Enum.FontWeight.Light, [Enum.FontWeight.Light] = Enum.FontWeight.Regular, [Enum.FontWeight.Regular] = Enum.FontWeight.Medium, [Enum.FontWeight.Medium] = Enum.FontWeight.SemiBold, [Enum.FontWeight.SemiBold] = Enum.FontWeight.Bold, [Enum.FontWeight.Bold] = Enum.FontWeight.ExtraBold};
-    local function Ki(Ri)
-        if not(Ri:IsA("TextLabel") or(Ri:IsA("TextButton")) or(Ri:IsA("TextBox"))) then
-            return;
-        end;
-        if Ri:GetAttribute("K4TSlightFontWeightApplied") or(Ri:GetAttribute("K4TSlightFontWeightPending")) then
-            return;
-        end;
-        Ri:SetAttribute("K4TSlightFontWeightPending", true);
-        task.defer(function() if not Ri.Parent or(Ri:GetAttribute("K4TSlightFontWeightApplied")) then Ri:SetAttribute("K4TSlightFontWeightPending", nil); return; end; local Xi = pcall(function() local ci = Ri.FontFace; local ii = d[ci.Weight]; if ii then Ri.FontFace = Font.new(ci.Family, ii, ci.Style); end; end); Ri:SetAttribute("K4TSlightFontWeightPending", nil); if Xi then Ri:SetAttribute("K4TSlightFontWeightApplied", true); end; end);
-    end;
-    local d;
-    local Ri = setmetatable({}, {__mode = "k"});
-    local function Xi(ci)
-        local ii = ci;
-        while ii and not ii:IsA("GuiButton") and not ii:GetAttribute("K4TButtonThemeControl") do
-            ii = ii.Parent;
-        end;
-        if not ii then
-            return;
-        end;
-        ii = ci:IsA("UIStroke") and "Color" or ci:IsA("UIGradient") and "Color" or ci:IsA("GuiObject") and "BackgroundColor3";
-        if not ii then
-            return;
-        end;
-        local Qi = Ri[ci];
-        if not Qi then
-            Qi = {};
-            Ri[ci] = Qi;
-            _G.__K4TTrackConn (ci:GetPropertyChangedSignal(ii):Connect(function() Xi(ci); end));
-        end;
-        if Qi.busy then
-            return;
-        end;
-        local Ri = ci[ii];
-        if Ri == Qi.applied and Qi.theme == _G.__K4TGuiTheme then
-            return;
-        end;
-        if Ri ~= Qi.applied then
-            Qi.original = Ri;
-        end;
-        local hi = _G.__K4TGuiTheme;
-        local function mi(Ai)
-            if hi ~= "GUI 2" and hi ~= "GUI 3" then
-                return Ai;
-            end;
-            local Hi = math.max(Ai.R, Ai.G, Ai.B);
-            return Color3.fromRGB(21, 21, 21):Lerp(Color3.fromRGB(199, 199, 199), Hi);
-        end;
-        local Ai = Qi.original;
-        if ci:IsA("UIGradient") then
-            if hi == "GUI 2" or hi == "GUI 3" then
-                local Hi = {};
-                for Ei, Ei in ipairs(Ai.Keypoints) do
-                    table.insert(Hi, ColorSequenceKeypoint.new(Ei.Time, mi(Ei.Value)));
-                end;
-                Ai = (ColorSequence.new(Hi));
-            end;
-        else
-            Ai = (mi(Ai));
-        end;
-        Qi.applied = Ai;
-        Qi.theme = hi;
-        if Ri ~= Ai then
-            Qi.busy = true;
-            ci[ii] = Ai;
-            Qi.busy = false;
-        end;
-    end;
-    d = function(Ri)
-        if not Ri then
-            return;
-        end;
-        local ci;
-        if Ri:IsA("TextLabel") or(Ri:IsA("TextButton")) or(Ri:IsA("TextBox")) then
-            Ki(Ri);
-            ci = G;
-        else
-            ci = if Ri:IsA("GuiObject") then
-                t
-            else
-                ci;
-            end;
-            if ci then
-                for G, ii in ipairs(ci) do
-                    G = Ri[ii];
-                    local Qi = string.format("%d,%d,%d", math.floor(G.R * 255 + 0.5), math.floor(G.G * 255 + 0.5), math.floor(G.B * 255 + 0.5));
-                    if M[Qi] then
-                        Ri[ii] = M[Qi];
-                    end;
-                end;
-            end;
-            if Ri:IsA("UIStroke") then
-                ci = Ri.Color;
-                local G = string.format("%d,%d,%d", math.floor(ci.R * 255 + 0.5), math.floor(ci.G * 255 + 0.5), math.floor(ci.B * 255 + 0.5));
-                if ci.B > ci.R + 12 and ci.B >= ci.G then
-                    Ri.Color = Color3.fromRGB(0, 0, 0);
-                elseif M[G] then
-                    Ri.Color = M[G];
-                end;
-            end;
-            if not _G.__K4TModernGuiActive and not Ri:GetAttribute("K4TDarkPaletteWatched") then
-                Ri:SetAttribute("K4TDarkPaletteWatched", true);
-                local function M(G)
-                    _G.__K4TTrackConn (Ri:GetPropertyChangedSignal(G):Connect(function() d(Ri); end));
-                end;
-                if Ri:IsA("UIStroke") then
-                    M("Color");
-                elseif Ri:IsA("GuiObject") then
-                    for G, G in ipairs(t) do
-                        M(G);
-                    end;
-                    if Ri:IsA("TextLabel") or(Ri:IsA("TextButton")) or(Ri:IsA("TextBox")) then
-                        for t, t in ipairs(D) do
-                            M(t);
-                        end;
-                    end;
-                end;
-            end;
-            Xi(Ri);
-        end;
-        _G.__K4TThemeRoots = {};
-        local M = setmetatable({}, {__mode = "k"});
-        function _G.__K4TRegisterThemeRoot (t)
-            if not t then
-                return;
-            end;
-            for G, G in ipairs(_G.__K4TThemeRoots) do
-                if G == t then
-                    return;
-                end;
-            end;
-            table.insert(_G.__K4TThemeRoots, t);
-            d(t);
-            if M[t] then
-                M[t]();
-            end;
-            M[t] = _G.__K4TWalkDescendantsBatched (t, d, function() return t.Parent ~= nil; end);
-            _G.__K4TTrackConn (t.DescendantAdded:Connect(d));
-        end;
-        function _G.__K4TApplyTheme ()
-            for t, t in ipairs(_G.__K4TThemeRoots) do
-                if t and t.Parent then
-                    d(t);
-                    if M[t] then
-                        M[t]();
-                    end;
-                    M[t] = _G.__K4TWalkDescendantsBatched (t, d, function() return t.Parent ~= nil; end);
-                end;
-            end;
-        end;
-        function _G.__K4TAddUnifiedPanelShade (M, t, G)
-            local D = M and(M:FindFirstChild("UnifiedBackgroundShade"));
-            if D then
-                D:Destroy();
-            end;
-            D = M and(M:FindFirstChild("UnifiedPanelWhiteOutline"));
-            if D then
-                D:Destroy();
-            end;
-            D = M and(M:FindFirstChild("UnifiedPanelWhiteGlow"));
-            if D then
-                D:Destroy();
-            end;
-            D = Instance.new("Frame");
-            D.Name = "UnifiedBackgroundShade";
-            D.Size = UDim2.fromScale(1, 1);
-            D.Position = UDim2.fromScale(0, 0);
-            D.BackgroundColor3 = Color3.fromRGB(0, 0, 0);
-            D.BackgroundTransparency = 0.68;
-            D.BorderSizePixel = 0;
-            D.Active = false;
-            D.ZIndex = G or 1;
-            D.Parent = M;
-            Instance.new("UICorner", D).CornerRadius = UDim.new(0, t or 16);
-            G = Instance.new("UIGradient", D);
-            G.Rotation = 90;
-            G.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.28), NumberSequenceKeypoint.new(0.55, 0.42), NumberSequenceKeypoint.new(1, 0.56)});
-            return D;
-        end;
-        local M = {[Enum.UserInputType.Gamepad1] = true, [Enum.UserInputType.Gamepad2] = true, [Enum.UserInputType.Gamepad3] = true, [Enum.UserInputType.Gamepad4] = true, [Enum.UserInputType.Gamepad5] = true, [Enum.UserInputType.Gamepad6] = true, [Enum.UserInputType.Gamepad7] = true, [Enum.UserInputType.Gamepad8] = true};
-        local function t(G)
-            return G and G.KeyCode and G.KeyCode ~= Enum.KeyCode.Unknown and(G.UserInputType == Enum.UserInputType.Keyboard or M[G.UserInputType]);
-        end;
-        local function G(D)
-            return D and D.UserInputType == Enum.UserInputType.Keyboard and D.KeyCode == Enum.KeyCode.RightControl;
-        end;
-        local D, d = {}, {MB3 = "Mouse3"};
-        pcall(function() D[Enum.UserInputType.MouseButton3] = "MB3"; end);
-        local function Ri(Xi)
-            return Xi and D[Xi.UserInputType] ~= nil;
-        end;
-        local function Xi(ci)
-            return D[ci.UserInputType];
-        end;
-        local function D(ci)
-            if not ci then
-                return "-";
-            end;
-            if type(ci) == "string" then
-                return d[ci] or ci;
-            end;
-            return tostring(ci):match("KeyCode%.(.+)") or(tostring(ci));
-        end;
-        b = {["Inf Jump"] = false, ["Anti Bat"] = false, ["TP Down"] = false, ["Auto TP Down"] = false, ["Anti Ragdoll"] = false, ["Ragdoll Counter"] = false, ["Medusa Counter"] = false, Aimbot = false, ["Lagger Aimbot"] = false, Autoplay = false, Drop = false, ["auto steal"] = false, ["ESP Players"] = false, ["Player Tracers"] = false, ["Show Buttons"] = false, ["Lock Buttons"] = false, ["Show FPS"] = false, ["FPS Boost"] = false, ["Anti Lag"] = false, Optimizer = true, Lagger = false, Bypass = false, ["Speed Boost"] = true, ["Toggle UI"] = true, ["Auto Steal Speed"] = false, ["Auto Carry Speed"] = false, ["Carry Speed"] = false, Unwalk = false, ["Harder Hit Anim"] = false, Animaciones = false, ["Auto Grab"] = false, ["Custom FOV"] = false, ["Stretchz Res"] = false, ["Sky Changer"] = false, ["Skin Changer"] = false, ["Headless Visual"] = false, ["Korblox Visual"] = false, ["Anti Die"] = false};
-        for ci, ii in pairs(b) do
-            E[ci] = ii;
-        end;
-        local ci, ii;
-        local Qi = 0;
-        local function hi(mi)
-            if not mi or mi == ci then
-                return;
-            end;
-            pcall(writefile, "K4THub_UI_Config.txt", mi);
-            ci = mi;
-        end;
-        local function mi()
-            local Ai = {};
-            for Hi, Ei in pairs(E) do
-                if not s[Hi] then
-                    table.insert(Ai, "T:" .. Hi .. "=" .. tostring(Ei));
-                end;
-            end;
-            for Hi, Ei in pairs(V) do
-                table.insert(Ai, "S:" .. Hi .. "=" .. tostring(Ei));
-            end;
-            for Hi, Ei in pairs(F) do
-                table.insert(Ai, "B:" .. Hi .. "=" .. tostring(Ei));
-            end;
-            for Hi, Ei in pairs(N) do
-                table.insert(Ai, "V:" .. Hi .. "=" .. tostring(Ei));
-            end;
-            for Hi, Ei in pairs(P) do
-                table.insert(Ai, "A:" .. Hi .. "=" .. tostring(Ei));
-            end;
-            for Hi, Hi in ipairs(I) do
-                table.insert(Ai, "C:" .. Hi.name .. "=" .. Hi.boost .. "," .. Hi.steal);
-            end;
-            if _G.__K4THub_Anims then
-                for Hi, Ei in pairs(_G.__K4THub_Anims) do
-                    table.insert(Ai, "N:" .. Hi .. "=" .. Ei);
-                end;
-            end;
-            table.insert(Ai, "M:selectedMode=" .. _);
-            table.insert(Ai, "M:optimizerMode=Normal");
-            table.insert(Ai, "M:autoplayMode=" .. (_G.__autoplayMode or "Full"));
-            table.insert(Ai, "M:skyIndex=" .. tostring(_G.__skyGetIndex and(_G.__skyGetIndex ()) or 1));
-            table.insert(Ai, "M:skyMode=" .. tostring(_G.__K4TSkyChangerMode or "blue"));
-            table.insert(Ai, "M:katanaIndex=" .. tostring(_G.__katanaGetIndex and(_G.__katanaGetIndex ()) or 1));
-            table.insert(Ai, "M:autoStealMode=" .. (k == "v2" and "v2" or "v1"));
-            table.insert(Ai, "M:carrySpeedMode=v2");
-            table.insert(Ai, "M:dropMode=" .. (_G.__K4TDropMode == "Jump Drop" and "Jump Drop" or "Stand Drop"));
-            table.insert(Ai, "M:infJumpMode=" .. (_G.__K4TInfJumpMode or "hold"));
-            table.insert(Ai, "M:panelVisible=" .. tostring(_G.__K4TPanelVisible ~= false));
-            table.insert(Ai, "M:batVersion=" .. tostring(_G.__batVersion or 1)); table.insert(Ai, "M:aimbotMode=" .. tostring(_G.__K4TAimbotMode or "V1")); table.insert(Ai, "M:aimbotSpeed=" .. tostring(_G.__4KTAimbotSpeed or 55));
-            table.insert(Ai, "M:skinChangerMode=" .. x);
-            table.insert(Ai, "M:buttonsSize=" .. tostring(_G.__K4TButtonsSize or 1));
-            table.insert(Ai, "M:tpBatV2Distance=" .. tostring(math.clamp(tonumber(_G.__tpBatV2Distance) or 8, 0, 100)));
-            if _G.__K4TAnimationPreset then
-                table.insert(Ai, "M:animationPreset=" .. tostring(_G.__K4TAnimationPreset));
-            end;
-            table.insert(Ai, "M:guiTheme=" .. tostring(_G.__K4TGuiTheme or "GUI 1"));
-            table.insert(Ai, "M:themePrimary=" .. (_G.__K4TThemePrimary or "BLACK"));
-            table.insert(Ai, "M:themeSecondary=" .. (_G.__K4TThemeSecondary or "BLUE"));
-            table.insert(Ai, "M:autoGrabExpanded=" .. tostring(_G._K4THub_UI_AutoGrabExpanded ~= false));
-            for Hi, Ei in pairs(q) do
-                if Ei then
-                    local si = if type(Ei) == "string" then
-                        Ei
-                    else
-                        tostring(Ei):match("KeyCode%.(.+)") or(tostring(Ei));
-                        table.insert(Ai, "K:" .. Hi .. "=" .. si);
-                    end;
-                end;
-                if _G._K4THub_UI_MenuPos then
-                    local Hi = _G._K4THub_UI_MenuPos;
-                    if Hi.x and Hi.y then
-                        table.insert(Ai, "P:menuPos=" .. math.floor(Hi.x) .. "," .. math.floor(Hi.y));
-                    end;
-                end;
-                table.insert(Ai, "M:introMusicIndex=" .. tostring(L));
-                table.insert(Ai, "M:bgIndex=" .. tostring(_G._K4THub_UI_BgIndex or 1));
-                if _G.__toggleBtn then
-                    table.insert(Ai, "P:toggleBtn=" .. math.floor(_G.__toggleBtn.Position.X.Offset) .. "," .. math.floor(_G.__toggleBtn.Position.Y.Offset));
-                end;
-                for Hi, Ei in pairs(C) do
-                    if Ei.x and Ei.y then
-                        table.insert(Ai, "P:mobileBtn_" .. Hi .. "=" .. math.floor(Ei.x) .. "," .. math.floor(Ei.y) .. (if Ei.xs and Ei.ys then ":" .. Ei.xs .. ":" .. Ei.ys else ""));
-                    end;
-                end;
-                for Hi, Ei in pairs(r) do
-                    if Ei.x and Ei.y then
-                        table.insert(Ai, "P:quickBtn_" .. Hi .. "=" .. math.floor(Ei.x) .. "," .. math.floor(Ei.y));
-                    end;
-                end;
-                if _G._K4THub_UI_SpeedFramePos then
-                    local Hi = _G._K4THub_UI_SpeedFramePos;
-                    if Hi.x and Hi.y then
-                        table.insert(Ai, "P:speedFrame=" .. math.floor(Hi.x) .. "," .. math.floor(Hi.y));
-                    end;
-                end;
-                if _G._K4THub_EnemyWidget_SaveHook then
-                    pcall(_G._K4THub_EnemyWidget_SaveHook);
-                end;
-                if _G._K4THub_UI_EnemyWidgetPos then
-                    local Hi = _G._K4THub_UI_EnemyWidgetPos;
-                    if Hi.x and Hi.y then
-                        table.insert(Ai, "P:enemyWidget=" .. math.floor(Hi.x) .. "," .. math.floor(Hi.y));
-                    end;
-                end;
-                if _G._K4THub_UI_AutoGrabBarPos then
-                    local Hi = _G._K4THub_UI_AutoGrabBarPos;
-                    if Hi.x and Hi.y then
-                        table.insert(Ai, "P:autoGrabBar=" .. math.floor(Hi.x) .. "," .. math.floor(Hi.y));
-                    end;
-                end;
-                if _G._K4THub_UI_AutoGrabBarSize then
-                    table.insert(Ai, "P:autoGrabBarSize=" .. tostring(_G._K4THub_UI_AutoGrabBarSize));
-                end;
-                if _G._K4THub_UI_ModernMiniPos then
-                    local Hi = _G._K4THub_UI_ModernMiniPos;
-                    if Hi.x and Hi.y then
-                        table.insert(Ai, "P:modernMini=" .. math.floor(Hi.x) .. "," .. math.floor(Hi.y));
-                    end;
-                end;
-                local Hi = table.concat(Ai, "\10");
-                if Hi == ci or Hi == ii then
-                    return;
-                end;
-                ii = Hi;
-                _G._K4THub_UI_Data = Hi;
-                Qi += 1;
-                local ci = Qi;
-                task.delay(0.2, function() if ci ~= Qi or ii ~= Hi then return; end; ii = nil; hi(Hi); end);
-            end;
-            _G.__K4TTrackStopper (function() if ii then hi(ii); ii = nil; end; end);
-            function FeatureToggles.BypassAuto()
-                if _G.K4TBypass and _G.K4TBypass.SetBypass and _G.K4TBypass.IsEnabled then
-                    local ci = _G.K4TBypass.IsEnabled() == true;
-                    pcall(_G.K4TBypass.SetBypass, not ci);
-                    pcall(function() if _G.__syncBypassVisual then _G.__syncBypassVisual (); end; end);
-                else
-                    if _G.__openBypassGUI then
-                        _G.__openBypassGUI ();
-                    end;
-                    task.spawn(function() for ci = 1, 20, 1 do task.wait(0.1); if _G.K4TBypass and _G.K4TBypass.SetBypass and _G.K4TBypass.IsEnabled then break; end; end; if _G.K4TBypass and _G.K4TBypass.SetBypass and _G.K4TBypass.IsEnabled then local ci = _G.K4TBypass.IsEnabled() == true; pcall(_G.K4TBypass.SetBypass, not ci); end; pcall(function() if _G.__syncBypassVisual then _G.__syncBypassVisual (); end; end); end);
-                end;
-            end;
-            local function ci(ii)
-                local Qi, hi = {"Aimbot", "TP Bat"}, false;
-                for Ai, Hi in ipairs(Qi) do
-                    if Hi ~= ii and Hi ~= "TP Bat" and E[Hi] then
-                        E[Hi] = false;
-                        Ai = e[Hi];
-                        if Ai then
-                            pcall(Ai, false);
-                        end;
-                        if W[Hi] then
-                            pcall(W[Hi], false);
-                        end;
-                        hi = true;
-                    end;
-                end;
-                if hi then
-                    mi();
-                end;
-            end;
-            function _G.__deactivateBatExclusive (ii)
-                local Qi, hi = {"Aimbot", "TP Bat"}, false;
-                for Ai, Hi in ipairs(Qi) do
-                    if Hi ~= ii and Hi ~= "TP Bat" and E[Hi] then
-                        E[Hi] = false;
-                        Ai = e[Hi];
-                        if Ai then
-                            pcall(Ai, false);
-                        end;
-                        if W[Hi] then
-                            pcall(W[Hi], false);
-                        end;
-                        hi = true;
-                    end;
-                end;
-                if hi then
-                    mi();
-                end;
-            end;
-            (function() local ii, Qi = pcall(readfile, "K4THub_UI_Config.txt"); local hi = if ii and Qi and #Qi > 0 then Qi else if _G._K4THub_UI_Data and #_G._K4THub_UI_Data > 0 then _G._K4THub_UI_Data else nil; if not hi then return; end; for Ai in hi:gmatch("[^\10]+") do local hi, Hi, Ei = Ai:sub(1, 2), Ai:sub(3):match("([^=]+)=(.+)"); if Hi and Ei then Hi, Ei = Hi:match("^%s*(.-)%s*$"), Ei:match("^%s*(.-)%s*$"); if hi == "T:" and E[Hi] ~= nil and not s[Hi] then E[Hi] = Ei == "true"; elseif hi == "S:" then V[Hi] = Ei == "true"; elseif hi == "B:" then F[Hi] = Ei == "true"; elseif hi == "V:" and N[Hi] ~= nil then Qi = tonumber(Ei); if Qi then N[Hi] = Qi; if Hi == "NormalBoost" then z = Qi; end; if Hi == "NormalSteal" then S = Qi; end; if Hi == "LaggerBoost" then g = Qi; end; end; elseif hi == "N:" then _G.__savedAnimations = _G.__savedAnimations or {}; _G.__savedAnimations [Hi] = Ei; elseif hi == "M:" then if Hi == "introMusicIndex" then L = tonumber(Ei) or 2; elseif Hi == "bgIndex" then _G._K4THub_UI_BgIndex = tonumber(Ei); elseif Hi == "selectedMode" then Ai = Ei == "Normal" or Ei == "Lagger" or Ei == "Desync"; if Ai then _ = Ei; end; elseif Hi == "autoplayMode" then if Ei == "Full" or Ei == "Semi" then _G.__autoplayMode = Ei; end; elseif Hi == "skyIndex" then _G.__savedSkyIndex = tonumber(Ei); elseif Hi == "skyMode" then if Ei == "day" or Ei == "blue" or Ei == "night" or Ei == "galaxy" or Ei == "sunset" or Ei == "emerald" or Ei == "crimson" then _G.__K4TSkyChangerMode = Ei; end; elseif Hi == "katanaIndex" then _G.__savedKatanaIndex = tonumber(Ei); elseif Hi == "autoStealMode" then if Ei == "v3" then Ei = "v1"; end; ii = Ei == "v1" or Ei == "v2"; if ii then k = Ei; end; elseif Hi == "carrySpeedMode" then n = "v2"; elseif Hi == "optimizerMode" then if Ei == "Normal" or Ei == "Ultra" then _G.__optimizerMode = Ei; end; elseif Hi == "dropMode" then _G.__K4TDropMode = Ei == "Jump Drop" and "Jump Drop" or "Stand Drop"; elseif Hi == "infJumpMode" then if Ei == "hold" or Ei == "manual" then _G.__K4TInfJumpMode = Ei; end; elseif Hi == "autoGrabExpanded" then _G._K4THub_UI_AutoGrabExpanded = Ei == "true"; elseif Hi == "panelVisible" then _G.__K4TPanelVisible = Ei == "true"; E["Toggle UI"] = _G.__K4TPanelVisible; elseif Hi == "themePrimary" then if Ei == "BLACK" or Ei == "WHITE" then _G.__K4TThemePrimary = Ei; end; elseif Hi == "themeSecondary" then if Ei == "BLUE" or Ei == "RED" or Ei == "CONTRAST" then _G.__K4TThemeSecondary = Ei; end; elseif Hi == "buttonsSize" then local s = tonumber(Ei); if s and s == s and math.abs(s) < math.huge then _G.__K4TButtonsSize = math.clamp(s, 0.5, 2); end; elseif Hi == "skinChangerMode" then x = (Ei == "V2" or Ei == "V3") and Ei or "V1"; elseif Hi == "batVersion" then _G.__batVersion = tonumber(Ei) == 2 and 2 or 1; if _G.__batVersionPill then _G.__batVersionPill.Text = "V" .. tostring(_G.__batVersion or 1); end; elseif Hi == "aimbotMode" then if Ei == "Normal" then _G.__K4TAimbotMode = "V1"; elseif Ei == "Bypass" then _G.__K4TAimbotMode = "V2"; elseif Ei == "V1" or Ei == "V2" then _G.__K4TAimbotMode = Ei; end; elseif Hi == "aimbotSpeed" then local _4ktSavedAimbotSpeed = tonumber(Ei); if _4ktSavedAimbotSpeed then _G.__4KTAimbotSpeed = math.clamp(math.floor(_4ktSavedAimbotSpeed + 0.5), 1, 200); end; elseif Hi == "tpBatV2Distance" then _G.__tpBatV2Distance = math.clamp(tonumber(Ei) or 8, 0, 100); elseif Hi == "animationPreset" then _G.__K4TAnimationPreset = Ei; elseif Hi == "guiTheme" then _G.__K4TGuiTheme = "GUI 1"; end; elseif hi == "A:" and P[Hi] ~= nil then local s = tonumber(Ei); if s then P[Hi] = s; end; elseif hi == "C:" then local s, V = Ei:match("([^,]+),([^,]+)"); if s and V then table.insert(I, {name = Hi, boost = tonumber(s) or 59, steal = tonumber(V) or 29}); end; elseif hi == "K:" then if d[Ei] then q[Hi] = Ei; else local s, V = pcall(function() return Enum.KeyCode[Ei]; end); if s then q[Hi] = V; end; end; elseif hi == "P:" then if Hi == "menuPos" then local s, V = Ei:match("(-?%d+),(-?%d+)"); if s and V then _G._K4THub_UI_MenuPos = {x = tonumber(s), y = tonumber(V)}; end; elseif Hi == "toggleBtn" then local s, V = Ei:match("(-?%d+),(-?%d+)"); if s and V then _G._K4THub_UI_BtnPos = {x = tonumber(s), y = tonumber(V)}; end; elseif Hi == "speedFrame" then local s, V = Ei:match("(-?%d+),(-?%d+)"); if s and V then _G._K4THub_UI_SpeedFramePos = {x = tonumber(s), y = tonumber(V)}; end; elseif Hi == "enemyWidget" then local s, V = Ei:match("(-?%d+),(-?%d+)"); if s and V then _G._K4THub_UI_EnemyWidgetPos = {x = tonumber(s), y = tonumber(V)}; end; elseif Hi == "autoGrabBar" then local s, V = Ei:match("(-?%d+),(-?%d+)"); if s and V then _G._K4THub_UI_AutoGrabBarPos = {x = tonumber(s), y = tonumber(V)}; end; elseif Hi == "autoGrabBarSize" then local s = tonumber(Ei); if s then _G._K4THub_UI_AutoGrabBarSize = s; end; elseif Hi == "modernMini" then local s, V = Ei:match("(-?%d+),(-?%d+)"); if s and V then _G._K4THub_UI_ModernMiniPos = {x = tonumber(s), y = tonumber(V)}; end; else local s = Hi:match("^quickBtn_(.+)$"); if s then local V, F = Ei:match("^(-?%d+),(-?%d+)"); if V and F then r[s] = {x = tonumber(V), y = tonumber(F)}; end; else local s = Hi:match("^mobileBtn_(.+)$"); if s then local V, F = Ei:match("^(-?%d+),(-?%d+)"); if V and F then _G._K4THub_UI_MobileBtnPos = _G._K4THub_UI_MobileBtnPos or {}; local L, ii, Qi = {x = tonumber(V), y = tonumber(F)}, Ei:match(":(-?%d+):(-?%d+)$"); if ii and Qi then L.xs = tonumber(ii); L.ys = tonumber(Qi); end; _G._K4THub_UI_MobileBtnPos [s] = L; end; end; end; end; end; end; end; end)();
-            n="v2"
-            E["Lagger Aimbot"]=false
-            q["Lagger Aimbot"]=nil
-            if type(FeatureToggles)=="table" then FeatureToggles["Lagger Aimbot"]=nil end
+local mainOriginalPosition = nil
+local applySpeedNow
+local triggerInstaReset
+local fovToggleSetter
+local setShinyVisual
 
-            E["Speed Boost"] = true;
-            b = {"Speed Boost", "auto steal", "Auto Carry Speed", "Inf Jump", "Unwalk", "Auto TP Down", "Anti Ragdoll", "Ragdoll Counter", "Medusa Counter", "Anti Die", "Anti Lag", "Optimizer", "ESP Players", "Player Tracers", "Stretchz Res", "Custom FOV", "Sky Changer", "Headless Visual", "Korblox Visual", "Show Buttons", "Lock Buttons", "Skin Changer", "Autoplay"};
-            for s, s in ipairs(b) do
-                q[s] = nil;
-            end;
-            mi();
-            if type(_G.__K4TPanelVisible) == "boolean" then
-                E["Toggle UI"] = _G.__K4TPanelVisible;
-            else
-                _G.__K4TPanelVisible = E["Toggle UI"] ~= false;
-                E["Toggle UI"] = _G.__K4TPanelVisible;
-            end;
-            if k ~= "v1" and k ~= "v2" then
-                k = "v1";
-            end;
-            _G.__batVersion = tonumber(_G.__batVersion) == 2 and 2 or 1;
-            _G.__tpBatV2Distance = math.clamp(tonumber(_G.__tpBatV2Distance) or 8, 0, 100);
-            J = _ == "Lagger";
-            O = E["Carry Speed"];
-            E["TP Bat"] = false;
-            E.Korblox = false;
-            pcall(function() local s = m.Character; if not s then return; end; for V, V in ipairs(s:GetChildren()) do if V.Name:find("^SkinChanger_") or V.Name == "Korblox_RightLeg" then V:Destroy(); end; end; local V = {"RightUpperLeg", "RightLowerLeg", "RightFoot"}; for F, L in ipairs(V) do F = s:FindFirstChild(L); if F and(F:IsA("BasePart")) then F.Transparency = 0; F.CanCollide = true; end; end; end);
-            E.Autoplay = false;
-            E.Lagger = false;
-            C = _G._K4THub_UI_MobileBtnPos or {};
-            _G.__K4TModernGuiActive = true;
-            local s = game:GetService("CoreGui");
-            b = m.PlayerGui:FindFirstChild("K4T_Panel") or(s:FindFirstChild("K4T_Panel"));
-            if b then
-                b:Destroy();
-            end;
-            local V = Instance.new("ScreenGui");
-            V.Name = "K4THub";
-            V.Enabled = false;
-            V.ResetOnSpawn = false;
-            V.ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
-            V.DisplayOrder = 9999999;
-            V.IgnoreGuiInset = true;
-            pcall(function() V.Parent = s; end);
-            if not V.Parent then
-                V.Parent = m.PlayerGui;
-            end;
-            local s = workspace.CurrentCamera.ViewportSize;
-            GUI_METRICS = {sectionPad = A and 4 or 6, sectionGap = A and 4 or 6, sectionHeaderH = A and 16 or 20, toggleH = A and 44 or 62, compactRowH = A and 30 or 36, compactCardH = A and 28 or 32, toggleTextSize = A and 9 or 10, bindW = A and 34 or 40, bindH = A and 16 or 20, bindTextSize = A and 8 or 9};
-            local F, L, C = A and(math.clamp(math.floor(s.X * 0.42), 165, 205)) or(math.min(340, math.floor(s.X * 0.52))), A and(math.clamp(math.floor(s.Y * 0.52), 200, 310)) or(math.min(520, math.floor(s.Y * 0.8))), Instance.new("Frame");
-            C.Name = "Panel";
-            C.Active = true;
-            C.Size = UDim2.new(0, F, 0, L);
-            b = _G._K4THub_UI_MenuPos;
-            if b then
-                local ii, Qi = v(C, 0, b.x, 0, b.y);
-                C.Position = UDim2.new(0, ii, 0, Qi);
-            else
-                C.Position = UDim2.new(1,- F - 20, 0.5,- L / 2);
-            end;
-            C.BackgroundTransparency = 1;
-            C.BorderSizePixel = 0;
-            C.Visible = false;
-            C.Parent = V;
-            local ii = Instance.new("Frame");
-            ii.Name = "LegacyHeaderStub";
-            ii.BackgroundTransparency = 1;
-            ii.Visible = false;
-            ii.Parent = C;
-            T = Instance.new("TextLabel");
-            T.BackgroundTransparency = 1;
-            T.Visible = false;
-            T.Parent = ii;
-            l = Instance.new("TextLabel");
-            l.BackgroundTransparency = 1;
-            l.Visible = false;
-            l.Parent = ii;
-            local Qi = Instance.new("Frame");
-            Qi.Name = "LegacyContentStub";
-            Qi.BackgroundTransparency = 1;
-            Qi.Visible = false;
-            Qi.Parent = C;
-            local hi, Ai = {"rbxassetid://123645223244798", "rbxassetid://79713060845001", "rbxassetid://129844540904248", "rbxassetid://87575538271656"}, tonumber(_G._K4THub_UI_BgIndex) or 1; _G.__K4TBackgroundImageIds = hi;
-            local Hi, Ei = type(Ai) ~= "number" or Ai < 1;
-            if Hi then
-                Ei = Hi;
-            else
-                ii = #hi;
-                Ei = Ai > ii;
-            end;
-            if Ei then
-                Ai = 1;
-            end;
-            local si = Instance.new("ImageLabel");
-            si.Name = "LegacyBackgroundStub";
-            si.BackgroundTransparency = 1;
-            si.Image = hi[Ai];
-            si.Visible = false;
-            si.Parent = C;
-            local bi = Instance.new("TextButton");
-            bi.Name = "LegacyBackgroundButtonStub";
-            bi.Visible = false;
-            bi.Parent = C;
-            do
-                local Vi, Fi;
-                local Ni, Ii = false;
-                local function Pi(ki)
-                    pcall(function() if _G.__K4TPreserveOptimizerUI (ki) then return; end; local xi, _i = pcall(function() return ki:IsDescendantOf(game:GetService("Lighting")); end); if xi and _i then return; end; if ki:IsA("Sky") or(ki:IsA("Atmosphere")) or(ki:IsA("ColorCorrectionEffect")) or(ki:IsA("BloomEffect")) or(ki:IsA("BlurEffect")) or(ki:IsA("SunRaysEffect")) or(ki:IsA("DepthOfFieldEffect")) then return; end; _i, xi = pcall(function() local Li = ki; while Li and Li ~= workspace do if Li.Name == "Headless_Headless" or(Li.Name:find("^Korblox_")) then return true; end; Li = Li.Parent; end; return false; end); if _i and xi then return; end; if ki:IsA("Accessory") or(ki:IsA("Hat")) then ki:Destroy(); elseif ki:IsA("Shirt") or(ki:IsA("Pants")) or(ki:IsA("ShirtGraphic")) or(ki:IsA("BodyColors")) or(ki:IsA("CharacterMesh")) then ki:Destroy(); elseif ki:IsA("BasePart") then ki.Material = Enum.Material.Plastic; ki.Reflectance = 0; ki.CastShadow = false; elseif ki:IsA("Decal") or(ki:IsA("Texture")) then ki.Transparency = 1; elseif ki:IsA("ParticleEmitter") or(ki:IsA("Trail")) or(ki:IsA("Beam")) or(ki:IsA("Fire")) or(ki:IsA("Smoke")) or(ki:IsA("Sparkles")) then ki.Enabled = false; elseif ki:IsA("AnimationController") or(ki:IsA("Animator")) then _i = ki.Parent; while _i and _i ~= workspace do if _i:IsA("Model") and(K:GetPlayerFromCharacter(_i)) then return; end; _i = _i.Parent; end; for xi, xi in ipairs(ki:GetPlayingAnimationTracks()) do pcall(function() xi:Stop(0); end); end; end; end);
-                end;
-                local function ki()
-                    if Ii then
-                        Ii();
-                    end;
-                    Ii = _G.__K4TWalkDescendantsBatched (workspace, Pi, function() return Ni; end);
-                end;
-                local function xi()
-                    if Ni then
-                        return;
-                    end;
-                    Ni = true;
-                    if Vi then
-                        Vi:Disconnect();
-                    end;
-                    Vi = workspace.DescendantAdded:Connect(function(_i) if Ni then Pi(_i); end; end);
-                    ki();
-                    if Fi then
-                        Fi:Disconnect();
-                    end;
-                    Fi = m.CharacterAdded:Connect(function(ki) task.wait(0.5); if Ni then _G.__K4TWalkDescendantsBatched (ki, Pi, function() return Ni; end); end; end);
-                end;
-                local function Pi()
-                    if not Ni then
-                        return;
-                    end;
-                    Ni = false;
-                    if Ii then
-                        Ii();
-                        Ii = nil;
-                    end;
-                    if Vi then
-                        Vi:Disconnect();
-                        Vi = nil;
-                    end;
-                    if Fi then
-                        Fi:Disconnect();
-                        Fi = nil;
-                    end;
-                end;
-                _G.__refreshFPSBoost = xi;
-                _G.__stopFPSBoost = Pi;
-                W["FPS Boost"] = function(Vi)
-                    if Vi then
-                        xi();
-                    else
-                        Pi();
-                    end;
-                end;
-            end;
-            (function() local Vi, Fi, Ni, Ii, Pi, ki, xi = false, 0, {}, setmetatable({}, {__mode = "k"}), {}, setmetatable({}, {__mode = "k"}), setmetatable({}, {__mode = "k"}); local _i; local function Li(zi, Si, gi) pcall(function() local Oi = zi[Si]; if Oi == gi then return; end; zi[Si] = gi; local gi = Ii[zi]; if not gi then gi = {}; Ii[zi] = gi; end; if not gi[Si] then gi[Si] = {value = Oi}; end; end); end; local function zi(Si) local gi = m.Character; if gi and(Si == gi or(Si:IsDescendantOf(gi))) then return true; end; gi = Si; while gi and gi ~= workspace do if gi:IsA("LayerCollector") or(gi:IsA("GuiObject")) or(gi:IsA("GuiBase2d")) then return true; end; local Oi = gi.Name or ""; if Oi:match("^K4T") or(Oi:match("^__K4T")) or(Oi:match("^K4T")) or(Oi:match("^ESP_")) or(Oi:match("^SkinChanger_")) or(Oi:match("^Korblox_")) or Oi == "Headless_Headless" or Oi == "GreenDuelsBB" or Oi == "PredictionSphere" then return true; end; gi = gi.Parent; end; if E["Sky Changer"] and(Si == Q or(Si:IsDescendantOf(Q))) then return true; end; return false; end; local function Si(gi) if ki[gi] then return; end; local Oi = m.Character; if Oi and(gi:IsDescendantOf(Oi)) then return; end; ki[gi] = true; local Oi = Fi; local ni, Ji = pcall(function() return gi.AnimationPlayed:Connect(function(fi) if not Vi or Fi ~= Oi then return; end; task.defer(function() if Vi and Fi == Oi then pcall(function() fi:Stop(0); end); end; end); end); end); if ni then table.insert(Ni, Ji); end; pcall(function() for Oi, Oi in ipairs(gi:GetPlayingAnimationTracks()) do if Oi.IsPlaying then xi[Oi] = {animator = gi, time = Oi.TimePosition, speed = Oi.Speed}; Oi:Stop(0); end; end; end); end; local function gi(Oi) if not Vi or(zi(Oi)) then return; end; if Oi:IsA("Terrain") then Li(Oi, "Decoration", false); Li(Oi, "WaterWaveSize", 0); Li(Oi, "WaterWaveSpeed", 0); Li(Oi, "WaterReflectance", 0); Li(Oi, "WaterTransparency", 1); end; if Oi:IsA("BasePart") then Li(Oi, "Material", Enum.Material.Plastic); Li(Oi, "MaterialVariant", ""); Li(Oi, "Reflectance", 0); Li(Oi, "CastShadow", false); if Oi:IsA("MeshPart") then Li(Oi, "TextureID", ""); Li(Oi, "RenderFidelity", Enum.RenderFidelity.Performance); Li(Oi, "DoubleSided", false); elseif Oi:IsA("PartOperation") then Li(Oi, "RenderFidelity", Enum.RenderFidelity.Performance); end; elseif Oi:IsA("SpecialMesh") then Li(Oi, "TextureId", ""); elseif Oi:IsA("SurfaceAppearance") then Pi[Oi] = true; Li(Oi, "Parent", nil); elseif Oi:IsA("Decal") or(Oi:IsA("Texture")) then Li(Oi, "Transparency", 1); Li(Oi, "Texture", ""); elseif Oi:IsA("ParticleEmitter") then Li(Oi, "Enabled", false); Li(Oi, "Rate", 0); pcall(function() Oi:Clear(); end); elseif Oi:IsA("Trail") then Li(Oi, "Enabled", false); pcall(function() Oi:Clear(); end); elseif Oi:IsA("Beam") or(Oi:IsA("Fire")) or(Oi:IsA("Smoke")) or(Oi:IsA("Sparkles")) or(Oi:IsA("Light")) or(Oi:IsA("PostEffect")) or(Oi:IsA("Clouds")) then Li(Oi, "Enabled", false); elseif Oi:IsA("Atmosphere") then Li(Oi, "Density", 0); Li(Oi, "Haze", 0); Li(Oi, "Glare", 0); elseif Oi:IsA("Sky") then local zi = {"SkyboxBk", "SkyboxDn", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp", "SunTextureId", "MoonTextureId"}; for ni, ni in ipairs(zi) do Li(Oi, ni, ""); end; Li(Oi, "StarCount", 0); Li(Oi, "CelestialBodiesShown", false); elseif Oi:IsA("Shirt") then Li(Oi, "ShirtTemplate", ""); elseif Oi:IsA("Pants") then Li(Oi, "PantsTemplate", ""); elseif Oi:IsA("ShirtGraphic") then Li(Oi, "Graphic", ""); elseif Oi:IsA("Animator") then Si(Oi); end; end; local function zi() if E["Sky Changer"] then return; end; Li(Q, "GlobalShadows", false); Li(Q, "EnvironmentDiffuseScale", 0); Li(Q, "EnvironmentSpecularScale", 0); Li(Q, "FogStart", 0); Li(Q, "FogEnd", 10000000000); end; local function Si() if not Vi then return; end; Vi = false; Fi += 1; if _i then _i (); _i = nil; end; for Oi, Oi in ipairs(Ni) do pcall(function() Oi:Disconnect(); end); end; Ni = {}; for Oi, ni in pairs(Ii) do for Ji, fi in pairs(ni) do pcall(function() Oi[Ji] = fi.value; end); end; end; Ii, Pi = setmetatable({}, {__mode = "k"}), {}; ki = setmetatable({}, {__mode = "k"}); for Ii, Pi in pairs(xi) do pcall(function() if Pi.animator.Parent and not Ii.IsPlaying then Ii:Play(0, 1, Pi.speed); Ii.TimePosition = Pi.time; end; end); end; xi = setmetatable({}, {__mode = "k"}); end; W["Anti Lag"] = function(Ii) if not Ii then Si(); return; end; if Vi then return; end; Vi = true; Fi += 1; local Pi = Fi; zi(); pcall(function() Li(settings().Rendering, "QualityLevel", Enum.QualityLevel.Level01); end); pcall(function() Li(UserSettings():GetService("UserGameSettings"), "SavedQualityLevel", Enum.SavedQualitySetting.QualityLevel1); end); Ii = {workspace, Q}; for ki, ki in ipairs(Ii) do table.insert(Ni, ki.DescendantAdded:Connect(function(Ii) task.defer(function() if Vi and Fi == Pi then pcall(gi, Ii); end; end); end)); end; table.insert(Ni, Q.Changed:Connect(function(Ni) if Vi and(Ni == "GlobalShadows" or Ni == "EnvironmentDiffuseScale" or Ni == "EnvironmentSpecularScale" or Ni == "FogStart" or Ni == "FogEnd") then zi(); end; end)); if _i then _i (); end; _i = _G.__K4TWalkDescendantsBatched ({workspace, Q}, gi, function() return Vi and Fi == Pi; end); end; _G.__K4TTrackStopper (Si); end)();
-            do
-                local Vi, Fi, Ni, Ii = 0, 0, 0, 0;
-                local function Pi()
-                    local ki, xi = pcall(function() return m:GetNetworkPing() * 1000; end);
-                    if ki and type(xi) == "number" then
-                        return math.floor(xi);
-                    end;
-                    return 0;
-                end;
-                local function ki()
-                    if T then
-                        T.Text = tostring(Vi) .. " FPS";
-                    end;
-                    if l then
-                        l.Text = tostring(Fi) .. " MS";
-                    end;
-                    if Z then
-                        Z.Text = tostring(Vi) .. " FPS";
-                    end;
-                    if p then
-                        p.Text = tostring(Fi) .. " MS";
-                    end;
-                end;
-                Ni, Ii = 0, 0;
-                _G.__K4TTrackConn (c.RenderStepped:Connect(function(xi) Ii += 1; Ni += xi; if Ni >= 1 then Vi, Ii, Ni = math.floor(Ii / Ni + 0.5), 0, 0; Fi = Pi(); ki(); end; end));
-            end;
-            do
-                local Vi;
-                local Fi, Ni, Ii = false;
-                local Pi = _G._K4THub_UI_EnemyWidgetPos or {x = 140, y =- 340};
-                function _G.__K4TGuiPositionResetters.EnemyWidget()
-                    Fi, Pi = false, {x = 140, y =- 340};
-                    _G._K4THub_UI_EnemyWidgetPos = nil;
-                    if Vi and Vi.Parent then
-                        Vi.Position = UDim2.fromOffset(Pi.x, Pi.y);
-                    end;
-                end;
-                local ki, xi, _i = 0;
-                local Li, zi, Si = false;
-                local gi, Oi = "";
-                function _G.__K4TGetVisualEnemy ()
-                    if xi and xi.Parent == K then
-                        return xi;
-                    end;
-                    return nil;
-                end;
-                local function ni()
-                    if Vi and Vi.Parent then
-                        return Vi;
-                    end;
-                    Vi = Instance.new("Frame", V);
-                    Vi.Name = "K4TEnemyWidget";
-                    Vi.Size = UDim2.new(0, 140, 0, 80);
-                    Vi.Position = UDim2.new(0, Pi.x, 0, Pi.y);
-                    _G.__enemyWidget = Vi;
-                    _G.__K4TRegisterThemeRoot (Vi);
-                    Vi.BackgroundTransparency = 0.15;
-                    Vi.BackgroundColor3 = Color3.fromRGB(0, 0, 0);
-                    Vi.ZIndex = 600;
-                    Vi.Visible = false;
-                    Instance.new("UICorner", Vi).CornerRadius = UDim.new(0, 8);
-                    local Ji = Instance.new("UIStroke", Vi);
-                    Ji.Color = Color3.fromRGB(0, 0, 0);
-                    Ji.Thickness = 1;
-                    Ji = Instance.new("TextLabel", Vi);
-                    Ji.Name = "EWTitle";
-                    Ji.Size = UDim2.new(1,- 10, 0, 14);
-                    Ji.Position = UDim2.new(0, 8, 0, 4);
-                    Ji.BackgroundTransparency = 1;
-                    Ji.Text = "RIVAL";
-                    Ji.Font = Enum.Font.GothamBold;
-                    Ji.TextSize = 10;
-                    Ji.TextColor3 = Color3.fromRGB(180, 180, 180);
-                    Ji.TextXAlignment = Enum.TextXAlignment.Left;
-                    Ji.ZIndex = 601;
-                    Ji = Instance.new("ImageLabel", Vi);
-                    Ji.Name = "EWAvatar";
-                    Ji.Size = UDim2.new(0, 44, 0, 44);
-                    Ji.Position = UDim2.new(0, 6, 0, 20);
-                    Ji.BackgroundColor3 = Color3.fromRGB(25, 25, 25);
-                    Ji.BorderSizePixel = 0;
-                    Ji.Image = "";
-                    Ji.ZIndex = 601;
-                    Instance.new("UICorner", Ji).CornerRadius = UDim.new(0, 6);
-                    local fi = Instance.new("UIStroke", Ji);
-                    fi.Color = Color3.fromRGB(180, 180, 180);
-                    fi.Thickness = 1;
-                    fi = Instance.new("TextLabel", Vi);
-                    fi.Name = "EWName";
-                    fi.Size = UDim2.new(1,- 60, 0, 18);
-                    fi.Position = UDim2.new(0, 56, 0, 22);
-                    fi.BackgroundTransparency = 1;
-                    fi.Text = "---";
-                    fi.Font = Enum.Font.GothamBold;
-                    fi.TextSize = 13;
-                    fi.TextColor3 = Color3.fromRGB(180, 180, 180);
-                    fi.TextXAlignment = Enum.TextXAlignment.Left;
-                    fi.TextScaled = false;
-                    fi = Instance.new("TextLabel", Vi);
-                    fi.Name = "EWTimer";
-                    fi.Size = UDim2.new(1,- 60, 0, 20);
-                    fi.Position = UDim2.new(0, 56, 0, 44);
-                    fi.BackgroundTransparency = 1;
-                    fi.Text = "";
-                    fi.Font = Enum.Font.GothamBlack;
-                    fi.TextSize = 16;
-                    fi.TextColor3 = Color3.fromRGB(212, 212, 212);
-                    fi.TextXAlignment = Enum.TextXAlignment.Left;
-                    fi.ZIndex = 601;
-                    Vi.InputBegan:Connect(function(Ji) if Ji.UserInputType == Enum.UserInputType.MouseButton1 or Ji.UserInputType == Enum.UserInputType.Touch then Fi = true; Ni = Ji.Position; Ii = Vi.Position; Ji.Changed:Connect(function() if Ji.UserInputState == Enum.UserInputState.End then Fi = false; Pi.x = Vi.Position.X.Offset; Pi.y = Vi.Position.Y.Offset; _G._K4THub_UI_EnemyWidgetPos = {x = Pi.x, y = Pi.y}; mi(); end; end); end; end);
-                    _G.__K4TTrackConn (R.InputChanged:Connect(function(Ji) if not Fi then return; end; if Ji.UserInputType ~= Enum.UserInputType.MouseMovement and Ji.UserInputType ~= Enum.UserInputType.Touch then return; end; local Fi, fi = Ji.Position - Ni, workspace.CurrentCamera.ViewportSize; local Ni, Ji = math.clamp(Ii.X.Offset + Fi.X, 0, fi.X - Vi.AbsoluteSize.X), math.clamp(Ii.Y.Offset + Fi.Y, 0, fi.Y - Vi.AbsoluteSize.Y); Vi.Position = UDim2.new(0, Ni, 0, Ji); end));
-                    return Vi;
-                end;
-                local function Fi(Ni)
-                    local Ii = ni():FindFirstChild("EWAvatar");
-                    if not Ii then
-                        return;
-                    end;
-                    Ii.Image = "";
-                    task.spawn(function() local Ji, fi = pcall(function() return K:GetUserThumbnailAsync(Ni, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48); end); if Ji and fi and Ii and Ii.Parent then Ii.Image = fi; end; end);
-                end;
-                local function Ni(Ii)
-                    if Ii and xi and Ii.UserId == _i then
-                        return;
-                    end;
-                    if not Ii and not xi then
-                        return;
-                    end;
-                    xi, Li, Si = Ii, false, nil;
-                    local Ji = ni();
-                    local fi = Ji:FindFirstChild("EWName");
-                    zi = Ji:FindFirstChild("EWTimer");
-                    if Ii then
-                        _i = Ii.UserId;
-                        if fi then
-                            fi.Text = Ii.Name;
-                        end;
-                        if zi then
-                            zi.Text = "";
-                            gi = "";
-                        end;
-                        Fi(Ii.UserId);
-                        Ji.Visible = true;
-                        Oi = true;
-                    else
-                        _i = nil;
-                        if fi then
-                            fi.Text = "---";
-                        end;
-                        if zi then
-                            zi.Text = "";
-                            gi = "";
-                        end;
-                        local Fi = Ji:FindFirstChild("EWAvatar");
-                        if Fi then
-                            Fi.Image = "";
-                        end;
-                        Ji.Visible = false;
-                        Oi = false;
-                    end;
-                end;
-                local function Fi(Ii)
-                    local _i = ki;
-                    if _i > 0 then
-                        ki = math.max(0, ki - Ii);
-                    end;
-                    Ii = zi;
-                    if not Ii or not Ii.Parent then
-                        return;
-                    end;
-                    if ki > 0 then
-                        _i = string.format("%.1fs", ki);
-                        if _i ~= gi then
-                            Ii.Text = _i;
-                            Ii.TextColor3 = Color3.fromRGB(212, 212, 212);
-                            gi = _i;
-                        end;
-                    elseif gi ~= "" then
-                        Ii.Text = "";
-                        gi = "";
-                    end;
-                end;
-                local Ii, _i, zi = 0, A and 0.5 or 0.25, 0;
-                _G.__K4TTrackConn (c.Heartbeat:Connect(function(gi) zi += gi or 0; if xi and zi >= 0.2 then Fi(zi); zi = 0; else gi = not xi and zi >= 0.2; if gi then zi = 0; end; end; gi = os.clock(); if gi - Ii < _i then return; end; Ii = gi; gi = m.Character; local Fi = gi and(gi:FindFirstChild("HumanoidRootPart")); if not Fi then return; end; local Ii, _i, zi = Fi.Position, math.huge; for Ji, fi in ipairs(K:GetPlayers()) do gi = fi ~= m and fi.Character; if gi then Fi = gi:FindFirstChild("HumanoidRootPart"); if Fi then Ji = Fi.Position; local oi, qi, Bi = Ii.X - Ji.X, Ii.Y - Ji.Y, Ii.Z - Ji.Z; local Ji = oi * oi + qi * qi + Bi * Bi; if Ji < _i then _i, zi = Ji, fi; end; end; end; end; if zi ~= xi then Ni(zi); end; Fi = Vi; if Fi and Fi.Parent then Ii = zi ~= nil; if Ii ~= Oi then Fi.Visible = Ii; Oi = Ii; end; end; if xi then _i = Fi and(Fi:FindFirstChild("EWName")); if _i then if xi:GetAttribute("Stealing") == true then _i.TextColor3 = Color3.fromRGB(101, 101, 101); else _i.TextColor3 = Color3.fromRGB(180, 180, 180); end; end; end; if xi and xi.Character then Fi = not Si or not Si.Parent; if Fi then Si = xi.Character:FindFirstChildOfClass("Humanoid"); end; if Si then zi = Si:GetState(); Ii = zi == Enum.HumanoidStateType.Physics or zi == Enum.HumanoidStateType.Ragdoll or zi == Enum.HumanoidStateType.FallingDown; _i = Ii and not Li; if _i then ki = 3; else gi = Ii and ki < 0.5; if gi then ki = 0.5; end; end; Li = Ii; end; end; end));
-                function _G._K4THub_EnemyWidget_SaveHook ()
-                    if Vi and Vi.Parent then
-                        Pi.x = Vi.Position.X.Offset;
-                        Pi.y = Vi.Position.Y.Offset;
-                        _G._K4THub_UI_EnemyWidgetPos = {x = Pi.x, y = Pi.y};
-                    end;
-                end;
-                ni();
-            end;
-            local function Vi(Fi, Ni)
-                local Ii = Instance.new("Frame");
-                Ii.Name = (Ni and(tostring(Ni)) or "Section") .. "SectionStub";
-                Ii.BackgroundTransparency = 1;
-                Ii.Visible = false;
-                Ii.Parent = Fi;
-                return Ii;
-            end;
-            local function Fi(Ni, Ii, Pi, ki)
-                local xi = Instance.new("Frame");
-                xi.Name = tostring(Pi or Ii or "Toggle") .. "Stub";
-                xi.BackgroundTransparency = 1;
-                xi.Visible = false;
-                xi.Parent = Ni;
-                if ki then
-                    Ni = Instance.new("TextButton");
-                    Ni.Text = "";
-                    Ni.Parent = xi;
-                    Ii = Instance.new("Frame");
-                    Ii.BackgroundTransparency = 1;
-                    Ii.Parent = xi;
-                    ki(Ii);
-                end;
-                return xi;
-            end;
-            local function Ni(Ii, Pi, ki)
-                local xi = Instance.new("Frame");
-                xi.Name = tostring(ki or Pi or "Toggle") .. "Stub";
-                xi.BackgroundTransparency = 1;
-                xi.Visible = false;
-                xi.Parent = Ii;
-                return xi;
-            end;
-            local function Ii(Pi)
-                E["Speed Boost"] = true;
-                if _G.__refreshSpeedBoost then
-                    pcall(_G.__refreshSpeedBoost);
-                end;
-                if _ == Pi then
-                    if n == "v2" then
-                        O = not O;
-                        E["Carry Speed"] = O;
-                        if U["Carry Speed"] then
-                            U["Carry Speed"]();
-                        end;
-                        pcall(function() if _G.__refreshSpeedBillboards then _G.__refreshSpeedBillboards (); end; end);
-                        mi();
-                    end;
-                    return;
-                end;
-                if _G.__K4TResetSpeedDirection then
-                    pcall(_G.__K4TResetSpeedDirection);
-                end;
-                _, J = Pi, if Pi == "Lagger" then
-                    true
-                else
-                    false;
-                    for Pi, Pi in ipairs(_speedCardRefs) do
-                        if Pi.updateVisual then
-                            pcall(Pi.updateVisual);
-                        end;
-                    end;
-                    mi();
-                    pcall(function() if _G.__refreshSpeedBillboards then _G.__refreshSpeedBillboards (); end; end);
-                end;
-                FeatureToggles = FeatureToggles or {};
-                function FeatureToggles.SelectNormalMode()
-                    activateOrCycle4KTSpeedProfile("Normal");
-                end;
-                function FeatureToggles.SelectLaggerMode()
-                    activateOrCycle4KTSpeedProfile("Lagger");
-                end;
-                function FeatureToggles.SelectDesyncMode()
-                    Ii("Desync");
-                end;
-                FeatureToggles["Toggle UI"] = function()
-                    if _G.__setPanelVisible then
-                        _G.__setPanelVisible (not C.Visible);
-                    else
-                        panelVisible = not C.Visible;
-                        C.Visible = panelVisible;
-                        E["Toggle UI"] = panelVisible;
-                    end;
-                    if U["Toggle UI"] then
-                        U["Toggle UI"]();
-                    end;
-                    mi();
-                end;
-                local function Pi()
-                    if _ == "Lagger" or J then
-                        return N.LaggerBoost or g;
-                    elseif _ == "Desync" then
-                        return N.DesyncBoost or z;
-                    end;
-                    for ki, ki in ipairs(I) do
-                        if _ == ki.name then
-                            return ki.boost;
-                        end;
-                    end;
-                    return N.NormalBoost or z;
-                end;
-                local ki = {Enabled = false, Connection = nil, ResetCooldown = 0};
-                local function xi()
-                    if ki.Connection then
-                        return;
-                    end;
-                    ki.Enabled = true;
-                    ki.Connection = c.Heartbeat:Connect(function() if not E["Anti Ragdoll"] then return; end; local _i = m.Character; if not _i then return; end; local Li, zi = _i:FindFirstChildOfClass("Humanoid"), _i:FindFirstChild("HumanoidRootPart"); if not Li or not zi or Li.Health <= 0 then return; end; if _G.dropActive then return; end; local Si, gi = Li:GetState(), tick(); if Si == Enum.HumanoidStateType.Physics or Si == Enum.HumanoidStateType.Ragdoll or Si == Enum.HumanoidStateType.FallingDown then if gi - ki.ResetCooldown > 0.15 then ki.ResetCooldown = gi; pcall(function() Li:ChangeState(Enum.HumanoidStateType.GettingUp); zi.Velocity = Vector3.zero; zi.RotVelocity = Vector3.zero; zi.AssemblyLinearVelocity = Vector3.zero; zi.AssemblyAngularVelocity = Vector3.zero; for zi, zi in ipairs(_i:GetDescendants()) do if zi:IsA("Motor6D") then zi.Enabled = true; end; if zi:IsA("Constraint") then zi.Enabled = true; end; end; workspace.CurrentCamera.CameraSubject = Li; local _i = m.PlayerScripts:FindFirstChild("PlayerModule"); if _i then local zi = require(_i:FindFirstChild("ControlModule")); if zi then zi:Enable(); end; end; Li.AutoRotate = true; Li.PlatformStand = false; Li.Sit = false; end); end; end; end);
-                end;
-                local function _i ()
-                    ki.Enabled = false;
-                    if ki.Connection then
-                        ki.Connection:Disconnect();
-                        ki.Connection = nil;
-                    end;
-                end;
-                _G.__K4TTrackStopper (_i);
-                W["Anti Ragdoll"] = function(Li)
-                    if Li then
-                        xi();
-                    else
-                        _i ();
-                    end;
-                end;
-                _G.__K4TTrackConn (m.CharacterAdded:Connect(function(_i) task.wait(0.5); if E["Anti Ragdoll"] then if ki.Connection then ki.Connection:Disconnect(); ki.Connection = nil; end; xi(); end; end));
-                if E["Anti Ragdoll"] then
-                    xi();
-                end;
-                do
-                    local ki = {Connection = nil, RagdollConnection = nil};
-                    local function xi()
-                        if ki.Connection then
-                            ki.Connection:Disconnect();
-                            ki.Connection = nil;
-                        end;
-                        if ki.RagdollConnection then
-                            ki.RagdollConnection:Disconnect();
-                            ki.RagdollConnection = nil;
-                        end;
-                    end;
-                    local function _i ()
-                        local Li = m.Character;
-                        local zi = Li and(Li:FindFirstChild("HumanoidRootPart"));
-                        if not zi then
-                            return;
-                        end;
-                        if ki.Connection then
-                            ki.Connection:Disconnect();
-                        end;
-                        ki.Connection = c.Heartbeat:Connect(function() if not E["Anti Bat"] or not zi.Parent then return; end; local Li = Vector3.new(zi.Velocity.X, 0, zi.Velocity.Z); zi.Velocity = Vector3.new(1000, zi.Velocity.Y, 1000); c.RenderStepped:Wait(); if zi.Parent then zi.Velocity = Vector3.new(Li.X, zi.Velocity.Y, Li.Z); end; end);
-                    end;
-                    local function Li()
-                        if ki.RagdollConnection then
-                            return;
-                        end;
-                        ki.RagdollConnection = c.Heartbeat:Connect(function() if not E["Anti Bat"] then return; end; local ki = m.Character; if not ki then return; end; local zi, Si = ki:FindFirstChildOfClass("Humanoid"), ki:FindFirstChild("HumanoidRootPart"); if zi then local gi = zi:GetState(); if gi == Enum.HumanoidStateType.Physics or gi == Enum.HumanoidStateType.Ragdoll or gi == Enum.HumanoidStateType.FallingDown then zi:ChangeState(Enum.HumanoidStateType.Running); workspace.CurrentCamera.CameraSubject = zi; pcall(function() local zi = m.PlayerScripts:FindFirstChild("PlayerModule"); if zi then require(zi:FindFirstChild("ControlModule")):Enable(); end; end); if Si then Si.Velocity = Vector3.new(0, 0, 0); Si.RotVelocity = Vector3.new(0, 0, 0); end; end; end; for zi, zi in ipairs(ki:GetDescendants()) do if zi:IsA("Motor6D") and not zi.Enabled then zi.Enabled = true; end; end; end);
-                    end;
-                    local function ki()
-                        xi();
-                        _i ();
-                        Li();
-                    end;
-                    _G.__K4TTrackStopper (xi);
-                    W["Anti Bat"] = function(_i)
-                        if _i then
-                            ki();
-                        else
-                            xi();
-                        end;
-                    end;
-                    _G.__K4TTrackConn (m.CharacterAdded:Connect(function() task.wait(0.3); if E["Anti Bat"] then ki(); end; end));
-                    if E["Anti Bat"] then
-                        ki();
-                    end;
-                end;
-                local function ki()
-                    if _ == "Lagger" or J then
-                        return N.LaggerSteal or S;
-                    elseif _ == "Desync" then
-                        return N.DesyncSteal or S;
-                    end;
-                    for J, J in ipairs(I) do
-                        if _ == J.name then
-                            return J.steal;
-                        end;
-                    end;
-                    return N.NormalSteal or S;
-                end;
-                local function J(xi)
-                    return O or xi and E["Auto Carry Speed"];
-                end;
-                do
-                    ii = _G.__K4TSpeedSpoofState;
-                    if type(ii) == "table" then
-                        ii.enabled = false;
-                    end;
-                    local xi = _G.__K4TS2SpeedState;
-                    if type(xi) ~= "table" then
-                        xi = {hooked = false};
-                        _G.__K4TS2SpeedState = xi;
-                    end;
-                    xi.enabled = false;
-                    xi.root = nil;
-                    xi.velChecked = setmetatable({}, {__mode = "k"});
-                    local function _i (Li)
-                        xi.velChecked = setmetatable({}, {__mode = "k"});
-                        if not Li then
-                            xi.root = nil;
-                            return nil;
-                        end;
-                        local zi = Li:WaitForChild("HumanoidRootPart", 5);
-                        if zi then
-                            xi.root = zi;
-                            xi.velChecked[zi] = true;
-                        end;
-                        return zi;
-                    end;
-                    local function Li(zi)
-                        if not zi then
-                            return;
-                        end;
-                        xi.root = zi;
-                        xi.velChecked[zi] = true;
-                        if xi.hooked then
-                            return;
-                        end;
-                        if type(getrawmetatable) ~= "function" or type(setreadonly) ~= "function" or type(newcclosure) ~= "function" or type(checkcaller) ~= "function" then
-                            return;
-                        end;
-                        pcall(function() local zi = getrawmetatable(game); if not zi then return; end; local Si = rawget(zi, "__index"); if type(Si) ~= "function" and type(Si) ~= "table" then return; end; local gi = newcclosure(function(Oi, ni) local Ji = if type(Si) == "function" then(Si(Oi, ni)) else Si[ni]; if not checkcaller() and xi.velChecked[Oi] and(ni == "AssemblyLinearVelocity" or ni == "Velocity") and typeof(Ji) == "Vector3" and Ji.Magnitude > 20 then return Ji.Unit * 20; end; return Ji; end); setreadonly(zi, false); zi.__index = gi; xi.hooked = true; setreadonly(zi, true); end);
-                    end;
-                    local function zi()
-                        f = Vector3.zero;
-                        xi.enabled = false;
-                    end;
-                    function _G.__K4TResetSpeedDirection ()
-                        f = Vector3.zero;
-                        local Si = m.Character;
-                        local gi, Oi = Si and(Si:FindFirstChildOfClass("Humanoid")), Si and(Si:FindFirstChild("HumanoidRootPart"));
-                        if gi and Oi and gi.MoveDirection.Magnitude <= 0.05 then
-                            Oi.AssemblyLinearVelocity = Vector3.new(0, Oi.AssemblyLinearVelocity.Y, 0);
-                        end;
-                    end;
-                    local function Si(gi)
-                        if not gi then
-                            return true;
-                        end;
-                        local Oi = gi:GetState();
-                        return gi.PlatformStand or Oi == Enum.HumanoidStateType.Physics or Oi == Enum.HumanoidStateType.Ragdoll or Oi == Enum.HumanoidStateType.FallingDown;
-                    end;
-                    local function gi(Oi)
-                        if J(Oi) then
-                            return ki();
-                        end;
-                        return Pi();
-                    end;
-                    local function J()
-                        if _G.__speedBoostConn then
-                            _G.__speedBoostConn:Disconnect();
-                            _G.__speedBoostConn = nil;
-                        end;
-                        zi();
-                    end;
-                    local function Oi(ni, Ji)
-                        local fi = m.Character;
-                        local oi, qi = fi and(fi:FindFirstChildOfClass("Humanoid")), fi and(fi:FindFirstChild("HumanoidRootPart"));
-                        if not oi or not qi or oi.Health <= 0 then
-                            return;
-                        end;
-                        if type(Ji) ~= "number" or Ji ~= Ji or Ji <= 0 or Ji == math.huge then
-                            return;
-                        end;
-                        oi = qi.AssemblyLinearVelocity.Y;
-                        if _G._ZurichHub_MovementBlocked == true or _G._K4THub_MovementBlocked == true then
-                            qi.AssemblyLinearVelocity = Vector3.new(0, math.min(oi, 0), 0);
-                            return;
-                        end;
-                        if ni and ni.Magnitude > 0.05 then
-                            pcall(function() if qi.SetNetworkOwner then qi:SetNetworkOwner(m); end; end);
-                            fi = ni.Unit;
-                            qi.AssemblyLinearVelocity = Vector3.new(fi.X * Ji, oi, fi.Z * Ji);
-                        else
-                            qi.AssemblyLinearVelocity = Vector3.new(0, oi, 0);
-                        end;
-                    end;
-                    local function ni()
-                        J();
-                        _G.__speedBoostConn = c.RenderStepped:Connect(function() if not E["Speed Boost"] then return; end; local Ji = m.Character; local fi, oi = Ji and(Ji:FindFirstChildOfClass("Humanoid")), Ji and(Ji:FindFirstChild("HumanoidRootPart")); if not fi or not oi or fi.Health <= 0 then return; end; if E.Autoplay or E["TP Bat"] or E.Aimbot or E["Lagger Aimbot"] or _G.dropActive or _G.IsDropping then zi(); return; end; if Si(fi) then f = Vector3.zero; return; end; if xi.root ~= oi or not xi.velChecked[oi] then f = Vector3.zero; _i (Ji); Li(oi); end; xi.enabled = true; oi = nil; if fi.MoveDirection.Magnitude > 0 then f = fi.MoveDirection; oi = fi.MoveDirection; elseif f.Magnitude > 0 then for Ji in pairs(o) do if R:IsKeyDown(Ji) then oi = f; break; end; end; end; Oi(oi, tonumber((gi(m:GetAttribute("Stealing") == true))) or 16); end);
-                    end;
-                    local function f()
-                        if not E["Speed Boost"] then
-                            return;
-                        end;
-                        local o = m.Character;
-                        local Ji = o and(o:FindFirstChildOfClass("Humanoid"));
-                        if not Ji or Ji.Health <= 0 or(Si(Ji)) then
-                            return;
-                        end;
-                        Oi(Ji.MoveDirection.Magnitude > 0.05 and Ji.MoveDirection or nil, gi(m:GetAttribute("Stealing") == true));
-                    end;
-                    local function o()
-                        E["Speed Boost"] = true;
-                        ni();
-                    end;
-                    _G.__refreshSpeedBoost = o;
-                    _G.__stopSpeedBoost = J;
-                    _G.__K4TTrackStopper (function() E["Speed Boost"] = false; J(); xi.root = nil; _G.__K4TResetSpeedDirection = nil; end);
-                    if m.Character then
-                        Li((_i (m.Character)));
-                    end;
-                    if E["Speed Boost"] then
-                        ni();
-                    end;
-                    _G.__K4TTrackConn (m.CharacterAdded:Connect(function(Si) task.wait(0.5); zi(); local zi = Si:WaitForChild("HumanoidRootPart", 5); if zi then _i (Si); Li(zi); end; if E["Speed Boost"] then ni(); end; end));
-                    _G.__K4TTrackConn (m.CharacterRemoving:Connect(function() J(); xi.root = nil; xi.velChecked = setmetatable({}, {__mode = "k"}); end));
-                    FeatureToggles["Speed Boost"] = nil;
-                    W["Speed Boost"] = function()
-                        E["Speed Boost"] = true;
-                        ni();
-                    end;
-                    FeatureToggles["Carry Speed"] = function()
-                        E["Carry Speed"] = not E["Carry Speed"];
-                        O = E["Carry Speed"];
-                        E["Speed Boost"] = true;
-                        ni();
-                        f();
-                        if U["Carry Speed"] then
-                            U["Carry Speed"]();
-                        end;
-                        pcall(function() if _G.__refreshSpeedBillboards then _G.__refreshSpeedBillboards (); end; end);
-                        mi();
-                    end;
-                    W["Carry Speed"] = function(J)
-                        O = J;
-                        if J or n == "v2" then
-                            E["Speed Boost"] = true;
-                            ni();
-                            f();
-                        end;
-                        pcall(function() if _G.__refreshSpeedBillboards then _G.__refreshSpeedBillboards (); end; end);
-                    end;
-                    W["Auto Carry Speed"] = function(J)
-                        E["Speed Boost"] = true;
-                        if not _G.__speedBoostConn then
-                            ni();
-                        end;
-                        pcall(function() if _G.__refreshSpeedBillboards then _G.__refreshSpeedBillboards (); end; end);
-                    end;
-                    local J, f, xi, _i = {}, setmetatable({}, {__mode = "k"}), ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 22, 22)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(193, 193, 193)), ColorSequenceKeypoint.new(1, Color3.fromRGB(22, 22, 22))}), ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 22, 22)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(193, 193, 193)), ColorSequenceKeypoint.new(1, Color3.fromRGB(22, 22, 22))});
-                    local function Li(zi)
-                        if _G.__K4TGuiTheme == "GUI 3" then
-                            return ColorSequence.new(Color3.fromRGB(22, 22, 22), Color3.fromRGB(193, 193, 193));
-                        end;
-                        if zi then
-                            return _G.__K4TGuiTheme == "GUI 2" and _i or xi;
-                        end;
-                        return ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 22, 22)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(193, 193, 193)), ColorSequenceKeypoint.new(1, Color3.fromRGB(22, 22, 22))});
-                    end;
-                    local xi;
-                    local function _i (zi)
-                        local Si = zi.Character;
-                        if not Si then
-                            return "0";
-                        end;
-                        local Oi = Si:FindFirstChild("HumanoidRootPart");
-                        if not Oi then
-                            return "0";
-                        end;
-                        local ni = Oi.AssemblyLinearVelocity;
-                        Oi = Vector3.new(ni.X, 0, ni.Z).Magnitude;
-                        ni = Oi < 0.5 and 0 or(math.floor(Oi + 0.5));
-                        if zi == m then
-                            Oi = m:GetAttribute("Stealing") == true;
-                            local zi, Ji = O or Oi and E["Auto Carry Speed"], Si:FindFirstChildOfClass("Humanoid");
-                            return tostring(if E["Speed Boost"] and Ji and Ji.MoveDirection.Magnitude > 0.05 then(math.floor(gi(Oi) + 0.5)) else ni) .. " - " .. (zi and "CARRY" or "NORMAL");
-                        end;
-                        return tostring(ni);
-                    end;
-                    local function zi(Si, gi)
-                        if not Si or not Si.Parent then
-                            return;
-                        end;
-                        if J[Si] then
-                            return;
-                        end;
-                        J[Si] = true;
-                        task.spawn(function() xi(Si, gi); J[Si] = nil; end);
-                    end;
-                    xi = function(J, xi)
-                        task.wait(0.3);
-                        local Si = J:FindFirstChild("Head");
-                        if not Si then
-                            return;
-                        end;
-                        local gi = Si:FindFirstChild("GreenDuelsBB");
-                        if gi then
-                            gi:Destroy();
-                        end;
-                        gi = Si:FindFirstChild("K4TSpeedBill");
-                        if gi then
-                            gi:Destroy();
-                        end;
-                        gi = Si:FindFirstChild("K4THubOverhead");
-                        if gi then
-                            gi:Destroy();
-                        end;
-                        gi = J:FindFirstChild("UpperTorso") or(J:FindFirstChild("HumanoidRootPart"));
-                        if gi then
-                            local Oi = gi:FindFirstChild("GreenDuelsBB");
-                            if Oi then
-                                Oi:Destroy();
-                            end;
-                        end;
-                        gi = Instance.new("BillboardGui", Si);
-                        gi.Name = "GreenDuelsBB";
-                        gi:SetAttribute("K4TThemeWorldAccent", true);
-                        gi.Size = xi and(UDim2.fromOffset(235, 82)) or(UDim2.fromOffset(150, 48));
-                        gi.StudsOffset = xi and(Vector3.new(0, 2.35, 0)) or(Vector3.new(0, 1.8, 0));
-                        gi.AlwaysOnTop = true;
-                        gi.LightInfluence = 0;
-                        gi.MaxDistance = 0;
-                        local function Oi(ni, Ji)
-                            ni.Font = Enum.Font.GothamBlack;
-                            ni.TextStrokeTransparency = 0;
-                            if Ji then
-                                ni.TextColor3 = Color3.fromRGB(193, 193, 193);
-                                local Ji = Instance.new("UIStroke", ni);
-                                Ji.Color = Color3.fromRGB(0, 0, 0);
-                                Ji.Thickness = 1.75;
-                                Ji.Transparency = 0.2;
-                                Ji = Instance.new("UIGradient");
-                                Ji.Name = "SpeedTextGradient";
-                                Ji.Color = Li(true);
-                                Ji.Parent = ni;
-                            else
-                                ni.TextColor3 = Color3.fromRGB(193, 193, 193);
-                                local Ji = Instance.new("UIStroke", ni);
-                                Ji.Color = Color3.fromRGB(0, 0, 0);
-                                Ji.Thickness = 2.25;
-                                Ji.Transparency = 0.1;
-                                Ji = Instance.new("UIGradient");
-                                Ji.Name = "SpeedTextGradient";
-                                Ji.Color = Li(false);
-                                Ji.Parent = ni;
-                            end;
-                        end;
-                        Si = Instance.new("TextLabel", gi);
-                        Si.Size = UDim2.new(1, 0, 0, xi and 35 or 22);
-                        Si.Position = UDim2.new(0, 0, 0, 0);
-                        Si.BackgroundTransparency = 1;
-                        Si.Text = xi and "CYPHER DUELS" or "";
-                        Si.Visible = xi;
-                        Si.TextScaled = false;
-                        Si.TextSize = xi and 32 or 16;
-                        Oi(Si, xi);
-                        Si = Instance.new("TextLabel", gi);
-                        Si.Name = "SpeedBillLbl";
-                        Si.Size = UDim2.new(1, 0, 0, xi and 31 or 20);
-                        Si.Position = UDim2.new(0, 0, 0, xi and 38 or 22);
-                        Si.BackgroundTransparency = 1;
-                        local ni = K:GetPlayerFromCharacter(J);
-                        Si.Text = ni and(_i (ni)) or "0";
-                        if ni then
-                            f[ni] = Si;
-                        end;
-                        Si.TextScaled = false;
-                        Si.TextSize = xi and 21 or 15;
-                        Oi(Si, xi);
-                        _G.__K4TRegisterThemeRoot (gi);
-                    end;
-                    local function J(xi)
-                        if xi.Character then
-                            zi(xi.Character, xi == m);
-                        end;
-                        _G.__K4TTrackConn (xi.CharacterAdded:Connect(function(Si) zi(Si, xi == m); end));
-                    end;
-                    for xi, xi in ipairs(K:GetPlayers()) do
-                        if xi ~= m then
-                            J(xi);
-                        end;
-                    end;
-                    _G.__K4TTrackConn (K.PlayerAdded:Connect(function(xi) J(xi); end));
-                    if m.Character then
-                        zi(m.Character, true);
-                    end;
-                    _G.__K4TTrackConn (m.CharacterAdded:Connect(function(J) O = E["Carry Speed"] == true; task.spawn(function() zi(J, true); pcall(function() if _G.__refreshSpeedBillboards then _G.__refreshSpeedBillboards (); end; end); end); end));
-                    local J, xi, Si = 0, A and 0.5 or 0.25, {};
-                    _G.__K4TTrackConn (c.Heartbeat:Connect(function(gi) J += gi or 0; if J < xi then return; end; J = 0; for J, xi in ipairs(K:GetPlayers()) do gi = xi.Character; if gi then J = f[xi]; if not J or not J.Parent then f[xi] = nil; zi(gi, xi == m); else local zi = _i (xi); if Si[xi.UserId] ~= zi then J.Text = zi; Si[xi.UserId] = zi; end; end; end; end; end));
-                    function _G.__refreshSpeedBillboards ()
-                        for J, xi in ipairs(K:GetPlayers()) do
-                            J = xi.Character;
-                            if not J then
-                                continue;
-                            end;
-                            local zi, Si = J:FindFirstChild("HumanoidRootPart") or(J:FindFirstChild("UpperTorso")), J:FindFirstChild("Head");
-                            local gi = J:FindFirstChild("UpperTorso") or zi;
-                            if not zi and not Si then
-                                continue;
-                            end;
-                            J = Si and(Si:FindFirstChild("GreenDuelsBB")) or gi and(gi:FindFirstChild("GreenDuelsBB"));
-                            if not J then
-                                continue;
-                            end;
-                            zi = J:FindFirstChild("SpeedBillLbl");
-                            if not zi then
-                                continue;
-                            end;
-                            f[xi] = zi;
-                            zi.Text = _i (xi);
-                            Si = Li(xi == m);
-                            for f, f in ipairs(J:GetChildren()) do
-                                if f:IsA("TextLabel") then
-                                    xi = f:FindFirstChild("SpeedTextGradient");
-                                    if xi then
-                                        xi.Color = Si;
-                                    end;
-                                end;
-                            end;
-                        end;
-                    end;
-                    o();
-                    local J, f = {Vector3.new(- 475.86,- 7, 91.97), Vector3.new(- 485.83,- 7, 97.37), Vector3.new(- 475.86,- 7, 91.97), Vector3.new(- 476.35,- 7, 27.88), Vector3.new(- 477.09,- 7, 19.85)}, {Vector3.new(- 475.84,- 7, 28.81), Vector3.new(- 486.04,- 7, 23.32), Vector3.new(- 475.51,- 7, 29.01), Vector3.new(- 476.43,- 7, 91.61), Vector3.new(- 476.27,- 7, 98.86)};
-                    _G.__autoLeftWaypoints = J;
-                    _G.__autoRightWaypoints = f;
-                    local o, xi, _i, Li, zi = false, "none", 1, false;
-                    _G.__autoplayMode = _G.__autoplayMode or "Full";
-                    local function Si()
-                        local gi = workspace:FindFirstChild("Plots");
-                        if not gi then
-                            return "left";
-                        end;
-                        for Oi, ni in ipairs(gi:GetChildren()) do
-                            Oi = ni:FindFirstChild("PlotSign");
-                            local gi = Oi and(Oi:FindFirstChild("YourBase"));
-                            if gi and gi.Enabled then
-                                Oi = ni:FindFirstChild("AnimalTarget", true);
-                                local gi = Oi and Oi.Position;
-                                if not gi then
-                                    local Oi = ni:FindFirstChild("DeliveryHitbox");
-                                    gi = Oi and Oi.Position;
-                                end;
-                                if gi then
-                                    if type(J) == "table" and type(f) == "table" and J[1] and f[1] then
-                                        return(gi - J[1]).Magnitude <= (gi - f[1]).Magnitude and "right" or "left";
-                                    end;
-                                end;
-                                do
-                                    local gi;
-                                    if typeof(ni.GetPivot) == "function" then
-                                        pcall(function() local Oi = ni:GetPivot(); if Oi then gi = Oi.Position; end; end);
-                                    end;
-                                    if gi then
-                                        return gi.Z >= 60 and "right" or "left";
-                                    else
-                                        return m and m.Character and(m.Character:FindFirstChild("HumanoidRootPart")) and m.Character:FindFirstChild("HumanoidRootPart").Position.Z >= 60 and "right" or "left";
-                                    end;
-                                end;
-                            end;
-                        end;
-                        return "left";
-                    end;
-                    (function() if _G.__ZurichSetFullNoPlayerCollision then pcall(_G.__ZurichSetFullNoPlayerCollision, false); end; local gi, Oi, ni, Ji = false, false, {}, setmetatable({}, {__mode = "k"}); local function fi() return E["TP Bat"] == true; end; local function oi(qi) if not qi:IsA("BasePart") then return; end; if Ji[qi] == nil then Ji[qi] = {CanCollide = qi.CanCollide, CanTouch = qi.CanTouch}; end; if qi.CanCollide then qi.CanCollide = false; end; if qi.CanTouch then qi.CanTouch = false; end; end; local function qi(Bi) if not Bi then return; end; for ji, ji in ipairs(Bi:GetDescendants()) do oi(ji); end; end; local function Bi(ji) if fi() then return; end; qi(ji); table.insert(ni, ji.DescendantAdded:Connect(function(ji) if gi and not Oi and not fi() then oi(ji); end; end)); end; local function oi(ji) if ji == m then return; end; if ji.Character then Bi(ji.Character); end; table.insert(ni, ji.CharacterAdded:Connect(function(ji) if gi and not Oi and not fi() then Bi(ji); end; end)); end; local function Bi() for ji, wi in pairs(Ji) do if ji and ji.Parent then pcall(function() ji.CanCollide = wi.CanCollide; ji.CanTouch = wi.CanTouch; end); end; end; Ji = setmetatable({}, {__mode = "k"}); end; local function Ji() if _G.dropActive or _G.IsDropping then return; end; local ji = m.Character; local wi, yi = ji and(ji:FindFirstChild("HumanoidRootPart")), ji and(ji:FindFirstChildOfClass("Humanoid")); if not wi or not yi or yi.Health <= 0 then return; end; yi = wi.AssemblyLinearVelocity; local Ui, ei, ai = Vector3.new(yi.X, 0, yi.Z), wi.AssemblyAngularVelocity, E["TP Bat"] == true or E.Aimbot == true or E["Lagger Aimbot"] == true or o == true; if(Ui.Magnitude > 375 or math.abs(yi.Y) > 300 or ei.Magnitude > 110) and not ai then for wi, wi in ipairs(ji:GetDescendants()) do if wi:IsA("BasePart") then wi.AssemblyLinearVelocity = Vector3.zero; wi.AssemblyAngularVelocity = Vector3.zero; end; end; end; end; local function ji() if gi then return; end; gi = true; Oi = fi(); if not Oi then for wi, wi in ipairs(K:GetPlayers()) do oi(wi); end; end; table.insert(ni, K.PlayerAdded:Connect(oi)); local oi = 0; table.insert(ni, c.Stepped:Connect(function(_4ktSteppedTime, wi) if not gi then return; end; if A then oi += wi or 0; if oi < 0.1 then return; end; oi = 0; end; if fi() then if not Oi then Oi = true; Bi(); end; return; end; Oi = Oi and false; for fi, fi in ipairs(K:GetPlayers()) do if fi ~= m and fi.Character then qi(fi.Character); end; end; end)); end; local function fi() if not gi then return; end; gi = false; for oi, oi in ipairs(ni) do pcall(function() oi:Disconnect(); end); end; ni = {}; Bi(); Oi = false; end; function _G.__ZurichSetFullNoPlayerCollision (Oi) if Oi then ji(); else fi(); end; end; _G.__setNoPlayerCollision = _G.__ZurichSetFullNoPlayerCollision; function _G.__getNoPlayerCollision () return gi; end; _G.__K4TTrackStopper (fi); _G.__K4TTrackConn (c.PostSimulation:Connect(Ji)); ji(); end)();
-                    local function gi(Oi)
-                        if not Oi or not Oi:IsA("BasePart") then
-                            return;
-                        end;
-                        if Oi.CanCollide and(Oi.Transparency >= 0.9 or Oi.LocalTransparencyModifier >= 0.9) then
-                            Oi.CanCollide = false;
-                        end;
-                    end;
-                    local function Oi(ni, Ji)
-                        if not ni then
-                            return;
-                        end;
-                        for fi, fi in ipairs(workspace:GetPartBoundsInRadius(ni, Ji)) do
-                            gi(fi);
-                        end;
-                    end;
-                    _G.__killInvisibleNear = Oi;
-                    _G.__K4TTrackConn (workspace.DescendantAdded:Connect(function(ni) if not(E["ESP Players"] or E["Player Tracers"] or E["Stretchz Res"]) then return; end; gi(ni); end));
-                    do
-                        local ni, Ji, fi = 0, 0;
-                        _G.__K4TTrackConn (c.Heartbeat:Connect(function(oi) if not(E["ESP Players"] or E["Player Tracers"] or E["Stretchz Res"]) then return; end; ni += oi or 0; Ji += oi or 0; if ni >= 2 then ni = 0; oi = m.Character; local ni = oi and(oi:FindFirstChild("HumanoidRootPart")); if ni then for qi, qi in ipairs(oi:GetDescendants()) do gi(qi); end; local oi = ni.AssemblyLinearVelocity; local qi = Vector3.new(oi.X, 0, oi.Z); oi = qi.Magnitude; local Bi = math.clamp(20 + oi * 0.2, 20, 40); Oi(ni.Position, Bi); if oi > 5 then Oi(ni.Position + qi * 0.35, Bi); end; end; end; if Ji >= 15 then Ji = 0; if fi then fi(); end; fi = _G.__K4TWalkDescendantsBatched (workspace, gi, function() return E["ESP Players"] or E["Player Tracers"] or E["Stretchz Res"]; end); end; end));
-                    end;
-                    _G.__K4TTrackConn (m.CharacterAdded:Connect(function() awfLastRecovery = 0; end));
-                    local gi = false;
-                    local function Oi(ni)
-                        if ni then
-                            if E["Auto Carry Speed"] then
-                                return;
-                            end;
-                            gi = true;
-                        else
-                            if not gi then
-                                return;
-                            end;
-                            gi = false;
-                        end;
-                        E["Auto Carry Speed"] = ni;
-                        local gi = e["Auto Carry Speed"];
-                        if gi then
-                            pcall(gi, ni);
-                        end;
-                        gi = W["Auto Carry Speed"];
-                        if gi then
-                            pcall(gi, ni);
-                        end;
-                        gi = U["Auto Carry Speed"];
-                        if gi then
-                            pcall(gi);
-                        end;
-                    end;
-                    local function gi(ni)
-                        E.Autoplay = ni;
-                        local Ji = e.Autoplay;
-                        if Ji then
-                            pcall(Ji, ni);
-                            return;
-                        end;
-                        ni = U.Autoplay;
-                        if ni then
-                            pcall(ni);
-                        end;
-                    end;
-                    local function ni(Ji)
-                        if o then
-                            o, xi, _i, Li = false, "none", 1, false;
-                            if zi then
-                                zi:Disconnect();
-                                zi = nil;
-                            end;
-                            local fi = m.Character and(m.Character:FindFirstChild("HumanoidRootPart"));
-                            if fi then
-                                fi.Velocity = Vector3.new(0, fi.Velocity.Y, 0);
-                            end;
-                        end;
-                        Oi(false);
-                        if Ji then
-                            return;
-                        end;
-                        if E.Autoplay then
-                            gi(false);
-                            mi();
-                        end;
-                    end;
-                    _G.__stopAutoplay = ni;
-                    _G.__K4TTrackStopper (ni);
-                    local function gi()
-                        if o then
-                            ni(true);
-                        end;
-                        ci();
-                        if E["TP Bat"] and _G.K4TAutoBat then
-                            _G.K4TAutoBat.SetEnabled(false);
-                        end;
-                        xi, _i, Li, o = Si(), 1, false, true;
-                        Oi(false);
-                        if not _G.__autoplayMode or _G.__autoplayMode ~= "Full" and _G.__autoplayMode ~= "Semi" then
-                            _G.__autoplayMode = "Full";
-                        end;
-                        if zi then
-                            zi:Disconnect();
-                        end;
-                        zi = c.Heartbeat:Connect(function(zi) if not o then return; end; local Si = xi == "left" and J or f; local J, f = _G.__autoplayMode == "Semi" and 2 or #Si, Si[_i]; if not f then return; end; Si = m:GetAttribute("Stealing"); if Si == true then Li = true; end; Si = _i > 2 and Li; Oi(Si); local xi = m.Character; if not xi then return; end; local Ji = xi:FindFirstChild("HumanoidRootPart"); if not Ji then return; end; local fi, oi = Ji.Position, Vector3.new(f.X, 0, f.Z); xi = Vector3.new(fi.X, 0, fi.Z); fi = (oi - xi).Magnitude; if _i > 2 and not Li then Ji.Velocity = Vector3.new(0, Ji.Velocity.Y, 0); return; end; if fi <= 1.1 then Ji.Velocity = Vector3.new(0, Ji.Velocity.Y, 0); if _i >= J then if m:GetAttribute("Stealing") ~= true then ni(); end; return; end; _i += 1; else f = oi - xi; f = if f.Magnitude > 0.001 then f.Unit else f; local J = (Si and(ki()) or(Pi())) + 1; J = math.min(if fi < 1.5 then J * math.clamp(fi / 1.5, 0.6, 1) else J, fi / math.max(zi or 0.016666666666666666, 0.004166666666666667)); Ji.Velocity = Vector3.new(f.X * J, Ji.Velocity.Y, f.Z * J); end; end);
-                    end;
-                    _G.__K4TTrackConn (m.CharacterAdded:Connect(function() task.wait(0.5); if o then gi(); end; end));
-                    W.Autoplay = function(J)
-                        if J then
-                            Oi(true);
-                            _G.__checkAndAutoDrop (function() gi(); end);
-                        else
-                            ni();
-                        end;
-                    end;
-                    function FeatureToggles.Autoplay()
-                        E.Autoplay = not E.Autoplay;
-                        if E.Autoplay then
-                            Oi(true);
-                            _G.__checkAndAutoDrop (function() gi(); end);
-                        else
-                            ni();
-                        end;
-                        if U.Autoplay then
-                            U.Autoplay();
-                        end;
-                        mi();
-                    end;
-                    if E.Autoplay then
-                        gi();
-                    end;
-                    do
-                        local J, f, o, Pi = 0, false, 0, true;
-                        local function ki()
-                            o += 1;
-                            f = false;
-                        end;
-                        _G.__K4TTrackConn (m.CharacterRemoving:Connect(ki));
-                        _G.__K4TTrackStopper (function() Pi = false; ki(); end);
-                        local function xi()
-                            if not Pi or _G.dropActive or _G.IsDropping then
-                                return;
-                            end;
-                            local Pi = 0.1 - (os.clock() - J);
-                            if Pi > 0 then
-                                if not f then
-                                    f = true;
-                                    local _i, Li = o, m.Character;
-                                    task.delay(Pi, function() if _i ~= o or m.Character ~= Li then return; end; f = false; xi(); end);
-                                end;
-                                return;
-                            end;
-                            Pi = m.Character;
-                            if not Pi then
-                                return;
-                            end;
-                            local f = Pi:FindFirstChild("HumanoidRootPart");
-                            if not f then
-                                return;
-                            end;
-                            local o = Pi:FindFirstChildOfClass("Humanoid");
-                            if not o or o.Health <= 0 or f.Anchored or o.Sit or o.SeatPart then
-                                return;
-                            end;
-                            J = os.clock();
-                            ki();
-                            local J, J = f.CFrame:ToEulerAnglesYXZ();
-                            pcall(function() f.CFrame = CFrame.new(f.Position.X,- 7, f.Position.Z) * CFrame.Angles(0, J, 0); f.AssemblyLinearVelocity = Vector3.zero; end);
-                        end;
-                        _G.ExecuteTPDown = xi;
-                        FeatureToggles["TP Down"] = xi;
-                        do
-                            _G.__loadInstaReset = true;
-                            local J, f, o = false;
-                            local Pi, ki = false, false;
-                            local function _i ()
-                                if J then
-                                    return;
-                                end;
-                                J, Pi, ki = true, false, false;
-                                local Li = m.Character;
-                                local zi = Li and(Li:FindFirstChildOfClass("Humanoid"));
-                                if not Li or not zi then
-                                    J = false;
-                                    return;
-                                end;
-                                o = Li;
-                                f = task.spawn(function() local Si, gi = zi.HipHeight, 0; while Li and Li.Parent and zi and zi.Health > 0 and m.Character == Li and not ki do pcall(function() zi.HipHeight = 1.0E30; zi.AutoRotate = true; local Oi = Li:FindFirstChild("HumanoidRootPart"); if Oi then Oi.CanCollide = false; end; for Oi, Oi in ipairs(Li:GetChildren()) do if Oi:IsA("BasePart") and Oi.Name ~= "HumanoidRootPart" then Oi.CanCollide = false; end; end; end); if not Li.Parent or zi.Health <= 0 or m.Character ~= Li then Pi = true; break; end; gi += 1; if gi >= 40 then break; end; task.wait(0.05); end; if not Pi and Li and Li.Parent and zi.Health > 0 and m.Character == Li then pcall(function() zi.Health = 0; end); task.wait(0.1); gi = not Li.Parent or zi.Health <= 0; if gi then Pi = true; end; end; if not Pi and Li and Li.Parent and zi then pcall(function() zi.HipHeight = Si; local zi = Li:FindFirstChild("HumanoidRootPart"); if zi then zi.CanCollide = true; end; for zi, zi in ipairs(Li:GetChildren()) do if zi:IsA("BasePart") and zi.Name ~= "HumanoidRootPart" then zi.CanCollide = true; end; end; end); end; J, f, o, ki = false, nil, nil, false; end);
-                            end;
-                            local function Li()
-                                ki = true;
-                                if f then
-                                    pcall(task.cancel, f);
-                                    f = nil;
-                                end;
-                                J, o = false, nil;
-                            end;
-                            FeatureToggles["Insta Reset"] = _i;
-                            _G.__K4TInstaReset = _i;
-                            _G.__K4TTrackConn (m.CharacterAdded:Connect(function() Li(); Pi, ki = false, false; end));
-                            _G.__K4TTrackConn (c.Heartbeat:Connect(function() if not f and not o and not J then return; end; local ki = m.Character; local _i = ki and(ki:FindFirstChildOfClass("Humanoid")); if _i and _i.Health <= 0 or o and ki ~= o then Pi = true; if f then pcall(task.cancel, f); f = nil; end; J, o = false, nil; end; end));
-                            _G.__K4TTrackStopper (function() Li(); end);
-                        end;
-                        local J, f, o = 0, false;
-                        local Pi = RaycastParams.new();
-                        Pi.FilterType = Enum.RaycastFilterType.Exclude;
-                        pcall(function() Pi.RespectCanCollide = true; end);
-                        W["Auto TP Down"] = function(ki)
-                            if not ki then
-                                J, f, o = 0, false, nil;
-                            end;
-                        end;
-                        _G.__K4TTrackConn (c.Heartbeat:Connect(function(ki) if E["Auto TP Down"] ~= true then return; end; if _G.dropActive or _G.IsDropping then J = 0; return; end; J += ki or 0; if J < 0.1 then return; end; J = 0; ki = m.Character; local J, _i = ki and(ki:FindFirstChildOfClass("Humanoid")), ki and(ki:FindFirstChild("HumanoidRootPart")); if not _i or not J or J.Health <= 0 then f, o = false, nil; return; end; if _i ~= o then o, f = _i, false; end; J = math.clamp(tonumber(N.AutoTPDownHeight) or 20, 1, 1000); Pi.FilterDescendantsInstances = {ki}; ki = workspace:Raycast(_i.Position, Vector3.new(0,- 2048, 0), Pi); local o = ki and(math.max(0, _i.Position.Y - ki.Position.Y)) or nil; ki = o ~= nil and o >= J; if ki and not f then f = true; xi(); elseif not ki then f = false; end; end));
-                    end;
-                    do
-                        local J, f = false;
-                        local function o()
-                            if J then
-                                return;
-                            end;
-                            local Pi = m.Character;
-                            if not Pi then
-                                return;
-                            end;
-                            local ki = Pi:FindFirstChild("HumanoidRootPart");
-                            if not ki then
-                                return;
-                            end;
-                            if f then
-                                f:Disconnect();
-                                f = nil;
-                            end;
-                            local xi = ki.Position.Y;
-                            J = true;
-                            _G.dropActive = true;
-                            _G.IsDropping = true;
-                            local ki = tick();
-                            f = c.Heartbeat:Connect(function() local _i = Pi and(Pi:FindFirstChild("HumanoidRootPart")); if not _i then f:Disconnect(); f, J = nil, false; _G.dropActive = false; _G.IsDropping = false; return; end; if tick() - ki >= 0.2 then f:Disconnect(); f = nil; local f, f = _i.CFrame:ToEulerAnglesYXZ(); _i.CFrame = CFrame.new(_i.Position.X, xi, _i.Position.Z) * CFrame.Angles(0, f, 0); _i.AssemblyLinearVelocity = Vector3.zero; pcall(function() _i.Velocity = Vector3.zero; end); J = false; _G.dropActive = false; _G.IsDropping = false; return; end; _i.AssemblyLinearVelocity = Vector3.new(_i.AssemblyLinearVelocity.X, 150, _i.AssemblyLinearVelocity.Z); end);
-                        end;
-                        FeatureToggles.Drop = o;
-                        _G.doDrop = o;
-                    end;
-                    function _G.__checkAndAutoDrop (J)
-                        a = true;
-                        local function f()
-                            a = false;
-                        end;
-                        if m:GetAttribute("Stealing") then
-                            local o = m.Character;
-                            if not o then
-                                if J then
-                                    J();
-                                end;
-                                f();
-                                return;
-                            end;
-                            local Pi, ki = o:FindFirstChildOfClass("Humanoid"), o:FindFirstChild("HumanoidRootPart");
-                            if not Pi or not ki then
-                                if J then
-                                    J();
-                                end;
-                                f();
-                                return;
-                            end;
-                            if FeatureToggles.Drop then
-                                FeatureToggles.Drop();
-                                Pi = tick();
-                                while m:GetAttribute("Stealing") and tick() - Pi < 5 do
-                                    task.wait();
-                                end;
-                            end;
-                            if J then
-                                J();
-                            end;
-                            f();
-                        else
-                            if J then
-                                J();
-                            end;
-                            f();
-                        end;
-                    end;
-                end;
-                local J, f = 0, {busy = false, data = {}};
-                do
-                    local o, Pi, ki, xi = m, workspace:WaitForChild("Plots"), {};
-                    local _i, Li, zi, Si = {caches = {}, connections = {}}, {}, {};
-                    local gi, Oi, ni, Ji = false, false, {};
-                    local fi, oi, qi = 0, {AUTO_STEAL_ENABLED = false, HOLD_MIN = 0.96, HOLD_MAX = 1.3, ENTRY_DELAY = 0.25, COOLDOWN = 0.05, STEAL_RANGE = 9, PRIME_RANGE = math.clamp(tonumber(P.Radius) or 61, 10, 150)}, setmetatable({}, {__mode = "k"});
-                    local function Bi(ji)
-                        if not ji then
-                            return nil;
-                        end;
-                        local wi = qi[ji];
-                        if wi and wi.Parent and(wi:IsA("ProximityPrompt")) and wi.ActionText and(wi.ActionText:find("Steal")) then
-                            return wi;
-                        end;
-                        wi = ji:FindFirstChild("PromptAttachment");
-                        for yi, yi in ipairs(wi and(wi:GetChildren()) or(ji:GetDescendants())) do
-                            if yi:IsA("ProximityPrompt") and yi.ActionText and(yi.ActionText:find("Steal")) then
-                                qi[ji] = yi;
-                                return yi;
-                            end;
-                        end;
-                        qi[ji] = nil;
-                        return nil;
-                    end;
-                    local qi, ji = {active = false, startTime = 0, phase = "idle", label = "", lastResult = "", lastResultTime = 0, totalSteals = 0, failedSteals = 0}, _G.__K4TAutoStealState or {isStealing = false};
-                    _G.__K4TAutoStealState = ji;
-                    local function wi(yi)
-                        yi = yi == true;
-                        if ji.isStealing == yi then
-                            return;
-                        end;
-                        ji.isStealing = yi;
-                    end;
-                    local function ji()
-                        if xi then
-                            return true;
-                        end;
-                        return pcall(function() local yi, Ui = i:WaitForChild("Packages", 10), i:WaitForChild("Datas", 10); if not yi or not Ui then return; end; ki = require(Ui:WaitForChild("Animals")); Ui = yi:WaitForChild("Synchronizer"); xi = {channelFolder = Ui:WaitForChild("Channel"), routeRemote = Ui:WaitForChild("CommunicationRoute"), requestData = Ui:FindFirstChild("RequestData")}; end) and xi ~= nil;
-                    end;
-                    local function i(yi)
-                        if typeof(yi) == "table" then
-                            return yi;
-                        end;
-                        local Ui = {};
-                        for ei in string.gmatch(tostring(yi), "[^%.]+") do
-                            table.insert(Ui, tonumber(ei) or ei);
-                        end;
-                        return Ui;
-                    end;
-                    local function yi(Ui, ei)
-                        local ai, Wi, Ti = ei;
-                        for ei, ei in ipairs(i(Ui)) do
-                            ai, Wi, Ti = ai and ai[ei] or nil, ai, ei;
-                        end;
-                        return ai, Wi, Ti;
-                    end;
-                    local function i(Ui, ei)
-                        local ai = _i.caches[Ui];
-                        if typeof(ai) ~= "table" then
-                            return;
-                        end;
-                        local Ui, Wi, Ti, li = ei[1], ei[2], ei[3], ei[4];
-                        local ei, Zi, pi = yi(Ui, ai);
-                        if Wi == "Changed" then
-                            if Zi ~= nil then
-                                Zi[pi] = Ti;
-                            end;
-                        elseif Wi == "ArrayInsert" then
-                            if ei ~= nil then
-                                table.insert(ei, li, Ti);
-                            end;
-                        elseif Wi == "ArrayRemoved" then
-                            if ei ~= nil then
-                                table.remove(ei, li);
-                            end;
-                        elseif Wi == "DictionaryInsert" then
-                            if ei ~= nil then
-                                ei[li] = Ti;
-                            end;
-                        elseif Wi == "DictionaryRemoved" then
-                            if ei ~= nil then
-                                ei[li] = nil;
-                            end;
-                        end;
-                    end;
-                    local function yi(Ui)
-                        if not xi or _i.connections[Ui] then
-                            return;
-                        end;
-                        local ei = tostring(Ui.Name);
-                        if not Pi:FindFirstChild(ei) then
-                            return;
-                        end;
-                        if xi.requestData and _i.caches[ei] == nil then
-                            local ai, Wi = pcall(function() return xi.requestData:InvokeServer(ei); end);
-                            _i.caches[ei] = ai and typeof(Wi) == "table" and Wi or {};
-                        elseif _i.caches[ei] == nil then
-                            _i.caches[ei] = {};
-                        end;
-                        _i.connections[Ui] = Ui.OnClientEvent:Connect(function(Ui) for ai, ai in ipairs(Ui) do i(ei, ai); end; end);
-                    end;
-                    local function i(Ui)
-                        for ei, ai in pairs(_i.connections) do
-                            if tostring(ei.Name) == tostring(Ui) then
-                                ai:Disconnect();
-                                _i.connections[ei] = nil;
-                                _i.caches[tostring(Ui)] = nil;
-                                break;
-                            end;
-                        end;
-                    end;
-                    local function Ui()
-                        if gi then
-                            return true;
-                        end;
-                        if not ji() then
-                            return false;
-                        end;
-                        if not xi or not xi.channelFolder then
-                            return false;
-                        end;
-                        for ji, ji in ipairs(xi.channelFolder:GetChildren()) do
-                            if ji:IsA("RemoteEvent") then
-                                yi(ji);
-                            end;
-                        end;
-                        xi.channelFolder.ChildAdded:Connect(function(ji) if ji:IsA("RemoteEvent") then yi(ji); end; end);
-                        xi.routeRemote.OnClientEvent:Connect(function(ji) for ei, ei in ipairs(ji) do local ji, ai = ei[1], tostring(ei[2]); if Pi:FindFirstChild(ai) then if ji == "ListenerAdded" then ei = xi.channelFolder:FindFirstChild(ai); if ei and(ei:IsA("RemoteEvent")) then yi(ei); end; elseif ji == "ListenerRemoved" then i(ai); end; end; end; end);
-                        gi = true;
-                        return true;
-                    end;
-                    local function i(xi)
-                        return _i.caches[xi];
-                    end;
-                    local function xi(_i)
-                        local gi = Pi:FindFirstChild(_i.plot);
-                        local ji = gi and(gi:FindFirstChild("AnimalPodiums"));
-                        gi = ji and(ji:FindFirstChild(_i.slot));
-                        return gi and gi:GetPivot().Position;
-                    end;
-                    local function _i (gi)
-                        local ji = m.Character;
-                        local yi = ji and(ji:FindFirstChild("HumanoidRootPart") or(ji:FindFirstChild("UpperTorso")));
-                        if not yi then
-                            return math.huge;
-                        end;
-                        ji = xi(gi);
-                        if not ji then
-                            return math.huge;
-                        end;
-                        return(yi.Position - ji).Magnitude;
-                    end;
-                    local function xi()
-                        if not Pi then
-                            return {};
-                        end;
-                        local gi = {};
-                        for ji, yi in ipairs(Pi:GetChildren()) do
-                            ji = i(yi.Name);
-                            local i = ji and ji.AnimalList;
-                            if typeof(i) == "table" then
-                                for ei, ai in pairs(i) do
-                                    if type(ai) == "table" then
-                                        ji = ai.Index;
-                                        local i = ki[ji];
-                                        if i then
-                                            table.insert(gi, {name = i.DisplayName or ji, plot = yi.Name, slot = tostring(ei), uid = yi.Name .. "_" .. tostring(ei)});
-                                        end;
-                                    end;
-                                end;
-                            end;
-                        end;
-                        Li = gi;
-                        return #Li;
-                    end;
-                    local function i(ki)
-                        if zi[ki] then
-                            return;
-                        end;
-                        local Li, gi, ji = {holdCallbacks = {}, triggerCallbacks = {}, ready = true}, false;
-                        if getconnections then
-                            gi, ji = pcall(getconnections, ki.PromptButtonHoldBegan);
-                        end;
-                        if gi and type(ji) == "table" then
-                            for yi, yi in ipairs(ji) do
-                                if type(yi.Function) == "function" then
-                                    table.insert(Li.holdCallbacks, yi.Function);
-                                end;
-                            end;
-                        end;
-                        ji, gi = false;
-                        if getconnections then
-                            ji, gi = pcall(getconnections, ki.Triggered);
-                        end;
-                        if ji and type(gi) == "table" then
-                            for ji, ji in ipairs(gi) do
-                                if type(ji.Function) == "function" then
-                                    table.insert(Li.triggerCallbacks, ji.Function);
-                                end;
-                            end;
-                        end;
-                        if #Li.holdCallbacks > 0 or #Li.triggerCallbacks > 0 then
-                            zi[ki] = Li;
-                        end;
-                    end;
-                    local function ki(Li, gi)
-                        local ji = zi[Li];
-                        if not ji or not ji.ready then
-                            return false;
-                        end;
-                        ji.ready = false;
-                        local yi = gi and gi.name or "Animal";
-                        qi.active = true;
-                        qi.startTime = tick();
-                        qi.phase = "holding";
-                        qi.label = yi;
-                        wi(false);
-                        J = 0;
-                        local ei = fi;
-                        task.spawn(function() oi.HOLD_MIN = P.Duration or oi.HOLD_MIN; oi.HOLD_MAX = oi.HOLD_MIN + 1.3; for ai, ai in ipairs(ji.holdCallbacks) do task.spawn(ai); end; while tick() - qi.startTime < oi.HOLD_MIN do if ei ~= fi then ji.ready = true; return; end; if not oi.AUTO_STEAL_ENABLED or not Li.Parent then break; end; local ai = tick() - qi.startTime; J = math.clamp(ai / oi.HOLD_MAX, 0, 1); task.wait(0.05); end; qi.phase = "waitingRange"; local ai, Wi = gi and _i (gi) <= oi.STEAL_RANGE, false; while ei == fi and oi.AUTO_STEAL_ENABLED and Li.Parent do local Li = tick() - qi.startTime; J = math.clamp(Li / oi.HOLD_MAX, 0, 1); if Li > oi.HOLD_MAX then break; end; if gi and _i (gi) <= oi.STEAL_RANGE then if not ai then task.wait(oi.ENTRY_DELAY); end; for _i, _i in ipairs(ji.triggerCallbacks) do task.spawn(_i); end; Wi = true; break; end; task.wait(0.05); end; if ei ~= fi then ji.ready = true; return; end; if Wi then qi.totalSteals = qi.totalSteals + 1; qi.lastResult = "Stole " .. yi; qi.phase = "success"; wi(true); else qi.failedSteals = qi.failedSteals + 1; qi.lastResult = "Missed window: " .. yi; qi.phase = "failed"; end; qi.active = false; qi.lastResultTime = tick(); J = 1; task.wait(oi.COOLDOWN); J = 0; ji.ready = true; end);
-                        return true;
-                    end;
-                    local function _i (Li, gi)
-                        if not Li or not Li.Parent then
-                            return false;
-                        end;
-                        i(Li);
-                        return ki(Li, gi);
-                    end;
-                    local i, ki, Li = {busy = false, active = false, progress = 0, isStealing = false, currentTarget = nil, totalSteals = 0, failedSteals = 0, lastResult = "", generation = 0, phase = "idle", startTime = 0, data = {}}, {RADIUS = 65, HOLD_MIN = 1.3, HOLD_MAX = 2.6, NEAR_TARGET_RANGE = 20, ENTRY_DELAY = 0.3, FIRE_RANGE = 12, COOLDOWN = 0.45}, {prompt = nil, radius = 0, expiresAt = 0};
-                    local function gi(ji)
-                        local yi = math.max(0, tonumber(ji) or ki.RADIUS);
-                        if Li.expiresAt > tick() and Li.radius == yi and Li.prompt and Li.prompt.Parent then
-                            return Li.prompt;
-                        end;
-                        ji = m.Character;
-                        local ei = ji and(ji:FindFirstChild("HumanoidRootPart") or(ji:FindFirstChild("UpperTorso")) or(ji:FindFirstChild("Torso")));
-                        if not ei then
-                            return nil;
-                        end;
-                        local ai, Wi, Ti = math.huge, yi * yi;
-                        for li, Zi in ipairs(Pi:GetChildren()) do
-                            ji = Zi:FindFirstChild("PlotSign");
-                            li = ji and(ji:FindFirstChild("YourBase"));
-                            if Zi:IsA("Model") and not(li and(li:IsA("BillboardGui")) and li.Enabled) then
-                                local ji = Zi:FindFirstChild("AnimalPodiums");
-                                if ji then
-                                    for li, Zi in ipairs(ji:GetChildren()) do
-                                        li = Zi:FindFirstChild("Base") and(Zi.Base:FindFirstChild("Spawn"));
-                                        if li then
-                                            Zi = li.Position - ei.Position;
-                                            local ji = Zi:Dot(Zi);
-                                            if ji <= Wi and ji < ai then
-                                                local ei = Bi(li);
-                                                if ei then
-                                                    ai, Ti = ji, ei;
-                                                end;
-                                            end;
-                                        end;
-                                    end;
-                                end;
-                            end;
-                        end;
-                        Li.prompt = Ti;
-                        Li.radius = yi;
-                        Li.expiresAt = tick() + 0.12;
-                        return Ti;
-                    end;
-                    function _G.__K4TAutoGrabTargetInRadius (Li)
-                        return gi(Li or 65) ~= nil;
-                    end;
-                    local function Li(Bi)
-                        local ji = m.Character;
-                        local yi = ji and(ji:FindFirstChild("HumanoidRootPart") or(ji:FindFirstChild("UpperTorso")) or(ji:FindFirstChild("Torso")));
-                        if not yi then
-                            return math.huge;
-                        end;
-                        ji = Bi.Parent;
-                        ji = if ji and(ji:IsA("Attachment")) then
-                            ji.Parent
-                        else
-                            ji;
-                            if ji and(ji:IsA("BasePart")) then
-                                return(ji.Position - yi.Position).Magnitude;
-                            end;
-                            local ji, ei = pcall(function() return Bi.Parent and Bi.Parent.WorldPosition; end);
-                            if ji and ei then
-                                return(ei - yi.Position).Magnitude;
-                            end;
-                            return math.huge;
-                        end;
-                        local function Bi(ji)
-                            local yi = i.data[ji];
-                            if yi then
-                                return yi;
-                            end;
-                            yi = {hold = {}, trigger = {}, ready = true};
-                            if getconnections then
-                                for ei, ei in ipairs(getconnections(ji.PromptButtonHoldBegan)) do
-                                    if ei.Function then
-                                        table.insert(yi.hold, ei.Function);
-                                    end;
-                                end;
-                                for ei, ei in ipairs(getconnections(ji.Triggered)) do
-                                    if ei.Function then
-                                        table.insert(yi.trigger, ei.Function);
-                                    end;
-                                end;
-                            end;
-                            i.data[ji] = yi;
-                            return yi;
-                        end;
-                        local function ji(yi, ei)
-                            if not yi or not yi.Parent then
-                                return false;
-                            end;
-                            if m:GetAttribute("Stealing") == true then
-                                return false;
-                            end;
-                            local ai = false;
-                            for Wi, Wi in ipairs(ei.trigger) do
-                                ai = if pcall(Wi) then
-                                    true
-                                else
-                                    ai;
-                                end;
-                                ai = if not ai and m:GetAttribute("Stealing") ~= true and typeof(fireproximityprompt) == "function" then
-                                    pcall(fireproximityprompt, yi) or ai
-                                else
-                                    ai;
-                                    return if not ai and m:GetAttribute("Stealing") ~= true then
-                                        (pcall(function() yi:InputHoldBegin(); task.wait(0.05); yi:InputHoldEnd(); end))
-                                    else
-                                        ai;
-                                    end;
-                                    local function yi(ei)
-                                        if i.busy or not ei or not ei.Parent then
-                                            return;
-                                        end;
-                                        if m:GetAttribute("Stealing") == true then
-                                            return;
-                                        end;
-                                        local ai = Bi(ei);
-                                        if #ai.trigger == 0 then
-                                            i.data[ei] = nil;
-                                            ai = Bi(ei);
-                                        end;
-                                        if not ai.ready then
-                                            return;
-                                        end;
-                                        ai.ready = false;
-                                        i.busy = true;
-                                        i.active = true;
-                                        i.isStealing = true;
-                                        i.startTime = tick();
-                                        i.progress = 0;
-                                        i.phase = "holding";
-                                        i.generation = i.generation + 1;
-                                        local Bi = i.generation;
-                                        wi(true);
-                                        task.spawn(function() for Wi, Wi in ipairs(ai.hold) do task.spawn(Wi); end; local Wi = tick(); while i.busy and tick() - Wi < ki.HOLD_MIN do if Bi ~= i.generation then return; end; i.progress = math.clamp((tick() - Wi) / ki.HOLD_MIN, 0, 1); J = i.progress; task.wait(0.05); end; if Bi ~= i.generation then return; end; i.progress = 1; J = 1; i.phase = "waiting"; local Ti, li = Li(ei) <= ki.FIRE_RANGE, false; while Bi == i.generation and ei.Parent and oi.AUTO_STEAL_ENABLED and m:GetAttribute("Stealing") ~= true do i.progress = 1; J = 1; local Zi = Li(ei); if Zi > ki.NEAR_TARGET_RANGE and tick() - Wi > ki.HOLD_MAX then break; end; if Zi <= ki.FIRE_RANGE then if not Ti then task.wait(ki.ENTRY_DELAY); if Bi ~= i.generation or not ei.Parent or Li(ei) > ki.FIRE_RANGE then task.wait(0.05); continue; end; end; i.phase = "triggering"; if not ji(ei, ai) then i.phase = "waiting"; task.wait(0.05); continue; end; i.totalSteals = i.totalSteals + 1; qi.totalSteals = qi.totalSteals + 1; i.lastResult = "[OK] ROBADO!"; qi.lastResult = "Stole"; i.isStealing = true; i.phase = "success"; li = true; break; end; task.wait(0.05); end; if Bi ~= i.generation then return; end; i.active = false; i.isStealing = false; i.busy = false; ai.ready = true; wi(false); if not li then i.failedSteals = i.failedSteals + 1; i.lastResult = "[X] FALLO"; i.phase = "failed"; end; i.lastResultTime = tick(); qi.lastResultTime = tick(); task.wait(ki.COOLDOWN); if Bi ~= i.generation then return; end; i.progress = 0; J = 0; i.phase = "idle"; end);
-                                    end;
-                                    local ki, Bi = {busy = false, active = false, progress = 0, paused = false, pauseTime = nil, totalSteals = 0, failedSteals = 0, lastResult = "", generation = 0, phase = "idle", data = {}}, {STEAL_DURATION = 1.3, HOLD_TARGET = 0.8, TRIGGER_RADIUS = 10, PAUSE_TIMEOUT = 1.3, COOLDOWN = 0.05};
-                                    local function ji(ei)
-                                        local ai = ki.data[ei];
-                                        if ai then
-                                            return ai;
-                                        end;
-                                        ai = {hold = {}, trigger = {}, ready = true};
-                                        if getconnections then
-                                            pcall(function() for Wi, Wi in ipairs(getconnections(ei.PromptButtonHoldBegan)) do if Wi.Function then table.insert(ai.hold, Wi.Function); end; end; for Wi, Wi in ipairs(getconnections(ei.Triggered)) do if Wi.Function then table.insert(ai.trigger, Wi.Function); end; end; end);
-                                        end;
-                                        ki.data[ei] = ai;
-                                        return ai;
-                                    end;
-                                    local function ei(ai)
-                                        if ki.busy or not ai or not ai.Parent then
-                                            return;
-                                        end;
-                                        if m:GetAttribute("Stealing") == true then
-                                            return;
-                                        end;
-                                        local Wi = ji(ai);
-                                        if not Wi.ready then
-                                            return;
-                                        end;
-                                        Wi.ready = false;
-                                        ki.busy = true;
-                                        ki.active = true;
-                                        ki.progress = 0;
-                                        ki.paused = false;
-                                        ki.pauseTime = nil;
-                                        ki.phase = "holding";
-                                        ki.generation = ki.generation + 1;
-                                        local ji, Ti, li, Zi = ki.generation, tick(), true, false;
-                                        qi.active = true;
-                                        qi.startTime = Ti;
-                                        qi.phase = "holding";
-                                        J = 0;
-                                        wi(true);
-                                        task.spawn(function() for pi, pi in ipairs(Wi.hold) do task.spawn(function() pcall(pi); end); end; while ji == ki.generation and oi.AUTO_STEAL_ENABLED and k == "v2" and m:GetAttribute("Stealing") ~= true and ai.Parent do if ki.paused then if Li(ai) <= Bi.TRIGGER_RADIUS then ki.paused = false; ki.pauseTime = nil; ki.phase = "finishing"; Ti = tick() - Bi.HOLD_TARGET * Bi.STEAL_DURATION; else if not ki.pauseTime then ki.pauseTime = tick(); elseif tick() - ki.pauseTime >= Bi.PAUSE_TIMEOUT then break; end; ki.progress = Bi.HOLD_TARGET; J = ki.progress; qi.label = "80%"; task.wait(0.05); continue; end; end; local Li = math.clamp((tick() - Ti) / Bi.STEAL_DURATION, 0, 1); ki.progress = Li; J = Li; qi.label = math.floor(Li * 100 + 0.5) .. "%"; if li and Li >= Bi.HOLD_TARGET then li = false; ki.paused = true; ki.pauseTime = tick(); ki.progress = Bi.HOLD_TARGET; J = ki.progress; ki.phase = "waitingRange"; qi.phase = "waitingRange"; elseif Li >= 1 then ki.phase = "triggering"; for Li, Li in ipairs(Wi.trigger) do task.spawn(function() pcall(Li); end); end; Zi = true; break; end; task.wait(0.05); end; if ji ~= ki.generation then return; end; ki.active = false; ki.busy = false; ki.paused = false; ki.pauseTime = nil; Wi.ready = true; qi.active = false; qi.lastResultTime = tick(); wi(false); if Zi then ki.totalSteals = ki.totalSteals + 1; ki.lastResult = "Stole"; ki.phase = "success"; qi.totalSteals = qi.totalSteals + 1; qi.lastResult = "Stole"; else ki.failedSteals = ki.failedSteals + 1; ki.lastResult = "Missed window"; ki.phase = "failed"; qi.failedSteals = qi.failedSteals + 1; qi.lastResult = "Missed window"; end; task.wait(Bi.COOLDOWN); if ji == ki.generation then ki.progress = 0; J = 0; ki.phase = "idle"; end; end);
-                                    end;
-                                    local function Li()
-                                        if Si then
-                                            return;
-                                        end;
-                                        local Bi = 0;
-                                        Si = c.Heartbeat:Connect(function(ji) Bi += ji or 0; if Bi < 0.15 then return; end; Bi = 0; if not oi.AUTO_STEAL_ENABLED then return; end; if m:GetAttribute("Stealing") == true then return; end; if _G.__K4TAutoGrabRagdollBlocked == true then return; end; if qi.active or f.busy or i.busy or ki.busy then return; end; if k == "v2" then ji = gi(P.Radius); if ji then ei(ji); end; return; end; if k == "v1" then ji = gi(P.Radius); if ji then yi(ji); end; return; end; end);
-                                    end;
-                                    function _G.K4TAutoStealRunCycle(gi, Bi)
-                                        return _i (gi, Bi);
-                                    end;
-                                    local function _i ()
-                                        if ni then
-                                            for gi, gi in ipairs(ni) do
-                                                pcall(function() gi:Disconnect(); end);
-                                            end;
-                                        end;
-                                        ni = {};
-                                        if Ji then
-                                            task.cancel(Ji);
-                                            Ji = nil;
-                                        end;
-                                    end;
-                                    local function gi(Bi)
-                                        _i ();
-                                        local _i = Bi and(Bi:FindFirstChildOfClass("Humanoid"));
-                                        if not _i then
-                                            return;
-                                        end;
-                                        table.insert(ni, _i:GetPropertyChangedSignal("WalkSpeed"):Connect(function() wi(_i.WalkSpeed < 22); end));
-                                        local function _i (ji)
-                                            if not ji:IsA("ProximityPrompt") then
-                                                return;
-                                            end;
-                                            table.insert(ni, ji.PromptButtonHoldBegan:Connect(function(yi) if yi ~= o then return; end; wi(true); if Ji then task.cancel(Ji); end; Ji = task.delay(oi.HOLD_MAX + 0.5, function() wi(false); end); end));
-                                            table.insert(ni, ji.Triggered:Connect(function(Ji) if Ji ~= o then return; end; task.delay(0.2, function() wi(false); end); end));
-                                        end;
-                                        table.insert(ni, workspace.DescendantAdded:Connect(function(o) task.defer(_i, o); end));
-                                        _G.__K4TWalkDescendantsBatched (Pi, _i, function() return Bi.Parent ~= nil; end);
-                                    end;
-                                    local function o()
-                                        if Oi then
-                                            return;
-                                        end;
-                                        Oi = true;
-                                        task.spawn(function() if Ui() then if oi.AUTO_STEAL_ENABLED then xi(); end; while H.alive do task.wait(5); if not H.alive then break; end; if oi.AUTO_STEAL_ENABLED then xi(); end; end; end; end);
-                                    end;
-                                    o();
-                                    if m.Character then
-                                        task.defer(gi, m.Character);
-                                    end;
-                                    _G.__K4TTrackConn (m.CharacterAdded:Connect(function(Pi) task.wait(0.5); gi(Pi); if E["auto steal"] then oi.AUTO_STEAL_ENABLED = false; if Si then Si:Disconnect(); Si = nil; end; oi.AUTO_STEAL_ENABLED = true; xi(); Li(); end; end));
-                                    _G.K4TAutoGrab = {GetMode = function() return k; end, SetMode = function(Pi) if Pi ~= "v1" and Pi ~= "v2" then return false; end; k = Pi; mi(); return true; end};
-                                    local function Pi()
-                                        o();
-                                        xi();
-                                        oi.AUTO_STEAL_ENABLED = true;
-                                        Li();
-                                    end;
-                                    local function o()
-                                        fi += 1;
-                                        if Si then
-                                            Si:Disconnect();
-                                            Si = nil;
-                                        end;
-                                        oi.AUTO_STEAL_ENABLED = false;
-                                        qi.active = false;
-                                        qi.phase = "idle";
-                                        wi(false);
-                                        J, zi = 0, {};
-                                        f.busy = false;
-                                        f.data = {};
-                                        if i then
-                                            i.generation = i.generation + 1;
-                                            i.busy = false;
-                                            i.active = false;
-                                            i.isStealing = false;
-                                            i.progress = 0;
-                                            i.phase = "idle";
-                                            i.data = {};
-                                        end;
-                                        if ki then
-                                            ki.generation = ki.generation + 1;
-                                            ki.busy = false;
-                                            ki.active = false;
-                                            ki.paused = false;
-                                            ki.pauseTime = nil;
-                                            ki.progress = 0;
-                                            ki.phase = "idle";
-                                            ki.data = {};
-                                        end;
-                                    end;
-                                    autoStealDisableInternal = o;
-                                    _G.__K4TTrackConn (m.CharacterRemoving:Connect(o));
-                                    _G.__K4TTrackStopper (o);
-                                    (function() local i, ki, xi, _i = 0; local Li, zi, Si = false, false, 0; local function gi(Oi, ni) return Oi.PlatformStand or ni == Enum.HumanoidStateType.Physics or ni == Enum.HumanoidStateType.Ragdoll or ni == Enum.HumanoidStateType.FallingDown; end; local function Oi(ni) if not ni then return false; end; for Ji, fi in ipairs(ni:GetDescendants()) do if not fi:FindFirstAncestorOfClass("Tool") then Ji = fi.Name:lower(); if Ji:find("medusa") or(Ji:find("petrif")) or(Ji:find("gorgon")) or(Ji:find("stone")) then return true; end; for ni, Ji in pairs(fi:GetAttributes()) do local fi = tostring(ni):lower(); if Ji and(fi:find("medusa") or(fi:find("petrif")) or(fi:find("gorgon")) or(fi:find("stone"))) then return true; end; end; end; end; return false; end; local function ni(Ji) i += 1; local Ji = i; _G.__K4TAutoGrabRagdollBlocked = true; zi = true; o(); task.delay(1, function() if Ji ~= i then return; end; zi = false; if not E["auto steal"] then return; end; _G.__K4TAutoGrabRagdollBlocked = false; if not oi.AUTO_STEAL_ENABLED then Pi(); end; pcall(function() if _G.K4TBypass and _G.K4TBypass.IsAutoOnSteal and(_G.K4TBypass.IsAutoOnSteal()) and _G.K4TBypass.SetAutoOnSteal then pcall(_G.K4TBypass.SetAutoOnSteal, true); end; end); end); end; local function Ji(fi) if ki then ki:Disconnect(); ki = nil; end; if xi then xi:Disconnect(); xi = nil; end; if _i then _i:Disconnect(); _i = nil; end; Li, Si = false, 0; local qi = fi and(fi:FindFirstChildOfClass("Humanoid") or(fi:WaitForChild("Humanoid", 5))); if not qi then return; end; local Bi = Oi; if Bi(fi) then Si = tick() + 5; end; _i = fi.DescendantAdded:Connect(function(_i) if _i:FindFirstAncestorOfClass("Tool") then return; end; local Bi = _i.Name:lower(); _i = Bi:find("medusa") or(Bi:find("petrif")) or(Bi:find("gorgon")) or(Bi:find("stone")); if _i then Si = tick() + 5; end; end); local function _i (Bi) local ji = Oi; if ji(fi) then Si = tick() + 5; end; ji = gi(qi, Bi); if ji and not Li then Li = true; ni(tick() <= Si); elseif not ji then Li = false; if not zi then _G.__K4TAutoGrabRagdollBlocked = false; if E["auto steal"] and not oi.AUTO_STEAL_ENABLED then Pi(); end; end; end; end; ki = qi.StateChanged:Connect(function(_4ktPreviousState, ki) _i (ki); end); xi = qi:GetPropertyChangedSignal("PlatformStand"):Connect(function() _i (qi:GetState()); end); end; if m.Character then task.defer(Ji, m.Character); end; _G.__K4TTrackConn (m.CharacterAdded:Connect(function(ki) i += 1; zi = false; _G.__K4TAutoGrabRagdollBlocked = false; Ji(ki); end)); end)();
-                                    W["auto steal"] = function()
-                                        E["auto steal"] = false;
-                                        o();
-                                    end;
-                                    E["auto steal"] = false;
-                                    o();
-                                end;
-                                do
-                                    do
-                                        local function i(o, Pi)
-                                            if E[o] == Pi then
-                                                return;
-                                            end;
-                                            E[o] = Pi;
-                                            if W[o] then
-                                                W[o](Pi);
-                                            end;
-                                            if U[o] then
-                                                U[o]();
-                                            end;
-                                            mi();
-                                        end;
-                                        local function o()
-                                            i("Autoplay", false);
-                                        end;
-                                        local function i(Pi)
-                                            if not Pi then
-                                                return;
-                                            end;
-                                            local ki = os.clock();
-                                            if _G._K4THitCountdownLast and ki - _G._K4THitCountdownLast < 0.15 then
-                                                return;
-                                            end;
-                                            _G._K4THitCountdownLast = ki;
-                                            local xi = (_G._K4THitCountdownGen or 0) + 1;
-                                            _G._K4THitCountdownGen = xi;
-                                            _G._K4THitCountdownActive = true;
-                                            if _G._K4THitCountdownBB then
-                                                pcall(function() _G._K4THitCountdownBB:Destroy(); end);
-                                                _G._K4THitCountdownBB = nil;
-                                            end;
-                                            pcall(function() _G._K4TShowStealCountdown = i; end);
-                                            ki = Pi:FindFirstChild("LowerTorso") or(Pi:FindFirstChild("Torso")) or(Pi:FindFirstChild("UpperTorso")) or(Pi:FindFirstChild("HumanoidRootPart"));
-                                            if not ki then
-                                                _G._K4THitCountdownActive = false;
-                                                return;
-                                            end;
-                                            local Pi = Instance.new("BillboardGui");
-                                            Pi.Name = "K4THitCountdown";
-                                            Pi.Adornee = ki;
-                                            Pi.Size = UDim2.new(0, 120, 0, 56);
-                                            Pi.StudsOffset = Vector3.new(0, 0.6, 0);
-                                            Pi.AlwaysOnTop = true;
-                                            Pi.LightInfluence = 0;
-                                            Pi.Parent = m and(m:FindFirstChildOfClass("PlayerGui") or(game:GetService("CoreGui"))) or(game:GetService("CoreGui"));
-                                            _G._K4THitCountdownBB = Pi;
-                                            ki = Instance.new("Frame", Pi);
-                                            ki.Size = UDim2.new(1, 0, 1, 0);
-                                            ki.BackgroundTransparency = 1;
-                                            ki.BorderSizePixel = 0;
-                                            local _i = Instance.new("TextLabel", ki);
-                                            _i.Size = UDim2.new(1, 0, 1, 0);
-                                            _i.Position = UDim2.new(0, 0, 0, 6);
-                                            _i.BackgroundTransparency = 1;
-                                            _i.Text = "3";
-                                            _i.TextScaled = false;
-                                            _i.TextSize = 28;
-                                            _i.Font = Enum.Font.GothamBlack;
-                                            _i.TextColor3 = Color3.fromRGB(179, 179, 179);
-                                            _i.TextStrokeColor3 = Color3.fromRGB(0, 0, 0);
-                                            _i.TextStrokeTransparency = 0;
-                                            _i.ZIndex = 10;
-                                            _i.TextTransparency = 1;
-                                            local function ki(Li, zi)
-                                                _i.Text = Li;
-                                                if zi then
-                                                    _i.TextColor3 = zi;
-                                                end;
-                                                zi = Li == "STEAL!" and 1 or 0.76;
-                                                for Li = 0, 6, 1 do
-                                                    _i.TextTransparency = 1 - Li / 6;
-                                                    task.wait(0.02);
-                                                    if _G._K4THitCountdownGen ~= xi then
-                                                        return false;
-                                                    end;
-                                                end;
-                                                task.wait(zi);
-                                                if _G._K4THitCountdownGen ~= xi then
-                                                    return false;
-                                                end;
-                                                for Li = 0, 6, 1 do
-                                                    _i.TextTransparency = Li / 6;
-                                                    task.wait(0.02);
-                                                    if _G._K4THitCountdownGen ~= xi then
-                                                        return false;
-                                                    end;
-                                                end;
-                                                return true;
-                                            end;
-                                            task.spawn(function() pcall(function() _i.TextStrokeTransparency = 0; _i.TextColor3 = Color3.fromRGB(179, 179, 179); for Li = 0, 24, 1 do local zi = 2.4 - 2.4 * Li / 24; _i.Text = zi <= 0.05 and "0" or(string.format("%.1f", zi)); _i.TextTransparency = 0; for Li = 0, 2, 1 do _i.TextTransparency = 0.18 * Li; task.wait(0.02); if _G._K4THitCountdownGen ~= xi then return; end; end; if _G._K4THitCountdownGen ~= xi then return; end; task.wait(0.08); if _G._K4THitCountdownGen ~= xi then return; end; end; if not ki("STEAL!", Color3.fromRGB(179, 179, 179)) then return; end; end); if _G._K4THitCountdownGen == xi then pcall(function() Pi:Destroy(); end); if _G._K4THitCountdownBB == Pi then _G._K4THitCountdownBB = nil; end; _G._K4THitCountdownActive = false; end; end);
-                                        end;
-                                        local function Pi(ki)
-                                            local xi = ki:FindFirstChildOfClass("Humanoid");
-                                            if not xi then
-                                                return;
-                                            end;
-                                            local _i = xi.Health;
-                                            xi.HealthChanged:Connect(function(Li) if Li < _i then o(); pcall(function() i(ki); end); end; _i = Li; end);
-                                            if xi.StateChanged then
-                                                xi.StateChanged:Connect(function(_4ktPreviousState, _i) if _i == Enum.HumanoidStateType.Physics or _i == Enum.HumanoidStateType.Ragdoll or _i == Enum.HumanoidStateType.FallingDown then pcall(function() i(ki); end); end; end);
-                                            end;
-                                            pcall(function() xi:GetPropertyChangedSignal("PlatformStand"):Connect(function() if xi.PlatformStand then pcall(function() i(ki); end); end; end); end);
-                                            xi.Died:Connect(function() o(); end);
-                                        end;
-                                        if m.Character then
-                                            Pi(m.Character);
-                                        end;
-                                        _G.__K4TTrackConn (m.CharacterAdded:Connect(function(i) if i:WaitForChild("Humanoid", 5) then o(); Pi(i); else task.wait(0.5); o(); Pi(i); end; end));
-                                    end;
-                                    do
-                                        local i = {generation = 0, animationConn = nil, animate = nil, disabledByUs = false};
-                                        local function o()
-                                            i.generation = i.generation + 1;
-                                            if i.animationConn then
-                                                i.animationConn:Disconnect();
-                                                i.animationConn = nil;
-                                            end;
-                                        end;
-                                        local function Pi(ki)
-                                            local xi, _i = i.animate, i.disabledByUs;
-                                            i.animate = nil;
-                                            i.disabledByUs = false;
-                                            if xi and xi.Parent and _i and(ki or not E.Unwalk) then
-                                                pcall(function() xi.Disabled = false; end);
-                                            end;
-                                        end;
-                                        local function ki(xi)
-                                            local _i, Li = i.animate, i.disabledByUs;
-                                            o();
-                                            if not E.Unwalk or xi ~= m.Character then
-                                                return;
-                                            end;
-                                            local zi, Si, gi = i.generation, xi:FindFirstChildOfClass("Humanoid") or(xi:WaitForChild("Humanoid", 5)), xi:FindFirstChild("Animate") or(xi:WaitForChild("Animate", 5));
-                                            if not Si or not gi or zi ~= i.generation or not E.Unwalk then
-                                                return;
-                                            end;
-                                            i.animate = gi;
-                                            i.disabledByUs = _i == gi and Li or gi:IsA("LocalScript") and not gi.Disabled;
-                                            if gi:IsA("LocalScript") then
-                                                gi.Disabled = true;
-                                            end;
-                                            local function _i ()
-                                                if zi ~= i.generation or not E.Unwalk or xi ~= m.Character or Si.Parent ~= xi then
-                                                    return;
-                                                end;
-                                                for xi, xi in ipairs(Si:GetPlayingAnimationTracks()) do
-                                                    pcall(function() xi:Stop(0); end);
-                                                end;
-                                            end;
-                                            i.animationConn = Si.AnimationPlayed:Connect(function(xi) if zi ~= i.generation or not E.Unwalk then return; end; pcall(function() xi:Stop(0); end); end);
-                                            _i ();
-                                        end;
-                                        W.Unwalk = function(i)
-                                            if i then
-                                                ki(m.Character);
-                                            else
-                                                o();
-                                                Pi(false);
-                                            end;
-                                        end;
-                                        _G.__K4TTrackStopper (function() o(); Pi(true); end);
-                                        _G.__K4TTrackConn (m.CharacterAdded:Connect(function(i) if not E.Unwalk then return; end; task.defer(function() ki(i); end); end));
-                                        if E.Unwalk then
-                                            task.defer(function() ki(m.Character); end);
-                                        end;
-                                    end;
-                                    do
-                                        local i;
-                                        local o = false;
-                                        local function Pi()
-                                            local ki = m.Character;
-                                            if not ki then
-                                                return nil;
-                                            end;
-                                            local xi = ki:FindFirstChildOfClass("Tool");
-                                            if xi and(xi.Name:lower():find("bat")) then
-                                                return xi;
-                                            end;
-                                            xi = m:FindFirstChild("Backpack");
-                                            if xi then
-                                                local _i = ki:FindFirstChildOfClass("Humanoid");
-                                                for Li, Li in ipairs(xi:GetChildren()) do
-                                                    if Li:IsA("Tool") and(Li.Name:lower():find("bat")) then
-                                                        if _i then
-                                                            pcall(function() _i:EquipTool(Li); end);
-                                                        end;
-                                                        return ki:FindFirstChild(Li.Name) or Li;
-                                                    end;
-                                                end;
-                                            end;
-                                            return nil;
-                                        end;
-                                        local function ki(xi)
-                                            local _i, Li = math.huge;
-                                            for zi, Si in ipairs(K:GetPlayers()) do
-                                                if Si ~= m and Si.Character then
-                                                    local gi, Oi = Si.Character:FindFirstChild("HumanoidRootPart"), Si.Character:FindFirstChildOfClass("Humanoid");
-                                                    if gi and Oi and Oi.Health > 0 then
-                                                        zi = (xi.Position - gi.Position).Magnitude;
-                                                        if zi < _i then
-                                                            _i, Li = zi, gi;
-                                                        end;
-                                                    end;
-                                                end;
-                                            end;
-                                            return Li, _i;
-                                        end;
-                                        local function xi()
-                                            if a or not E["Ragdoll Counter"] then
-                                                return;
-                                            end;
-                                            local _i = m.Character;
-                                            local Li, zi = _i and(_i:FindFirstChildOfClass("Humanoid")), _i and(_i:FindFirstChild("HumanoidRootPart"));
-                                            if not _i or not Li or not zi or Li.Health <= 0 then
-                                                return;
-                                            end;
-                                            local _i, Si = ki(zi);
-                                            if _i and Si <= 4 then
-                                                local ki = Vector3.new(_i.Position.X, zi.Position.Y, _i.Position.Z);
-                                                if(ki - zi.Position).Magnitude > 0.01 then
-                                                    pcall(function() Li.AutoRotate = false; zi.CFrame = CFrame.lookAt(zi.Position, ki); end);
-                                                end;
-                                            end;
-                                            local ki = Pi();
-                                            if ki then
-                                                pcall(function() ki:Activate(); end);
-                                                local Pi = ki:FindFirstChildWhichIsA("RemoteEvent", true);
-                                                if Pi then
-                                                    pcall(function() Pi:FireServer(); end);
-                                                end;
-                                            end;
-                                            task.defer(function() if Li.Parent then Li.AutoRotate = true; end; end);
-                                        end;
-                                        local function Pi()
-                                            if i then
-                                                return;
-                                            end;
-                                            local ki = m.Character;
-                                            if not ki then
-                                                return;
-                                            end;
-                                            local _i, Li = ki:FindFirstChildOfClass("Humanoid"), ki:FindFirstChild("HumanoidRootPart");
-                                            if not _i or not Li then
-                                                return;
-                                            end;
-                                            i = {};
-                                            ki, Li = pcall(function() return _i.StateChanged:Connect(function(zi, Si) if a or not E["Ragdoll Counter"] then return; end; zi = Si == Enum.HumanoidStateType.Physics or Si == Enum.HumanoidStateType.Ragdoll or Si == Enum.HumanoidStateType.FallingDown; if zi and not o then o = true; pcall(function() xi(); end); else Si = not zi and o; if Si then o = false; end; end; end); end);
-                                            if ki and Li then
-                                                table.insert(i, Li);
-                                            end;
-                                            ki, Li = pcall(function() return _i:GetPropertyChangedSignal("PlatformStand"):Connect(function() if a or not E["Ragdoll Counter"] then return; end; if _i.PlatformStand and not o then o = true; pcall(function() xi(); end); else local a = _i.PlatformStand; if not a then o = false; end; end; end); end);
-                                            if ki and Li then
-                                                table.insert(i, Li);
-                                            end;
-                                        end;
-                                        local function a()
-                                            if i then
-                                                for ki, ki in ipairs(i) do
-                                                    pcall(function() ki:Disconnect(); end);
-                                                end;
-                                                i = nil;
-                                            end;
-                                            o = false;
-                                        end;
-                                        W["Ragdoll Counter"] = function(i)
-                                            if i then
-                                                Pi();
-                                            else
-                                                a();
-                                            end;
-                                        end;
-                                        _G.__K4TTrackConn (m.CharacterAdded:Connect(function() task.wait(0.5); o = false; if E["Ragdoll Counter"] then a(); Pi(); end; end));
-                                        if E["Ragdoll Counter"] then
-                                            Pi();
-                                        end;
-                                    end;
-                                    do
-                                        local i, o, a, Pi = false, 0, false, {};
-                                        local function ki()
-                                            local xi = m.Character;
-                                            if not xi then
-                                                return nil;
-                                            end;
-                                            for _i, _i in ipairs(xi:GetChildren()) do
-                                                if _i:IsA("Tool") and(_i.Name:lower():find("medusa") or(_i.Name:lower():find("head")) or(_i.Name:lower():find("stone"))) then
-                                                    return _i;
-                                                end;
-                                            end;
-                                            xi = m:FindFirstChild("Backpack");
-                                            if xi then
-                                                for _i, _i in ipairs(xi:GetChildren()) do
-                                                    if _i:IsA("Tool") and(_i.Name:lower():find("medusa") or(_i.Name:lower():find("head")) or(_i.Name:lower():find("stone"))) then
-                                                        return _i;
-                                                    end;
-                                                end;
-                                            end;
-                                            return nil;
-                                        end;
-                                        local function xi()
-                                            if not a then
-                                                return;
-                                            end;
-                                            if i then
-                                                return;
-                                            end;
-                                            if tick() - o < 25 then
-                                                return;
-                                            end;
-                                            local _i = m.Character;
-                                            if not _i then
-                                                return;
-                                            end;
-                                            i = true;
-                                            local Li = ki();
-                                            if not Li then
-                                                i = false;
-                                                return;
-                                            end;
-                                            if Li.Parent ~= _i then
-                                                local ki = _i:FindFirstChildOfClass("Humanoid");
-                                                if ki then
-                                                    pcall(function() ki:EquipTool(Li); end);
-                                                end;
-                                                task.wait(0.05);
-                                            end;
-                                            pcall(function() Li:Activate(); end);
-                                            o, i = tick(), false;
-                                        end;
-                                        local function i(o)
-                                            return o:GetPropertyChangedSignal("Anchored"):Connect(function() if a and o.Anchored and o.Transparency == 1 then xi(); end; end);
-                                        end;
-                                        local function o(ki)
-                                            for xi, xi in pairs(Pi) do
-                                                pcall(function() xi:Disconnect(); end);
-                                            end;
-                                            Pi = {};
-                                            if not ki then
-                                                return;
-                                            end;
-                                            for xi, xi in ipairs(ki:GetDescendants()) do
-                                                if xi:IsA("BasePart") then
-                                                    table.insert(Pi, i(xi));
-                                                end;
-                                            end;
-                                            table.insert(Pi, ki.DescendantAdded:Connect(function(ki) if ki:IsA("BasePart") then table.insert(Pi, i(ki)); end; end));
-                                        end;
-                                        local function i()
-                                            a = true;
-                                            if m.Character then
-                                                o(m.Character);
-                                            end;
-                                        end;
-                                        local function ki()
-                                            a = false;
-                                            for xi, xi in pairs(Pi) do
-                                                pcall(function() xi:Disconnect(); end);
-                                            end;
-                                            Pi = {};
-                                        end;
-                                        _G.__K4TTrackStopper (ki);
-                                        W["Medusa Counter"] = function(Pi)
-                                            if Pi then
-                                                i();
-                                            else
-                                                ki();
-                                            end;
-                                        end;
-                                        _G.__K4TTrackConn (m.CharacterAdded:Connect(function(Pi) task.wait(0.5); if a then o(Pi); end; end));
-                                        if E["Medusa Counter"] then
-                                            i();
-                                        end;
-                                    end;
-                                    do
-                                        local i = m;
-                                        local function o()
-                                            local a = i.Character;
-                                            if a then
-                                                local Pi = a:FindFirstChildOfClass("Tool");
-                                                if Pi then
-                                                    local a = Pi.Name:lower();
-                                                    if a:find("bat", 1, true) or(a:find("slap", 1, true)) then
-                                                        return Pi;
-                                                    end;
-                                                end;
-                                                Pi = i:FindFirstChildOfClass("Backpack");
-                                                if Pi then
-                                                    for i, a in ipairs(Pi:GetChildren()) do
-                                                        if a:IsA("Tool") then
-                                                            i = a.Name:lower();
-                                                            if i:find("bat", 1, true) or(i:find("slap", 1, true)) then
-                                                                return a;
-                                                            end;
-                                                        end;
-                                                    end;
-                                                end;
-                                            end;
-                                            return nil;
-                                        end;
-                                        local i;
-                                        local _4ktBatConfigFile = "4KT_DUELS_Bat_Config.json";
-                                        local _4ktBatSavedMode, _4ktBatSavedSpeed;
-                                        pcall(function() if typeof(isfile) == "function" and isfile(_4ktBatConfigFile) and typeof(readfile) == "function" then local _4ktData = game:GetService("HttpService"):JSONDecode(readfile(_4ktBatConfigFile)); if type(_4ktData) == "table" then _4ktBatSavedMode = _4ktData.mode; _4ktBatSavedSpeed = tonumber(_4ktData.speed); end end end);
-                                        local _4ktStoredAimbotMode = _4ktBatSavedMode or _G.__K4TAimbotMode or "V1";
-                                        if _4ktStoredAimbotMode == "Normal" then _4ktStoredAimbotMode = "V1"; elseif _4ktStoredAimbotMode == "Bypass" then _4ktStoredAimbotMode = "V2"; end;
-                                        _G.__K4TAimbotMode = (_4ktStoredAimbotMode == "V2") and "V2" or "V1";
-                                        local _G4KTAimbotSpeed = math.clamp(tonumber(_4ktBatSavedSpeed) or tonumber(_G.__4KTAimbotSpeed) or 55, 1, 200);
-                                        _G.__4KTAimbotSpeed = _G4KTAimbotSpeed;
-                                        local _aimbotV1, _4ktAimbotV2;
-                                        local _4ktAimbotBall;
-                                        local function _4ktUpdateAimbotBall(target, active)
-                                            if not target or not target.Parent then
-                                                if _4ktAimbotBall then _4ktAimbotBall.Transparency = 1; end
-                                                return;
-                                            end
-                                            if not _4ktAimbotBall or not _4ktAimbotBall.Parent then
-                                                _4ktAimbotBall = Instance.new("Part");
-                                                _4ktAimbotBall.Name = "4KTDuelsAimbotBall";
-                                                _4ktAimbotBall.Shape = Enum.PartType.Ball;
-                                                _4ktAimbotBall.Size = Vector3.new(2, 2, 2);
-                                                _4ktAimbotBall.Material = Enum.Material.Neon;
-                                                _4ktAimbotBall.Transparency = 0.12;
-                                                _4ktAimbotBall.CanCollide = false;
-                                                _4ktAimbotBall.CanTouch = false;
-                                                _4ktAimbotBall.CanQuery = false;
-                                                _4ktAimbotBall.Anchored = true;
-                                                _4ktAimbotBall.CastShadow = false;
-                                                _4ktAimbotBall.Parent = workspace;
-                                            end
-                                            _4ktAimbotBall.Color = Color3.fromRGB(172, 172, 172);
-                                            _4ktAimbotBall.Transparency = 0.12;
-                                            _4ktAimbotBall.Position = target.Position + Vector3.new(0, 1, 0);
-                                        end
-                                        local function _4ktHideAimbotBall()
-                                            if _4ktAimbotBall then _4ktAimbotBall.Transparency = 1; end
-                                        end
-                                        local function _4ktDestroyAimbotBall()
-                                            if _4ktAimbotBall then pcall(function() _4ktAimbotBall:Destroy(); end); _4ktAimbotBall = nil; end
-                                        end
-                                        local _4ktAimbotBallConn;
-                                        local function _4ktStartAimbotBall(active)
-                                            if _4ktAimbotBallConn then pcall(function() _4ktAimbotBallConn:Disconnect(); end); _4ktAimbotBallConn = nil; end
-                                            _4ktAimbotBallConn = c.RenderStepped:Connect(function()
-                                                local myChar = m.Character; local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart");
-                                                if not myRoot then _4ktHideAimbotBall(); return; end
-                                                local closest, distance = nil, math.huge;
-                                                for _, plr in ipairs(K:GetPlayers()) do
-                                                    if plr ~= m and plr.Character then
-                                                        local targetRoot = plr.Character:FindFirstChild("HumanoidRootPart"); local targetHum = plr.Character:FindFirstChildOfClass("Humanoid");
-                                                        if targetRoot and targetHum and targetHum.Health > 0 then
-                                                            local d = (targetRoot.Position - myRoot.Position).Magnitude;
-                                                            if d < distance then distance = d; closest = targetRoot; end
-                                                        end
-                                                    end
-                                                end
-                                                _4ktUpdateAimbotBall(closest, active == true);
-                                            end);
-                                        end
-                                        _G.__K4TAceNormalAimbot = _G.__K4TAceNormalAimbot or {target = nil, swingCooldown = false, nextSwingAt = 0};
-                                        local function a(Pi)
-                                            if not Pi then
-                                                return nil;
-                                            end;
-                                            local ki, xi, _i = Pi.CFrame, pcall(Pi.GetRenderCFrame, Pi);
-                                            return if xi and _i then
-                                                _i
-                                            else
-                                                ki;
-                                            end;
-                                            function _cypherStartFollowing (Pi)
-                                                Pi = Pi or m.Character;
-                                                local ki, xi = Pi and(Pi:FindFirstChildOfClass("Humanoid")), Pi and(Pi:FindFirstChild("HumanoidRootPart"));
-                                                if not ki or not xi then
-                                                    return;
-                                                end;
-                                                if i then
-                                                    i:Disconnect();
-                                                    i = nil;
-                                                end;
-                                                _G.__K4TAceNormalAimbot.nextSwingAt = 0;
-                                                _G.__K4TAceNormalAimbot.swingCooldown = false;
-                                                ki.AutoRotate = false;
-                                                xi = Pi:FindFirstChildOfClass("Tool") or(o());
-                                                if xi and xi.Parent ~= Pi then
-                                                    pcall(ki.EquipTool, ki, xi);
-                                                end;
-                                                i = c.RenderStepped:Connect(function() if not E.Aimbot then return; end; local Pi = m.Character; if not Pi then return; end; local ki, xi = Pi:FindFirstChild("HumanoidRootPart"), Pi:FindFirstChildOfClass("Humanoid"); if not ki or not xi then return; end; if xi.AutoRotate then xi.AutoRotate = false; end; local _i = Pi:FindFirstChildOfClass("Tool") or(o()); if _i and _i.Parent ~= Pi then pcall(xi.EquipTool, xi, _i); end; xi = nil; if _G.__K4TTPBatGetMarkerCFrame then local Li, zi = pcall(_G.__K4TTPBatGetMarkerCFrame); xi = if Li then zi else xi; end; local Li, zi; Pi = _G.__K4TGetVisualEnemy and(_G.__K4TGetVisualEnemy ()); if Pi and Pi ~= m and Pi.Character then local Si, gi = Pi.Character:FindFirstChild("HumanoidRootPart"), Pi.Character:FindFirstChildOfClass("Humanoid"); if Si and gi and gi.Health > 0 then Li, zi = Si, (a(Si)); end; end; if not xi and(not Li or not zi) then return; end; _G.__K4TAceNormalAimbot.target = xi or Li; Li, Pi = ki.Position, (xi or zi).Position; zi = Pi - Li; local a, xi, Si = Vector3.new(zi.X, 0, zi.Z), E["Lagger Aimbot"] and 34 or(_ == "Lagger" and 40 or 58), Vector3.zero; Si = if a.Magnitude >= 0.01 then a.Unit * xi else Si; xi = (Pi.Y - Li.Y) * 19.5; xi = math.clamp(xi,- 70, 110); ki.AssemblyLinearVelocity = Vector3.new(Si.X, xi, Si.Z); if(Pi - Li).Magnitude > 0.1 then zi = CFrame.lookAt(Li, Pi); xi, Si, a = (ki.CFrame:Inverse() * zi):ToEulerAnglesXYZ(); xi, Si, a = math.clamp(xi,- 2.5, 2.5), math.clamp(Si,- 2.5, 2.5), math.clamp(a,- 2.5, 2.5); ki.AssemblyAngularVelocity = ki.CFrame:VectorToWorldSpace(Vector3.new(xi * 42, Si * 42, a * 42)); end; Pi = tick(); if _i and Pi >= (_G.__K4TAceNormalAimbot.nextSwingAt or 0) then _G.__K4TAceNormalAimbot.nextSwingAt = Pi + 0.08; pcall(_i.Activate, _i); end; end);
-                                            end;
-                                            function _cypherStop ()
-                                                if i then
-                                                    i:Disconnect();
-                                                    i = nil;
-                                                end;
-                                                if _G.__K4TAceNormalAimbot then
-                                                    _G.__K4TAceNormalAimbot.target = nil;
-                                                    _G.__K4TAceNormalAimbot.swingCooldown = false;
-                                                    _G.__K4TAceNormalAimbot.nextSwingAt = 0;
-                                                end;
-                                                local i = m.Character;
-                                                local a = i and(i:FindFirstChild("HumanoidRootPart"));
-                                                if a then
-                                                    a.AssemblyLinearVelocity = Vector3.zero;
-                                                    a.AssemblyAngularVelocity = Vector3.zero;
-                                                end;
-                                                a = i and(i:FindFirstChildOfClass("Humanoid"));
-                                                if a then
-                                                    a.AutoRotate = true;
-                                                end;
-                                            end;
-                                            _G.__K4TTrackConn (m.CharacterAdded:Connect(function(i) task.wait(0.5); if E.Aimbot then _cypherStartFollowing (i); end; end));
-                                            _aimbotV1 = function(i)
-                                                if i then
-                                                    if _G.__stopSpeedBoost then
-                                                        _G.__stopSpeedBoost ();
-                                                    end;
-                                                    if autoplayActive or E.Autoplay then
-                                                        _G.__stopAutoplay ();
-                                                    end;
-                                                    ci("Aimbot");
-                                                    if _G.__deactivateBatExclusive then
-                                                        _G.__deactivateBatExclusive ("Aimbot");
-                                                    end;
-                                                    _G.__checkAndAutoDrop (function() local i = m.Character; if i then _cypherStartFollowing (i); end; end);
-                                                else
-                                                    _cypherStop ();
-                                                    if _G.__refreshSpeedBoost then
-                                                        _G.__refreshSpeedBoost ();
-                                                    end;
-                                                end;
-                                            end;
-                                            do
-                                                pcall(function() local i = workspace:FindFirstChild("PredictionSphere"); if i then i:Destroy(); end; end);
-                                                local i, a, Pi = {targetPlayer = nil, lastTargetPos = nil, targetVelocity = Vector3.zero, smoothedVelocity = Vector3.zero, velocityHistory = {}, accelerationHistory = {}, aerialVelocityHistory = {}, verticalVelocityHistory = {}, previousDirection = nil, lastDirectionChangeTime = 0, airborneTime = 0, lastYVelocity = 0, lastJumpTime = 0, lastActivationTime = 0, currentPing = 0.1, realPingMs = 0}, {FOLLOW_SPEED = 55, ACTIVATE_DISTANCE = 13, MIN_FOLLOW_DISTANCE = 1, PREDICTION_TIME = 0.22, PREDICT_AHEAD = 3, MAX_VELOCITY_CHANGE = 150, VELOCITY_SMOOTHING = 0.2, MAX_HORIZONTAL_VELOCITY = 80, SERVER_TICKRATE = 0.016666666666666666, MIN_PING_COMPENSATION = 0.03, MAX_PING_COMPENSATION = 0.25, ACCELERATION_PREDICTION_WEIGHT = 0.3, DIRECTION_CHANGE_DETECTION_TIME = 0.12, QUICK_DIRECTION_CHANGE_MULTIPLIER = 1.5, GRAVITY = 196.2, AIR_CONTROL_FACTOR = 0.8, AERIAL_VELOCITY_DECAY = 0.95, MIN_AIRBORNE_TIME = 0.08, FALLING_SPEED_THRESHOLD =- 15};
-                                                local function ki(xi)
-                                                    if #xi == 0 then
-                                                        return Vector3.zero;
-                                                    end;
-                                                    local _i = Vector3.zero;
-                                                    for Li, Li in ipairs(xi) do
-                                                        _i += Li;
-                                                    end;
-                                                    return _i / #xi;
-                                                end;
-                                                local function xi(_i, Li, zi)
-                                                    table.insert(_i, Li);
-                                                    if #_i > zi then
-                                                        table.remove(_i, 1);
-                                                    end;
-                                                end;
-                                                local function _i ()
-                                                    i.targetPlayer = nil;
-                                                    i.lastTargetPos = nil;
-                                                    i.targetVelocity = Vector3.zero;
-                                                    i.smoothedVelocity = Vector3.zero;
-                                                    i.velocityHistory = {};
-                                                    i.accelerationHistory = {};
-                                                    i.aerialVelocityHistory = {};
-                                                    i.verticalVelocityHistory = {};
-                                                    i.previousDirection = nil;
-                                                    i.airborneTime = 0;
-                                                    i.lastYVelocity = 0;
-                                                end;
-                                                local function Li(zi)
-                                                    local Si, gi = math.huge;
-                                                    for Oi, ni in ipairs(K:GetPlayers()) do
-                                                        if ni ~= m and ni.Character then
-                                                            local Ji, fi = ni.Character:FindFirstChild("HumanoidRootPart"), ni.Character:FindFirstChildOfClass("Humanoid");
-                                                            if Ji and fi and fi.Health > 0 then
-                                                                Oi = (zi.Position - Ji.Position).Magnitude;
-                                                                if Oi < Si then
-                                                                    Si, gi = Oi, ni;
-                                                                end;
-                                                            end;
-                                                        end;
-                                                    end;
-                                                    return gi;
-                                                end;
-                                                local function zi(Si, gi)
-                                                    if gi.Magnitude < 0.01 then
-                                                        return;
-                                                    end;
-                                                    local Oi = Si.CFrame.LookVector:Cross(gi.Unit);
-                                                    gi = math.asin(math.clamp(Oi.Magnitude,- 1, 1));
-                                                    Si.AssemblyAngularVelocity = Oi.Magnitude > 0.01 and Oi.Unit * gi * 80 or Vector3.zero;
-                                                end;
-                                                local function Si()
-                                                    local gi, Oi = pcall(function() return game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue(); end);
-                                                    if gi and type(Oi) == "number" then
-                                                        i.realPingMs = math.floor(Oi);
-                                                    end;
-                                                    i.currentPing = math.clamp(i.realPingMs / 1000, a.MIN_PING_COMPENSATION, a.MAX_PING_COMPENSATION);
-                                                end;
-                                                task.spawn(function() while _G.__K4T_STATE == H do pcall(Si); task.wait(0.5); end; end);
-                                                local function Si()
-                                                    if Pi then
-                                                        Pi:Disconnect();
-                                                        Pi = nil;
-                                                    end;
-                                                    local gi = m.Character;
-                                                    local Oi, ni = gi and(gi:FindFirstChildOfClass("Humanoid")), gi and(gi:FindFirstChild("HumanoidRootPart"));
-                                                    if Oi then
-                                                        Oi.AutoRotate = true;
-                                                    end;
-                                                    if ni then
-                                                        ni.AssemblyAngularVelocity = Vector3.zero;
-                                                    end;
-                                                    _i ();
-                                                    i.lastActivationTime = 0;
-                                                end;
-                                                local function gi(Oi)
-                                                    Oi = Oi or m.Character;
-                                                    local ni, Ji = Oi and(Oi:FindFirstChildOfClass("Humanoid")), Oi and(Oi:FindFirstChild("HumanoidRootPart"));
-                                                    if not ni or not Ji then
-                                                        return;
-                                                    end;
-                                                    Si();
-                                                    ni.AutoRotate = false;
-                                                    local fi = o();
-                                                    if fi and fi.Parent ~= Oi then
-                                                        pcall(ni.EquipTool, ni, fi);
-                                                    end;
-                                                    Pi = c.RenderStepped:Connect(function(Pi) if not E.Aimbot then Si(); return; end; local Oi = m.Character; local oi, qi = Oi and(Oi:FindFirstChild("HumanoidRootPart")), Oi and(Oi:FindFirstChildOfClass("Humanoid")); if not oi or not qi or qi.Health <= 0 then return; end; qi.AutoRotate = false; Ji, ni = oi, qi; fi = Oi:FindFirstChildOfClass("Tool") or(o()); if fi and fi.Parent ~= Oi then pcall(qi.EquipTool, qi, fi); end; Oi = nil; if _G.__K4TTPBatGetMarkerCFrame then oi, qi = pcall(_G.__K4TTPBatGetMarkerCFrame); Oi = if oi then qi else Oi; end; if Oi then oi = Oi.Position - Ji.Position; if oi.Magnitude > 0.1 then zi(Ji, oi); end; if oi.Magnitude > a.MIN_FOLLOW_DISTANCE then qi = tonumber(_G.__4KTAimbotSpeed) or a.FOLLOW_SPEED; Ji.AssemblyLinearVelocity = oi.Unit * math.clamp(qi, 1, 120); else Ji.AssemblyLinearVelocity = Vector3.zero; end; return; end; i.targetPlayer = Li(Ji); oi = i.targetPlayer and i.targetPlayer.Character; qi, Oi = oi and(oi:FindFirstChild("HumanoidRootPart")), oi and(oi:FindFirstChildOfClass("Humanoid")); if not qi or not Oi or Oi.Health <= 0 then _i (); return; end; local o, _i = qi.Position, math.max(Pi, 0.004166666666666667); if i.lastTargetPos then oi = (o - i.lastTargetPos) / _i; Pi = oi - i.targetVelocity; oi = if Pi.Magnitude > a.MAX_VELOCITY_CHANGE then i.targetVelocity + Pi.Unit * a.MAX_VELOCITY_CHANGE else oi; qi = Vector3.new(oi.X, 0, oi.Z); if qi.Magnitude > a.MAX_HORIZONTAL_VELOCITY then qi = qi.Unit * a.MAX_HORIZONTAL_VELOCITY; oi = (Vector3.new(qi.X, oi.Y, qi.Z)); end; xi(i.accelerationHistory, (oi - i.targetVelocity) / _i, 4); xi(i.velocityHistory, oi, 8); xi(i.verticalVelocityHistory, oi.Y, 5); i.targetVelocity = oi; i.smoothedVelocity = i.smoothedVelocity:Lerp(oi, a.VELOCITY_SMOOTHING); end; i.lastTargetPos = o; Pi = Oi.FloorMaterial == Enum.Material.Air; i.airborneTime = Pi and i.airborneTime + _i or 0; if Pi and i.airborneTime >= a.MIN_AIRBORNE_TIME then xi(i.aerialVelocityHistory, i.targetVelocity, 6); elseif not Pi then i.aerialVelocityHistory = {}; end; qi = i.smoothedVelocity; if Pi and #i.aerialVelocityHistory > 0 then Oi = ki(i.aerialVelocityHistory); qi = Vector3.new(Oi.X, i.targetVelocity.Y, Oi.Z) * a.AIR_CONTROL_FACTOR; end; _i, Oi = false, Vector3.new(i.targetVelocity.X, 0, i.targetVelocity.Z); if Oi.Magnitude > 5 then oi = Oi.Unit; if i.previousDirection and i.previousDirection:Dot(oi) < 0.5 then _i = tick() - i.lastDirectionChangeTime < a.DIRECTION_CHANGE_DETECTION_TIME; i.lastDirectionChangeTime = tick(); end; i.previousDirection = oi; end; oi = i.currentPing + a.SERVER_TICKRATE; local xi, Li = o + qi * (if _i then oi * a.QUICK_DIRECTION_CHANGE_MULTIPLIER else oi) + ki(i.accelerationHistory) * a.ACCELERATION_PREDICTION_WEIGHT * ((if _i then oi * a.QUICK_DIRECTION_CHANGE_MULTIPLIER else oi) * (if _i then oi * a.QUICK_DIRECTION_CHANGE_MULTIPLIER else oi) * 0.5), a.PREDICTION_TIME * 1.1; xi = if Pi then xi + qi * Li + Vector3.new(0,- 0.5 * a.GRAVITY * Li * Li, 0) else xi + qi * Li; Oi = Vector3.new(qi.X, 0, qi.Z); Pi = (if Oi.Magnitude > 1 then xi + Oi.Unit * a.PREDICT_AHEAD else xi) - Ji.Position; zi(Ji, Pi); if(o - Ji.Position).Magnitude <= a.ACTIVATE_DISTANCE and tick() - i.lastActivationTime >= 0.3 then if fi then pcall(fi.Activate, fi); end; i.lastActivationTime = tick(); end; if Pi.Magnitude > a.MIN_FOLLOW_DISTANCE then qi = math.clamp(tonumber(_G.__4KTAimbotSpeed) or a.FOLLOW_SPEED, 1, 120); Ji.AssemblyLinearVelocity = Pi.Unit * qi; else Ji.AssemblyLinearVelocity = Vector3.new(0, Ji.AssemblyLinearVelocity.Y * 0.5, 0); end; end);
-                                                end;
-                                                _cypherStartFollowing = gi;
-                                                _cypherStop = Si;
-                                                _4ktAimbotV2 = function(i)
-                                                    if i then
-                                                        if _G.__stopSpeedBoost then
-                                                            _G.__stopSpeedBoost ();
-                                                        end;
-                                                        if autoplayActive or E.Autoplay then
-                                                            _G.__stopAutoplay ();
-                                                        end;
-                                                        ci("Aimbot");
-                                                        if _G.__deactivateBatExclusive then
-                                                            _G.__deactivateBatExclusive ("Aimbot");
-                                                        end;
-                                                        _G.__checkAndAutoDrop (function() gi(m.Character); end);
-                                                    else
-                                                        Si();
-                                                        if _G.__refreshSpeedBoost then
-                                                            _G.__refreshSpeedBoost ();
-                                                        end;
-                                                    end;
-                                                end;
-                                                W.Aimbot = function(i)
-                                                    _4ktStartAimbotBall(i == true);
-                                                    if (_G.__K4TAimbotMode or "V2") == "V1" then
-                                                        return _aimbotV1(i);
-                                                    end;
-                                                    return _4ktAimbotV2(i);
-                                                end;
-                                                _G.__K4TTrackStopper (Si);
-                                                _G.__K4TTrackStopper (function() if _4ktAimbotBallConn then pcall(function() _4ktAimbotBallConn:Disconnect(); end); _4ktAimbotBallConn = nil; end; _4ktDestroyAimbotBall(); end);
-                                            end;
-                                            W["Lagger Aimbot"] = function(i)
-                                                if i then
-                                                    _G.__K4TLaggerAimbotPreviousMode = _;
-                                                    _G.__K4TLaggerAimbotPreviousAimbot = E.Aimbot == true;
-                                                    _G.__K4TLaggerAimbotPreviousLagger = nil;
-                                                    if _ ~= "Lagger" then
-                                                        Ii("Lagger");
-                                                    end;
-                                                    if _G.K4TLagger and _G.K4TLagger.SetEnabled and _G.K4TLagger.IsEnabled then
-                                                        _G.__K4TLaggerAimbotPreviousLagger = _G.K4TLagger.IsEnabled() == true;
-                                                        pcall(_G.K4TLagger.SetEnabled, true);
-                                                    else
-                                                        if _G.__openLaggerGUI then
-                                                            pcall(_G.__openLaggerGUI, false);
-                                                        end;
-                                                        task.spawn(function() for i = 1, 30, 1 do if not E["Lagger Aimbot"] then return; end; if _G.K4TLagger and _G.K4TLagger.SetEnabled and _G.K4TLagger.IsEnabled then _G.__K4TLaggerAimbotPreviousLagger = _G.K4TLagger.IsEnabled() == true; pcall(_G.K4TLagger.SetEnabled, true); return; end; task.wait(0.1); end; end);
-                                                    end;
-                                                    if not E.Aimbot then
-                                                        E.Aimbot = true;
-                                                        if U.Aimbot then
-                                                            pcall(U.Aimbot);
-                                                        end;
-                                                        if W.Aimbot then
-                                                            pcall(W.Aimbot, true);
-                                                        end;
-                                                    end;
-                                                else
-                                                    if _ == "Lagger" and _G.__K4TLaggerAimbotPreviousMode and _G.__K4TLaggerAimbotPreviousMode ~= "Lagger" then
-                                                        Ii(_G.__K4TLaggerAimbotPreviousMode);
-                                                    end;
-                                                    if not _G.__K4TLaggerAimbotPreviousAimbot and E.Aimbot then
-                                                        E.Aimbot = false;
-                                                        if U.Aimbot then
-                                                            pcall(U.Aimbot);
-                                                        end;
-                                                        if W.Aimbot then
-                                                            pcall(W.Aimbot, false);
-                                                        end;
-                                                    end;
-                                                    if _G.__K4TLaggerAimbotPreviousLagger == false and _G.K4TLagger and _G.K4TLagger.SetEnabled then
-                                                        pcall(_G.K4TLagger.SetEnabled, false);
-                                                    end;
-                                                    _G.__K4TLaggerAimbotPreviousMode = nil;
-                                                    _G.__K4TLaggerAimbotPreviousAimbot = nil;
-                                                    _G.__K4TLaggerAimbotPreviousLagger = nil;
-                                                end;
-                                            end;
-                                            if E.Aimbot then
-                                                task.defer(function() if E.Aimbot and W.Aimbot then W.Aimbot(true); end; end);
-                                            end;
-                                        end;
-                                        do
-                                            local i, o, a = false, {};
-                                            local Pi, ki, xi = workspace.CurrentCamera, Color3.fromRGB(99, 99, 99), Color3.fromRGB(28, 28, 28);
-                                            local function _i (Li)
-                                                if _G.__K4TGuiTheme == "GUI 3" then
-                                                    return Color3.fromRGB(90, 90, 90), Color3.fromRGB(90, 90, 90);
-                                                end;
-                                                if _G.__K4TGuiTheme == "GUI 2" then
-                                                    return ki, ki;
-                                                end;
-                                                return Li or _G.__K4TThemeAccent or(Color3.fromRGB(245, 245, 245)), Color3.fromRGB(0, 0, 0);
-                                            end;
-                                            local function Li()
-                                                local zi, Si = _i ();
-                                                local gi = {Tracer = Drawing.new("Line"), Highlight = Instance.new("Highlight"), Lines = {}};
-                                                gi.Tracer.Color = Si;
-                                                gi.Tracer.Thickness = 3;
-                                                gi.Tracer.Transparency = 1;
-                                                gi.Tracer.ZIndex = 2;
-                                                gi.Highlight.Name = "ESP_Highlight";
-                                                gi.Highlight.FillColor = zi;
-                                                gi.Highlight.OutlineColor = Color3.fromRGB(0, 0, 0);
-                                                gi.Highlight.FillTransparency = 0.12;
-                                                gi.Highlight.OutlineTransparency = 0.18;
-                                                gi.Highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop;
-                                                local Oi;
-                                                local ni, Ji = pcall(function() return game:GetService("CoreGui"):FindFirstChild("RobloxGui"); end);
-                                                if ni and Ji then
-                                                    Oi = Ji;
-                                                else
-                                                    Oi = m:FindFirstChildOfClass("PlayerGui");
-                                                end;
-                                                if not Oi then
-                                                    Oi = game:GetService("CoreGui");
-                                                end;
-                                                pcall(function() gi.Highlight.Parent = Oi; end);
-                                                Ji = Instance.new("BillboardGui");
-                                                Ji.Name = "ESP_Name";
-                                                Ji.Size = UDim2.new(0, 170, 0, 28);
-                                                Ji.StudsOffset = Vector3.new(0, 1.3, 0);
-                                                Ji.AlwaysOnTop = true;
-                                                Ji.Parent = Oi;
-                                                ni = Instance.new("TextLabel");
-                                                ni.Size = UDim2.new(0, 170, 0, 28);
-                                                ni.AnchorPoint = Vector2.new(0.5, 0);
-                                                ni.Position = UDim2.new(0.5, 0, 0, 2);
-                                                ni.BackgroundTransparency = 1;
-                                                ni.Text = tostring(currentPresetName or "");
-                                                ni.TextColor3 = _G.__K4TGuiTheme == "GUI 3" and(Color3.fromRGB(90, 90, 90)) or(_G.__K4TGuiTheme == "GUI 2" and ki or(Color3.fromRGB(246, 246, 246)));
-                                                ni.TextSize = 15;
-                                                ni.Font = Enum.Font.GothamBold;
-                                                ni.TextStrokeColor3 = _G.__K4TGuiTheme == "GUI 2" and xi or(Color3.fromRGB(0, 0, 0));
-                                                ni.TextStrokeTransparency = 0;
-                                                ni.TextXAlignment = Enum.TextXAlignment.Center;
-                                                ni.TextYAlignment = Enum.TextYAlignment.Center;
-                                                ni.ZIndex = 5;
-                                                ni.Parent = Ji;
-                                                zi = Instance.new("UIStroke");
-                                                zi.Color = _G.__K4TGuiTheme == "GUI 2" and xi or(Color3.fromRGB(0, 0, 0));
-                                                zi.Thickness = 2.2;
-                                                zi.Transparency = 0.12;
-                                                zi.Parent = ni;
-                                                for Oi = 1, 14, 1 do
-                                                    Oi = Drawing.new("Line");
-                                                    Oi.Color = Si;
-                                                    Oi.Thickness = 2;
-                                                    Oi.Transparency = 1;
-                                                    Oi.ZIndex = 3;
-                                                    table.insert(gi.Lines, Oi);
-                                                end;
-                                                gi.NameTag = Ji;
-                                                gi.NameLabel = ni;
-                                                gi.NameOutline = zi;
-                                                return gi;
-                                            end;
-                                            function _G.__K4TRefreshESPTheme (zi, Si)
-                                                local Si, gi = _i (zi);
-                                                for zi, zi in pairs(o) do
-                                                    if type(zi) == "table" and zi.esp then
-                                                        local Oi = zi.esp;
-                                                        if Oi.Tracer then
-                                                            pcall(function() Oi.Tracer.Color = gi; end);
-                                                        end;
-                                                        if Oi.Highlight then
-                                                            Oi.Highlight.FillColor = Si;
-                                                            Oi.Highlight.OutlineColor = Color3.fromRGB(0, 0, 0);
-                                                        end;
-                                                        if Oi.NameLabel then
-                                                            Oi.NameLabel.TextColor3 = _G.__K4TGuiTheme == "GUI 3" and(Color3.fromRGB(90, 90, 90)) or(_G.__K4TGuiTheme == "GUI 2" and ki or(Color3.fromRGB(246, 246, 246)));
-                                                            Oi.NameLabel.TextStrokeColor3 = _G.__K4TGuiTheme == "GUI 2" and xi or(Color3.fromRGB(0, 0, 0));
-                                                        end;
-                                                        if Oi.NameOutline then
-                                                            Oi.NameOutline.Color = _G.__K4TGuiTheme == "GUI 2" and xi or(Color3.fromRGB(0, 0, 0));
-                                                        end;
-                                                        for zi, zi in ipairs(Oi.Lines or {}) do
-                                                            pcall(function() zi.Color = gi; end);
-                                                        end;
-                                                    end;
-                                                end;
-                                            end;
-                                            local function zi(Si)
-                                                local gi = o[Si];
-                                                if gi then
-                                                    if gi.esp.Tracer then
-                                                        pcall(function() gi.esp.Tracer:Remove(); end);
-                                                    end;
-                                                    if gi.esp.Highlight then
-                                                        pcall(function() gi.esp.Highlight:Destroy(); end);
-                                                    end;
-                                                    if gi.esp.NameTag then
-                                                        pcall(function() gi.esp.NameTag:Destroy(); end);
-                                                    end;
-                                                    for Oi, Oi in ipairs(gi.esp.Lines) do
-                                                        pcall(function() Oi:Remove(); end);
-                                                    end;
-                                                    if gi.loopConn then
-                                                        pcall(function() gi.loopConn:Disconnect(); end);
-                                                    end;
-                                                    o[Si] = nil;
-                                                end;
-                                            end;
-                                            local function Si(gi, Oi)
-                                                if not i then
-                                                    Oi.Tracer.Visible = false;
-                                                    Oi.Highlight.Enabled = false;
-                                                    for ni, ni in ipairs(Oi.Lines) do
-                                                        ni.Visible = false;
-                                                    end;
-                                                    return;
-                                                end;
-                                                local ni = gi.Character;
-                                                local Ji, fi = ni and(ni:FindFirstChildOfClass("Humanoid")), ni and(ni:FindFirstChild("HumanoidRootPart") or ni.PrimaryPart or(ni:FindFirstChild("UpperTorso")) or(ni:FindFirstChild("Torso")) or(ni:FindFirstChild("Head")));
-                                                if ni and fi and(not Ji or Ji.Health > 0) then
-                                                    Oi.Highlight.Adornee = ni;
-                                                    Oi.Highlight.Enabled = E["ESP Players"] or false;
-                                                    local ni, ni = Pi:WorldToViewportPoint(fi.Position);
-                                                    if ni then
-                                                        Oi.Tracer.Visible = false;
-                                                    else
-                                                        for Pi, Pi in ipairs(Oi.Lines) do
-                                                            Pi.Visible = false;
-                                                        end;
-                                                    end;
-                                                    if Oi.NameTag and Oi.NameLabel then
-                                                        pcall(function() Oi.NameTag.Adornee = fi; Oi.NameTag.Enabled = E["ESP Players"] or false; Oi.NameLabel.Text = gi.Name or gi.DisplayName or ""; local Pi = _G.__K4TGuiTheme == "GUI 2"; Oi.NameLabel.TextColor3 = _G.__K4TGuiTheme == "GUI 3" and(Color3.fromRGB(90, 90, 90)) or(Pi and ki or(Color3.fromRGB(246, 246, 246))); Oi.NameLabel.TextStrokeColor3 = Pi and xi or(Color3.fromRGB(0, 0, 0)); if Oi.NameOutline then Oi.NameOutline.Color = Pi and xi or(Color3.fromRGB(0, 0, 0)); end; end);
-                                                    end;
-                                                else
-                                                    Oi.Tracer.Visible = false;
-                                                    Oi.Highlight.Enabled = false;
-                                                    Oi.Highlight.Adornee = nil;
-                                                    for Pi, Pi in ipairs(Oi.Lines) do
-                                                        Pi.Visible = false;
-                                                    end;
-                                                    if Oi.NameTag and Oi.NameLabel then
-                                                        pcall(function() Oi.NameTag.Enabled = false; end);
-                                                    end;
-                                                end;
-                                            end;
-                                            local function Pi(ki)
-                                                if ki == m then
-                                                    return;
-                                                end;
-                                                if o[ki] and o[ki].esp then
-                                                    if o[ki].esp.NameTag then
-                                                        pcall(function() o[ki].esp.NameTag.Enabled = E["ESP Players"] or false; end);
-                                                    end;
-                                                    return;
-                                                end;
-                                                zi(ki);
-                                                o[ki] = {esp = Li()};
-                                            end;
-                                            local function ki()
-                                                if i then
-                                                    return;
-                                                end;
-                                                i = true;
-                                                for xi, xi in pairs(K:GetPlayers()) do
-                                                    if xi ~= m then
-                                                        task.spawn(function() Pi(xi); end);
-                                                    end;
-                                                end;
-                                                local xi = 0;
-                                                if a then
-                                                    a:Disconnect();
-                                                end;
-                                                a = c.Heartbeat:Connect(function(Li) xi += Li or 0; if xi < 0.5 then return; end; xi = 0; for xi, Li in pairs(o) do if typeof(xi) == "Instance" and(xi:IsA("Player")) and Li and Li.esp then pcall(function() Si(xi, Li.esp); end); end; end; end);
-                                                local xi, Li = K.PlayerAdded:Connect(function(Si) if not i or Si == m then return; end; task.wait(0.3); Pi(Si); end), K.PlayerRemoving:Connect(function(Pi) zi(Pi); end);
-                                                o._joinConn = xi;
-                                                o._leaveConn = Li;
-                                            end;
-                                            local function Pi()
-                                                i = false;
-                                                if a then
-                                                    a:Disconnect();
-                                                    a = nil;
-                                                end;
-                                                if o._joinConn then
-                                                    pcall(function() o._joinConn:Disconnect(); end);
-                                                    o._joinConn = nil;
-                                                end;
-                                                if o._leaveConn then
-                                                    pcall(function() o._leaveConn:Disconnect(); end);
-                                                    o._leaveConn = nil;
-                                                end;
-                                                for i in pairs(o) do
-                                                    if typeof(i) == "Instance" and(i:IsA("Player")) and i ~= m then
-                                                        zi(i);
-                                                    end;
-                                                end;
-                                            end;
-                                            _G.__K4TTrackStopper (Pi);
-                                            W["ESP Players"] = function(i)
-                                                if i then
-                                                    ki();
-                                                else
-                                                    Pi();
-                                                end;
-                                            end;
-                                            if E["ESP Players"] then
-                                                ki();
-                                            end;
-                                            local i = _G.__K4TPlayerTracerLine;
-                                            if i then
-                                                pcall(function() i:Remove(); end);
-                                            end;
-                                            local i = Instance.new("ScreenGui");
-                                            i.Name = "K4TPlayerTracerOverlay";
-                                            i.IgnoreGuiInset = true;
-                                            i.ResetOnSpawn = false;
-                                            i.DisplayOrder = 1000;
-                                            i.ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
-                                            i.Parent = m:WaitForChild("PlayerGui");
-                                            local o = Instance.new("Frame");
-                                            o.Name = "ESPLine";
-                                            o.AnchorPoint = Vector2.new(0.5, 0.5);
-                                            o.BorderSizePixel = 0;
-                                            o.Active = false;
-                                            o.Visible = false;
-                                            o.ZIndex = 1;
-                                            o.Parent = i;
-                                            Ei = Instance.new("UIStroke", o);
-                                            Ei.Color = Color3.fromRGB(255, 255, 255);
-                                            Ei.Thickness = 0.7;
-                                            Ei.Transparency = 0.45;
-                                            _G.__K4TPlayerTracerLine = {Remove = function() i:Destroy(); end};
-                                            _G.__K4TTrackStopper (function() i:Destroy(); end);
-                                            local i = {scanElapsed = math.huge, targetRoot = nil};
-                                            _G.__K4TTrackConn (c.RenderStepped:Connect(function(a) if not E["Player Tracers"] then if o.Visible then o.Visible = false; end; i.targetRoot = nil; i.scanElapsed = math.huge; return; end; if not pcall(function() local Ei, Pi = workspace.CurrentCamera, m.Character; local ki = Pi and(Pi:FindFirstChild("LowerTorso") or(Pi:FindFirstChild("HumanoidRootPart")) or(Pi:FindFirstChild("Torso"))); if not Ei or not ki then o.Visible = false; return; end; Pi = ki.Position; i.scanElapsed = i.scanElapsed + (a or 0); local a = i.targetRoot; local xi = a and a.Parent; local Li = xi and(xi:FindFirstChildOfClass("Humanoid")); xi = a and a.Parent and(not Li or Li.Health > 0); if i.scanElapsed >= 0.12 or not xi then i.scanElapsed = 0; Li, a = math.huge; for zi, Si in ipairs(K:GetPlayers()) do if Si ~= m then zi = Si.Character; local Si, gi = zi and(zi:FindFirstChildOfClass("Humanoid")), zi and(zi:FindFirstChild("HumanoidRootPart") or(zi:FindFirstChild("LowerTorso")) or(zi:FindFirstChild("Torso"))); if gi and(gi:IsA("BasePart")) and(not Si or Si.Health > 0) then local zi = gi.Position - Pi; local Si = zi:Dot(zi); if Si < Li then Li, a = Si, gi; end; end; end; end; i.targetRoot = a; end; Li = i.targetRoot; if not Li or not Li.Parent then o.Visible = false; return; end; a, xi = Li.Position, Ei:WorldToViewportPoint(Pi - Vector3.new(0, ki.Size.Y * 0.35, 0)); ki, Pi = Ei:WorldToViewportPoint(a); local i, zi, Si = Ei.ViewportSize, Vector2.new(xi.X, xi.Y), Vector2.new(ki.X, ki.Y); if not Pi or ki.Z <= 0 then a = i * 0.5; Ei = Si - a; Ei = if(if ki.Z <= 0 then- Ei else Ei).Magnitude < 0.001 then(Vector2.new(0,- 1)) else if ki.Z <= 0 then- Ei else Ei; Li = Vector2.new(math.max(8, a.X - 8), math.max(8, a.Y - 8)); local Pi, gi = Li.X / math.max(math.abs(Ei.X), 0.001), Li.Y / math.max(math.abs(Ei.Y), 0.001); Si = a + Ei * math.min(Pi, gi); end; zi = if xi.Z <= 0 or zi.X < 0 or zi.X > i.X or zi.Y < 0 or zi.Y > i.Y then(Vector2.new(i.X * 0.5, i.Y - 8)) else zi; a, ki = Si - zi, (zi + Si) * 0.5; o.Position = UDim2.fromOffset(ki.X, ki.Y); o.Size = UDim2.fromOffset(math.max(a.Magnitude, 1), 2); o.Rotation = math.deg(math.atan2(a.Y, a.X)); zi, a = _i (); o.BackgroundColor3 = a; o.Visible = true; end) then pcall(function() o.Visible = false; end); end; end));
-                                        end;
-                                        local function i(o, a, Ei)
-                                            local Pi = Instance.new("Frame");
-                                            Pi.Name = tostring(Ei or a or "Input") .. "Stub";
-                                            Pi.BackgroundTransparency = 1;
-                                            Pi.Visible = false;
-                                            Pi.Parent = o;
-                                            return {container = Pi, input = nil, activeRef = function() return E[Ei] == true; end};
-                                        end;
-                                        local o, a = {}, {"Movement", "Combat", "Visuals", "Animations"};
-                                        local function Ei(Pi)
-                                            local ki = Instance.new("ScrollingFrame", Qi);
-                                            ki.Name = Pi .. "PageStub";
-                                            ki.BackgroundTransparency = 1;
-                                            ki.BorderSizePixel = 0;
-                                            ki.ScrollBarThickness = 0;
-                                            ki.Visible = false;
-                                            o[Pi] = ki;
-                                        end;
-                                        for Qi, Qi in ipairs(a) do
-                                            Ei(Qi);
-                                        end;
-                                        (function(Qi) if not o[Qi] then return; end; for Pi, ki in pairs(o) do ki.Visible = Pi == Qi; end; end)("Movement");
-                                        _speedCardRefs = _speedCardRefs or {};
-                                        local function Qi(Pi, ki, xi, _i, _4ktUnused, Li)
-                                            _i = Instance.new("Frame");
-                                            _i.Name = tostring(xi or ki or "Speed") .. "SpeedStub";
-                                            _i.BackgroundTransparency = 1;
-                                            _i.Visible = false;
-                                            _i.Parent = Pi;
-                                            if Li then
-                                                FeatureToggles[Li] = function()
-                                                    Ii(xi);
-                                                end;
-                                            end;
-                                            return _i;
-                                        end;
-                                        local function normalize4KTFixedCustomSpeed()
-    if type(I)~="table" then I={} end
-    local chosen=nil
-    for _,profile in ipairs(I) do
-        if profile.name=="CUSTOM SPEED" then chosen=profile; break end
-        if not chosen then chosen=profile end
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local TS = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local HS = game:GetService("HttpService")
+local Workspace = game:GetService("Workspace")
+
+local LP = Players.LocalPlayer
+if not LP then
+    local waitStart = tick()
+    repeat
+        task.wait(0.1)
+        LP = Players.LocalPlayer
+    until LP or tick() - waitStart > 15
+end
+if not LP then
+    return
+end
+
+local pgui = LP:WaitForChild("PlayerGui", 20)
+if not pgui then
+    return
+end
+
+do
+    local oldConns = rawget(_G, "__YOUTConns")
+    if type(oldConns) == "table" then
+        for _, conn in ipairs(oldConns) do pcall(function() conn:Disconnect() end) end
+        table.clear(oldConns)
     end
-    local fixedKey="SelectCustomMode_CUSTOM SPEED"
-    local previousKey=chosen and ("SelectCustomMode_"..chosen.name) or nil
-    if previousKey and previousKey~=fixedKey and q[previousKey] and not q[fixedKey] then q[fixedKey]=q[previousKey] end
-    local boost=math.clamp(math.floor(tonumber(chosen and chosen.boost) or tonumber(N["CustomBoost_CUSTOM SPEED"]) or 59),1,200)
-    local carry=math.clamp(math.floor(tonumber(chosen and chosen.steal) or tonumber(N["CustomSteal_CUSTOM SPEED"]) or 29),1,200)
-    for _,profile in ipairs(I) do
-        if profile.name~="CUSTOM SPEED" then
-            local oldKey="SelectCustomMode_"..profile.name
-            q[oldKey]=nil
-            N["CustomBoost_"..profile.name]=nil
-            N["CustomSteal_"..profile.name]=nil
-            if type(FeatureToggles)=="table" then FeatureToggles[oldKey]=nil end
-            if type(U)=="table" then U[oldKey]=nil end
+
+    local oldThreads = rawget(_G, "__YOUTThreads")
+    if type(oldThreads) == "table" then
+        local current = coroutine.running()
+        for _, thread in ipairs(oldThreads) do
+            if thread ~= current and coroutine.status(thread) ~= "dead" then pcall(task.cancel, thread) end
+        end
+        table.clear(oldThreads)
+    end
+
+    local oldHook = rawget(_G, "__YOUTHook")
+    if type(oldHook) == "table" then
+        oldHook.state.active = false
+        pcall(function()
+            local mt = oldHook.mt
+            if mt.__index == oldHook.hookIndex and mt.__newindex == oldHook.hookNewIndex then
+                setreadonly(mt, false)
+                mt.__index = oldHook.oldIndex
+                mt.__newindex = oldHook.oldNewIndex
+                setreadonly(mt, true)
+            end
+        end)
+    end
+
+    _G.__YOUTConns = {}
+    _G.__YOUTThreads = {}
+    _G.__YOUTHook = nil
+end
+
+do
+    local names = {"YOUT", "YOUT", "YOUTMobilePanel", "YOUTInstaResetButton", "YOUTESPLine", "YOUTAutoGrabBar"}
+    local okCore, coreGui = pcall(function() return game:GetService("CoreGui") end)
+    for _, name in ipairs(names) do
+        if okCore and coreGui then
+            local ok, old = pcall(function() return coreGui:FindFirstChild(name) end)
+            if ok and old then pcall(function() old:Destroy() end) end
+        end
+        local oldPlayerGui = pgui and pgui:FindFirstChild(name)
+        if oldPlayerGui then pcall(function() oldPlayerGui:Destroy() end) end
+    end
+end
+
+do
+    local character = LP.Character
+    if character then
+        for _, descendant in ipairs(character:GetDescendants()) do
+            if descendant:GetAttribute("_YOUTSpeed") or descendant.Name == "YOUTSpeedIndicator" then
+                pcall(function() descendant:Destroy() end)
+            end
         end
     end
-    for index=#I,1,-1 do I[index]=nil end
-    local fixed={name="CUSTOM SPEED",boost=boost,steal=carry}
-    table.insert(I,fixed)
-    N["CustomBoost_CUSTOM SPEED"]=boost
-    N["CustomSteal_CUSTOM SPEED"]=carry
-    if _~="Normal" and _~="Lagger" and _~="Desync" then _="Normal" end
 end
-normalize4KTFixedCustomSpeed()
-local Pi = Vi(o.Movement, "SPEED");
-                                        Qi(Pi, "Normal Speed", "Normal", "NormalBoost", "NormalSteal", "SelectNormalMode");
-                                        Qi(Pi, "Lagger Speed", "Lagger", "LaggerBoost", "LaggerSteal", "SelectLaggerMode");
-                                        local function ki(xi)
-                                            local _i, Li, zi = "SelectCustomMode_" .. xi.name, "CustomBoost_" .. xi.name, "CustomSteal_" .. xi.name;
-                                            N[Li] = xi.boost;
-                                            N[zi] = xi.steal;
-                                            FeatureToggles[_i] = function()
-                                                Ii(xi.name);
-                                            end;
-                                            local Si = Qi(Pi, xi.name, xi.name, Li, zi, _i); return Si;
-                                        end;
-                                        for Qi, Qi in ipairs(I) do
-                                            pcall(function() ki(Qi); end);
-                                        end;
-                                        for ii, ii in ipairs(_speedCardRefs) do
-                                            if ii.updateVisual then
-                                                pcall(ii.updateVisual);
-                                            end;
-                                        end;
-                                        Hi = Vi(o.Movement, "MOVEMENT");
-                                        a = nil;
-                                        for ii, ii in ipairs(Fi(Hi, "Auto Play", "Autoplay"):GetChildren()) do
-                                            if ii:IsA("TextButton") then
-                                                a = ii;
-                                                break;
-                                            end;
-                                        end;
-                                        if a then
-                                            Ei = Instance.new("TextButton", a);
-                                            Ei.Name = "AutoplayModeButton";
-                                            Ei.Size = UDim2.new(0, 56, 0, 20);
-                                            Ei.Position = UDim2.new(1,- 120, 0.5,- 10);
-                                            Ei.BackgroundColor3 = Color3.fromRGB(31, 31, 31);
-                                            Ei.BorderSizePixel = 0;
-                                            Ei.Text = string.upper(_G.__autoplayMode or "Full");
-                                            Ei.TextColor3 = Color3.fromRGB(236, 236, 236);
-                                            Ei.TextSize = 10;
-                                            Ei.Font = Enum.Font.GothamBold;
-                                            Ei.AutoButtonColor = false;
-                                            Ei.ZIndex = 10;
-                                            Instance.new("UICorner", Ei).CornerRadius = UDim.new(0, 4);
-                                            local ii = Instance.new("UIStroke", Ei);
-                                            ii.Color = Color3.fromRGB(255, 255, 255);
-                                            ii.Thickness = 1;
-                                            ii.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
-                                            Y();
-                                        end;
-                                        Ni(Hi, "Auto Carry Speed", "Auto Carry Speed");
-                                        do
-                                            local ii = Fi(Hi, "Carry Speed", "Carry Speed");
-                                            local Qi;
-                                            for Pi, Pi in ipairs(ii:GetChildren()) do
-                                                if Pi:IsA("TextButton") then
-                                                    Qi = Pi;
-                                                    break;
-                                                end;
-                                            end;
-                                            pcall(function() styleSmallToggle(ii); end);
-                                            if Qi then
-                                                local ii = Instance.new("TextButton", Qi);
-                                                ii.Size = UDim2.new(0, 56, 0, 20);
-                                                ii.Position = UDim2.new(1,- 120, 0.5,- 10);
-                                                ii.BackgroundColor3 = Color3.fromRGB(31, 31, 31);
-                                                ii.BorderSizePixel = 0;
-                                                ii.Text = "V1";
-                                                ii.TextColor3 = Color3.fromRGB(236, 236, 236);
-                                                ii.TextSize = 10;
-                                                ii.Font = Enum.Font.GothamBold;
-                                                ii.AutoButtonColor = false;
-                                                ii.ZIndex = 10;
-                                                Instance.new("UICorner", ii).CornerRadius = UDim.new(0, 4);
-                                                Ei = Instance.new("UIStroke", ii);
-                                                Ei.Color = Color3.fromRGB(255, 255, 255);
-                                                Ei.Thickness = 1;
-                                                Ei.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
-                                                local function Pi()
-                                                    for ki, ki in ipairs(Qi:GetChildren()) do
-                                                        if ki:IsA("TextButton") and ki ~= ii and ki.Size.X.Offset == 48 and ki.Position.X.Scale == 1 and ki.Position.X.Offset ==- 54 then
-                                                            return ki;
-                                                        end;
-                                                    end;
-                                                    return nil;
-                                                end;
-                                                local function Qi()
-                                                    n = "v1";
-                                                    ii.Text = "V1";
-                                                    ii.TextColor3 = Color3.fromRGB(236, 236, 236);
-                                                    ii.BackgroundColor3 = Color3.fromRGB(31, 31, 31);
-                                                    ii.Position = UDim2.new(1,- 120, 0.5,- 10);
-                                                    local ki = Pi();
-                                                    if ki then
-                                                        ki.Visible = true;
-                                                    end;
-                                                end;
-                                                local function ki()
-                                                    n = "v2";
-                                                    ii.Text = "V2";
-                                                    ii.TextColor3 = Color3.fromRGB(236, 236, 236);
-                                                    ii.BackgroundColor3 = Color3.fromRGB(31, 31, 31);
-                                                    ii.Position = UDim2.new(1,- 120, 0.5,- 10);
-                                                    local ii = Pi();
-                                                    if ii then
-                                                        ii.Visible = true;
-                                                    end;
-                                                end;
-                                                if n == "v2" then
-                                                    ki();
-                                                else
-                                                    Qi();
-                                                end;
-                                                Y();
-                                            end;
-                                        end;
-                                        pcall(function() if _G and _G.__setNoPlayerCollision then _G.__setNoPlayerCollision (true); end; end);
-                                        local function Y(ii)
-                                            if not ii then
-                                                return;
-                                            end;
-                                            pcall(function() ii.Size = UDim2.new(1,- 2, 0, GUI_METRICS.compactCardH); for Qi, Pi in ipairs(ii:GetChildren()) do if Pi:IsA("TextButton") then Pi.Size = UDim2.new(1, 0, 0, GUI_METRICS.compactCardH); Pi.BackgroundColor3 = Color3.fromRGB(31, 31, 31); Pi.BackgroundTransparency = 0.35; Pi.BorderSizePixel = 0; Pi.ZIndex = 21; Qi = Pi:FindFirstChildOfClass("UICorner"); if Qi then Qi.CornerRadius = UDim.new(0, 5); else Instance.new("UICorner", Pi).CornerRadius = UDim.new(0, 5); end; local ii = Pi:FindFirstChildOfClass("UIStroke"); if ii then ii.Color = Color3.fromRGB(0, 0, 0); ii.Thickness = 1; ii.Transparency = 0; end; break; end; end; end);
-                                        end;
-                                        pcall(function() local ii = y and y.Autoplay; if ii and ii.card and ii.card.Parent then Y(ii.card.Parent); end; end);
-                                        pcall(function() local ii = y and y["Carry Speed"]; if ii and ii.card and ii.card.Parent then Y(ii.card.Parent); end; end);
-                                        pcall(function() local ii = y and y["TP Bat"]; if ii and ii.card and ii.card.Parent then Y(ii.card.Parent); end; end);
-                                        _G.__K4TInfJumpMode = _G.__K4TInfJumpMode or "hold";
-                                        Ni(Hi, "Unwalk", "Unwalk");
-                                        Ei = Ni(Hi, "Inf Jump", "Inf Jump");
-                                        if Ei then
-                                            local ii = Instance.new("TextButton", Ei);
-                                            ii.Name = "InfJumpModeBtn";
-                                            ii.Size = UDim2.new(0, 66, 0, 20);
-                                            ii.Position = UDim2.new(1,- 74, 0.5,- 10);
-                                            ii.AnchorPoint = Vector2.new(0, 0);
-                                            ii.BackgroundColor3 = Color3.fromRGB(31, 31, 31);
-                                            ii.BorderSizePixel = 0;
-                                            ii.Text = _G.__K4TInfJumpMode == "hold" and "HOLD" or "MANUAL";
-                                            ii.TextColor3 = Color3.fromRGB(236, 236, 236);
-                                            ii.Font = Enum.Font.GothamBold;
-                                            ii.TextSize = 10;
-                                            ii.AutoButtonColor = false;
-                                            ii.ZIndex = 30;
-                                            Instance.new("UICorner", ii).CornerRadius = UDim.new(0, 4);
-                                            local Qi = Instance.new("UIStroke", ii);
-                                            Qi.Color = Color3.fromRGB(255, 255, 255);
-                                            Qi.Thickness = 1;
-                                            Qi.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
-                                            local function Pi()
-                                                ii.Text = _G.__K4TInfJumpMode == "hold" and "HOLD" or "MANUAL";
-                                                ii.BackgroundColor3 = Color3.fromRGB(31, 31, 31);
-                                                ii.TextColor3 = Color3.fromRGB(236, 236, 236);
-                                                Qi.Color = Color3.fromRGB(255, 255, 255);
-                                                Qi.Thickness = 1;
-                                                ii.TextStrokeTransparency = 1;
-                                            end;
-                                            Pi();
-                                            u(ii, function() _G.__K4TInfJumpMode = _G.__K4TInfJumpMode == "hold" and "manual" or "hold"; Pi(); if E["Inf Jump"] then if _G.__K4TInfJumpMode == "hold" then startInfJump(); else stopInfJump(); end; end; end);
-                                        end;
-                                        local ii = Fi(Hi, "TP Down", "TP Down");
-                                        pcall(function() Y(ii); end);
-                                        i(Hi, "Auto TP Down", "Auto TP Down");
-                                        Ei = Vi(o.Combat, "COMBAT");
-                                        Fi(Ei, "Anti Bat", "Anti Bat");
-                                        Ni(Ei, "Anti Ragdoll", "Anti Ragdoll");
-                                        Ni(Ei, "Ragdoll Counter", "Ragdoll Counter");
-                                        Ni(Ei, "Medusa Counter", "Medusa Counter");
-                                        function _G.__K4TAntiDieGuiEnabled ()
-                                            return E["Anti Die"] == true;
-                                        end;
-                                        W["Anti Die"] = function(ii)
-                                            pcall(function() if _G.__K4TAntiDieSource then _G.__K4TAntiDieSource ("toggle", ii); end; end);
-                                        end;
-                                        Ni(Ei, "Anti Die", "Anti Die");
-                                        W["Anti Die"](E["Anti Die"] == true);
-                                        do
-                                            local ii = Fi(Ei, "Aimbot", "Aimbot");
-                                            pcall(function() Y(ii); end);
-                                        end;
-                                        
-                                        do
-                                            local ii = Fi(Ei, "TP Bat", "TP Bat", function(Qi) local Hi = Qi.Parent; local Pi = Hi and(Hi:FindFirstChildOfClass("TextButton")); if not Pi then return 28; end; local ki = Instance.new("TextButton", Pi); ki.Name = "BatVersionToggle"; ki.Size = UDim2.new(0, 64, 0, 22); ki.Position = UDim2.new(1,- 118, 0.5,- 11); ki.BackgroundColor3 = Color3.fromRGB(31, 31, 31); ki.BorderSizePixel = 0; ki.Text = "V" .. tostring(_G.__batVersion or 1); ki.TextColor3 = Color3.fromRGB(236, 236, 236); ki.Font = Enum.Font.GothamBold; ki.TextSize = 10; ki.AutoButtonColor = false; ki.Active = false; ki.Selectable = false; ki.Visible = false; ki.ZIndex = 30; Instance.new("UICorner", ki).CornerRadius = UDim.new(0, 4); local xi = Instance.new("UIStroke", ki); xi.Color = Color3.fromRGB(255, 255, 255); xi.Thickness = 1; xi.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; local _i = Instance.new("TextButton", Pi); _i.Name = "BatConfigToggle"; _i.Size = UDim2.new(0, A and 50 or 64, 0, A and 18 or 22); _i.Position = UDim2.new(1, A and- 88 or- 118, 0.5, A and- 9 or- 11); _i.BackgroundColor3 = Color3.fromRGB(48, 48, 48); _i.BorderSizePixel = 0; _i.Text = ""; _i.AutoButtonColor = false; _i.ZIndex = 30; Instance.new("UICorner", _i).CornerRadius = UDim.new(0, 4); local Li = Instance.new("UIStroke", _i); Li.Color = Color3.fromRGB(173, 173, 173); Li.Thickness = 1; Li.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; Pi = Instance.new("TextLabel", _i); Pi.Size = UDim2.new(0, 30, 1, 0); Pi.Position = UDim2.new(0, 5, 0, 0); Pi.BackgroundTransparency = 1; Pi.Text = "GUI"; Pi.TextColor3 = Color3.fromRGB(240, 240, 240); Pi.Font = Enum.Font.GothamBold; Pi.TextSize = 8; Pi.TextXAlignment = Enum.TextXAlignment.Left; Pi.ZIndex = 31; local zi = Instance.new("Frame", _i); zi.Size = UDim2.new(0, 24, 0, 12); zi.Position = UDim2.new(1,- 29, 0.5,- 6); zi.BackgroundColor3 = Color3.fromRGB(27, 27, 27); zi.BorderSizePixel = 0; zi.ZIndex = 31; Instance.new("UICorner", zi).CornerRadius = UDim.new(1, 0); local Si = Instance.new("Frame", zi); Si.Size = UDim2.new(0, 8, 0, 8); Si.Position = UDim2.new(0, 2, 0.5,- 4); Si.BackgroundColor3 = Color3.fromRGB(164, 164, 164); Si.BorderSizePixel = 0; Si.ZIndex = 32; Instance.new("UICorner", Si).CornerRadius = UDim.new(1, 0); Pi = Instance.new("Frame", Qi); Pi.Name = "BatV2DistanceConfig"; Pi.Size = UDim2.new(1,- 2, 0, 78); Pi.Position = UDim2.new(0, 1, 0, 4); Pi.BackgroundColor3 = Color3.fromRGB(31, 31, 31); Pi.BackgroundTransparency = 0.2; Pi.BorderSizePixel = 0; Pi.ZIndex = 22; Instance.new("UICorner", Pi).CornerRadius = UDim.new(0, 6); local gi = Instance.new("UIStroke", Pi); gi.Color = Color3.fromRGB(125, 125, 125); gi.Transparency = 0.25; gi.Thickness = 1; gi = Instance.new("TextLabel", Pi); gi.Size = UDim2.new(1,- 92, 0, 38); gi.Position = UDim2.new(0, 10, 0, 0); gi.BackgroundTransparency = 1; gi.Text = "DISTANCIA TP (STUDS)"; gi.TextColor3 = Color3.fromRGB(208, 208, 208); gi.Font = Enum.Font.GothamBold; gi.TextSize = 10; gi.TextXAlignment = Enum.TextXAlignment.Left; gi.ZIndex = 23; local Oi = Instance.new("TextBox", Pi); Oi.Name = "BatV2DistanceInput"; Oi.Size = UDim2.new(0, 70, 0, 26); Oi.Position = UDim2.new(1,- 80, 0, 6); Oi.BackgroundColor3 = Color3.fromRGB(20, 20, 20); Oi.BackgroundTransparency = 0.05; Oi.BorderSizePixel = 0; Oi.ClearTextOnFocus = false; Oi.Text = tostring(_G.__tpBatV2Distance or 8); Oi.TextColor3 = Color3.fromRGB(248, 248, 248); Oi.Font = Enum.Font.GothamBold; Oi.TextSize = 11; Oi.TextXAlignment = Enum.TextXAlignment.Center; Oi.ZIndex = 24; Instance.new("UICorner", Oi).CornerRadius = UDim.new(0, 4); gi = Instance.new("UIStroke", Oi); gi.Color = Color3.fromRGB(164, 164, 164); gi.Transparency = 0.2; gi.Thickness = 1; _G.__tpBatV2DistanceInput = Oi; gi = Instance.new("TextLabel", Pi); gi.Size = UDim2.new(1,- 92, 0, 34); gi.Position = UDim2.new(0, 10, 0, 40); gi.BackgroundTransparency = 1; gi.Text = "VERSION TP BAT"; gi.TextColor3 = Color3.fromRGB(208, 208, 208); gi.Font = Enum.Font.GothamBold; gi.TextSize = 10; gi.TextXAlignment = Enum.TextXAlignment.Left; gi.ZIndex = 23; gi.Visible = true; local gi = Instance.new("TextButton", Pi); gi.Name = "BatVersionInsideConfig"; gi.Size = UDim2.new(0, 70, 0, 26); gi.Position = UDim2.new(1,- 80, 0, 44); gi.BackgroundColor3 = Color3.fromRGB(84, 84, 84); gi.BorderSizePixel = 0; gi.Text = "V" .. tostring(_G.__batVersion or 1); gi.TextColor3 = Color3.fromRGB(248, 248, 248); gi.Font = Enum.Font.GothamBold; gi.TextSize = 11; gi.AutoButtonColor = false; gi.Active = true; gi.Visible = true; gi.ZIndex = 24; Instance.new("UICorner", gi).CornerRadius = UDim.new(0, 4); local Pi = Instance.new("UIStroke", gi); Pi.Color = Color3.fromRGB(178, 178, 178); Pi.Transparency = 0.15; Pi.Thickness = 1; local ni = false; local function Ji() local fi = ni; _i.Visible = true; _i.BackgroundColor3 = fi and(Color3.fromRGB(84, 84, 84)) or(Color3.fromRGB(48, 48, 48)); Li.Color = fi and(Color3.fromRGB(178, 178, 178)) or(Color3.fromRGB(173, 173, 173)); zi.BackgroundColor3 = fi and(Color3.fromRGB(122, 122, 122)) or(Color3.fromRGB(27, 27, 27)); Si.BackgroundColor3 = fi and(Color3.fromRGB(248, 248, 248)) or(Color3.fromRGB(164, 164, 164)); Si.Position = fi and(UDim2.new(1,- 10, 0.5,- 4)) or(UDim2.new(0, 2, 0.5,- 4)); Qi.Visible = fi; Qi.Size = UDim2.new(1, 0, 0, fi and 86 or 0); Hi.Size = UDim2.new(1,- 2, 0, fi and GUI_METRICS.toggleH + 86 or GUI_METRICS.toggleH); end; u(_i, function() ni = not ni; Ji(); end); Oi.FocusLost:Connect(function() _G.K4TAutoBat.SetV2Distance(Oi.Text); end); _G.__batVersionPill = ki; _G.__batVersion = tonumber(_G.__batVersion) == 2 and 2 or 1; local function _i () _G.__batVersion = tonumber(_G.__batVersion) == 2 and 2 or 1; ki.Text = "V" .. tostring(_G.__batVersion or 1); ki.BackgroundColor3 = Color3.fromRGB(48, 48, 48); ki.TextColor3 = Color3.fromRGB(248, 248, 248); xi.Color = Color3.fromRGB(225, 225, 225); gi.Text = "V" .. tostring(_G.__batVersion or 1); gi.BackgroundColor3 = Color3.fromRGB(48, 48, 48); Pi.Color = Color3.fromRGB(225, 225, 225); Oi.TextEditable = true; Oi.Text = tostring(_G.__tpBatV2Distance or 8); Oi.BackgroundTransparency = 0.05; Oi.TextColor3 = Color3.fromRGB(248, 248, 248); Ji(); end; _G.__K4TUpdateBatVersionButton = _i; _i (); u(ki, function() _G.K4TAutoBat.SetVersion(_G.__batVersion == 1 and 2 or 1); end); u(gi, function() _G.K4TAutoBat.SetVersion(_G.__batVersion == 1 and 2 or 1); end); Qi.Size = UDim2.new(1, 0, 0, 0); Qi.Visible = false; Hi.Size = UDim2.new(1,- 2, 0, GUI_METRICS.toggleH); task.defer(Ji); return 0; end);
-                                            pcall(function() Y(ii); end);
-                                        end;
-                                        (function() pcall(function() local ii = workspace:FindFirstChild("K4TTPBatLastPosition"); if ii then ii:Destroy(); end; end); local ii = {enabled = false, heartbeat = nil, target = nil, samples = {}, swingLocked = false, nextSwingAt = 0, lastSafeCFrame = nil, lastPosition = nil, lastSampleTime = 0, recoverUntil = 0, physicsPauseUntil = 0, previousAutoRotate = nil, lastTargetMarker = nil, markerLocked = false, markerTarget = nil, markerBodyLock = nil, markerBodyAttachment = nil}; _G.__batVersion = tonumber(_G.__batVersion) == 2 and 2 or 1; local function Qi() local Hi = m.Character; if not Hi then return nil, nil, nil; end; return Hi, Hi:FindFirstChild("HumanoidRootPart"), Hi:FindFirstChildOfClass("Humanoid"); end; local function Hi(Pi) return Pi ~= nil and Pi.X == Pi.X and Pi.Y == Pi.Y and Pi.Z == Pi.Z and math.abs(Pi.X) < 10000000 and math.abs(Pi.Y) < 10000000 and math.abs(Pi.Z) < 10000000; end; local function Pi(ki, xi, _i, Li) local zi = Vector3.new(xi.X - ki.X, 0, xi.Z - ki.Z); if zi.Magnitude > 0.05 then return CFrame.lookAt(ki, ki + zi.Unit); end; zi = _i and(Vector3.new(_i.X, 0, _i.Z)) or nil; if zi and zi.Magnitude >= 0.01 then return CFrame.lookAt(ki, ki + zi.Unit); end; if Li then zi, _i = Li:ToEulerAnglesYXZ(); return CFrame.new(ki) * CFrame.Angles(0, _i, 0); end; return CFrame.new(ki); end; local function ki(xi, _i) if not xi or not _i then return nil; end; local Li = _i.Position; local zi = Vector3.new(xi.Position.X - Li.X, 0, xi.Position.Z - Li.Z); if zi.Magnitude <= 0.05 then local Si = _i.CFrame.LookVector; zi = (Vector3.new(- Si.X, 0,- Si.Z)); end; return Pi(Li + (if zi.Magnitude <= 0.05 then(Vector3.new(0, 0, 1)) else zi).Unit * 3, Li, _i.CFrame.LookVector, xi.CFrame); end; local function Pi() if ii.markerBodyLock then pcall(function() ii.markerBodyLock:Destroy(); end); ii.markerBodyLock = nil; end; if ii.markerBodyAttachment then pcall(function() ii.markerBodyAttachment:Destroy(); end); ii.markerBodyAttachment = nil; end; end; local function xi(_i, _4ktUnused) Pi(); end; _G.__K4TTPBatApplyMarkerBodyLock = xi; _G.__K4TTPBatClearMarkerBodyLock = Pi; local function _i (Li, zi) if not Li or not zi then return false; end; local Si = ii and ii.lastTargetMarker; if Si and Si.Parent and Si.Transparency and Si.Transparency < 1 then return false; end; return(pcall(function() Li.AssemblyLinearVelocity = Vector3.zero; Li.AssemblyAngularVelocity = Vector3.zero; Li.CFrame = zi; Li.AssemblyLinearVelocity = Vector3.zero; Li.AssemblyAngularVelocity = Vector3.zero; end)); end; local Li, zi, Si, gi, Oi, ni =- 536.2,- 422,- 10, 75,- 71.8, 192.9; local function Ji(fi) if not fi then return false; end; return fi.X >= Li and fi.X <= zi and fi.Y >= Si and fi.Y <= gi and fi.Z >= Oi and fi.Z <= ni; end; _G.__K4TTPBatIsInsideMap = Ji; local function Li(zi) if ii.markerLocked then return; end; local Si = ii.markerTarget; local gi = Si and Si.Parent == K and Si.Character; local Oi, ni = gi and(gi:FindFirstChild("HumanoidRootPart")), gi and(gi:FindFirstChildOfClass("Humanoid")); if not Oi or not ni or ni.Health <= 0 or not Hi(Oi.Position) or(Ji(Oi.Position)) then return; end; if not zi or not Ji(zi.Position) then return; end; gi, Si = CFrame.new(zi.Position.X,- 7, zi.Position.Z) * zi.Rotation, ii.lastTargetMarker; if not Si or not Si.Parent then Si = Instance.new("Part"); Si.Name = "K4TTPBatLastPosition"; Si.Shape = Enum.PartType.Ball; Si.Size = Vector3.new(3, 3, 3); Si.Color = Color3.fromRGB(97, 97, 97); Si.Material = Enum.Material.Neon; Si.Anchored = true; Si.CanCollide = false; Si.CanTouch = false; Si.CanQuery = false; Si.CastShadow = false; Si.Parent = workspace; zi = Instance.new("SphereHandleAdornment"); zi.Name = "AlwaysOnTopSphere"; zi.Adornee = Si; zi.Radius = 1.55; zi.Color3 = Color3.fromRGB(108, 108, 108); zi.Transparency = 0.05; zi.AlwaysOnTop = true; zi.Visible = true; zi.ZIndex = 10; zi.Parent = Si; ni = Instance.new("Highlight"); ni.Name = "LastPositionHighlight"; ni.Adornee = Si; ni.FillColor = Color3.fromRGB(97, 97, 97); ni.FillTransparency = 0.15; ni.OutlineColor = Color3.fromRGB(187, 187, 187); ni.OutlineTransparency = 0; ni.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop; ni.Enabled = true; ni.Parent = Si; Oi = Instance.new("BillboardGui"); Oi.Name = "LastPositionLabel"; Oi.Size = UDim2.new(0, 110, 0, 20); Oi.StudsOffset = Vector3.new(0, 2.1, 0); Oi.AlwaysOnTop = true; Oi.Adornee = Si; Oi.Parent = Si; local zi = Instance.new("TextLabel"); zi.Name = "Text"; zi.Size = UDim2.fromScale(1, 1); zi.BackgroundTransparency = 1; zi.Text = "ultima posicion"; zi.TextColor3 = Color3.fromRGB(233, 233, 233); zi.TextStrokeColor3 = Color3.fromRGB(32, 32, 32); zi.TextStrokeTransparency = 0.25; zi.TextSize = 11; zi.Font = Enum.Font.GothamMedium; zi.Parent = Oi; ii.lastTargetMarker = Si; end; Si.Transparency = 0; local zi = Si:FindFirstChild("AlwaysOnTopSphere"); if zi then zi.Visible = true; end; zi = Si:FindFirstChild("LastPositionHighlight"); if zi then zi.Enabled = true; end; zi = Si:FindFirstChild("LastPositionLabel"); if zi then zi.Enabled = true; end; Si.CFrame = gi; ii.markerLocked = true; end; local function zi() ii.markerLocked = false; Pi(); if ii.lastTargetMarker then pcall(function() ii.lastTargetMarker.Transparency = 1; local Si = ii.lastTargetMarker:FindFirstChild("AlwaysOnTopSphere"); if Si then Si.Visible = false; end; Si = ii.lastTargetMarker:FindFirstChild("LastPositionHighlight"); if Si then Si.Enabled = false; end; Si = ii.lastTargetMarker:FindFirstChild("LastPositionLabel"); if Si then Si.Enabled = false; end; end); end; end; function _G.__K4TTPBatGetMarkerCFrame () local Si = ii.lastTargetMarker; if ii.markerLocked and Si and Si.Parent and Si.Transparency < 1 then local gi = ii.markerTarget; local Oi = gi and gi.Character and(gi.Character:FindFirstChild("HumanoidRootPart")); if Oi and(Ji(Oi.Position)) then zi(); return nil; end; Oi, gi = Qi(); return ki(gi, Si) or Si.CFrame; end; return nil; end; function _G.__K4TTPBatTrackTarget (ki) if ii.markerLocked then return ii.markerTarget; end; local Si = ii.markerTarget; local gi = Si and Si.Parent == K and Si.Character; local Oi, ni, fi = gi and(gi:FindFirstChildOfClass("Humanoid")), gi and(gi:FindFirstChild("HumanoidRootPart")), Si and ii.samples[Si]; if Si and Si.Parent == K then if Oi and Oi.Health > 0 and(ni and(Ji(ni.Position)) or fi and fi.safeCFrame) then return Si; end; if not Oi and fi and fi.safeCFrame then return Si; end; end; if ki and ki ~= m and ki.Parent == K then ii.markerTarget = ki; return ki; end; return ii.markerTarget; end; function _G.__K4TTPBatClearMarkerTracking () ii.target = nil; end; local function ki(Si, gi) if not Si or Si.Parent ~= K or not Si.Character then return false; end; local gi, Oi = Si.Character:FindFirstChild("HumanoidRootPart"), Si.Character:FindFirstChildOfClass("Humanoid"); if not gi or not Oi or Oi.Health <= 0 or not Ji(gi.Position) then return false; end; return true; end; local function Si(gi, Oi) if not gi or not gi.history or #gi.history == 0 then return nil; end; local ni, fi = Oi - 0.2; for Oi, Oi in ipairs(gi.history) do if not(Oi.time <= ni) then break; end; fi = Oi; end; return fi or gi.history[1]; end; function _G.__K4TTPBatForceMarker (gi, Oi) if gi and gi.Parent == K then ii.markerTarget = gi; end; local ni = gi and ii.samples[gi]; gi = Si(ni, tick()); local fi = gi and gi.safeCFrame or ni and ni.safeCFrame; fi = if not fi and Oi and(Ji(Oi.Position)) then Oi else fi; if fi then Li(fi); end; return _G.__K4TTPBatGetMarkerCFrame (); end; local function gi() local Oi, Oi = Qi(); if not Oi then return; end; local Qi = ii.markerTarget; if Qi and Qi.Parent == K then local ni, fi, oi = Qi.Character and(Qi.Character:FindFirstChild("HumanoidRootPart")), Qi.Character and(Qi.Character:FindFirstChildOfClass("Humanoid")), ii.samples[Qi] or {}; ii.samples[Qi] = oi; if ni and fi and fi.Health > 0 and(Hi(ni.Position)) then if Ji(ni.Position) then local Hi = tick(); if ii.markerLocked then oi.history = {}; end; oi.history = oi.history or {}; table.insert(oi.history, {time = Hi, safePosition = ni.Position, safeCFrame = ni.CFrame}); while oi.history[1] and Hi - oi.history[1].time > 0.45 do table.remove(oi.history, 1); end; oi.safePosition = ni.Position; oi.safeCFrame = ni.CFrame; zi(); else local Hi = Si(oi, tick()); Li(Hi and Hi.safeCFrame or oi.safeCFrame); end; end; if fi and fi.Health <= 0 or not ni and not oi.safeCFrame then ii.markerTarget = nil; zi(); else return; end; end; local Hi, Li = math.huge; for Si, ni in ipairs(K:GetPlayers()) do if ni ~= m and(ki(ni)) then Qi = ni.Character:FindFirstChild("HumanoidRootPart").Position - Oi.Position; Si = Qi:Dot(Qi); if Si < Hi then Hi, Li = Si, ni; end; end; end; if Li then ii.markerTarget = Li; Hi, Oi = Li.Character:FindFirstChild("HumanoidRootPart"), ii.samples[Li] or {}; ii.samples[Li] = Oi; Oi.safePosition = Hi.Position; Oi.safeCFrame = Hi.CFrame; Oi.history = {{time = tick(), safePosition = Hi.Position, safeCFrame = Hi.CFrame}}; end; end; local Qi = 0; local Hi = c.Heartbeat:Connect(function(ki) Qi += ki or 0; ki = A and((E["TP Bat"] == true or E.Aimbot == true or E["Lagger Aimbot"] == true) and 0.03333333333333333 or 0.25) or 0.016666666666666666; if Qi < ki then return; end; Qi %= ki; gi(); end); _G.__K4TTrackConn (Hi); local function Qi(Hi) local ki = _G.__K4TTPBatGetMarkerCFrame (); if not ki then Pi(); return false; end; pcall(function() Hi.AssemblyLinearVelocity = Vector3.zero; Hi.AssemblyAngularVelocity = Vector3.zero; Hi.CFrame = ki; Hi.AssemblyLinearVelocity = Vector3.zero; Hi.AssemblyAngularVelocity = Vector3.zero; end); local ki = ii.lastTargetMarker; if ki then xi(Hi, ki); end; return true; end; _G.__K4TTrackStopper (function() pcall(zi); end); do local ii = {enabled = false, heartbeat = nil, target = nil, samples = {}, swingLocked = false, nextSwingAt = 0, lastSafeCFrame = nil, lastPosition = nil, lastSampleTime = 0, recoverUntil = 0, physicsPauseUntil = 0, previousAutoRotate = nil, lastTargetMarker = nil, markerLocked = false, markerTarget = nil}; _G.__batVersion = tonumber(_G.__batVersion) == 2 and 2 or 1; local Hi = {"Bat", "Slap", "Iron Slap", "Gold Slap", "Diamond Slap", "Emerald Slap", "Ruby Slap", "Dark Matter Slap", "Flame Slap", "Nuclear Slap", "Galaxy Slap", "Glitched Slap"}; local function ki() local xi = m.Character; if not xi then return nil, nil, nil; end; return xi, xi:FindFirstChild("HumanoidRootPart"), xi:FindFirstChildOfClass("Humanoid"); end; local function xi(Li) local zi, Si, Si = ki(); if not zi then return nil; end; for gi, Oi in ipairs(Hi) do gi = zi:FindFirstChild(Oi); if gi and(gi:IsA("Tool")) then return gi; end; end; for gi, Oi in ipairs(zi:GetChildren()) do if Oi:IsA("Tool") then gi = Oi.Name:lower(); if gi:find("bat", 1, true) or(gi:find("slap", 1, true)) then return Oi; end; end; end; zi = m:FindFirstChildOfClass("Backpack"); if zi then local gi; for Oi, ni in ipairs(Hi) do Oi = zi:FindFirstChild(ni); if Oi and(Oi:IsA("Tool")) then gi = Oi; break; end; end; if not gi then for Hi, Oi in ipairs(zi:GetChildren()) do if Oi:IsA("Tool") then Hi = Oi.Name:lower(); if Hi:find("bat", 1, true) or(Hi:find("slap", 1, true)) then gi = Oi; break; end; end; end; end; if gi and Li and Si then pcall(function() Si:EquipTool(gi); end); end; return gi; end; return nil; end; local function Hi(Li) return Li.X == Li.X and Li.Y == Li.Y and Li.Z == Li.Z and math.abs(Li.X) < 10000000 and math.abs(Li.Y) < 10000000 and math.abs(Li.Z) < 10000000; end; local function Li(zi, Si, gi, Oi) local ni = Vector3.new(Si.X - zi.X, 0, Si.Z - zi.Z); if ni.Magnitude > 0.05 then return CFrame.lookAt(zi, zi + ni.Unit); end; ni = gi and(Vector3.new(gi.X, 0, gi.Z)) or nil; if ni and ni.Magnitude >= 0.01 then return CFrame.lookAt(zi, zi + ni.Unit); end; if Oi then gi, Si = Oi:ToEulerAnglesYXZ(); return CFrame.new(zi) * CFrame.Angles(0, Si, 0); end; return CFrame.new(zi); end; local function zi(Si) return Si ~= nil; end; local function Si() end; local function gi(Oi) if not Oi or Oi.Parent ~= K or not Oi.Character then return false; end; local ni, Ji = Oi.Character:FindFirstChild("HumanoidRootPart"), Oi.Character:FindFirstChildOfClass("Humanoid"); if not ni or not Ji or Ji.Health <= 0 or not Hi(ni.Position) then return false; end; Ji = ii.samples[Oi]; return _G.__K4TTPBatIsInsideMap (ni.Position) or Ji ~= nil and Ji.safeCFrame ~= nil; end; local function Oi(ni, Ji) local fi = ni and ii.samples[ni]; ni = fi and fi.safeCFrame; if ni and(zi(ni.Position)) and(not Ji or(zi(ni.Position))) then return ni; end; return nil; end; local function zi(ni) local Ji = _G.__K4TTPBatTrackTarget (ii.target); if gi(Ji) then ii.target = Ji; return Ji; end; if gi(ii.target) then return ii.target; end; local fi, oi = math.huge; for qi, Bi in ipairs(K:GetPlayers()) do if Bi ~= m and(gi(Bi)) then qi = Bi.Character:FindFirstChild("HumanoidRootPart"); if qi then Ji = (qi.Position - ni.Position).Magnitude; if Ji < fi then fi, oi = Ji, Bi; end; end; end; end; if oi then ii.target = oi; _G.__K4TTPBatTrackTarget (oi); end; return oi; end; local function gi() local ni = tonumber(_G.__tpBatV2Distance); if not ni or ni ~= ni then return 8; end; return math.clamp(ni, 0, 100); end; local function ni() local Ji = tick(); if ii.swingLocked or Ji < ii.nextSwingAt then return; end; ii.swingLocked = true; ii.nextSwingAt = Ji + 0.014925373134328358; pcall(function() local Ji = m.Character; if not Ji then return; end; local fi = xi(true); if not fi then return; end; if fi.Parent ~= Ji then local oi = Ji:FindFirstChildOfClass("Humanoid"); if oi then oi:EquipTool(fi); end; end; fi:Activate(); local Ji = fi:FindFirstChildWhichIsA("RemoteEvent", true); if Ji then pcall(function() Ji:FireServer(); end); end; end); task.delay(0.014925373134328358, function() ii.swingLocked = false; end); end; local function Ji(fi) if sethiddenproperty then pcall(function() sethiddenproperty(fi, "PhysicsRepRootPart", fi); end); end; end; local function fi() if not ii.enabled then return; end; local oi, qi, Bi = ki(); if not oi or not qi or not Bi or Bi.Health <= 0 then return; end; if Qi(qi) then ni(); return; end; if ii.previousAutoRotate == nil then ii.previousAutoRotate = Bi.AutoRotate; end; Bi.AutoRotate = false; xi(true); oi = zi(qi); if oi then local xi, ji = oi.Character and(oi.Character:FindFirstChild("HumanoidRootPart")), Oi(oi, qi); if not xi or not Hi(xi.Position) then return; end; if not _G.__K4TTPBatIsInsideMap (xi.Position) then _G.__K4TTPBatForceMarker (oi, ji); if Qi(qi) then ni(); end; return; end; local ji, wi = xi.CFrame, ii.samples[oi] or {}; ii.samples[oi] = wi; wi.safeCFrame = xi.CFrame; wi.safePosition = xi.Position; wi, Bi = ji.Position + Vector3.new(0, 0.9, 0), ji.LookVector; if(qi.Position - wi).Magnitude > gi() then _i (qi, Li(wi, ji.Position, Bi, qi.CFrame)); else _i (qi, Li(qi.Position, ji.Position, Bi, qi.CFrame)); end; if sethiddenproperty then pcall(function() if xi then sethiddenproperty(qi, "PhysicsRepRootPart", xi); end; end); end; local xi = workspace.CurrentCamera; if xi then pcall(function() xi.CFrame = CFrame.new(xi.CFrame.Position, ji.Position); end); end; ni(); end; end; local function xi() if not ii.enabled then return; end; local oi, qi, Bi = ki(); if not oi or not qi or not Bi or Bi.Health <= 0 then return; end; if Qi(qi) then ni(); return; end; if ii.previousAutoRotate == nil then ii.previousAutoRotate = Bi.AutoRotate; end; Bi.AutoRotate = false; Bi = zi(qi); if not Bi then return; end; local zi, ji = Bi.Character and(Bi.Character:FindFirstChild("HumanoidRootPart")), Oi(Bi, qi); local Oi, wi, yi = zi and zi.CFrame or ji, not zi, false; if zi then oi = ii.samples[Bi] or {}; ii.samples[Bi] = oi; yi = zi.Position.Y <- 9 or not _G.__K4TTPBatIsInsideMap (zi.Position) or not Hi(zi.Position); if Hi(zi.Position) and(_G.__K4TTPBatIsInsideMap (zi.Position)) then oi.safeCFrame = zi.CFrame; oi.safePosition = zi.Position; else Oi, wi = ji, true; end; end; if not Oi then return; end; if wi and yi then _G.__K4TTPBatForceMarker (Bi, Oi); if Qi(qi) then ni(); return; end; end; ji = Oi.Position; ji = if not wi then ji + Vector3.new(0, 0.9, 0) else ji; _i (qi, if(qi.Position - ji).Magnitude > gi() then(Li(ji, Oi.Position, Oi.LookVector, qi.CFrame)) else(Li(qi.Position, Oi.Position, Oi.LookVector, qi.CFrame))); if sethiddenproperty then pcall(function() if zi then sethiddenproperty(qi, "PhysicsRepRootPart", zi); end; end); end; local Qi = workspace.CurrentCamera; if Qi then pcall(function() Qi.CFrame = CFrame.new(Qi.CFrame.Position, Oi.Position); end); end; ni(); end; local function Qi() if _G.__batVersion == 2 then return xi(); end; return fi(); end; local function Hi() local xi, _i = ii.enabled, ii.returnGeneration; Pi(); ii.enabled = false; if ii.heartbeat then ii.heartbeat:Disconnect(); ii.heartbeat = nil; end; ii.target = nil; ii.samples = {}; ii.swingLocked = false; local Pi, Pi, Li = ki(); if Pi then Pi.AssemblyLinearVelocity = Vector3.zero; Pi.AssemblyAngularVelocity = Vector3.zero; Ji(Pi); end; if Li then Li.AutoRotate = ii.previousAutoRotate == nil and true or ii.previousAutoRotate; pcall(function() Li.PlatformStand = false; Li.Sit = false; local zi = Li:GetState(); if zi == Enum.HumanoidStateType.Physics or zi == Enum.HumanoidStateType.Ragdoll or zi == Enum.HumanoidStateType.FallingDown then Li:ChangeState(Enum.HumanoidStateType.GettingUp); Li:ChangeState(Enum.HumanoidStateType.Running); end; zi = workspace.CurrentCamera; if zi then zi.CameraSubject = Li; end; end); end; ii.previousAutoRotate = nil; if xi and Pi then task.spawn(function() for Li = 1, 12, 1 do c.Heartbeat:Wait(); if ii.enabled or ii.returnGeneration ~= _i then return; end; if _G.__K4T_STATE ~= H then return; end; local Li, Li, zi = ki(); if Li ~= Pi or not zi or zi.Health <= 0 then return; end; Li.AssemblyLinearVelocity = Vector3.zero; Li.AssemblyAngularVelocity = Vector3.zero; Ji(Li); end; end); end; if xi then task.delay(0.4, function() if ii.enabled or ii.returnGeneration ~= _i then return; end; if _G.__K4T_STATE ~= H then return; end; pcall(function() if _G.__K4TAntiDieSet then _G.__K4TAntiDieSet (false); end; end); end); else pcall(function() if _G.__K4TAntiDieSet then _G.__K4TAntiDieSet (false); end; end); end; end; local function Pi() if ii.enabled then return; end; ii.returnGeneration = (ii.returnGeneration or 0) + 1; if E.Autoplay and _G.__stopAutoplay then _G.__stopAutoplay (); end; ii.enabled = true; pcall(function() if _G.__K4TAntiDieSet then _G.__K4TAntiDieSet (true); end; end); ii.target = nil; ii.samples = {}; ii.swingLocked = false; ii.nextSwingAt = 0; ii.lastPosition = nil; ii.lastSampleTime = tick(); ii.recoverUntil = 0; ii.physicsPauseUntil = 0; ii.startingUntil = tick() + 0.35; local xi, xi, _i = ki(); if xi then Ji(xi); if xi.Position.Y >- 30 then ii.lastSafeCFrame = xi.CFrame; end; end; if _i then ii.previousAutoRotate = _i.AutoRotate; end; if ii.heartbeat then ii.heartbeat:Disconnect(); end; ii.heartbeat = c.Heartbeat:Connect(Qi); task.spawn(function() pcall(Qi); end); end; W["TP Bat"] = function(xi) if xi then ci("TP Bat"); _G.__deactivateBatExclusive ("TP Bat"); Pi(); else Hi(); end; end; _G.__K4TTrackStopper (function() pcall(Hi); pcall(Si); end); _G.K4TAutoBat = {GetVersion = function() return _G.__batVersion or 1; end, SetVersion = function(ci) _G.__batVersion = tonumber(ci) == 2 and 2 or 1; ii.samples = {}; ii.lastPosition = nil; ii.lastSampleTime = tick(); ii.recoverUntil = 0; ii.physicsPauseUntil = 0; if _G.__batVersionPill then _G.__batVersionPill.Text = "V" .. tostring(_G.__batVersion); end; if _G.__K4TUpdateBatVersionButton then _G.__K4TUpdateBatVersionButton (); end; if _G.__K4TRefreshVisibleTPBatConfig then _G.__K4TRefreshVisibleTPBatConfig (); end; mi(); if ii.enabled then local ci, ci = ki(); if ci then Ji(ci); end; Qi(); end; return _G.__batVersion; end, GetV2Distance = gi, SetV2Distance = function(ci) local Pi = tonumber((tostring(ci):gsub(",", "."))); ci = Pi and Pi == Pi and math.abs(Pi) < math.huge; if ci then _G.__tpBatV2Distance = math.floor(math.clamp(Pi, 0, 100) * 100 + 0.5) / 100; end; if _G.__K4TUpdateBatVersionButton then _G.__K4TUpdateBatVersionButton (); end; if _G.__K4TRefreshVisibleTPBatConfig then _G.__K4TRefreshVisibleTPBatConfig (); end; if ci then mi(); if ii.enabled then Qi(); end; end; return gi(); end, SetEnabled = function(ci) ci = ci == true; E["TP Bat"] = ci; if e["TP Bat"] then pcall(e["TP Bat"], ci); end; W["TP Bat"](ci); if U["TP Bat"] then pcall(U["TP Bat"]); end; mi(); return ii.enabled; end, Toggle = function() return _G.K4TAutoBat.SetEnabled(not(E["TP Bat"] == true)); end, Stop = function() pcall(Hi); end}; end; end)();
-                                        local ci = Fi(Ei, "Drop", "Drop");
-                                        pcall(function() Y(ci); end);
-                                        a = Vi(o.Visuals, "VISUALS");
-                                        Ni(a, "anti lag", "Anti Lag");
-                                        _G.__visualSection = a;
-                                        Ni(a, "ESP Players", "ESP Players");
-                                        Ni(a, "Player Tracers", "Player Tracers");
-                                        local J, f;
-                                        local Z = _G.__optimizerMode == "Ultra" and "Ultra" or "Normal";
-                                        _G.__optimizerMode = Z;
-                                        local p = Ni(a, "Optimizer", "Optimizer");
-                                        local Y = p and(p:FindFirstChildOfClass("TextButton"));
-                                        if Y then
-                                            local ci = Instance.new("TextButton", Y);
-                                            ci.Size = UDim2.new(0, 66, 0, 20);
-                                            ci.Position = UDim2.new(1,- 74, 0.5,- 10);
-                                            ci.BackgroundColor3 = Color3.fromRGB(31, 31, 31);
-                                            ci.BorderSizePixel = 0;
-                                            ci.TextColor3 = Color3.fromRGB(236, 236, 236);
-                                            ci.TextSize = 10;
-                                            ci.Font = Enum.Font.GothamBold;
-                                            ci.AutoButtonColor = false;
-                                            ci.ZIndex = 30;
-                                            Instance.new("UICorner", ci).CornerRadius = UDim.new(0, 4);
-                                            p = Instance.new("UIStroke", ci);
-                                            p.Color = Color3.fromRGB(255, 255, 255);
-                                            p.Thickness = 1;
-                                            p.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
-                                            local function ii()
-                                                ci.Text = string.upper(Z);
-                                            end;
-                                            ii();
-                                            u(ci, function() Z = Z == "Normal" and "Ultra" or "Normal"; _G.__optimizerMode = Z; ii(); mi(); if E.Optimizer and W.Optimizer then W.Optimizer(false); W.Optimizer(true); end; end);
-                                        end;
-                                        do
-                                            local ci, ii, Qi, Hi, Ei = false;
-                                            local Fi, Pi, ki, xi, _i, Li, zi = 0, {}, {}, 0, 0, false, {{"DFIntConnectionMTUSize", "1400"}, {"DFIntRakNetResendBufferArrayLength", "1024"}, {"DFIntRaknetNakResendDelayMsMax", "1"}, {"DFIntClusterSenderMaxJoinBandwidthBps", "2100000000"}, {"DFIntClusterSenderMaxUpdateBandwidthBps", "2100000000"}, {"DFIntServerFramesBetweenJoins", "1"}, {"DFIntRaknetBandwidthInfluxHundredthsPercentageV2", "10000"}, {"DFIntWaitOnUpdateNetworkLoopEndedMS", "100"}, {"DFIntWaitOnRecvFromLoopEndedMS", "100"}, {"DFIntLargePacketQueueSizeCutoffMB", "1000"}, {"DFIntSendRakNetStatsInterval", "2147483647"}, {"DFIntRakNetLoopMs", "1"}, {"DFIntRakNetSelectTimeoutMs", "1"}, {"DFIntNetworkClusterPacketCacheNumParallelTasks", "8"}, {"DFIntReplicationDataCacheNumParallelTasks", "8"}, {"DFIntMegaReplicatorNumParallelTasks", "16"}, {"DFIntMegaReplicatorNetworkQualityProcessorUnit", "10"}, {"DFIntMaxProcessPacketsStepsPerCyclic", "512"}, {"DFIntMaxProcessPacketsStepsAccumulated", "0"}, {"DFIntMaxProcessPacketsJobScaling", "1000"}, {"DFIntClientPacketMaxFrameMicroseconds", "200000"}, {"DFIntClientPacketExcessMicroseconds", "10000"}, {"DFIntClientPacketMinMicroseconds", "1"}, {"DFIntClientPacketMaxDelayMs", "1"}, {"DFIntMaxWaitTimeBeforeForcePacketProcessMS", "1"}, {"DFIntMaxFrameBufferSize", "4"}, {"DFIntBufferCompressionThreshold", "100"}, {"DFIntOverrideISRReplicatorStepBandwidthBytes", "131072"}, {"DFIntTaskSchedulerJobInGameThreads", "8"}, {"FIntTaskSchedulerAutoThreadLimit", "16"}, {"DFIntTaskSchedulerJobInitThreads", "8"}, {"DFIntTaskSchedulerAsyncTasksMinimumThreadCount", "4"}, {"DFIntRuntimeConcurrency", "16"}, {"FIntSimWorldTaskQueueParallelTasks", "20"}, {"DFIntHttpBatchLimit", "256"}, {"DFIntHttpCurlConnectionCacheSize", "512"}, {"FIntDefaultMeshCacheSizeMB", "512"}, {"DFIntMemCacheMaxCapacityMB", "256"}, {"DFIntNumAssetsMaxToPreload", "1"}, {"DFFlagEnableSoundPreloading", "false"}, {"FFlagSlimContentProvider", "true"}, {"DFIntTextureQualityOverride", "0"}, {"FIntDebugTextureManagerSkipMips", "7"}, {"DFIntDebugLimitMinTextureResolutionWhenSkipMips", "8"}, {"FFlagTM2SkipMipsForUnstreamable2", "true"}, {"DFFlagDoNotSkipMipsBasedOnSystemMemoryPS", "true"}, {"FFlagRenderUseTextureManager224", "false"}, {"DFIntDebugFRMQualityLevelOverride", "1"}, {"DFFlagDebugSkipMeshVoxelizer", "true"}, {"DFFlagDebugPauseVoxelizer", "true"}, {"FFlagFastGPULightCulling3", "true"}, {"FIntRenderLocalLightFadeInMs", "0"}, {"FIntRenderLocalLightUpdatesMax", "1"}, {"FIntRenderShadowmapBias", "0"}, {"FIntSSAOMipLevels", "0"}, {"FIntDebugForceMSAASamples", "1"}, {"FIntDebugFRMOptionalMSAALevelOverride", "0"}, {"FIntRobloxGuiBlurIntensity", "0"}, {"FIntFRMMinGrassDistance", "0"}, {"FIntFRMMaxGrassDistance", "0"}, {"DFFlagCoreScriptTelemetry2", "false"}, {"DFFlagBrowserTrackerIdTelemetryEnabled", "false"}, {"FFlagPerfDataOnTelemetryV2", "false"}, {"FFlagSendRenderFidelityTelemetry2", "false"}, {"FFlagEnableTelemetryServiceMemoryCPUInfo", "false"}, {"DFIntTelemetryProfilerHundredthsPercentage", "0"}, {"FIntTelemetryProfilerFrequency", "0"}, {"FIntPerformanceTelemetryQueueProcessLimit", "0"}, {"DFIntContentProviderPreloadHangTelemetryHundredthsPercentage", "0"}};
-                                            function _G.__K4TPreserveOptimizerUI (Si)
-                                                if not Si then
-                                                    return false;
-                                                end;
-                                                local gi = Si;
-                                                while gi and gi ~= workspace and gi ~= game do
-                                                    if gi:IsA("BillboardGui") or(gi:IsA("SurfaceGui")) or(gi:IsA("ScreenGui")) or(gi:IsA("GuiObject")) or(gi:IsA("UIComponent")) then
-                                                        return true;
-                                                    end;
-                                                    gi = gi.Parent;
-                                                end;
-                                                return false;
-                                            end;
-                                            local function Si(gi)
-                                                local Oi = type(getgenv) == "function" and(getgenv()) or _G;
-                                                local ni, Ji = rawget(Oi, "setfflag") or(rawget(_G, "set_fflag")), rawget(Oi, "getfflag") or(rawget(_G, "get_fflag"));
-                                                if type(ni) ~= "function" then
-                                                    return;
-                                                end;
-                                                for fi, oi in ipairs(zi) do
-                                                    if not ci or gi ~= _i then
-                                                        return;
-                                                    end;
-                                                    Oi = true;
-                                                    if type(Ji) == "function" then
-                                                        local zi, gi = pcall(Ji, oi[1]);
-                                                        Oi = zi and gi ~= nil;
-                                                    end;
-                                                    if Oi then
-                                                        pcall(ni, oi[1], oi[2]);
-                                                    end;
-                                                    if fi % 8 == 0 then
-                                                        c.Heartbeat:Wait();
-                                                    end;
-                                                end;
-                                            end;
-                                            local function zi(gi)
-                                                pcall(function() if _G.__K4TPreserveOptimizerUI (gi) then return; end; local Oi = m.Character; if Oi and(gi == Oi or(gi:IsDescendantOf(Oi))) then return; end; if gi:IsDescendantOf(Q) then return; end; if gi:IsA("Sky") or(gi:IsA("Atmosphere")) or(gi:IsA("ColorCorrectionEffect")) or(gi:IsA("BloomEffect")) or(gi:IsA("BlurEffect")) or(gi:IsA("Sparkles")) or(gi:IsA("PostEffect")) then return; end; if not(Z == "Ultra") then if gi:IsA("ParticleEmitter") or(gi:IsA("Trail")) or(gi:IsA("Smoke")) or(gi:IsA("Fire")) or(gi:IsA("Sparkles")) or(gi:IsA("PostEffect")) then gi.Enabled = false; end; if tick() <= xi and(gi:IsA("Decal") or(gi:IsA("Texture"))) then gi.Transparency = 1; end; return; end; if gi:IsA("Accessory") or(gi:IsA("Hat")) or(gi:IsA("Clothing")) or(gi:IsA("Shirt")) or(gi:IsA("Pants")) or(gi:IsA("ShirtGraphic")) then gi:Destroy(); elseif gi:IsA("BasePart") then gi.Material = Enum.Material.Plastic; gi.Reflectance = 0; gi.CastShadow = false; elseif gi:IsA("Decal") or(gi:IsA("Texture")) then gi.Transparency = 1; elseif gi:IsA("ParticleEmitter") or(gi:IsA("Trail")) or(gi:IsA("Beam")) or(gi:IsA("Fire")) or(gi:IsA("Smoke")) or(gi:IsA("Sparkles")) then gi.Enabled = false; elseif gi:IsA("AnimationController") or(gi:IsA("Animator")) then for Oi, Oi in ipairs(gi:GetPlayingAnimationTracks()) do pcall(function() Oi:Stop(0); end); end; end; end);
-                                            end;
-                                            local function gi(Oi)
-                                                if Ei then
-                                                    Ei();
-                                                end;
-                                                local ni = Z == "Ultra" and {workspace} or {workspace, Q};
-                                                Ei = _G.__K4TWalkDescendantsBatched (ni, zi, function() return ci and Oi == Fi; end);
-                                            end;
-                                            local function Oi()
-                                                if Pi.Brightness == nil then
-                                                    Pi.Brightness, Pi.ClockTime, Pi.OutdoorAmbient = Q.Brightness, Q.ClockTime, Q.OutdoorAmbient;
-                                                end;
-                                                if ki.Decoration == nil then
-                                                    local ni = workspace:FindFirstChildOfClass("Terrain");
-                                                    if ni then
-                                                        ki = {terrain = ni, Decoration = ni.Decoration, WaterWaveSize = ni.WaterWaveSize, WaterWaveSpeed = ni.WaterWaveSpeed, WaterReflectance = ni.WaterReflectance};
-                                                    end;
-                                                end;
-                                                if Z == "Normal" then
-                                                    pcall(function() settings().Rendering.QualityLevel = Enum.QualityLevel.Level01; end);
-                                                    pcall(function() Q.GlobalShadows = false; Q.EnvironmentDiffuseScale = 0; Q.EnvironmentSpecularScale = 0; end);
-                                                else
-                                                    pcall(function() Q.GlobalShadows = false; Q.FogEnd = 10000000000; Q.Brightness = 1; Q.EnvironmentDiffuseScale = 0; Q.EnvironmentSpecularScale = 0; end);
-                                                end;
-                                                local ni = ki.terrain;
-                                                if ni then
-                                                    pcall(function() ni.Decoration = false; ni.WaterWaveSize = 0; ni.WaterWaveSpeed = 0; ni.WaterReflectance = 0; end);
-                                                end;
-                                                for ni, ni in ipairs(Q:GetChildren()) do
-                                                    if ni:IsA("PostEffect") then
-                                                        pcall(function() ni.Enabled = false; end);
-                                                    end;
-                                                end;
-                                            end;
-                                            local function ni()
-                                                pcall(function() if Pi.Brightness ~= nil then Q.Brightness = Pi.Brightness; Q.ClockTime = Pi.ClockTime; Q.OutdoorAmbient = Pi.OutdoorAmbient; end; Q.ExposureCompensation = 0; Q.GlobalShadows = true; Q.FogEnd = 100000; Q.EnvironmentDiffuseScale = 1; Q.EnvironmentSpecularScale = 1; end);
-                                                local Pi = ki.terrain;
-                                                if Pi then
-                                                    pcall(function() Pi.Decoration = ki.Decoration; Pi.WaterWaveSize = ki.WaterWaveSize; Pi.WaterWaveSpeed = ki.WaterWaveSpeed; Pi.WaterReflectance = ki.WaterReflectance; end);
-                                                end;
-                                            end;
-                                            local function Pi()
-                                                if not ci then
-                                                    return;
-                                                end;
-                                                ci, Li = false, false;
-                                                Fi += 1;
-                                                _i += 1;
-                                                if Ei then
-                                                    Ei();
-                                                    Ei = nil;
-                                                end;
-                                                if ii then
-                                                    ii:Disconnect();
-                                                    ii = nil;
-                                                end;
-                                                if Qi then
-                                                    Qi:Disconnect();
-                                                    Qi = nil;
-                                                end;
-                                                if Hi then
-                                                    Hi:Disconnect();
-                                                    Hi = nil;
-                                                end;
-                                                ni();
-                                            end;
-                                            local function Ei()
-                                                if ci then
-                                                    return;
-                                                end;
-                                                ci, Li = true, true;
-                                                Fi += 1;
-                                                local ki = Fi;
-                                                if Z == "Normal" then
-                                                    xi = tick() + 1;
-                                                    _i += 1;
-                                                    local Z = _i;
-                                                    task.spawn(function() Si(Z); end);
-                                                end;
-                                                Oi();
-                                                gi(ki);
-                                                ii = workspace.DescendantAdded:Connect(function(Z) if ci and ki == Fi then zi(Z); end; end);
-                                                Qi = Q.DescendantAdded:Connect(function(Z) if ci and ki == Fi then zi(Z); end; end);
-                                                Hi = m.CharacterAdded:Connect(function(Z) task.delay(0.5, function() if ci and ki == Fi then gi(ki); end; end); end);
-                                                task.spawn(function() while ci and ki == Fi do task.wait(20); if ci and ki == Fi then gi(ki); end; end; end);
-                                            end;
-                                            W.Optimizer = function(Z)
-                                                if Z then
-                                                    Ei();
-                                                else
-                                                    Pi();
-                                                end;
-                                            end;
-                                            _G.__K4TTrackStopper (Pi);
-                                        end;
-                                        i(a, "FOV", "Custom FOV");
-                                        do
-                                            local Z, ci, ii = false;
-                                            local function Qi()
-                                                if Z then
-                                                    return;
-                                                end;
-                                                Z = true;
-                                                E["Custom FOV"] = true;
-                                                if ci then
-                                                    ci:Disconnect();
-                                                end;
-                                                local Hi = workspace.CurrentCamera;
-                                                local Ei = Hi and ii == nil;
-                                                if Ei then
-                                                    ii = Hi.FieldOfView;
-                                                end;
-                                                ci = c.RenderStepped:Connect(function() if not Z then return; end; local Ei, Fi = workspace.CurrentCamera, N.FOV or 90; if Ei and math.abs(Ei.FieldOfView - Fi) > 0.01 then Ei.FieldOfView = Fi; end; end);
-                                                if Hi then
-                                                    Hi.FieldOfView = N.FOV or 90;
-                                                end;
-                                                task.defer(mi);
-                                            end;
-                                            local function Hi()
-                                                if not Z then
-                                                    return;
-                                                end;
-                                                Z = false;
-                                                E["Custom FOV"] = false;
-                                                if ci then
-                                                    ci:Disconnect();
-                                                    ci = nil;
-                                                end;
-                                                local Z = workspace.CurrentCamera;
-                                                if Z then
-                                                    Z.FieldOfView = ii or 90;
-                                                end;
-                                                ii = nil;
-                                                task.defer(mi);
-                                            end;
-                                            W["Custom FOV"] = function(Z)
-                                                if Z then
-                                                    Qi();
-                                                else
-                                                    Hi();
-                                                end;
-                                            end;
-                                            _G.__K4TTrackStopper (Hi);
-                                            if E["Custom FOV"] then
-                                                task.defer(Qi);
-                                            end;
-                                        end;
-                                        Ni(a, "Stretchz Res", "Stretchz Res");
-                                        do
-                                            local Z, ci = false;
-                                            local function ii(Qi)
-                                                local Hi = workspace.CurrentCamera;
-                                                if Hi then
-                                                    pcall(function() Hi.FieldOfView = Qi; end);
-                                                end;
-                                            end;
-                                            local function Qi()
-                                                if Z then
-                                                    return;
-                                                end;
-                                                Z = true;
-                                                E["Stretchz Res"] = true;
-                                                local Hi = workspace.CurrentCamera;
-                                                if not Hi then
-                                                    return;
-                                                end;
-                                                if ci then
-                                                    ci:Disconnect();
-                                                end;
-                                                ci = c.RenderStepped:Connect(function() if not Z then return; end; ii(90); pcall(function() Hi.CFrame = Hi.CFrame * CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.7, 0, 0, 0, 1); end); end);
-                                                ii(90);
-                                                task.defer(mi);
-                                            end;
-                                            local function ii()
-                                                Z = false;
-                                                E["Stretchz Res"] = false;
-                                                if ci then
-                                                    ci:Disconnect();
-                                                    ci = nil;
-                                                end;
-                                                local Z = workspace.CurrentCamera;
-                                                if Z then
-                                                    pcall(function() Z.FieldOfView = 90; end);
-                                                end;
-                                                task.defer(mi);
-                                            end;
-                                            W["Stretchz Res"] = function(Z)
-                                                if Z then
-                                                    Qi();
-                                                else
-                                                    ii();
-                                                end;
-                                            end;
-                                            _G.__K4TTrackStopper (ii);
-                                            if E["Stretchz Res"] then
-                                                task.defer(Qi);
-                                            end;
-                                        end;
-                                        do
-                                            local Z = _G.__K4TSkinChangerState;
-                                            if type(Z) ~= "table" or Z.version ~= 2 then
-                                                if type(Z) == "table" and m.Character then
-                                                    local ci, ii = Z.originals and Z.originals[m.Character], m.Character:FindFirstChildOfClass("Humanoid");
-                                                    if typeof(ci) == "Instance" and ii then
-                                                        pcall(function() ii:ApplyDescription(ci:Clone()); end);
-                                                    end;
-                                                end;
-                                                Z = {version = 2, originals = setmetatable({}, {__mode = "k"}), templates = {}};
-                                                _G.__K4TSkinChangerState = Z;
-                                            end;
-                                            Z.isHair = function(ci)
-                                                if not ci:IsA("Accessory") then
-                                                    return false;
-                                                end;
-                                                local ii, Qi = pcall(function() return ci.AccessoryType == Enum.AccessoryType.Hair; end);
-                                                return ii and Qi or ci:FindFirstChild("HairAttachment", true) ~= nil;
-                                            end;
-                                            Z.resolveTemplate = function(ci, ii, Qi)
-                                                local Hi = ii .. ":" .. tostring(ci);
-                                                if Z.templates[Hi] then
-                                                    return Z.templates[Hi];
-                                                end;
-                                                local Ei = "rbxassetid://" .. tostring(ci);
-                                                local Fi, Pi = pcall(function() return game:GetObjects(Ei); end);
-                                                if Fi and Pi and Pi[1] then
-                                                    local Fi = Pi[1];
-                                                    ci = Fi:IsA(ii) and Fi or(Fi:FindFirstChildWhichIsA(ii, true));
-                                                    if ci and ci[Qi] ~= "" then
-                                                        Ei = ci[Qi];
-                                                    end;
-                                                    pcall(function() Fi:Destroy(); end);
-                                                end;
-                                                Z.templates[Hi] = Ei;
-                                                return Ei;
-                                            end;
-                                            Z.removeChanged = function(ci)
-                                                for ii, ii in ipairs(ci:GetChildren()) do
-                                                    if ii:IsA("Shirt") or(ii:IsA("Pants")) or ii.Name == "K4TSkinChanger_Hair" or(Z.isHair(ii)) then
-                                                        pcall(function() ii:Destroy(); end);
-                                                    end;
-                                                end;
-                                            end;
-                                            Z.capture = function(ci)
-                                                if Z.originals[ci] then
-                                                    return;
-                                                end;
-                                                local ii = {items = {}};
-                                                for Qi, Qi in ipairs(ci:GetChildren()) do
-                                                    if Qi:IsA("Shirt") or(Qi:IsA("Pants")) or(Z.isHair(Qi)) then
-                                                        table.insert(ii.items, Qi:Clone());
-                                                    end;
-                                                end;
-                                                Z.originals[ci] = ii;
-                                            end;
-                                            Z.presets = {V1 = {shirt = 74707712629633, pants = 12405320750, hair = 140188532534398}, V2 = {shirt = 101796619834594, pants = 18975891159, hair = 115520061093937}, V3 = {shirt = 18552805597, pants = 5414143509, hair = 84008082880128}};
-                                            Z.attachHair = function(ci, ii, Qi, Hi)
-                                                local Ei, Fi = pcall(function() return game:GetObjects("rbxassetid://" .. tostring(Qi)); end);
-                                                if not Ei or not Fi or not Fi[1] then
-                                                    warn("[Skin Changer] No se pudo cargar el pelo " .. tostring(Qi) .. ": " .. tostring(Fi));
-                                                    return false;
-                                                end;
-                                                local Qi = Fi[1];
-                                                Fi = Qi:IsA("Accessory") and Qi or(Qi:FindFirstChildWhichIsA("Accessory", true));
-                                                if not Fi then
-                                                    Qi:Destroy();
-                                                    warn("[Skin Changer] El asset de pelo no contiene un Accessory");
-                                                    return false;
-                                                end;
-                                                local Pi = Fi:Clone();
-                                                Pi.Name = "K4TSkinChanger_Hair";
-                                                pcall(function() Qi:Destroy(); end);
-                                                local Qi, ki = ci:FindFirstChild("Head"), Pi:FindFirstChild("Handle");
-                                                if not Qi or not ki or not ki:IsA("BasePart") then
-                                                    Pi:Destroy();
-                                                    warn("[Skin Changer] Falta Head o Handle para colocar el pelo");
-                                                    return false;
-                                                end;
-                                                if not E["Skin Changer"] or m.Character ~= ci or Z.generation ~= Hi then
-                                                    Pi:Destroy();
-                                                    return false;
-                                                end;
-                                                Ei, Fi = pcall(function() for Hi, Hi in ipairs(Pi:GetDescendants()) do if Hi:IsA("BasePart") then Hi.Anchored = false; Hi.CanCollide = false; Hi.Massless = true; Hi.LocalTransparencyModifier = 0; end; end; ki.Transparency = 0; pcall(function() ii:AddAccessory(Pi); end); Pi.Parent = ci; local ci, ii; for Hi, xi in ipairs(ki:GetChildren()) do if xi:IsA("Attachment") then Hi = Qi:FindFirstChild(xi.Name); if Hi and(Hi:IsA("Attachment")) then ci, ii = xi, Hi; break; end; end; end; local Hi, xi, _i = ci and ci.CFrame or Pi.AttachmentPoint, ii and ii.CFrame or(CFrame.new(0, Qi.Size.Y / 2, 0)), ki:FindFirstChild("AccessoryWeld"); if _i then _i:Destroy(); end; ki.CFrame = Qi.CFrame * xi * Hi:Inverse(); _i = Instance.new("Weld"); _i.Name = "AccessoryWeld"; _i.Part0 = ki; _i.Part1 = Qi; _i.C0 = Hi; _i.C1 = xi; _i.Parent = ki; end);
-                                                if not Ei then
-                                                    Pi:Destroy();
-                                                    warn("[Skin Changer] No se pudo colocar el pelo: " .. tostring(Fi));
-                                                end;
-                                                return Ei;
-                                            end;
-                                            Z.apply = function(ci, ii)
-                                                Z.generation = (Z.generation or 0) + 1;
-                                                local Qi = Z.generation;
-                                                ii = ii or m.Character;
-                                                if not ii then
-                                                    return false;
-                                                end;
-                                                local Hi = ii:FindFirstChildOfClass("Humanoid") or(ii:WaitForChild("Humanoid", 10));
-                                                if not Hi then
-                                                    return false;
-                                                end;
-                                                if Qi ~= Z.generation then
-                                                    return false;
-                                                end;
-                                                if ci then
-                                                    local ci = Z.presets[x] or Z.presets.V1;
-                                                    local Ei, Fi = Z.resolveTemplate(ci.shirt, "Shirt", "ShirtTemplate"), Z.resolveTemplate(ci.pants, "Pants", "PantsTemplate");
-                                                    if Qi ~= Z.generation or not E["Skin Changer"] or m.Character ~= ii then
-                                                        return false;
-                                                    end;
-                                                    Z.capture(ii);
-                                                    Z.removeChanged(ii);
-                                                    local Pi = Instance.new("Shirt");
-                                                    Pi.Name = "K4TSkinChanger_Shirt";
-                                                    Pi.ShirtTemplate = Ei;
-                                                    Pi.Parent = ii;
-                                                    Ei = Instance.new("Pants");
-                                                    Ei.Name = "K4TSkinChanger_Pants";
-                                                    Ei.PantsTemplate = Fi;
-                                                    Ei.Parent = ii;
-                                                    return Z.attachHair(ii, Hi, ci.hair, Qi);
-                                                end;
-                                                Qi = Z.originals[ii];
-                                                Z.removeChanged(ii);
-                                                if not Qi then
-                                                    return false;
-                                                end;
-                                                for ci, ci in ipairs(Qi.items) do
-                                                    local Qi = ci:Clone();
-                                                    if Qi:IsA("Accessory") then
-                                                        pcall(function() Hi:AddAccessory(Qi); end);
-                                                    else
-                                                        Qi.Parent = ii;
-                                                    end;
-                                                end;
-                                                return true;
-                                            end;
-                                            W["Skin Changer"] = function(ci)
-                                                task.spawn(function() if ci ~= (E["Skin Changer"] == true) then return; end; Z.apply(ci == true, m.Character); end);
-                                            end;
-                                            _G.__K4TTrackConn (m.CharacterAdded:Connect(function(ci) if not E["Skin Changer"] then return; end; task.wait(0.75); if E["Skin Changer"] then Z.apply(true, ci); end; end));
-                                            if E["Skin Changer"] then
-                                                task.delay(0.5, Z.apply, true, m.Character);
-                                            end;
-                                        end;
-                                        do
-                                            local Z = _G.__K4TVisualAppearanceState;
-                                            if type(Z) ~= "table" or Z.version ~= 2 then
-                                                Z = {version = 2, headless = setmetatable({}, {__mode = "k"}), korblox = setmetatable({}, {__mode = "k"})};
-                                                _G.__K4TVisualAppearanceState = Z;
-                                            end;
-                                            Z.setHeadless = function(ci, ii)
-                                                ii = ii or m.Character;
-                                                local Qi = ii and(ii:FindFirstChild("Head"));
-                                                if not Qi or not Qi:IsA("BasePart") then
-                                                    return false;
-                                                end;
-                                                if ci then
-                                                    if not Z.headless[ii] then
-                                                        local Hi = {headTransparency = Qi.Transparency, headLocalTransparency = Qi.LocalTransparencyModifier, faces = {}};
-                                                        for Ei, Ei in ipairs(Qi:GetChildren()) do
-                                                            if Ei:IsA("Decal") or(Ei:IsA("Texture")) then
-                                                                table.insert(Hi.faces, {item = Ei, transparency = Ei.Transparency});
-                                                            end;
-                                                        end;
-                                                        Z.headless[ii] = Hi;
-                                                    end;
-                                                    Qi.Transparency = 1;
-                                                    Qi.LocalTransparencyModifier = 1;
-                                                    for Hi, Hi in ipairs(Qi:GetChildren()) do
-                                                        if Hi:IsA("Decal") or(Hi:IsA("Texture")) then
-                                                            Hi.Transparency = 1;
-                                                        end;
-                                                    end;
-                                                    return true;
-                                                end;
-                                                ci = Z.headless[ii];
-                                                if not ci then
-                                                    return false;
-                                                end;
-                                                Qi.Transparency = ci.headTransparency;
-                                                Qi.LocalTransparencyModifier = ci.headLocalTransparency;
-                                                for ii, ii in ipairs(ci.faces) do
-                                                    if ii.item and ii.item.Parent then
-                                                        ii.item.Transparency = ii.transparency;
-                                                    end;
-                                                end;
-                                                return true;
-                                            end;
-                                            Z.setKorblox = function(ci, ii)
-                                                ii = ii or m.Character;
-                                                if not ii then
-                                                    return false;
-                                                end;
-                                                local Qi = Z.korblox[ii];
-                                                if not ci then
-                                                    local Hi = ii:FindFirstChild("K4TVisual_Korblox");
-                                                    if Hi then
-                                                        pcall(function() Hi:Destroy(); end);
-                                                    end;
-                                                    for Hi, Hi in ipairs(ii:GetChildren()) do
-                                                        if Hi:IsA("CharacterMesh") and Hi.Name == "K4TVisual_KorbloxCharacterMesh" then
-                                                            pcall(function() Hi:Destroy(); end);
-                                                        end;
-                                                    end;
-                                                    if not Qi then
-                                                        return false;
-                                                    end;
-                                                    for Hi, Hi in ipairs(Qi.parts) do
-                                                        if Hi.part and Hi.part.Parent then
-                                                            Hi.part.Transparency = Hi.transparency;
-                                                            Hi.part.LocalTransparencyModifier = Hi.localTransparency;
-                                                        end;
-                                                    end;
-                                                    return true;
-                                                end;
-                                                ci = ii:FindFirstChild("LeftUpperLeg") or(ii:FindFirstChild("Left Leg"));
-                                                if not ci or not ci:IsA("BasePart") then
-                                                    return false;
-                                                end;
-                                                local Hi, Ei = pcall(function() return game:GetObjects("rbxassetid://139607673"); end);
-                                                if not Hi or not Ei or not Ei[1] then
-                                                    warn("K4T Korblox: no se pudo cargar el asset 139607673");
-                                                    return false;
-                                                end;
-                                                local Fi = ii:FindFirstChild("K4TVisual_Korblox");
-                                                if Fi then
-                                                    pcall(function() Fi:Destroy(); end);
-                                                end;
-                                                for Fi, Fi in ipairs(ii:GetChildren()) do
-                                                    if Fi:IsA("CharacterMesh") and Fi.Name == "K4TVisual_KorbloxCharacterMesh" then
-                                                        pcall(function() Fi:Destroy(); end);
-                                                    end;
-                                                end;
-                                                Hi = Instance.new("Model");
-                                                Hi.Name = "K4TVisual_Korblox";
-                                                for Fi, Fi in ipairs(Ei) do
-                                                    Fi.Parent = Hi;
-                                                end;
-                                                Ei = {};
-                                                for Fi, Fi in ipairs(Hi:GetDescendants()) do
-                                                    if Fi:IsA("BasePart") then
-                                                        table.insert(Ei, Fi);
-                                                    end;
-                                                end;
-                                                local Fi = {};
-                                                for Pi, Pi in ipairs(Hi:GetDescendants()) do
-                                                    if Pi:IsA("CharacterMesh") then
-                                                        table.insert(Fi, Pi);
-                                                    end;
-                                                end;
-                                                if #Ei == 0 and #Fi == 0 then
-                                                    Hi:Destroy();
-                                                    warn("K4T Korblox: el asset 139607673 no contiene piezas compatibles");
-                                                    return false;
-                                                end;
-                                                if not Qi then
-                                                    Qi = {parts = {}};
-                                                    local Pi = {"LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "Left Leg"};
-                                                    for ki, xi in ipairs(Pi) do
-                                                        ki = ii:FindFirstChild(xi);
-                                                        if ki and(ki:IsA("BasePart")) then
-                                                            table.insert(Qi.parts, {part = ki, transparency = ki.Transparency, localTransparency = ki.LocalTransparencyModifier});
-                                                        end;
-                                                    end;
-                                                    Z.korblox[ii] = Qi;
-                                                end;
-                                                Hi.Parent = ii;
-                                                if ii:FindFirstChild("LeftUpperLeg") ~= nil then
-                                                    for Hi, Hi in ipairs(Qi.parts) do
-                                                        if Hi.part and Hi.part.Parent then
-                                                            Hi.part.Transparency = 1;
-                                                            Hi.part.LocalTransparencyModifier = 1;
-                                                        end;
-                                                    end;
-                                                end;
-                                                for Hi, Pi in ipairs(Ei) do
-                                                    Hi = ii:FindFirstChild(Pi.Name);
-                                                    Hi = if not Hi or not Hi:IsA("BasePart") then
-                                                        ci
-                                                    else
-                                                        Hi;
-                                                        Pi.Anchored = false;
-                                                        Pi.CanCollide = false;
-                                                        Pi.Massless = true;
-                                                        Pi.CFrame = Hi.CFrame;
-                                                        Qi = Instance.new("WeldConstraint");
-                                                        Qi.Part0 = Hi;
-                                                        Qi.Part1 = Pi;
-                                                        Qi.Parent = Pi;
-                                                    end;
-                                                    for ci, ci in ipairs(Fi) do
-                                                        ci.Name = "K4TVisual_KorbloxCharacterMesh";
-                                                        ci.Parent = ii;
-                                                    end;
-                                                    return true;
-                                                end;
-                                                W["Headless Visual"] = function(ci)
-                                                    Z.setHeadless(ci == true, m.Character);
-                                                end;
-                                                W["Korblox Visual"] = function(ci)
-                                                    task.spawn(Z.setKorblox, ci == true, m.Character);
-                                                end;
-                                                _G.__K4TTrackConn (m.CharacterAdded:Connect(function(ci) task.wait(0.75); if E["Headless Visual"] then Z.setHeadless(true, ci); end; if E["Korblox Visual"] then Z.setKorblox(true, ci); end; end));
-                                                if E["Headless Visual"] then
-                                                    task.delay(0.5, Z.setHeadless, true, m.Character);
-                                                end;
-                                                if E["Korblox Visual"] then
-                                                    task.delay(0.5, Z.setKorblox, true, m.Character);
-                                                end;
-                                            end;
-                                            do
-                                                local Z, ci = {Ambient = Q.Ambient, Brightness = Q.Brightness, ClockTime = Q.ClockTime, FogColor = Q.FogColor, FogEnd = Q.FogEnd, GlobalShadows = Q.GlobalShadows, EnvironmentDiffuseScale = Q.EnvironmentDiffuseScale, EnvironmentSpecularScale = Q.EnvironmentSpecularScale, OutdoorAmbient = Q.OutdoorAmbient};
-                                                f = _G.__K4TSkyChangerMode or "blue";
-                                                local function ii()
-                                                    if ci then
-                                                        pcall(function() ci:Destroy(); end);
-                                                        ci = nil;
-                                                    end;
-                                                end;
-                                                local function Qi()
-                                                    ii();
-                                                    pcall(function() Q.Ambient = Z.Ambient; Q.Brightness = Z.Brightness; Q.ClockTime = Z.ClockTime; Q.FogColor = Z.FogColor; Q.FogEnd = Z.FogEnd; Q.GlobalShadows = Z.GlobalShadows; Q.EnvironmentDiffuseScale = Z.EnvironmentDiffuseScale; Q.EnvironmentSpecularScale = Z.EnvironmentSpecularScale; Q.OutdoorAmbient = Z.OutdoorAmbient; end);
-                                                end;
-                                                J = function(Z)
-                                                    if Z == nil or Z == "none" then
-                                                        Qi();
-                                                        return;
-                                                    end;
-                                                    ii();
-                                                    local ii = Instance.new("ColorCorrectionEffect");
-                                                    ii.Parent = Q;
-                                                    ci = ii;
-                                                    if Z == "blue" then
-                                                        Q.Ambient = Color3.fromRGB(58, 58, 58);
-                                                        Q.FogColor = Color3.fromRGB(77, 77, 77);
-                                                        ii.TintColor = Color3.fromRGB(177, 177, 177);
-                                                        ii.Saturation = 0.4;
-                                                        ii.Contrast = 0.1;
-                                                    elseif Z == "night" then
-                                                        Q.ClockTime = 0;
-                                                        Q.Brightness = 0.2;
-                                                        Q.Ambient = Color3.fromRGB(21, 21, 21);
-                                                        ii.TintColor = Color3.fromRGB(183, 183, 183);
-                                                        ii.Saturation =- 0.2;
-                                                        ii.Contrast = 0.1;
-                                                    elseif Z == "day" then
-                                                        Q.ClockTime = 14;
-                                                        Q.Brightness = 2;
-                                                        Q.Ambient = Color3.fromRGB(140, 140, 140);
-                                                        ii.TintColor = Color3.fromRGB(255, 255, 255);
-                                                        ii.Saturation = 0.1;
-                                                        ii.Contrast = 0;
-                                                    elseif Z == "galaxy" then
-                                                        Q.ClockTime = 0;
-                                                        Q.Brightness = 0.45;
-                                                        Q.Ambient = Color3.fromRGB(26, 26, 26);
-                                                        Q.FogColor = Color3.fromRGB(41, 41, 41);
-                                                        ii.TintColor = Color3.fromRGB(145, 145, 145);
-                                                        ii.Saturation = 0.35;
-                                                        ii.Contrast = 0.25;
-                                                    elseif Z == "sunset" then
-                                                        Q.ClockTime = 18.2;
-                                                        Q.Brightness = 1.25;
-                                                        Q.Ambient = Color3.fromRGB(59, 59, 59);
-                                                        Q.FogColor = Color3.fromRGB(109, 109, 109);
-                                                        ii.TintColor = Color3.fromRGB(188, 188, 188);
-                                                        ii.Saturation = 0.5;
-                                                        ii.Contrast = 0.12;
-                                                    elseif Z == "emerald" then
-                                                        Q.ClockTime = 12;
-                                                        Q.Brightness = 1.35;
-                                                        Q.Ambient = Color3.fromRGB(77, 77, 77);
-                                                        Q.FogColor = Color3.fromRGB(122, 122, 122);
-                                                        ii.TintColor = Color3.fromRGB(225, 225, 225);
-                                                        ii.Saturation = 0.35;
-                                                        ii.Contrast = 0.12;
-                                                    elseif Z == "crimson" then
-                                                        Q.ClockTime = 20;
-                                                        Q.Brightness = 0.75;
-                                                        Q.Ambient = Color3.fromRGB(37, 37, 37);
-                                                        Q.FogColor = Color3.fromRGB(66, 66, 66);
-                                                        ii.TintColor = Color3.fromRGB(154, 154, 154);
-                                                        ii.Saturation = 0.45;
-                                                        ii.Contrast = 0.2;
-                                                    end;
-                                                end;
-                                                W["Sky Changer"] = function(Q)
-                                                    if Q then
-                                                        J(f);
-                                                    else
-                                                        Qi();
-                                                    end;
-                                                end;
-                                                i = Ni(a, "Sky Changer", "COLOR DEL CIELO");
-                                                if i then
-                                                    local Q = Instance.new("TextButton", i);
-                                                    Q.Name = "SkyModeBtn";
-                                                    Q.Size = UDim2.new(0, 66, 0, 20);
-                                                    Q.Position = UDim2.new(1,- 74, 0.5,- 10);
-                                                    Q.AnchorPoint = Vector2.new(0, 0);
-                                                    Q.BackgroundColor3 = Color3.fromRGB(31, 31, 31);
-                                                    Q.BorderSizePixel = 0;
-                                                    Q.Text = "BLUE";
-                                                    Q.TextColor3 = Color3.fromRGB(236, 236, 236);
-                                                    Q.Font = Enum.Font.GothamBold;
-                                                    Q.TextSize = 10;
-                                                    Q.AutoButtonColor = false;
-                                                    Q.ZIndex = 30;
-                                                    Instance.new("UICorner", Q).CornerRadius = UDim.new(0, 4);
-                                                    local Z = Instance.new("UIStroke", Q);
-                                                    Z.Color = Color3.fromRGB(255, 255, 255);
-                                                    Z.Thickness = 1;
-                                                    Z.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
-                                                    local function ci()
-                                                        Q.Text = f == "day" and "DAY" or f == "night" and "NIGHT" or f == "galaxy" and "GALAXY" or f == "sunset" and "SUNSET" or f == "emerald" and "EMERALD" or f == "crimson" and "CRIMSON" or "BLUE";
-                                                        Q.BackgroundColor3 = Color3.fromRGB(31, 31, 31);
-                                                        Q.TextColor3 = Color3.fromRGB(236, 236, 236);
-                                                        Z.Color = Color3.fromRGB(255, 255, 255);
-                                                        Z.Thickness = 1;
-                                                        Q.TextStrokeTransparency = 1;
-                                                    end;
-                                                    ci();
-                                                    u(Q, function() f = ({blue="galaxy", galaxy="sunset", sunset="emerald", emerald="crimson", crimson="night", night="day", day="blue"})[f] or "blue"; _G.__K4TSkyChangerMode = f; mi(); ci(); if E["Sky Changer"] then J(f); end; end);
-                                                end;
-                                                if E["Sky Changer"] then
-                                                    task.delay(0.2, function() J(f); end);
-                                                end;
-                                            end;
-                                            Ni(a, "Show Buttons", "Show Buttons");
-                                            Ni(a, "Lock Buttons", "Lock Buttons");
-                                            do
-                                                i = Instance.new("Frame", a);
-                                                i.Name = "MainThemesBtnContainer";
-                                                i.Visible = false;
-                                                i.Size = UDim2.new(1, 0, 0, 30);
-                                                i.BackgroundTransparency = 1;
-                                                i.BorderSizePixel = 0;
-                                                i.ZIndex = 12;
-                                                Y = Instance.new("TextButton", i);
-                                                Y.Name = "MainThemesBtn";
-                                                Y.AnchorPoint = Vector2.new(0.5, 0);
-                                                Y.Size = UDim2.new(0, 150, 0, 30);
-                                                Y.Position = UDim2.new(0.5, 0, 0, 0);
-                                                Y.BackgroundColor3 = Color3.fromRGB(31, 31, 31);
-                                                Y.BackgroundTransparency = 0.12;
-                                                Y.AutoButtonColor = false;
-                                                Y.Font = Enum.Font.GothamBold;
-                                                Y.Text = "Themes";
-                                                Y.TextColor3 = Color3.fromRGB(239, 239, 239);
-                                                Y.TextSize = 11;
-                                                Y.ZIndex = 12;
-                                                Y.TextXAlignment = Enum.TextXAlignment.Center;
-                                                Y.TextYAlignment = Enum.TextYAlignment.Center;
-                                                Instance.new("UICorner", Y).CornerRadius = UDim.new(0, 8);
-                                                p = Instance.new("UIStroke", Y);
-                                                p.Color = Color3.fromRGB(255, 255, 255);
-                                                p.Thickness = 1.2;
-                                                p.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
-                                                p.Transparency = 0.15;
-                                                local Q = Instance.new("Frame");
-                                                Q.Name = "MainThemesPanel";
-                                                Q.Size = UDim2.fromOffset(260, 268);
-                                                Q.BackgroundColor3 = Color3.fromRGB(86, 86, 86);
-                                                Q.BorderSizePixel = 0;
-                                                Q.Visible = false;
-                                                Q.ZIndex = 20;
-                                                Q.Parent = V;
-                                                local Z = Instance.new("UIGradient", Q);
-                                                Z.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(70, 70, 70)), ColorSequenceKeypoint.new(0.48, Color3.fromRGB(113, 113, 113)), ColorSequenceKeypoint.new(1, Color3.fromRGB(63, 63, 63))});
-                                                Z.Rotation = 35;
-                                                local function ci()
-                                                    if C then
-                                                        local ii = C.Position.X.Offset + C.Size.X.Offset;
-                                                        Q.Position = UDim2.new(C.Position.X.Scale, ii + 24, C.Position.Y.Scale, C.Position.Y.Offset + 6);
-                                                    end;
-                                                end;
-                                                if C then
-                                                    C:GetPropertyChangedSignal("Position"):Connect(function() if _G.__K4TModernGuiActive or not Q.Parent then return; end; if Q.Visible then ci(); end; end);
-                                                    C:GetPropertyChangedSignal("Size"):Connect(function() if _G.__K4TModernGuiActive or not Q.Parent then return; end; if Q.Visible then ci(); end; end);
-                                                    local ii = false;
-                                                    C:GetPropertyChangedSignal("Visible"):Connect(function() if _G.__K4TModernGuiActive or not Q.Parent then return; end; if not C.Visible then if Q.Visible then ii = true; Q.Visible = false; else ii = false; end; elseif ii then ci(); Q.Visible = true; end; end);
-                                                end;
-                                                Instance.new("UICorner", Q).CornerRadius = UDim.new(0, 12);
-                                                Z = Instance.new("UIStroke", Q);
-                                                Z.Color = Color3.fromRGB(0, 0, 0);
-                                                Z.Thickness = 0;
-                                                Z.Transparency = 1;
-                                                local ii, Qi = Ai or 1, {};
-                                                local function Hi()
-                                                    for Ei, Fi in ipairs(Qi) do
-                                                        local Pi, ki, xi, _i, Li, zi, Si, gi = Ei == ii, Fi.card, Fi.image, Fi.stroke, Fi.baseX, Fi.baseY, Fi.baseW, Fi.baseH;
-                                                        _i.Color = Color3.fromRGB(255, 255, 255);
-                                                        _i.Thickness = Pi and 2 or 1.5;
-                                                        _i.Transparency = Pi and 0.25 or 0.7;
-                                                        _i.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
-                                                        ki.Size = Pi and(UDim2.fromOffset(math.max(4, Si - 6), math.max(4, gi - 6))) or(UDim2.fromOffset(Si, gi));
-                                                        ki.Position = Pi and(UDim2.new(0, Li + 3, 0, zi + 3)) or(UDim2.new(0, Li, 0, zi));
-                                                        ki.BackgroundTransparency = 1;
-                                                        xi.Size = UDim2.new(1, 0, 1, 0);
-                                                        xi.Position = UDim2.new(0, 0, 0, 0);
-                                                        xi.BackgroundTransparency = 1;
-                                                    end;
-                                                end;
-                                                local function Ei()
-                                                    if not Q or not Qi then
-                                                        return;
-                                                    end;
-                                                    local Fi, Pi = Q.AbsoluteSize.X > 0 and Q.AbsoluteSize.X or Q.Size.X.Offset, Q.AbsoluteSize.Y > 0 and Q.AbsoluteSize.Y or Q.Size.Y.Offset;
-                                                    local ki, xi = math.max(0, Fi - 24), math.max(0, Pi - 36 - 24);
-                                                    Fi, Pi = math.floor((ki - 10) / 2), math.floor((xi - 10) / 2);
-                                                    for _i, Li in ipairs(Qi) do
-                                                        ki, xi = (_i - 1) % 2, math.floor((_i - 1) / 2);
-                                                        local _i, zi = 12 + ki * (Fi + 10), 12 + xi * (Pi + 10);
-                                                        Li.baseX = _i;
-                                                        Li.baseY = zi;
-                                                        Li.baseW = Fi;
-                                                        Li.baseH = Pi;
-                                                        Li.card.Size = UDim2.fromOffset(Fi, Pi);
-                                                        Li.card.Position = UDim2.new(0, _i, 0, zi);
-                                                        Li.image.Size = UDim2.new(1, 0, 1, 0);
-                                                        Li.image.Position = UDim2.new(0, 0, 0, 0);
-                                                    end;
-                                                end;
-                                                for Fi, Pi in ipairs(hi) do
-                                                    Z = Instance.new("TextButton", Q);
-                                                    Z.BackgroundColor3 = Color3.fromRGB(31, 31, 31);
-                                                    Z.BackgroundTransparency = 1;
-                                                    Z.BorderSizePixel = 0;
-                                                    Z.Text = "";
-                                                    Z.AutoButtonColor = false;
-                                                    Z.ZIndex = 21;
-                                                    Instance.new("UICorner", Z).CornerRadius = UDim.new(0, 7);
-                                                    local ki = Instance.new("ImageLabel", Z);
-                                                    ki.BackgroundTransparency = 1;
-                                                    ki.Image = Pi;
-                                                    ki.ScaleType = Enum.ScaleType.Crop;
-                                                    ki.ZIndex = 21;
-                                                    Instance.new("UICorner", ki).CornerRadius = UDim.new(0, 7);
-                                                    Pi = Instance.new("TextLabel", Z);
-                                                    Pi.Size = UDim2.new(1,- 12, 0, 12);
-                                                    Pi.Position = UDim2.new(0, 6, 1,- 14);
-                                                    Pi.BackgroundTransparency = 1;
-                                                    Pi.Text = "GUI " .. tostring(Fi);
-                                                    Pi.TextColor3 = Color3.fromRGB(239, 239, 239);
-                                                    Pi.TextSize = 8;
-                                                    Pi.Font = Enum.Font.GothamBold;
-                                                    Pi.ZIndex = 23;
-                                                    Pi.TextStrokeColor3 = Color3.fromRGB(11, 11, 11);
-                                                    Pi.TextStrokeTransparency = 0.25;
-                                                    Pi = Instance.new("UIStroke", Z);
-                                                    Pi.Color = Color3.fromRGB(255, 255, 255);
-                                                    Pi.Thickness = 0;
-                                                    Pi.Transparency = 1;
-                                                    Pi.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
-                                                    table.insert(Qi, {card = Z, image = ki, stroke = Pi, baseX = 0, baseY = 0, baseW = 0, baseH = 0});
-                                                    Z.Activated:Connect(function() ii = Fi; Hi(); end);
-                                                end;
-                                                Z = Instance.new("TextButton", Q);
-                                                Z.Size = UDim2.new(1,- 24, 0, 28);
-                                                Z.Position = UDim2.new(0, 12, 1,- 44);
-                                                pcall(function() Ei(); end);
-                                                Q:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() pcall(Ei); end);
-                                                Z.BackgroundColor3 = Color3.fromRGB(172, 172, 172);
-                                                Z.BorderSizePixel = 0;
-                                                Z.Text = "Save Theme";
-                                                Z.TextColor3 = Color3.fromRGB(239, 239, 239);
-                                                Z.TextSize = 11;
-                                                Z.Font = Enum.Font.GothamBold;
-                                                Z.ZIndex = 21;
-                                                Instance.new("UICorner", Z).CornerRadius = UDim.new(0, 7);
-                                                Z.Activated:Connect(function() Ai = ii; if si then si.Image = hi[Ai]; end; Q.Visible = false; if bi then pcall(function() bi.Text = tostring(Ai) .. "/" .. tostring(#hi); end); end; _G._K4THub_UI_BgIndex = Ai; mi(); end);
-                                                Y.Activated:Connect(function() ii = Ai; ci(); Q.Visible = not Q.Visible; Hi(); end);
-                                                if bi then
-                                                    pcall(function() bi.Visible = false; end);
-                                                end;
-                                            end;
-                                            do
-                                                local Q = _G.__K4TQuickButtonsFrame;
-                                                if Q then
-                                                    pcall(function() Q:Destroy(); end);
-                                                end;
-                                                local Q = Instance.new("Frame");
-                                                Q.Name = "K4TQuickButtons";
-                                                Q.Size = UDim2.new(1, 0, 1, 0);
-                                                Q.Position = UDim2.new(0, 0, 0, 0);
-                                                Q.BackgroundTransparency = 1;
-                                                Q.BorderSizePixel = 0;
-                                                Q.Active = false;
-                                                Q.ZIndex = 750;
-                                                Q.Visible = E["Show Buttons"] == true;
-                                                Q.Parent = V;
-                                                _G.__K4TQuickButtonsFrame = Q;
-                                                local function Z(ci, ii)
-                                                    local Qi = Instance.new("TextButton");
-                                                    Qi.Name = ci:gsub("%s+", "") .. "Button";
-                                                    local Hi = Instance.new("UIScale", Qi);
-                                                    Hi.Name = "QuickButtonSizeScale";
-                                                    Hi.Scale = _G.__K4TButtonsSize or 1;
-                                                    Hi = A and 48 or 50;
-                                                    Qi.Size = UDim2.new(0, Hi, 0, Hi);
-                                                    local Ei, si = A and 72 or 81, A and 12 or 16;
-                                                    -- Arrange floating buttons in reading order: left-to-right, then top-to-bottom.
-                                                    local _4ktButtonRow = math.floor((ii - 1) / 2);
-                                                    local _4ktButtonColumn = (ii - 1) % 2;
-                                                    Qi.Position = UDim2.new(0, si + _4ktButtonColumn * (Hi + 8), 0, Ei + _4ktButtonRow * (Hi + 8));
-                                                    Qi.LayoutOrder = ii;
-                                                    Qi:SetAttribute("OriginalPosition", Qi.Position);
-                                                    Qi.BackgroundColor3 = Color3.fromRGB(32, 32, 32);
-                                                    Qi.BackgroundTransparency = 0.18;
-                                                    Qi.BorderSizePixel = 0;
-                                                    Qi.AutoButtonColor = false;
-                                                    Qi.Active = true;
-                                                    Qi.Draggable = false;
-                                                    Qi.Font = Enum.Font.GothamBold;
-                                                    Qi.Text = ci;
-                                                    Qi.TextScaled = true;
-                                                    Qi.TextWrapped = true;
-                                                    Qi.TextColor3 = Color3.fromRGB(229, 229, 229);
-                                                    Qi.TextStrokeColor3 = Color3.fromRGB(0, 0, 0);
-                                                    Qi.TextStrokeTransparency = 0;
-                                                    Qi.ZIndex = 751;
-                                                    Qi.Parent = Q;
-                                                    Instance.new("UICorner", Qi).CornerRadius = UDim.new(0, A and 10 or 12);
-                                                    ci = Instance.new("UITextSizeConstraint");
-                                                    ci.MinTextSize = A and 7 or 8;
-                                                    ci.MaxTextSize = A and 9 or 10;
-                                                    ci.Parent = Qi;
-                                                    Hi = Instance.new("UIAspectRatioConstraint");
-                                                    Hi.AspectRatio = 1;
-                                                    Hi.Parent = Qi;
-                                                    ii = Instance.new("UIStroke");
-                                                    ii.Color = Color3.fromRGB(0, 0, 0);
-                                                    ii.Thickness = 1;
-                                                    ii.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
-                                                    ii.Transparency = 0.15;
-                                                    ii.Parent = Qi;
-                                                    local K4TMobileFloatScale = Instance.new("UIScale", Qi);
-                                                    K4TMobileFloatScale.Name = "MobileFloatAnimationScale";
-                                                    K4TMobileFloatScale.Scale = 0.68;
-                                                    local K4TMobileGreen = Color3.fromRGB(189, 189, 189);
-                                                    local K4TMobileGreenBright = Color3.fromRGB(227, 227, 227);
-                                                    task.defer(function()
-                                                        if not Qi.Parent then return; end
-                                                        X:Create(K4TMobileFloatScale, TweenInfo.new(0.38, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play();
-                                                        X:Create(ii, TweenInfo.new(1.05, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Color = K4TMobileGreenBright, Thickness = 2.2, Transparency = 0}):Play();
-                                                    end);
-                                                    return Qi, ii;
-                                                end;
-                                                local ci, ii = Z("AIMBOT", 1);
-                                                local Qi, Hi = Z("BAT TP", 2);
-                                                local Ei, si = Z("TP DOWN", 3);
-                                                local bi, Fi = Z("DROP", 4);
-                                                local Pi, ki = Z("CARRY SPEED", 5);
-                                                local xi, _i = Z("LAGGER SPEED", 6);
-                                                local Li, zi = Z("AUTO PLAY", 7);
-                                                local Si = {custom = {}};
-                                                i = Si.custom;
-                                                i.button, Si.custom.stroke = Z("CUSTOM SPEED", 8);
-                                                Si.custom.button.Visible = true;
-                                                Si.custom.getByName = function(Z)
-                                                    for gi, gi in ipairs(I) do
-                                                        if gi.name == Z then
-                                                            return gi;
-                                                        end;
-                                                    end;
-                                                    return nil;
-                                                end;
-                                                Si.custom.getSelected = function()
-                                                    local Z = Si.custom.getByName(_);
-                                                    if Z then
-                                                        Si.custom.lastName = Z.name;
-                                                        return Z;
-                                                    end;
-                                                    return Si.custom.getByName(Si.custom.lastName) or I[1];
-                                                end;
-                                                local function Z(gi, Oi, ni)
-                                                    gi.BackgroundColor3 = ni and(Color3.fromRGB(219, 219, 219)) or(Color3.fromRGB(32, 32, 32));
-                                                    gi.TextColor3 = ni and(Color3.fromRGB(255, 255, 255)) or(Color3.fromRGB(229, 229, 229));
-                                                    gi.TextStrokeColor3 = Color3.fromRGB(0, 0, 0);
-                                                    gi.TextStrokeTransparency = 0;
-                                                    Oi.Color = ni and Color3.fromRGB(189, 189, 189) or Color3.fromRGB(76, 76, 76);
-                                                    Oi.Thickness = ni and 1.8 or 1.2;
-                                                    Oi.Transparency = 0.15;
-                                                end;
-                                                local function gi(Oi)
-                                                    local ni = not(E[Oi] == true);
-                                                    if ni and({})[Oi] and m:GetAttribute("Stealing") == true and not(_G._K4THub_BypassAuto == true) then
-                                                        return;
-                                                    end;
-                                                    E[Oi] = ni;
-                                                    if e[Oi] then
-                                                        pcall(e[Oi], ni);
-                                                    end;
-                                                    if W[Oi] then
-                                                        pcall(W[Oi], ni);
-                                                    end;
-                                                    mi();
-                                                end;
-                                                local e = {ci, Qi, Ei, bi, Pi, xi, Li, Si.custom.button};
-                                                task.defer(function() for Oi, ni in ipairs(e) do Oi = r[ni.Name]; if Oi and Oi.x and Oi.y then local Ji, fi = v(ni, 0, Oi.x, 0, Oi.y, _G.__K4TButtonsSize or 1); ni.Position = UDim2.new(0, Ji, 0, fi); r[ni.Name] = {x = Ji, y = fi}; else local Oi = ni.Position; v(ni, Oi.X.Scale, Oi.X.Offset, Oi.Y.Scale, Oi.Y.Offset, _G.__K4TButtonsSize or 1); end; end; end);
-                                                local Oi, ni, Ji, fi;
-                                                local oi = false;
-                                                function _G.__K4TSetButtonsSize (qi)
-                                                    local Bi = tonumber((tostring(qi):gsub(",", ".")));
-                                                    if not Bi or Bi ~= Bi or math.abs(Bi) == math.huge then
-                                                        return _G.__K4TButtonsSize;
-                                                    end;
-                                                    Bi = math.floor(math.clamp(Bi, 0.5, 2) * 100 + 0.5) / 100;
-                                                    _G.__K4TButtonsSize = Bi;
-                                                    Oi, ni, Ji, fi, oi = nil, nil, nil, nil, false;
-                                                    for ji, ji in ipairs(e) do
-                                                        ji.QuickButtonSizeScale.Scale = Bi;
-                                                        qi = ji.Position;
-                                                        local wi, yi = v(ji, qi.X.Scale, qi.X.Offset, qi.Y.Scale, qi.Y.Offset, Bi);
-                                                        if r[ji.Name] then
-                                                            r[ji.Name] = {x = wi, y = yi};
-                                                        end;
-                                                    end;
-                                                    mi();
-                                                    return Bi;
-                                                end;
-                                                Si.resetPositions = function()
-                                                    if Oi then
-                                                        local qi = Oi;
-                                                        Si[qi] = true;
-                                                        task.delay(0.2, function() Si[qi] = nil; end);
-                                                    end;
-                                                    Oi, ni, Ji, fi, oi = nil, nil, nil, nil, false;
-                                                    table.clear(r);
-                                                    for qi, Bi in ipairs(e) do
-                                                        qi = Bi:GetAttribute("OriginalPosition");
-                                                        v(Bi, qi.X.Scale, qi.X.Offset, qi.Y.Scale, qi.Y.Offset, _G.__K4TButtonsSize or 1);
-                                                    end;
-                                                    _G.__K4TGuiPositionsReset = true;
-                                                    for qi, qi in pairs(_G.__K4TGuiPositionResetters) do
-                                                        qi();
-                                                    end;
-                                                    mi();
-                                                end;
-                                                _G.__K4TResetButtonPositions = Si.resetPositions;
-                                                local function qi()
-                                                    return E["Lock Buttons"] == true;
-                                                end;
-                                                local function Bi(ji)
-                                                    if not Oi or not ni or not Ji then
-                                                        return;
-                                                    end;
-                                                    local wi = ji.Position - ni;
-                                                    ji = wi.Magnitude;
-                                                    if ji > 6 then
-                                                        oi = true;
-                                                    end;
-                                                    local ji, yi = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or(Vector2.new(0, 0)), Oi.AbsoluteSize;
-                                                    local Ui, ei = math.clamp(Ji.X.Offset + wi.X, 0, math.max(0, ji.X - yi.X)), math.clamp(Ji.Y.Offset + wi.Y, 0, math.max(0, ji.Y - yi.Y));
-                                                    Oi.Position = UDim2.new(0, Ui, 0, ei);
-                                                end;
-                                                for ji, ji in ipairs(e) do
-                                                    ji.InputBegan:Connect(function(e) if qi() then return; end; if e.UserInputType == Enum.UserInputType.MouseButton1 or e.UserInputType == Enum.UserInputType.Touch then Oi = ji; ni = e.Position; Ji, fi, oi = ji.Position, e, false; end; end);
-                                                end;
-                                                _G.__K4TTrackConn (R.InputChanged:Connect(function(e) if not Oi or(qi()) then return; end; if e.UserInputType == Enum.UserInputType.MouseMovement or e == fi then Bi(e); end; end));
-                                                _G.__K4TTrackConn (R.InputEnded:Connect(function(e) local qi = fi and fi.UserInputType == Enum.UserInputType.MouseButton1 and e.UserInputType == Enum.UserInputType.MouseButton1; if Oi and(e == fi or qi) then local e = Oi; local qi = e; Oi, ni, Ji, fi = nil, nil, nil, nil; if oi then r[qi.Name] = {x = qi.Position.X.Offset, y = qi.Position.Y.Offset}; mi(); Si[qi] = true; task.delay(0.2, function() Si[e] = nil; end); end; end; end));
-                                                local function e(r, Oi)
-                                                    r.Activated:Connect(function() if Si[r] then Si[r] = nil; return; end; Oi(); end);
-                                                end;
-                                                e(ci, function() gi("Aimbot"); end);
-                                                e(Qi, function() if _G.K4TAutoBat and _G.K4TAutoBat.Toggle then pcall(_G.K4TAutoBat.Toggle); else gi("TP Bat"); end; end);
-                                                e(Ei, function() if FeatureToggles["TP Down"] then pcall(FeatureToggles["TP Down"]); end; end);
-                                                e(bi, function() if FeatureToggles.Drop then pcall(FeatureToggles.Drop, "button"); end; end);
-                                                e(Pi, function() if _G.__K4TSetSpeedProfile then pcall(_G.__K4TSetSpeedProfile, "Normal"); end; if n == "v2" then O = not O; E["Carry Speed"] = O; E["Speed Boost"] = true; if _G.__refreshSpeedBoost then pcall(_G.__refreshSpeedBoost); end; if U["Carry Speed"] then U["Carry Speed"](); end; pcall(function() if _G.__refreshSpeedBillboards then _G.__refreshSpeedBillboards (); end; end); mi(); elseif FeatureToggles["Carry Speed"] then pcall(FeatureToggles["Carry Speed"]); else gi("Carry Speed"); end; end);
-                                                e(xi, function() if _G.__K4TSetSpeedProfile then pcall(_G.__K4TSetSpeedProfile, "Lagger"); end; end);
-                                                e(Li, function() if FeatureToggles.Autoplay then pcall(FeatureToggles.Autoplay); end; end);
-                                                e(Si.custom.button, function() if _G.__K4TSetSpeedProfile then pcall(_G.__K4TSetSpeedProfile, "Custom"); else local e = Si.custom.getSelected(); if e and _ ~= e.name then Ii(e.name); end; end; end);
-                                                local e, r = 0, {};
-                                                _G.__K4TTrackConn (c.Heartbeat:Connect(function(gi) e += gi or 0; if e < 0.4 then return; end; e = 0; gi = E["Show Buttons"] == true; if r.show ~= gi then Q.Visible = gi; r.show = gi; end; if not gi then return; end; local Q, e, Oi, ni, Ji = E.Aimbot == true, E["TP Bat"] == true, E["Carry Speed"] == true, E.Autoplay == true, Si.custom.getByName(_); gi = Ji or(Si.custom.getSelected()); if r.carryVisible ~= true then Pi.Visible = true; r.carryVisible = true; end; if r.aimbot ~= Q then Z(ci, ii, Q); r.aimbot = Q; end; if r.autoBat ~= e then Z(Qi, Hi, e); r.autoBat = e; end; if r.carry ~= Oi then Z(Pi, ki, Oi); r.carry = Oi; end; if r.autoplay ~= ni then Z(Li, zi, ni); r.autoplay = ni; end; e = gi and gi.name or nil; if r.customName ~= e or r.customActive ~= (Ji ~= nil) then Si.custom.button.Text = e and "CUSTOM\10" .. string.upper(e) or "NO CUSTOM"; Z(Si.custom.button, Si.custom.stroke, Ji ~= nil); r.customName = e; r.customActive = Ji ~= nil; end; Oi = _ == "Lagger"; if r.lagger ~= Oi then xi.Text = Oi and "NORMAL SPEED" or "LAGGER SPEED"; Z(xi, _i, Oi); r.lagger = Oi; end; if r.actionsInitialized ~= true then Z(Ei, si, false); Z(bi, Fi, false); r.actionsInitialized = true; end; end));
-                                            end;
-                                            do
-                                                i = Vi(o.Visuals, "PANELS");
-                                                Y = Instance.new("Frame", i);
-                                                Y.Size = UDim2.new(1,- 10, 0, 104);
-                                                Y.Position = UDim2.new(0, 5, 0, 28);
-                                                Y.BackgroundColor3 = Color3.fromRGB(22, 22, 22);
-                                                Y.BackgroundTransparency = 0.12;
-                                                Y.BorderSizePixel = 0;
-                                                Instance.new("UICorner", Y).CornerRadius = UDim.new(0, 8);
-                                                p = Instance.new("UIStroke", Y);
-                                                p.Color = Color3.fromRGB(0, 0, 0);
-                                                p.Thickness = 1.2;
-                                                p.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
-                                                p.Transparency = 0.15;
-                                                a = Instance.new("Frame", Y);
-                                                a.Size = UDim2.new(1,- 18, 0, 30);
-                                                a.Position = UDim2.new(0, 9, 0, 10);
-                                                a.BackgroundTransparency = 1;
-                                                local Q = Instance.new("TextButton", a);
-                                                Q.Size = UDim2.new(0.5,- 4, 1, 0);
-                                                Q.Position = UDim2.new(0, 0, 0, 0);
-                                                Q.BackgroundColor3 = Color3.fromRGB(32, 32, 32);
-                                                Q.BackgroundTransparency = 0.15;
-                                                Q.BorderSizePixel = 0;
-                                                Q.Text = "BYPASS";
-                                                Q.TextColor3 = Color3.fromRGB(203, 203, 203);
-                                                Q.TextSize = 11;
-                                                Q.Font = Enum.Font.GothamBold;
-                                                Q.AutoButtonColor = false;
-                                                Instance.new("UICorner", Q).CornerRadius = UDim.new(0, 6);
-                                                local e = Instance.new("UIStroke", Q);
-                                                e.Color = Color3.fromRGB(0, 0, 0);
-                                                e.Thickness = 1;
-                                                e.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
-                                                local Z = Instance.new("TextButton", a);
-                                                Z.Size = UDim2.new(0.5,- 4, 1, 0);
-                                                Z.Position = UDim2.new(0.5, 4, 0, 0);
-                                                Z.BackgroundColor3 = Color3.fromRGB(32, 32, 32);
-                                                Z.BackgroundTransparency = 0.15;
-                                                Z.BorderSizePixel = 0;
-                                                Z.Text = "LAGGER";
-                                                Z.TextColor3 = Color3.fromRGB(203, 203, 203);
-                                                Z.TextSize = 11;
-                                                Z.Font = Enum.Font.GothamBold;
-                                                Z.AutoButtonColor = false;
-                                                Instance.new("UICorner", Z).CornerRadius = UDim.new(0, 6);
-                                                local r = Instance.new("UIStroke", Z);
-                                                r.Color = Color3.fromRGB(0, 0, 0);
-                                                r.Thickness = 1;
-                                                r.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
-                                                local ci = false;
-                                                local function ii()
-                                                    Z.BackgroundColor3 = ci and(Color3.fromRGB(126, 126, 126)) or(Color3.fromRGB(32, 32, 32));
-                                                    Z.TextColor3 = ci and(Color3.fromRGB(248, 248, 248)) or(Color3.fromRGB(203, 203, 203));
-                                                    r.Color = ci and(Color3.fromRGB(213, 213, 213)) or(Color3.fromRGB(86, 86, 86));
-                                                    r.Thickness = ci and 1.5 or 1;
-                                                end;
-                                                (function() local r, Qi, Hi = {Cartoon = {RunAnim = 742638842, WalkAnim = 742640026, JumpAnim = 742637942, FallAnim = 742637151, Swim = 742639220, SwimIdle = 742639812, ClimbAnim = 742636889, Idle = {742637544, 742638445, 885477856}}, ["Adidas Community"] = {WalkAnim = 122150855457006, RunAnim = 82598234841035, JumpAnim = 75290611992385, FallAnim = 98600215928904, SwimIdle = 109346520324160, Swim = 133308483266208, Animation1 = 122257458498464, Animation2 = 102357151005774, ClimbAnim = 88763136693023}, ["Adidas Aura"] = {WalkAnim = 83842218823011, RunAnim = 118320322718866, JumpAnim = 109996626521204, FallAnim = 95603166884636, SwimIdle = 94922130551805, Swim = 134530128383903, Animation1 = 110211186840347, Animation2 = 114191137265065, ClimbAnim = 97824616490448}, Zombie = {WalkAnim = 10921355261, RunAnim = 616163682, JumpAnim = 10921351278, FallAnim = 10921350320, SwimIdle = 10921353442, Swim = 10921352344, Animation1 = 10921344533, Animation2 = 10921345304, ClimbAnim = 10921343576}, ["Catwalk Glam"] = {WalkAnim = 109168724482748, RunAnim = 81024476153754, JumpAnim = 116936326516985, FallAnim = 92294537340807, SwimIdle = 98854111361360, Swim = 134591743181628, ClimbAnim = 119377220967554, Animation1 = 133806214992291, Animation2 = 94970088341563}, Toy = {WalkAnim = 10921312010, RunAnim = 10921306285, JumpAnim = 10921308158, FallAnim = 10921307241, SwimIdle = 10921310341, Swim = 10921309319, ClimbAnim = 10921300839, Animation1 = 10921301576}, ["Amazon Unboxed"] = {WalkAnim = 90478085024465, RunAnim = 134824450619865, JumpAnim = 121454505477205, FallAnim = 94788218468396, SwimIdle = 129126268464847, Swim = 105962919001086, ClimbAnim = 121145883950231, Animation1 = 98281136301627}, Vampire = {WalkAnim = 10921326949, RunAnim = 10921320299, JumpAnim = 10921322186, FallAnim = 10921321317, SwimIdle = 10921325443, Swim = 10921324408, ClimbAnim = 10921314188, Animation1 = 10921315373}, Ninja = {RunAnim = 656118852, WalkAnim = 656121766, JumpAnim = 656117878, FallAnim = 656115606, Swim = 656119721, SwimIdle = 656121397, ClimbAnim = 656114359, Idle = {656117400, 656118341, 886742569}}}, {"Cartoon", "Adidas Community", "Adidas Aura", "Zombie", "Catwalk Glam", "Toy", "Amazon Unboxed", "Vampire", "Ninja"}, 1; local Ei = Qi[1]; local function si(bi) if not bi then return nil; end; if type(bi) == "number" then return "rbxassetid://" .. tostring(bi); end; if type(bi) == "string" then if string.sub(bi, 1, 11) == "rbxassetid://" then return bi; end; if string.match(bi, "^%d+$") then return "rbxassetid://" .. bi; end; return bi; end; return nil; end; local function bi(Fi) local Pi = Fi and Fi.Idle; return {idle1 = si(Fi and(Fi.Animation1 or Pi and Pi[1])), idle2 = si(Fi and(Fi.Animation2 or Pi and Pi[2])), walk = si(Fi and(Fi.WalkAnim or Fi.Walk)), run = si(Fi and(Fi.RunAnim or Fi.Run)), jump = si(Fi and(Fi.JumpAnim or Fi.Jump)), fall = si(Fi and(Fi.FallAnim or Fi.Fall)), climb = si(Fi and(Fi.ClimbAnim or Fi.Climb)), swim = si(Fi and(Fi.Swim or Fi.SwimAnim)), swimidle = si(Fi and(Fi.SwimIdle or Fi.SwimIdleAnim))}; end; local function si(Fi, Pi) if not Fi or not Pi then return false; end; local ki = Fi:FindFirstChild("Animate"); if not ki then ki = Instance.new("Animation"); ki.Name = "Animate"; ki.Parent = Fi; end; _G.__ZurichHub_OriginalAnims = _G.__ZurichHub_OriginalAnims or {}; local xi = tostring(m.UserId or "local"); if not _G.__ZurichHub_OriginalAnims [xi] then local _i, Li = {}, {"idle", "walk", "run", "jump", "fall", "climb", "swim", "swimidle"}; for zi, Si in ipairs(Li) do zi = ki:FindFirstChild(Si); if zi then for Li, Li in ipairs(zi:GetChildren()) do pcall(function() _i [Si .. "." .. Li.Name] = Li.AnimationId; end); end; end; end; _G.__ZurichHub_OriginalAnims [xi] = _i; end; local function xi(_i, Li) local zi = _i:FindFirstChild(Li); if not zi then zi = Instance.new("Animation"); zi.Name = Li; zi.Parent = _i; end; return zi; end; local function _i (Li, zi, Si) if not Si then return; end; local gi = Li:FindFirstChild(zi); if not gi then gi = Instance.new("Animation"); gi.Name = zi; gi.Parent = Li; end; gi.AnimationId = Si; end; local Li, zi, Si, gi, Oi, ni, Ji, fi = xi(ki, "idle"), xi(ki, "walk"), xi(ki, "run"), xi(ki, "jump"), xi(ki, "fall"), xi(ki, "climb"), xi(ki, "swim"), xi(ki, "swimidle"); _i (Li, "Animation1", Pi.idle1); _i (Li, "Animation2", Pi.idle2); _i (zi, "WalkAnim", Pi.walk); _i (Si, "RunAnim", Pi.run); _i (gi, "JumpAnim", Pi.jump); _i (Oi, "FallAnim", Pi.fall); _i (ni, "ClimbAnim", Pi.climb); _i (Ji, "Swim", Pi.swim); _i (fi, "SwimIdle", Pi.swimidle); _G.__ZurichHub_Anims = _G.__ZurichHub_Anims or {}; for ki, xi in pairs(Pi) do if xi then _G.__ZurichHub_Anims [ki] = xi; end; end; Pi = Fi:FindFirstChildOfClass("Humanoid"); if Pi then for Fi, Fi in ipairs(Pi:GetPlayingAnimationTracks()) do pcall(function() Fi:Stop(0); end); end; end; return true; end; local function Fi(Pi) if not Pi then return false; end; local ki = tostring(m.UserId or "local"); local xi = _G.__ZurichHub_OriginalAnims and _G.__ZurichHub_OriginalAnims [ki]; if not xi then return false; end; ki = Pi:FindFirstChild("Animate"); if not ki then return false; end; for _i, Li in pairs(xi) do Pi = string.find(_i, "%."); if Pi then local xi, zi = string.sub(_i, 1, Pi - 1), string.sub(_i, Pi + 1); local Pi = ki:FindFirstChild(xi); if not Pi then Pi = Instance.new("Animation"); Pi.Name = xi; Pi.Parent = ki; end; local ki = Pi:FindFirstChild(zi); if not ki then ki = Instance.new("Animation"); ki.Name = zi; ki.Parent = Pi; end; pcall(function() ki.AnimationId = Li; end); end; end; return true; end; local function Pi(ki) local xi = r[ki]; if not xi then return false; end; local _i, Li = bi(xi), m.Character; if Li then return si(Li, _i); else Ei = ki; _G.__pendingAnimationPreset = ki; return true; end; end; local ki = false; local function xi() local _i = Ei or Qi[Hi] or "Cartoon"; local Li = {presetIndex = Hi, presetName = _i, enabled = ki}; local _i, zi = pcall(function() return h:JSONEncode(Li); end); if _i then pcall(function() writefile("AnimationSelector_Config.txt", zi); end); end; end; local function _i () local Li, zi = pcall(function() return isfile("AnimationSelector_Config.txt"); end); if not Li or not zi then return false; end; local Si, gi = pcall(function() return readfile("AnimationSelector_Config.txt"); end); if not Si or not gi or gi == "" then return false; end; Li, zi = pcall(function() return h:JSONDecode(gi); end); if not Li or not zi then return false; end; if zi.presetName and r[zi.presetName] then Ei = zi.presetName; for Li, gi in ipairs(Qi) do if gi == zi.presetName then Hi = Li; break; end; end; elseif zi.presetIndex and zi.presetIndex >= 1 and zi.presetIndex <= #Qi then Hi = zi.presetIndex; Ei = Qi[Hi]; end; Si = Ei; if Si == nil then Ei = Qi[Hi or 1]; end; ki = false; return true; end; pcall(_i); if ki and Ei and r[Ei] then pcall(function() Pi(Ei); end); end; if ki and Ei and m.Character then pcall(function() Pi(Ei); end); end; local Li = Vi(o.Visuals, "ANIMATION PACK"); local zi = Li and Li.Parent; if zi then for Si, gi in ipairs(zi:GetChildren()) do if gi:IsA("Frame") then Si = gi:FindFirstChildOfClass("TextLabel"); if Si and Si.Text == "ANIMATION PACK" then for Si, Si in ipairs(gi:GetChildren()) do if Si:IsA("Frame") and Si.Size and Si.Size.Y and Si.Size.Y.Offset == 1 then Si:Destroy(); break; end; end; break; end; end; end; end; zi = Instance.new("Frame", Li); zi.Size = UDim2.new(1,- 10, 0, 68); zi.Position = UDim2.new(0, 5, 0, 30); zi.BackgroundColor3 = Color3.fromRGB(22, 22, 22); zi.BackgroundTransparency = 0.12; zi.BorderSizePixel = 0; zi.Parent = Li; Instance.new("UICorner", zi).CornerRadius = UDim.new(0, 8); Li = Instance.new("UIStroke", zi); Li.Color = Color3.fromRGB(0, 0, 0); Li.Thickness = 1.2; Li.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; Li.Transparency = 0.15; Li = Instance.new("Frame", zi); Li.Size = UDim2.new(0, 72, 1,- 10); Li.Position = UDim2.new(0, 6, 0, 5); Li.BackgroundColor3 = Color3.fromRGB(35, 35, 35); Li.BackgroundTransparency = 0.08; Li.BorderSizePixel = 0; Instance.new("UICorner", Li).CornerRadius = UDim.new(0, 7); pcall(_i); if ki and Ei and r[Ei] then pcall(function() Pi(Ei); end); end; local _i = Instance.new("TextButton", Li); _i.Size = UDim2.new(1,- 8, 1,- 8); _i.Position = UDim2.new(0, 4, 0, 4); _i.BackgroundColor3 = Color3.fromRGB(55, 55, 55); _i.BorderSizePixel = 0; _i.Text = "OFF"; _i.TextColor3 = Color3.fromRGB(247, 247, 247); _i.TextSize = 10; _i.Font = Enum.Font.GothamBold; _i.AutoButtonColor = false; _i.TextWrapped = false; _i.ZIndex = 6; Instance.new("UICorner", _i).CornerRadius = UDim.new(0, 5); pcall(function(Si) local gi = Instance.new("UIStroke", Si); gi.Color = Color3.fromRGB(255, 255, 255); gi.Thickness = 0.8; gi.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; end, _i); local function Si() _i.Text = ki and "ON" or "OFF"; _i.BackgroundColor3 = ki and(Color3.fromRGB(133, 133, 133)) or(Color3.fromRGB(57, 57, 57)); _i.TextColor3 = Color3.fromRGB(255, 255, 255); _i.Font = Enum.Font.GothamBold; end; _i.Activated:Connect(function() ki = not ki; Si(); if ki then Pi(Ei); elseif m.Character then Fi(m.Character); end; xi(); end); local _i = Instance.new("TextButton"); _i.Size = UDim2.new(0, 32, 0, 32); _i.Position = UDim2.new(0, 88, 0.5,- 16); _i.BackgroundColor3 = Color3.fromRGB(31, 31, 31); _i.BackgroundTransparency = 0.15; _i.BorderSizePixel = 0; _i.Text = "<"; _i.TextColor3 = Color3.fromRGB(245, 245, 245); _i.TextSize = 20; _i.Font = Enum.Font.GothamBold; _i.AutoButtonColor = false; _i.ZIndex = 5; _i.Parent = zi; pcall(function(gi) Instance.new("UICorner", gi).CornerRadius = UDim.new(0, 5); local Oi = Instance.new("UIStroke", gi); Oi.Color = Color3.fromRGB(255, 255, 255); Oi.Thickness = 0.8; Oi.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; end, _i); Li = Instance.new("Frame"); Li.Name = "AnimationPackSelector"; Li.Size = UDim2.new(1,- 122, 0, 30); Li.Position = UDim2.new(0, 108, 0, 19); Li.BackgroundTransparency = 1; Li.Parent = zi; local zi = Instance.new("TextLabel"); zi.Size = UDim2.new(1,- 36, 1, 0); zi.BackgroundTransparency = 1; zi.Text = tostring(Ei or ""); zi.TextColor3 = Color3.fromRGB(245, 245, 245); zi.TextSize = 12; zi.Font = Enum.Font.GothamBold; zi.TextXAlignment = Enum.TextXAlignment.Center; zi.TextYAlignment = Enum.TextYAlignment.Center; zi.ZIndex = 5; zi.Parent = Li; zi.AnchorPoint = Vector2.new(0.5, 0.5); zi.Position = UDim2.new(0.5, 0, 0.5, 4); pcall(function(gi) local Oi = Instance.new("UIStroke", gi); Oi.Color = Color3.fromRGB(255, 255, 255); Oi.Thickness = 0.8; Oi.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; Oi.Transparency = 1; end, zi); local gi = Instance.new("TextButton"); gi.Size = UDim2.new(0, 32, 0, 32); gi.Position = UDim2.new(1,- 32, 0.5,- 16); gi.BackgroundColor3 = Color3.fromRGB(31, 31, 31); gi.BackgroundTransparency = 0.15; gi.BorderSizePixel = 0; gi.Text = ">"; gi.TextColor3 = Color3.fromRGB(245, 245, 245); gi.TextSize = 20; gi.Font = Enum.Font.GothamBold; gi.AutoButtonColor = false; gi.ZIndex = 5; gi.Parent = Li; pcall(function(Oi) Instance.new("UICorner", Oi).CornerRadius = UDim.new(0, 5); local ni = Instance.new("UIStroke", Oi); ni.Color = Color3.fromRGB(255, 255, 255); ni.Thickness = 0.8; ni.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; end, gi); local function Oi(ni, Ji) Ji = Ji or "next"; zi.Text = tostring(ni or ""); zi.TextTransparency = 1; zi.Position = UDim2.new(0.5, Ji == "next" and- 90 or 90, 0.5, 0); X:Create(zi, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0.5, 0), TextTransparency = 0}):Play(); end; local function ni(Ji) local fi = Hi + (Ji == "next" and 1 or- 1); Hi = if(if fi < 1 then #Qi else fi) > #Qi then 1 else if fi < 1 then #Qi else fi; Ei = Qi[Hi]; Oi(Ei, Ji); if ki then Pi(Ei); elseif m.Character then Fi(m.Character); end; xi(); local Qi = Ji == "next" and gi or _i; X:Create(Qi, TweenInfo.new(0.08), {BackgroundColor3 = Color3.fromRGB(70, 70, 70)}):Play(); task.delay(0.08, function() X:Create(Qi, TweenInfo.new(0.08), {BackgroundColor3 = Color3.fromRGB(31, 31, 31)}):Play(); end); end; _i.MouseButton1Click:Connect(function() ni("prev"); end); gi.MouseButton1Click:Connect(function() ni("next"); end); _i.Parent = Li; gi.Parent = Li; zi.Parent = Li; Si(); if ki and Ei then pcall(function() Pi(Ei); end); end; _i.Position = UDim2.new(0,- 8, 0.5,- 12); gi.Position = UDim2.new(1,- 24, 0.5,- 12); _i.MouseEnter:Connect(function() X:Create(_i, TweenInfo.new(0.15), {BackgroundTransparency = 0, TextColor3 = Color3.fromRGB(255, 255, 255)}):Play(); end); _i.MouseLeave:Connect(function() X:Create(_i, TweenInfo.new(0.15), {BackgroundTransparency = 0.15, TextColor3 = Color3.fromRGB(245, 245, 245)}):Play(); end); gi.MouseEnter:Connect(function() X:Create(gi, TweenInfo.new(0.15), {BackgroundTransparency = 0, TextColor3 = Color3.fromRGB(255, 255, 255)}):Play(); end); gi.MouseLeave:Connect(function() X:Create(gi, TweenInfo.new(0.15), {BackgroundTransparency = 0.15, TextColor3 = Color3.fromRGB(245, 245, 245)}):Play(); end); _G.__K4TTrackConn (m.CharacterAdded:Connect(function(Qi) task.wait(0.5); if ki then si(Qi, (bi(r[Ei]))); end; end)); task.spawn(function() task.wait(0.5); if m.Character and ki then local Qi = bi(r[Ei]); si(m.Character, Qi); end; end); end)();
-                                                function _G.__K4TReadSavedPanelVisibility (r)
-                                                    if typeof(readfile) ~= "function" or typeof(isfile) ~= "function" then
-                                                        return false, false;
-                                                    end;
-                                                    local Qi, Hi = pcall(function() if not isfile(r) then return nil; end; return h:JSONDecode(readfile(r)); end);
-                                                    if not Qi or type(Hi) ~= "table" then
-                                                        return false, false;
-                                                    end;
-                                                    return true, Hi.visible == true;
-                                                end;
-                                                local function r(Qi)
-                                                    if Qi == nil then
-                                                        Qi = true;
-                                                    end;
-                                                    if Qi and _G.K4TBypass and _G.K4TBypass.SetVisible then
-                                                        pcall(_G.K4TBypass.SetVisible, false);
-                                                    end;
-                                                    local Hi = game:GetService("Players").LocalPlayer;
-                                                    local Ei = Hi and(Hi:FindFirstChild("PlayerGui"));
-                                                    if Ei and(Ei:FindFirstChild("K4TLaggerGUI")) then
-                                                        Hi = Ei:FindFirstChild("K4TLaggerGUI");
-                                                        if Hi and Qi then
-                                                            Hi.Visible = true;
-                                                        end;
-                                                        if _G.K4TLagger and _G.K4TLagger.SetVisible then
-                                                            _G.K4TLagger.SetVisible(Qi);
-                                                        end;
-                                                        return;
-                                                    end;
-                                                    if _G._K4TLaggerGUILoaded then
-                                                        _G._K4TLaggerGUILoaded = false;
-                                                    end;
-                                                    _G._K4TLaggerGUILoaded = true;
-                                                    _G.__openLaggerGUI = r;
-                                                    task.spawn(function() pcall(function() local Hi = K.LocalPlayer:WaitForChild("PlayerGui"); local Ei = Hi:FindFirstChild("K4TLaggerGUI"); if Ei then Ei:Destroy(); end; local si, bi, Fi, Pi, ki = {TableIncrease = 270, Tries = 1, LoopWaitTime = 0.3, LowEndTableIncrease = 265, LowEndLoopWaitTime = 0.8}, {Main = false, LowEnd = false}, {Main = nil, LowEnd = nil}; local function xi(_i) local Li, zi = {}, {{}}; local Si = zi[1]; for gi = 1, _i, 1 do gi = {}; table.insert(Si, gi); Si = gi; end; for Si = 1, math.min(499999 / (_i + 2), 1500), 1 do table.insert(Li, zi); end; return Li; end; local function _i (Li) if Pi ~= Li or not ki then Pi = Li; ki = xi(Li); end; pcall(function() game:GetService("RobloxReplicatedStorage").SetPlayerBlockList:FireServer(ki); end); end; local function Pi() if Fi.Main then return; end; Fi.Main = task.spawn(function() while bi.Main do local ki, xi, Li = A and 25000 or math.huge, A and(math.min(si.TableIncrease, si.LowEndTableIncrease)) or si.TableIncrease, A and si.LowEndLoopWaitTime or si.LoopWaitTime; pcall(function() game:GetService("NetworkClient"):SetOutgoingKBPSLimit(ki); end); _i (xi); task.wait(Li); end; end); end; local function ki() if Fi.LowEnd then return; end; Fi.LowEnd = task.spawn(function() while bi.LowEnd do pcall(function() game:GetService("NetworkClient"):SetOutgoingKBPSLimit(25000); end); _i (si.LowEndTableIncrease); task.wait(si.LowEndLoopWaitTime); end; end); end; local function xi(_i) if Fi[_i] then task.cancel(Fi[_i]); Fi[_i] = nil; end; end; local function _i () bi.Main = false; bi.LowEnd = false; xi("Main"); xi("LowEnd"); Fi.Payload = nil; Fi.PayloadAmount = nil; Fi.Remote = nil; pcall(function() game:GetService("NetworkClient"):SetOutgoingKBPSLimit(math.huge); end); end; _G.__K4TTrackStopper (_i); local function Fi() bi.Main = not bi.Main; if bi.Main then if bi.LowEnd then bi.LowEnd = false; xi("LowEnd"); if _G.__updateSmallLaggerVisual then _G.__updateSmallLaggerVisual (); end; end; Pi(); else xi("Main"); if not bi.LowEnd then pcall(function() game:GetService("NetworkClient"):SetOutgoingKBPSLimit(math.huge); end); end; end; return bi.Main; end; local function Li() bi.LowEnd = not bi.LowEnd; if bi.LowEnd then if bi.Main then bi.Main = false; xi("Main"); end; ki(); else xi("LowEnd"); if not bi.Main then pcall(function() game:GetService("NetworkClient"):SetOutgoingKBPSLimit(math.huge); end); end; end; return bi.LowEnd; end; local function zi(Si) if type(Si) ~= "string" or #Si < 16 then return false; end; local gi, Oi, ni = Si:sub(1, 8) == "\137PNG\13\10\26\10", Si:sub(1, 2) == "\255\216" or Si:find("JFIF", 1, true) ~= nil or Si:find("Exif", 1, true) ~= nil, Si:sub(1, 4) == "RIFF" and Si:sub(9, 12) == "WEBP"; return gi or Oi or ni; end; local function Si() local gi; pcall(function() gi = typeof(getcustomasset) == "function" and getcustomasset or typeof(getsynasset) == "function" and getsynasset; end); if typeof(writefile) ~= "function" or typeof(isfile) ~= "function" then return "https://files.catbox.moe/qn6x0d.jpg"; end; local Oi = false; pcall(function() Oi = isfile("K4TLagger_qn6x0d.jpg"); end); if not Oi then local Oi, ni = pcall(function() return game:HttpGet("https://files.catbox.moe/qn6x0d.jpg"); end); if not Oi or not zi(ni) then warn("K4T Lagger: no se pudo cargar el logo qn6x0d"); return "rbxassetid://88968171500964"; end; if not pcall(writefile, "K4TLagger_qn6x0d.jpg", ni) then return "https://files.catbox.moe/qn6x0d.jpg"; end; end; if gi then local zi, Oi = pcall(gi, "K4TLagger_qn6x0d.jpg"); if zi and type(Oi) == "string" and Oi ~= "" then return Oi; end; end; return "https://files.catbox.moe/qn6x0d.jpg"; end; local zi, gi, Oi, ni, Ji, fi = Color3.fromRGB(246, 246, 246), Enum.KeyCode.V, false; local oi, qi, Bi, ji, wi, yi, Ui, ei, ai, Wi, Ti, li, Zi, pi = false; local Ci = false; local function ri() return typeof(writefile) == "function" and typeof(readfile) == "function" and typeof(isfile) == "function"; end; local function Yi() if not ri() or not qi then return; end; local vi = {engineVersion = "legacy", mainEnabled = bi.Main, lowEndEnabled = bi.LowEnd, power = si.TableIncrease, keybind = gi and gi.Name or "V", visible = qi.Visible, minimized = Ci, position = {xScale = qi.Position.X.Scale, xOffset = qi.Position.X.Offset, yScale = qi.Position.Y.Scale, yOffset = qi.Position.Y.Offset}}; pcall(function() writefile("K4TLagger_Settings.json", h:JSONEncode(vi)); end); end; local function vi() if not ri() then return nil; end; local ri, Mi = pcall(function() if isfile("K4TLagger_Settings.json") then return h:JSONDecode(readfile("K4TLagger_Settings.json")); end; return nil; end); return ri and Mi or nil; end; local ri = {ButtonA = "PAD A", ButtonB = "PAD B", ButtonX = "PAD X", ButtonY = "PAD Y", ButtonL1 = "PAD L1", ButtonR1 = "PAD R1", ButtonL2 = "PAD L2", ButtonR2 = "PAD R2", ButtonL3 = "PAD L3", ButtonR3 = "PAD R3", ButtonStart = "PAD START", ButtonSelect = "PAD SELECT", DPadUp = "DPAD UP", DPadDown = "DPAD DOWN", DPadLeft = "DPAD LEFT", DPadRight = "DPAD RIGHT"}; local function Mi(ui) return ui and ui.UserInputType and ui.UserInputType.Name:match("^Gamepad%d+$") ~= nil; end; local function ui(ti) return ri[ti.Name] or ti.Name; end; local function ri() if Ji then Ji.Text = ui(gi); Ji.TextColor3 = zi; Ji.BackgroundTransparency = 0.2; end; if fi then fi.Color = Color3.fromRGB(0, 0, 0); end; end; local function ti() Oi, oi = false, false; if ni then ni:Disconnect(); ni = nil; end; ri(); end; Ei = Instance.new("ScreenGui"); Ei.Name = "K4TLaggerGUI"; Ei.ResetOnSpawn = false; Ei.IgnoreGuiInset = true; Ei.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; Ei.Parent = Hi; _G.__K4TTrackConn (Ei.DescendantAdded:Connect(function(Gi) Ki(Gi); end)); qi = Instance.new("Frame"); qi.Name = "MainFrame"; qi.Size = UDim2.fromOffset(320, 328); qi.Position = UDim2.new(0.5,- 160, 0.5,- 164); qi.BackgroundColor3 = Color3.fromRGB(23, 23, 23); qi.BackgroundTransparency = 0.22; qi.BorderSizePixel = 0; qi.ClipsDescendants = true; qi.Active = true; qi.Parent = Ei; qi.Visible = false; Instance.new("UICorner", qi).CornerRadius = UDim.new(0, 18); local Ki, Gi = {bgDark = Color3.fromRGB(15, 15, 15), bgCard = Color3.fromRGB(23, 23, 23), stroke = Color3.fromRGB(86, 86, 86), accent = Color3.fromRGB(126, 126, 126), accentHover = Color3.fromRGB(172, 172, 172), accentDim = Color3.fromRGB(45, 45, 45), text = Color3.fromRGB(241, 241, 241), textMuted = Color3.fromRGB(194, 194, 194), white = Color3.fromRGB(248, 248, 248), toggleOff = Color3.fromRGB(32, 32, 32), toggleOn = Color3.fromRGB(126, 126, 126)}, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out); local function Di(di, Ks) Instance.new("UICorner", di).CornerRadius = UDim.new(0, Ks or 10); end; local function di(Ks, Rs, Xs) local cs = Instance.new("UIStroke", Ks); cs.Color = Rs or Ki.stroke; cs.Thickness = Xs or 1; cs.Transparency = 0.32; cs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; cs.LineJoinMode = Enum.LineJoinMode.Round; Xs = Instance.new("UIGradient", cs); Xs.Rotation = 90; Xs.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(199, 199, 199)), ColorSequenceKeypoint.new(1, Color3.fromRGB(21, 21, 21))}); return cs; end; local function Ks(Rs, Xs, cs) Rs.MouseEnter:Connect(function() X:Create(Rs, Gi, {BackgroundColor3 = cs}):Play(); end); Rs.MouseLeave:Connect(function() X:Create(Rs, Gi, {BackgroundColor3 = Xs}):Play(); end); end; Hi = Instance.new("Frame"); Hi.Name = "Header"; Hi.Size = UDim2.new(1, 0, 0, 42); Hi.BackgroundColor3 = Ki.bgDark; Hi.BackgroundTransparency = 0.16; Hi.BorderSizePixel = 0; Hi.ZIndex = 3; Hi.Parent = qi; Di(Hi, 18); local Rs = Instance.new("ImageLabel", Hi); Rs.Name = "Logo"; Rs.Size = UDim2.fromOffset(24, 24); Rs.Position = UDim2.new(0, 12, 0.5,- 12); Rs.BackgroundTransparency = 1; Rs.Image = Si(); Rs.ScaleType = Enum.ScaleType.Fit; Rs.ZIndex = 4; Di(Rs, 6); Bi = Instance.new("TextLabel", Hi); Bi.Name = "Title"; Bi.Size = UDim2.fromOffset(140, 16); Bi.Position = UDim2.fromOffset(42, 6); Bi.BackgroundTransparency = 1; Bi.Font = Enum.Font.GothamBold; Bi.TextSize = 13; Bi.TextColor3 = Ki.text; Bi.TextXAlignment = Enum.TextXAlignment.Left; Bi.Text = "CYPHER DUELS"; Bi.ZIndex = 4; ji = Instance.new("TextLabel", Hi); ji.Name = "LaggerLabel"; ji.Size = UDim2.fromOffset(140, 12); ji.Position = UDim2.fromOffset(42, 22); ji.BackgroundTransparency = 1; ji.Font = Enum.Font.Gotham; ji.TextSize = 10; ji.TextColor3 = Ki.textMuted; ji.TextXAlignment = Enum.TextXAlignment.Left; ji.Text = "Lagger Panel"; ji.ZIndex = 4; wi = Instance.new("TextButton", Hi); wi.Name = "Minimize"; wi.Size = UDim2.fromOffset(24, 24); wi.Position = UDim2.new(1,- 56, 0.5,- 12); wi.BackgroundColor3 = Ki.bgCard; wi.BorderSizePixel = 0; wi.Font = Enum.Font.GothamBold; wi.TextSize = 14; wi.TextColor3 = Ki.text; wi.Text = "-"; wi.AutoButtonColor = false; wi.ZIndex = 4; Di(wi, 6); Ks(wi, Ki.bgCard, Ki.accentDim); Si = Instance.new("TextButton", Hi); Si.Name = "Close"; Si.Size = UDim2.fromOffset(24, 24); Si.Position = UDim2.new(1,- 28, 0.5,- 12); Si.BackgroundColor3 = Ki.bgCard; Si.BorderSizePixel = 0; Si.Font = Enum.Font.GothamBold; Si.TextSize = 12; Si.TextColor3 = Ki.text; Si.Text = "X"; Si.AutoButtonColor = false; Si.ZIndex = 4; Di(Si, 6); Ks(Si, Ki.bgCard, Ki.accentHover); local Xs = Instance.new("Frame", qi); Xs.Name = "TabBar"; Xs.Size = UDim2.new(1,- 24, 0, 32); Xs.Position = UDim2.fromOffset(12, 50); Xs.BackgroundColor3 = Ki.bgDark; Xs.BackgroundTransparency = 0.14; Xs.BorderSizePixel = 0; Xs.ZIndex = 3; Di(Xs, 10); local cs = Instance.new("UIPadding", Xs); cs.PaddingLeft = UDim.new(0, 4); cs.PaddingRight = UDim.new(0, 4); cs.PaddingTop = UDim.new(0, 4); cs.PaddingBottom = UDim.new(0, 4); cs = Instance.new("UIListLayout", Xs); cs.FillDirection = Enum.FillDirection.Horizontal; cs.HorizontalAlignment = Enum.HorizontalAlignment.Center; cs.VerticalAlignment = Enum.VerticalAlignment.Center; cs.Padding = UDim.new(0, 4); local is = Instance.new("Frame", qi); is.Name = "Content"; is.Size = UDim2.new(1,- 24, 1,- 140); is.Position = UDim2.fromOffset(12, 90); is.BackgroundTransparency = 1; is.ZIndex = 3; local Qs, hs = {}, {}; local function ms(As) local Hs = Instance.new("TextButton", Xs); Hs.Size = UDim2.new(0.33,- 4, 1, 0); Hs.BackgroundColor3 = Ki.bgDark; Hs.BorderSizePixel = 0; Hs.Font = Enum.Font.GothamBold; Hs.TextSize = 11; Hs.TextColor3 = Ki.textMuted; Hs.Text = As; Hs.AutoButtonColor = false; Hs.ZIndex = 4; Di(Hs, 6); hs[As] = Hs; return Hs; end; local As, Hs, Es, ss = ms("Main"), ms("Keybind"), ms("Settings"), "Main"; local function bs(Vs) ss = Vs; for Fs, Ns in pairs(hs) do local hs = Fs == Vs; X:Create(Ns, Gi, {BackgroundColor3 = hs and Ki.accent or Ki.bgDark, TextColor3 = hs and Ki.white or Ki.textMuted}):Play(); end; for Gi, hs in pairs(Qs) do hs.Visible = Gi == Vs; end; end; As.Activated:Connect(function() bs("Main"); end); Hs.Activated:Connect(function() bs("Keybind"); end); Es.Activated:Connect(function() bs("Settings"); end); local function Gi(hs) local Vs = Instance.new("Frame", is); Vs.Name = hs .. "Page"; Vs.Size = UDim2.fromScale(1, 1); Vs.BackgroundTransparency = 1; Vs.ZIndex = 3; Qs[hs] = Vs; return Vs; end; Es, ms, As = Gi("Main"), Gi("Keybind"), Gi("Settings"); cs = Instance.new("UIListLayout", Es); cs.Padding = UDim.new(0, 10); cs.SortOrder = Enum.SortOrder.LayoutOrder; local function Qs(hs, Vs, Fs) local Ns = Instance.new("Frame", hs); Ns.Size = UDim2.new(1, 0, 0, Vs); Ns.BackgroundColor3 = Ki.bgCard; Ns.BackgroundTransparency = 0.2; Ns.BorderSizePixel = 0; Ns.LayoutOrder = Fs or 1; Ns.ZIndex = 3; Di(Ns, 12); di(Ns); return Ns; end; local function hs(Vs, Fs) local Ns = Instance.new("TextLabel", Vs); Ns.Size = UDim2.new(0.48, 0, 1, 0); Ns.Position = UDim2.fromOffset(14, 0); Ns.BackgroundTransparency = 1; Ns.Font = Enum.Font.GothamMedium; Ns.TextSize = 12; Ns.TextColor3 = Ki.text; Ns.TextXAlignment = Enum.TextXAlignment.Left; Ns.Text = Fs; Ns.ZIndex = 4; return Ns; end; cs = Qs(Es, 40, 1); hs(cs, "Device"); Hs = Instance.new("TextLabel", cs); Hs.Size = UDim2.fromOffset(90, 26); Hs.Position = UDim2.new(1,- 104, 0.5,- 13); Hs.BackgroundColor3 = Ki.bgDark; Hs.Font = Enum.Font.GothamBold; Hs.TextSize = 11; Hs.TextColor3 = Ki.text; Hs.Text = A and "Mobile" or "PC"; Hs.ZIndex = 4; Di(Hs, 6); Gi = Qs(Es, 40, 2); hs(Gi, "Intensity"); local Vs, Fs = {}, {{"LOW", 120}, {"MID", 210}, {"HARD", 270}}; for Ns, Is in ipairs(Fs) do Hs = Instance.new("TextButton", Gi); Hs.Size = UDim2.fromOffset(50, 26); Hs.Position = UDim2.new(1,- 170 + (Ns - 1) * 56, 0.5,- 13); Hs.BackgroundColor3 = Is[1] == "HARD" and Ki.accent or Ki.bgDark; Hs.BorderSizePixel = 0; Hs.Font = Enum.Font.GothamBold; Hs.TextSize = 10; Hs.TextColor3 = Is[1] == "HARD" and Ki.white or Ki.textMuted; Hs.Text = Is[1]; Hs.AutoButtonColor = false; Hs.ZIndex = 4; Di(Hs, 6); Vs[Is[1]] = {button = Hs, power = Is[2]}; end; Wi = Instance.new("TextButton", Es); Wi.Name = "ActivateButton"; Wi.Size = UDim2.new(1, 0, 0, 44); Wi.BackgroundColor3 = Ki.accent; Wi.BorderSizePixel = 0; Wi.Font = Enum.Font.GothamBold; Wi.TextSize = 15; Wi.TextColor3 = Ki.white; Wi.Text = "ACTIVATE"; Wi.AutoButtonColor = false; Wi.LayoutOrder = 3; Wi.ZIndex = 4; Di(Wi, 12); Ks(Wi, Ki.accent, Ki.accentHover); Hs = Qs(Es, 34, 4); hs(Hs, "Status"); Ui = Instance.new("TextLabel", Hs); Ui.Size = UDim2.fromOffset(92, 24); Ui.Position = UDim2.new(1,- 106, 0.5,- 12); Ui.BackgroundTransparency = 1; Ui.Font = Enum.Font.GothamBold; Ui.TextSize = 10; Ui.TextColor3 = Ki.textMuted; Ui.Text = "LAGGER: OFF"; Ui.ZIndex = 4; ei = Instance.new("Frame", Hs); ei.Size = UDim2.fromOffset(34, 18); ei.Position = UDim2.new(1,- 48, 0.5,- 9); ei.BackgroundColor3 = Ki.toggleOff; ei.BorderSizePixel = 0; ei.ZIndex = 4; Di(ei, 9); ai = Instance.new("Frame", ei); ai.Size = UDim2.fromOffset(12, 12); ai.Position = UDim2.new(0, 3, 0.5,- 6); ai.BackgroundColor3 = Ki.white; ai.BorderSizePixel = 0; ai.ZIndex = 5; Di(ai, 6); Gi = Instance.new("TextLabel", ms); Gi.Size = UDim2.new(1, 0, 0, 30); Gi.BackgroundTransparency = 1; Gi.Font = Enum.Font.GothamMedium; Gi.TextSize = 12; Gi.TextColor3 = Ki.textMuted; Gi.Text = "Press a key to set activate bind"; Gi.ZIndex = 4; Ji = Instance.new("TextButton", ms); Ji.Name = "KeybindButton"; Ji.Size = UDim2.new(1, 0, 0, 44); Ji.Position = UDim2.fromOffset(0, 40); Ji.BackgroundColor3 = Ki.bgCard; Ji.BackgroundTransparency = 0.2; Ji.BorderSizePixel = 0; Ji.Font = Enum.Font.GothamBold; Ji.TextSize = 14; Ji.TextColor3 = Ki.text; Ji.Text = ui(gi); Ji.AutoButtonColor = false; Ji.ZIndex = 4; Di(Ji, 12); fi = di(Ji); Gi = Instance.new("UIListLayout", As); Gi.Padding = UDim.new(0, 8); Gi.SortOrder = Enum.SortOrder.LayoutOrder; Fs = Qs(As, 48, 1); Fs.Name = "PowerControl"; hs(Fs, "Power").Size = UDim2.new(1,- 28, 0, 20); Ti = Instance.new("TextLabel", Fs); Ti.Size = UDim2.fromOffset(80, 20); Ti.Position = UDim2.new(1,- 94, 0, 0); Ti.BackgroundTransparency = 1; Ti.Font = Enum.Font.GothamBold; Ti.TextColor3 = Ki.text; Ti.TextSize = 10; Ti.TextXAlignment = Enum.TextXAlignment.Right; Ti.ZIndex = 4; li = Instance.new("Frame", Fs); li.Name = "Bar"; li.Size = UDim2.new(1,- 28, 0, 8); li.Position = UDim2.new(0, 14, 1,- 16); li.BackgroundColor3 = Ki.bgDark; li.BorderSizePixel = 0; li.ZIndex = 4; Di(li, 4); Zi = Instance.new("Frame", li); Zi.Name = "Fill"; Zi.Size = UDim2.fromScale(0, 1); Zi.BackgroundColor3 = Ki.accent; Zi.BorderSizePixel = 0; Zi.ZIndex = 5; Di(Zi, 4); pi = Instance.new("Frame", li); pi.Name = "Knob"; pi.AnchorPoint = Vector2.new(0.5, 0.5); pi.Size = UDim2.fromOffset(14, 14); pi.BackgroundColor3 = Ki.white; pi.BorderSizePixel = 0; pi.ZIndex = 6; Di(pi, 7); ms = Instance.new("TextButton", li); ms.Name = "PowerSlider"; ms.Size = UDim2.new(1, 12, 0, 24); ms.Position = UDim2.new(0,- 6, 0.5,- 12); ms.BackgroundTransparency = 1; ms.Text = ""; ms.ZIndex = 7; local ui, Gi, Ns = Instance.new("UIScale", qi), 100, Qs(As, 36, 2); hs(Ns, "GUI Size"); local Is = Instance.new("TextLabel", Ns); Is.Size = UDim2.fromOffset(50, 26); Is.Position = UDim2.new(1,- 86, 0.5,- 13); Is.BackgroundTransparency = 1; Is.Font = Enum.Font.GothamBold; Is.TextSize = 12; Is.TextColor3 = Ki.text; Is.Text = "100%"; Is.ZIndex = 4; Hs = Instance.new("TextButton", Ns); Hs.Size = UDim2.fromOffset(28, 26); Hs.Position = UDim2.new(1,- 118, 0.5,- 13); Hs.BackgroundColor3 = Ki.bgDark; Hs.TextColor3 = Ki.text; Hs.Text = "-"; Hs.ZIndex = 4; Di(Hs, 6); Fs = Instance.new("TextButton", Ns); Fs.Size = UDim2.fromOffset(28, 26); Fs.Position = UDim2.new(1,- 34, 0.5,- 13); Fs.BackgroundColor3 = Ki.bgDark; Fs.TextColor3 = Ki.text; Fs.Text = "+"; Fs.ZIndex = 4; Di(Fs, 6); local function Ps(ks) Gi = math.clamp(Gi + ks, 60, 140); Is.Text = tostring(Gi) .. "%"; ui.Scale = Gi / 100; end; Hs.Activated:Connect(function() Ps(- 10); end); Fs.Activated:Connect(function() Ps(10); end); cs = Qs(As, 36, 3); hs(cs, "Reset Position"); Ns = Instance.new("TextButton", cs); Ns.Size = UDim2.fromOffset(70, 26); Ns.Position = UDim2.new(1,- 84, 0.5,- 13); Ns.BackgroundColor3 = Ki.accent; Ns.BorderSizePixel = 0; Ns.Font = Enum.Font.GothamBold; Ns.TextSize = 11; Ns.TextColor3 = Ki.white; Ns.Text = "RESET"; Ns.AutoButtonColor = false; Ns.ZIndex = 4; Di(Ns, 6); Ks(Ns, Ki.accent, Ki.accentHover); Ns.Activated:Connect(function() qi.Position = UDim2.new(0.5,- 160, 0.5,- 164); Yi(); end); local ui = Instance.new("Frame", qi); ui.Name = "Footer"; ui.Size = UDim2.new(1, 0, 0, 36); ui.Position = UDim2.new(0, 0, 1,- 36); ui.BackgroundColor3 = Ki.bgDark; ui.BackgroundTransparency = 0.16; ui.BorderSizePixel = 0; ui.ZIndex = 3; Es = Instance.new("TextLabel", ui); Es.Size = UDim2.new(1,- 28, 1, 0); Es.Position = UDim2.fromOffset(14, 0); Es.BackgroundTransparency = 1; Es.Font = Enum.Font.GothamMedium; Es.TextSize = 11; Es.TextColor3 = Ki.textMuted; Es.TextXAlignment = Enum.TextXAlignment.Left; Es.Text = ""; Es.ZIndex = 4; yi = Instance.new("TextButton", Hi); yi.Name = "MinimizedToggle"; yi.Size = UDim2.fromOffset(72, 24); yi.Position = UDim2.new(1,- 136, 0.5,- 12); yi.BackgroundColor3 = Ki.bgCard; yi.BorderSizePixel = 0; yi.Font = Enum.Font.GothamBold; yi.TextSize = 11; yi.TextColor3 = Ki.text; yi.Text = "LAG: OFF"; yi.Visible = false; yi.ZIndex = 4; Di(yi, 6); di(yi); for Gi, Gi in ipairs(qi:GetDescendants()) do if Gi:IsA("GuiObject") then Gi.BorderSizePixel = 0; if(Gi:IsA("Frame") or(Gi:IsA("TextLabel")) or(Gi:IsA("TextButton")) or(Gi:IsA("TextBox")) or(Gi:IsA("ImageLabel"))) and Gi.BackgroundTransparency < 1 and not Gi:FindFirstChildOfClass("UICorner") then Di(Gi, 10); end; end; end; bs("Main"); local Gi = false; local function Di(di, Ks) di = math.clamp(math.floor((tonumber(di) or 0) + 0.5), 0, 290); si.TableIncrease = di; local cs = di / 290; Zi.Size = UDim2.fromScale(cs, 1); pi.Position = UDim2.new(cs, 0, 0.5, 0); Ti.Text = "POWER: " .. tostring(di); cs = di <= 165 and "LOW" or(di <= 240 and "MID" or "HARD"); for Ti, Zi in pairs(Vs) do di = Ti == cs; Zi.button.BackgroundColor3 = di and Ki.accent or Ki.bgDark; Zi.button.TextColor3 = di and Ki.white or Ki.textMuted; end; if Ks then Yi(); end; end; local function Ti(Zi) local pi = li.AbsoluteSize.X; if pi <= 0 then return; end; Di(math.clamp((Zi.Position.X - li.AbsolutePosition.X) / pi, 0, 1) * 290, false); end; Di(si.TableIncrease, false); for li, li in pairs(Vs) do li.button.Activated:Connect(function() Di(li.power, true); end); end; ms.InputBegan:Connect(function(li) if li.UserInputType == Enum.UserInputType.MouseButton1 or li.UserInputType == Enum.UserInputType.Touch then Gi = true; Ti(li); end; end); _G.__K4TTrackConn (R.InputChanged:Connect(function(li) if Gi and(li.UserInputType == Enum.UserInputType.MouseMovement or li.UserInputType == Enum.UserInputType.Touch) then Ti(li); end; end)); _G.__K4TTrackConn (R.InputEnded:Connect(function(Ti) if Gi and(Ti.UserInputType == Enum.UserInputType.MouseButton1 or Ti.UserInputType == Enum.UserInputType.Touch) then Gi = false; Di(si.TableIncrease, true); end; end)); Ji.Activated:Connect(function() if Oi then return; end; Oi = true; Ji.Text = "..."; Ji.TextColor3 = zi; Ji.BackgroundTransparency = 0.6; if fi then fi.Color = Color3.fromRGB(0, 0, 0); end; ni = R.InputBegan:Connect(function(zi) if not Oi then return; end; local Ji = zi.UserInputType == Enum.UserInputType.Keyboard; if Ji or Mi(zi) then if zi.KeyCode == Enum.KeyCode.Unknown then return; end; if Ji and zi.KeyCode == Enum.KeyCode.Escape then ti(); return; end; gi, Oi, oi = zi.KeyCode, false, true; if ni then ni:Disconnect(); ni = nil; end; ri(); Yi(); task.delay(0.3, function() oi = false; end); end; end); task.delay(5, function() if Oi then ti(); end; end); end); local function zi(ni, Ji) local fi = ni and(UDim2.new(1,- 17, 0.5,- 6)) or(UDim2.new(0, 3, 0.5,- 6)); if Ji then X:Create(ai, TweenInfo.new(0.15), {Position = fi}):Play(); else ai.Position = fi; end; Ui.Text = ni and "LAGGER: ON" or "LAGGER: OFF"; Ui.TextColor3 = ni and Ki.white or Ki.textMuted; ei.BackgroundColor3 = ni and Ki.toggleOn or Ki.toggleOff; Wi.Text = ni and "DEACTIVATE" or "ACTIVATE"; yi.Text = ni and "LAG: ON" or "LAG: OFF"; yi.BackgroundColor3 = ni and Ki.accent or Ki.bgCard; yi.TextColor3 = Ki.white; end; Wi.MouseButton1Click:Connect(function() zi(Fi(), true); Yi(); end); yi.Activated:Connect(function() zi(Fi(), true); Yi(); end); Si.MouseButton1Click:Connect(function() qi.Visible = false; ci = false; ii(); Yi(); end); local Ki, Si = UDim2.fromOffset(320, 328), UDim2.fromOffset(320, 42); local function ni(Ji, fi) Ci = Ji == true; wi.Text = Ci and "+" or "-"; yi.Visible = Ci; Rs.Visible = false; Bi.Visible = not Ci; ji.Visible = not Ci; Xs.Visible = not Ci; is.Visible = not Ci; ui.Visible = not Ci; Ji = Ci and Si or Ki; if fi then X:Create(qi, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = Ji}):Play(); else qi.Size = Ji; end; if not Ci then bs(ss); end; end; wi.Activated:Connect(function() ni(not Ci, true); Yi(); end); _G.__K4TTrackConn (R.InputBegan:Connect(function(Ki, Si) if Oi then return; end; if oi then return; end; local Oi = Mi(Ki); if Si and not Oi then return; end; if Ki.UserInputType ~= Enum.UserInputType.Keyboard and not Oi then return; end; if Ki.KeyCode ~= gi then return; end; zi(Fi(), true); Yi(); end)); local Ki = 0; qi:GetPropertyChangedSignal("Position"):Connect(function() Ki += 1; local Si = Ki; task.delay(0.3, function() if Si == Ki then Yi(); end; end); end); local Ki, Si, Oi = false; Hi.InputBegan:Connect(function(Hi) if Hi.UserInputType == Enum.UserInputType.MouseButton1 or Hi.UserInputType == Enum.UserInputType.Touch then Ki = true; Si = Hi.Position; Oi = qi.Position; end; end); _G.__K4TTrackConn (R.InputChanged:Connect(function(Hi) if not Ki then return; end; if Hi.UserInputType ~= Enum.UserInputType.MouseMovement and Hi.UserInputType ~= Enum.UserInputType.Touch then return; end; local Ji = Hi.Position - Si; qi.Position = UDim2.new(Oi.X.Scale, Oi.X.Offset + Ji.X, Oi.Y.Scale, Oi.Y.Offset + Ji.Y); end)); _G.__K4TTrackConn (R.InputEnded:Connect(function(Hi) local Si = Hi.UserInputType == Enum.UserInputType.MouseButton1 or Hi.UserInputType == Enum.UserInputType.Touch; if Si then Ki = false; end; end)); local function Hi() local Si = vi(); if not Si then zi(false, false); ri(); qi.Visible = Qi == true; ci = qi.Visible; ii(); Yi(); return; end; if Si.keybind then local Oi = Enum.KeyCode[Si.keybind]; if Oi then gi = Oi; end; end; if Si.power ~= nil then local Oi = tonumber(Si.power); Di((if Si.engineVersion ~= "legacy" and Oi == 90 then 270 else Oi) or si.TableIncrease, false); end; ri(); if Si.mainEnabled ~= nil then bi.Main = Si.mainEnabled == true and not A; if bi.Main then Pi(); end; zi(bi.Main, false); end; if Si.lowEndEnabled ~= nil then bi.LowEnd = Si.lowEndEnabled == true and not A; if bi.LowEnd then ki(); end; end; if Si.position and not _G.__K4TGuiPositionsReset then pcall(function() qi.Position = UDim2.new(Si.position.xScale, Si.position.xOffset, Si.position.yScale, Si.position.yOffset); end); end; ni(Si.minimized == true, false); if Si.visible ~= nil then qi.Visible = Qi == true and true or Si.visible and true or false; else qi.Visible = Qi == true; end; ci = qi.Visible; ii(); Yi(); end; for Qi, Qi in ipairs(Ei:GetDescendants()) do if Qi:IsA("TextLabel") or(Qi:IsA("TextButton")) or(Qi:IsA("TextBox")) then Qi:SetAttribute("K4TKeepBlackText", true); Qi.TextStrokeColor3 = Color3.fromRGB(0, 0, 0); Qi.TextStrokeTransparency = 0.2; end; end; Hi(); Yi(); _G.K4TLagger = {Stop = function() _i (); end, ResetPosition = function() Ki = false; qi.Position = UDim2.new(0.5,- 160, 0.5,- 164); Yi(); end, IsEnabled = function() return bi.Main; end, IsLowEndEnabled = function() return bi.LowEnd; end, Toggle = function() local Ki = Fi(); zi(Ki, true); Yi(); return Ki; end, ToggleLowEnd = function() local Ki = Li(); Yi(); return Ki; end, SetEnabled = function(Ki) if bi.Main ~= Ki then bi.Main = Ki; if Ki then if bi.LowEnd then bi.LowEnd = false; xi("LowEnd"); end; Pi(); else xi("Main"); end; zi(bi.Main, true); Yi(); end; end, SetLowEndEnabled = function(Ki) if bi.LowEnd ~= Ki then bi.LowEnd = Ki; if Ki then if bi.Main then bi.Main = false; xi("Main"); zi(false, true); end; ki(); else xi("LowEnd"); end; Yi(); end; end, GetPower = function() return si.TableIncrease; end, SetPower = function(Ki) Di(Ki, true); end, GetKeybind = function() return gi; end, SetKeybind = function(Ki) local Qi = if typeof(Ki) == "string" then Enum.KeyCode[Ki] else if typeof(Ki) == "EnumItem" and Ki.EnumType == Enum.KeyCode then Ki else nil; if Qi then gi = Qi; ri(); Yi(); end; end, SetBackground = function() end, GetBackground = function() return 1; end, SetVisible = function(Ki) if qi then local Qi = Ki and true or false; qi.Visible = Qi; ci = Qi; ii(); Yi(); end; end, SaveSettings = function() Yi(); end}; end); end);
-                                                end;
-                                                _G.__openLaggerGUI = r;
-                                                local function Ki()
-                                                    ci = false;
-                                                    ii();
-                                                    if _G.K4TLagger and _G.K4TLagger.SetVisible then
-                                                        _G.K4TLagger.SetVisible(false);
-                                                    end;
-                                                    if _G.K4TLagger and _G.K4TLagger.SaveSettings then
-                                                        _G.K4TLagger.SaveSettings();
-                                                    end;
-                                                end;
-                                                u(Z, function() ci = not ci; ii(); if ci then if _G._K4TLaggerGUILoaded then if _G.K4TLagger and _G.K4TLagger.SetVisible then _G.K4TLagger.SetVisible(true); end; if _G.K4TLagger and _G.K4TLagger.SaveSettings then _G.K4TLagger.SaveSettings(); end; else r(true); end; else Ki(); end; end);
-                                                local Z, Ki = _G.__K4TReadSavedPanelVisibility ("K4TLagger_Settings.json");
-                                                ci = Z and Ki or false;
-                                                ii();
-                                                if Z then
-                                                    r(false);
-                                                end;
-                                                local r = false;
-                                                local function ci()
-                                                    Q.BackgroundColor3 = r and(Color3.fromRGB(126, 126, 126)) or(Color3.fromRGB(32, 32, 32));
-                                                    Q.TextColor3 = r and(Color3.fromRGB(248, 248, 248)) or(Color3.fromRGB(203, 203, 203));
-                                                    e.Color = r and(Color3.fromRGB(213, 213, 213)) or(Color3.fromRGB(86, 86, 86));
-                                                    e.Thickness = r and 1.5 or 1;
-                                                end;
-                                                function _G.__syncBypassVisual ()
-                                                    ci();
-                                                end;
-                                                local function e(ii)
-                                                    if ii == nil then
-                                                        ii = true;
-                                                    end;
-                                                    if ii and _G.K4TLagger and _G.K4TLagger.SetVisible then
-                                                        pcall(_G.K4TLagger.SetVisible, false);
-                                                    end;
-                                                    local Qi = game:GetService("Players").LocalPlayer;
-                                                    local Hi = Qi and(Qi:FindFirstChild("PlayerGui"));
-                                                    if Hi and(Hi:FindFirstChild("K4TBypassGUI")) then
-                                                        if ii then
-                                                            pcall(function() if _G.K4TBypass and _G.K4TBypass.SetVisible then _G.K4TBypass.SetVisible(true); end; end);
-                                                        end;
-                                                        return;
-                                                    end;
-                                                    if _G._K4TBypassGUILoaded then
-                                                        _G._K4TBypassGUILoaded = false;
-                                                    end;
-                                                    _G._K4TBypassGUILoaded = true;
-                                                    task.spawn(function() pcall(function() if not H.alive then return; end; local Qi, Hi = game:GetService("NetworkClient"), K.LocalPlayer; local Ei = Hi:WaitForChild("PlayerGui"); local si = Ei:FindFirstChild("K4TBypassGUI"); if si then si:Destroy(); end; local bi, Fi, Pi, ki = {Power = 97000, PCPower = 97000, MobilePower = 72000, Mode = "PC", SpamDelay = 0.12, Version = "V1", DropPaused = false}, false; local function xi(_i) local Li, zi = {}, {{}}; local Si = zi[1]; for gi = 1, 186, 1 do gi = {}; table.insert(Si, gi); Si = gi; end; for Si = 1, math.floor(_i / 188), 1 do table.insert(Li, zi); end; return Li; end; local function _i (Li) local zi, Si = {}, {{}}; local gi = Si[1]; for Oi = 1, 296, 1 do Oi = {}; table.insert(gi, Oi); gi = Oi; end; for gi = 1, math.floor(Li / 298), 1 do table.insert(zi, Si); end; return zi; end; local function Li(zi) return bi.Version == "V1" and(xi(zi)) or(_i (zi)); end; local function xi() if Fi then return true; end; Fi = true; pcall(function() Qi:SetOutgoingKBPSLimit(math.huge); end); Pi = Li(bi.Power); local _i = game:FindFirstChild("RobloxReplicatedStorage"); local Li = _i and(_i:FindFirstChild("SetPlayerBlockList")); if not Li then Fi = false; return; end; ki = task.spawn(function() while Fi do if Pi then pcall(function() Li:FireServer(Pi); end); end; task.wait(bi.SpamDelay); end; end); return true; end; local function _i (Li) Fi = false; if ki then pcall(function() task.cancel(ki); ki = nil; end); end; Pi = nil; if not Li then pcall(function() Qi:SetOutgoingKBPSLimit(math.huge); end); end; end; local function Qi(Pi) local ki = bi.Mode == "PC" and 150000 or 100000; bi.Power = math.clamp(Pi, 10000, ki); if bi.Mode == "PC" then bi.PCPower = bi.Power; else bi.MobilePower = bi.Power; end; if Fi then _i (); task.wait(0.05); xi(); end; end; local function Pi(ki) if ki ~= "V1" and ki ~= "V2" then return; end; bi.Version = ki; bi.Power = ki == "V1" and 97000 or 100000; if bi.Mode == "PC" then bi.PCPower = bi.Power; else bi.MobilePower = bi.Power; end; if powerBox then powerBox.Text = tostring(bi.Power); end; if Fi then _i (); task.wait(0.05); xi(); end; end; local function ki(Li) if type(Li) ~= "string" or #Li < 16 then return false; end; local zi, Si, gi = Li:sub(1, 8) == "\137PNG\13\10\26\10", Li:sub(1, 2) == "\255\216" or Li:find("JFIF", 1, true) ~= nil or Li:find("Exif", 1, true) ~= nil, Li:sub(1, 4) == "RIFF" and Li:sub(9, 12) == "WEBP"; return zi or Si or gi; end; local Li, zi, Si = {((function() local gi; pcall(function() gi = typeof(getcustomasset) == "function" and getcustomasset or typeof(getsynasset) == "function" and getsynasset; end); if typeof(writefile) ~= "function" or typeof(isfile) ~= "function" then return "https://files.catbox.moe/clcelu.jpg"; end; local Oi = false; pcall(function() Oi = isfile("K4TBypass_clcelu.jpg"); end); if not Oi then local Oi, ni = pcall(function() return game:HttpGet("https://files.catbox.moe/clcelu.jpg"); end); if not Oi or not ki(ni) then warn("K4T Bypass: no se pudo descargar el fondo clcelu"); return "rbxassetid://94763047376005"; end; if not pcall(writefile, "K4TBypass_clcelu.jpg", ni) then return "https://files.catbox.moe/clcelu.jpg"; end; end; if gi then local ki, Oi = pcall(gi, "K4TBypass_clcelu.jpg"); if ki and type(Oi) == "string" and Oi ~= "" then return Oi; end; end; return "https://files.catbox.moe/clcelu.jpg"; end)())}, Color3.fromRGB(213, 213, 213), Color3.fromRGB(64, 64, 64); local ki, gi, Oi, ni, Ji, fi, oi, qi, Bi, ji, wi, yi, Ui; local ei, ai, Wi, Ti, li = false, 1, false, {}, Enum.UserInputType.Keyboard; Ti.inputType = li; li = Enum.KeyCode.Five; Ti.keyCode = li; local Zi = false; local function pi() return typeof(writefile) == "function" and typeof(readfile) == "function" and typeof(isfile) == "function"; end; local function Ci() if not pi() or not oi then return; end; local ri = Ti and {inputType = Ti.inputType.Name, keyCode = Ti.keyCode.Name} or nil; local Yi = {power = ki and ki.Text or "97000", pcPower = bi.PCPower, mobilePower = bi.MobilePower, mode = bi.Mode, autoOnSteal = Wi or false, keybind = ri, background = ai or 1, visible = oi.Visible, minimized = ei, position = {xScale = oi.Position.X.Scale, xOffset = oi.Position.X.Offset, yScale = oi.Position.Y.Scale, yOffset = oi.Position.Y.Offset}, bypassEnabled = Fi or false, manualOverride = Zi or false, bypassVersion = bi.Version or "V1"}; pcall(function() writefile("K4TBypass_Settings.json", h:JSONEncode(Yi)); end); end; local function ri() if not pi() then return nil; end; local pi, Yi = pcall(function() if isfile("K4TBypass_Settings.json") then return h:JSONDecode(readfile("K4TBypass_Settings.json")); end; return nil; end); return pi and Yi or nil; end; local h = Instance.new("ScreenGui"); h.Name = "K4TBypassGUI"; h.ResetOnSpawn = false; h.IgnoreGuiInset = true; h.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; if not H.alive then h:Destroy(); return; end; h.Parent = Ei; _G.__K4TRegisterThemeRoot (h);
-oi = Instance.new("Frame"); oi.Name = "MainFrame"; oi.Size = UDim2.new(0, 320, 0, 328); oi.Position = UDim2.new(0.5,- 160, 0.5,- 164); oi.BackgroundColor3 = Color3.fromRGB(23, 23, 23); oi.BackgroundTransparency = 0.22; oi.BorderSizePixel = 0; oi.ClipsDescendants = true; oi.Active = true; oi.Draggable = false; oi.Parent = h; oi.Visible = false; local pi = Instance.new("UIAspectRatioConstraint"); pi.AspectRatio = 0.9756097561; pi.Parent = oi; if A then li = Instance.new("UIScale"); li.Name = "MobilePanelScale"; li.Scale = 0.82; li.Parent = oi; end; Instance.new("UICorner", oi).CornerRadius = UDim.new(0, 16); local Yi = Instance.new("UIStroke", oi); Yi.Color = Color3.fromRGB(86, 86, 86); Yi.Thickness = 1.2; Yi.Transparency = 1; Yi.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; qi = Instance.new("ImageLabel"); qi.Name = "BgImageLabel"; qi.Size = UDim2.new(1, 0, 1, 0); qi.BackgroundTransparency = 1; qi.Image = Li[1]; qi.ImageTransparency = 0; qi.ScaleType = Enum.ScaleType.Crop; qi.ZIndex = 0; qi.Parent = oi; qi.Visible = true; Instance.new("UICorner", qi).CornerRadius = UDim.new(0, 16); _G.__K4TRoundPanelBackground (qi, oi); _G.__K4TAddUnifiedPanelShade (oi, 16, 1); local vi = Instance.new("UIStroke", oi); vi.Name = "Glow"; vi.Color = Color3.fromRGB(191, 191, 191); vi.Thickness = 4; vi.Transparency = 1; vi.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; local Mi = Instance.new("UIStroke", oi); Mi.Name = "Glow2"; Mi.Color = Color3.fromRGB(255, 255, 255); Mi.Thickness = 6; Mi.Transparency = 1; Mi.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; local ui = Instance.new("Frame"); ui.Size = UDim2.new(1, 0, 1,- 46); ui.Position = UDim2.fromOffset(0, 46); ui.BackgroundTransparency = 1; ui.ZIndex = 3; ui.Parent = oi;
-local K4TBypassHeader = Instance.new("Frame");
-K4TBypassHeader.Name = "Header";
-K4TBypassHeader.Size = UDim2.new(1, 0, 0, 42);
-K4TBypassHeader.Position = UDim2.fromOffset(0, 0);
-K4TBypassHeader.BackgroundColor3 = Color3.fromRGB(15, 15, 15);
-K4TBypassHeader.BackgroundTransparency = 0.16;
-K4TBypassHeader.BorderSizePixel = 0;
-K4TBypassHeader.ZIndex = 10;
-K4TBypassHeader.Parent = oi;
-Instance.new("UICorner", K4TBypassHeader).CornerRadius = UDim.new(0, 18);
-local K4TBypassBadge = Instance.new("Frame", K4TBypassHeader);
-K4TBypassBadge.Size = UDim2.fromOffset(26, 26);
-K4TBypassBadge.Position = UDim2.fromOffset(12, 8);
-K4TBypassBadge.BackgroundColor3 = Color3.fromRGB(126, 126, 126);
-K4TBypassBadge.BorderSizePixel = 0;
-K4TBypassBadge.ZIndex = 11;
-Instance.new("UICorner", K4TBypassBadge).CornerRadius = UDim.new(1, 0);
-local K4TBypassBadgeText = Instance.new("TextLabel", K4TBypassBadge);
-K4TBypassBadgeText.Size = UDim2.fromScale(1, 1);
-K4TBypassBadgeText.BackgroundTransparency = 1;
-K4TBypassBadgeText.Text = "4K";
-K4TBypassBadgeText.TextColor3 = Color3.fromRGB(248, 248, 248);
-K4TBypassBadgeText.Font = Enum.Font.GothamBlack;
-K4TBypassBadgeText.TextSize = 9;
-K4TBypassBadgeText.ZIndex = 12;
-local K4TBypassTitle = Instance.new("TextLabel", K4TBypassHeader);
-K4TBypassTitle.Size = UDim2.fromOffset(150, 16);
-K4TBypassTitle.Position = UDim2.fromOffset(46, 6);
-K4TBypassTitle.BackgroundTransparency = 1;
-K4TBypassTitle.Text = "CYPHER DUELS";
-K4TBypassTitle.TextColor3 = Color3.fromRGB(241, 241, 241);
-K4TBypassTitle.Font = Enum.Font.GothamBold;
-K4TBypassTitle.TextSize = 13;
-K4TBypassTitle.TextXAlignment = Enum.TextXAlignment.Left;
-K4TBypassTitle.ZIndex = 11;
-local K4TBypassSubtitle = Instance.new("TextLabel", K4TBypassHeader);
-K4TBypassSubtitle.Size = UDim2.fromOffset(150, 12);
-K4TBypassSubtitle.Position = UDim2.fromOffset(46, 22);
-K4TBypassSubtitle.BackgroundTransparency = 1;
-K4TBypassSubtitle.Text = "Bypass Panel";
-K4TBypassSubtitle.TextColor3 = Color3.fromRGB(194, 194, 194);
-K4TBypassSubtitle.Font = Enum.Font.Gotham;
-K4TBypassSubtitle.TextSize = 10;
-K4TBypassSubtitle.TextXAlignment = Enum.TextXAlignment.Left;
-K4TBypassSubtitle.ZIndex = 11; local ti = Instance.new("TextButton"); ti.Name = "Minimize"; ti.Size = UDim2.fromOffset(28, 28); ti.Position = UDim2.new(1,- 36, 0, 8); ti.BackgroundColor3 = Color3.fromRGB(32, 32, 32); ti.BackgroundTransparency = 0.08; ti.BorderSizePixel = 0; ti.AutoButtonColor = false; ti.Text = "-"; ti.TextColor3 = zi; ti.TextStrokeColor3 = Color3.fromRGB(0, 0, 0); ti.TextStrokeTransparency = 0.15; ti.TextSize = 18; ti.Font = Enum.Font.GothamBlack; ti.ZIndex = 12; ti.Parent = oi; Instance.new("UICorner", ti).CornerRadius = UDim.new(0, 7); Ei = Instance.new("UIStroke", ti); Ei.Color = Color3.fromRGB(0, 0, 0); Ei.Thickness = 1; local Gi = Instance.new("TextButton"); Gi.Name = "MinimizedToggle"; Gi.Size = UDim2.new(1,- 54, 0, 30); Gi.Position = UDim2.fromOffset(8, 7); Gi.BackgroundColor3 = Color3.fromRGB(45, 45, 45); Gi.BackgroundTransparency = 0.08; Gi.BorderSizePixel = 0; Gi.AutoButtonColor = false; Gi.Text = "ACTIVATE BYPASS"; Gi.TextColor3 = zi; Gi.TextStrokeColor3 = Color3.fromRGB(0, 0, 0); Gi.TextStrokeTransparency = 0.15; Gi.TextSize = 11; Gi.Font = Enum.Font.GothamBold; Gi.Visible = false; Gi.ZIndex = 12; Gi.Parent = oi; Instance.new("UICorner", Gi).CornerRadius = UDim.new(0, 7); li = Instance.new("UIStroke", Gi); li.Color = Color3.fromRGB(0, 0, 0); li.Thickness = 1; local Di, di = UDim2.fromOffset(320, 328), UDim2.fromOffset(310, 44); local function Ks() Gi.Text = Fi and "DEACTIVATE BYPASS" or "ACTIVATE BYPASS"; Gi.BackgroundColor3 = Fi and(Color3.fromRGB(126, 126, 126)) or(Color3.fromRGB(45, 45, 45)); Gi.TextColor3 = zi; end; local function Rs(Xs, cs) ei = Xs == true; ti.Text = ei and "+" or "-"; ti.Name = "Minimize"; ui.Visible = not ei; Gi.Visible = ei; if ei and Bi then Bi.Visible = false; end; pi.Parent = ei and nil or oi; Xs = ei and di or Di; if cs then X:Create(oi, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = Xs}):Play(); else oi.Size = Xs; end; end; ti.Activated:Connect(function() Rs(not ei, true); Ci(); end);
--- Dedicated visible minimize button, matching the Ping Lagger header behavior.
-ti.Visible = false;
-local K4TBypassMinimize = Instance.new("TextButton");
-K4TBypassMinimize.Name = "MinimizeButton";
-K4TBypassMinimize.Size = UDim2.fromOffset(26, 26);
-K4TBypassMinimize.Position = UDim2.new(1, -40, 0, 8);
-K4TBypassMinimize.BackgroundColor3 = Color3.fromRGB(32, 32, 32);
-K4TBypassMinimize.BackgroundTransparency = 0.08;
-K4TBypassMinimize.BorderSizePixel = 0;
-K4TBypassMinimize.AutoButtonColor = false;
-K4TBypassMinimize.Text = "−";
-K4TBypassMinimize.TextColor3 = Color3.fromRGB(241, 241, 241);
-K4TBypassMinimize.TextSize = 18;
-K4TBypassMinimize.Font = Enum.Font.GothamBlack;
-K4TBypassMinimize.ZIndex = 20;
-K4TBypassMinimize.Parent = K4TBypassHeader;
-Instance.new("UICorner", K4TBypassMinimize).CornerRadius = UDim.new(0, 7);
-local K4TMinimizeStroke = Instance.new("UIStroke", K4TBypassMinimize);
-K4TMinimizeStroke.Color = Color3.fromRGB(86, 86, 86);
-K4TMinimizeStroke.Thickness = 1;
-K4TBypassMinimize.Activated:Connect(function()
-    Rs(not ei, true);
-    Ci();
-end); local ei = Instance.new("TextLabel"); ei.Size = UDim2.new(0, 110, 0, 20); ei.Position = UDim2.new(0, 16, 0, 7); ei.BackgroundTransparency = 1; ei.Font = Enum.Font.GothamBlack; ei.Text = ""; ei.TextColor3 = zi; ei.TextSize = 16; ei.TextXAlignment = Enum.TextXAlignment.Left; ei.ZIndex = 3; ei.Parent = ui; Ei = Instance.new("UIStroke", ei); Ei.Color = Color3.fromRGB(0, 0, 0); Ei.Thickness = 1.5; Ei.Transparency = 0.2; li = Instance.new("UIGradient"); li.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(214, 214, 214)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(214, 214, 214))}); li.Parent = ei; li.Enabled = false; si = Instance.new("TextLabel"); si.Name = "BypassLabel"; si.Position = UDim2.new(0, 16, 0, 27); si.Size = UDim2.new(0, 110, 0, 18); si.BackgroundTransparency = 1; si.Text = ""; si.TextColor3 = zi; si.TextSize = 13; si.Font = Enum.Font.GothamBold; si.TextXAlignment = Enum.TextXAlignment.Left; si.ZIndex = 3; si.Parent = ui; ei.AnchorPoint = Vector2.new(0.5, 0); ei.Position = UDim2.new(0.5, 0, 0, 44); ei.Size = UDim2.fromOffset(224, 26); _G.__K4TAddOriginalGui3Title (ei, "Bypass"); ei.Visible = false; local pi = Instance.new("TextLabel"); pi.Name = "TitleShadow"; pi.Size = UDim2.new(1, 0, 0, 50); pi.Position = UDim2.new(0,- 7, 0, 1); pi.BackgroundTransparency = 1; pi.Font = Enum.Font.GothamBlack; pi.Text = ""; pi.TextColor3 = Color3.fromRGB(47, 47, 47); pi.TextSize = 18; pi.TextXAlignment = Enum.TextXAlignment.Center; pi.ZIndex = 2; pi.Parent = ui; pi.Visible = false; fi = Instance.new("TextButton"); fi.AnchorPoint = Vector2.new(0.5, 0); fi.Size = UDim2.new(0, 90, 0, 20); fi.Position = UDim2.new(0.5, 0, 0, 38); fi.BackgroundColor3 = zi; fi.BackgroundTransparency = 0.55; fi.AutoButtonColor = false; fi.Font = Enum.Font.GothamBold; fi.Text = "Themes"; fi.Visible = true; fi.TextWrapped = false; fi.TextXAlignment = Enum.TextXAlignment.Center; fi.TextColor3 = Si; fi.TextSize = 10; fi.Parent = ui; fi.Visible = false; Instance.new("UICorner", fi).CornerRadius = UDim.new(0, 6); si = Instance.new("UIStroke", fi); si.Color = Color3.fromRGB(0, 0, 0); si.Thickness = 1; si.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; Bi = Instance.new("Frame"); Bi.Name = "ThemesPanel"; Bi.Size = UDim2.fromOffset(220, 180); Bi.BackgroundColor3 = Color3.fromRGB(126, 126, 126); Bi.BorderSizePixel = 0; Bi.Visible = false; Bi.ZIndex = 20; Bi.Parent = h; Ei = Instance.new("UIGradient", Bi); Ei.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(58, 58, 58)), ColorSequenceKeypoint.new(0.48, Color3.fromRGB(92, 92, 92)), ColorSequenceKeypoint.new(1, Color3.fromRGB(52, 52, 52))}); Ei.Rotation = 35; local function ti() Bi.Position = UDim2.new(oi.Position.X.Scale, oi.Position.X.Offset + oi.Size.X.Offset + 12, oi.Position.Y.Scale, oi.Position.Y.Offset); end; Instance.new("UICorner", Bi).CornerRadius = UDim.new(0, 12); si = Instance.new("UIStroke", Bi); si.Color = Yi.Color; si.Thickness = Yi.Thickness; local Di, di = ai, {}; local function Xs() for cs, is in ipairs(di) do local Qs = cs == Di; is.stroke.Color = zi; is.stroke.Thickness = Qs and 2 or 1.5; is.stroke.Transparency = Qs and 0.25 or 0.7; is.stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; local cs, hs, ms, As = is.baseX or is.Position.X.Offset, is.baseY or is.Position.Y.Offset, is.baseW or is.Size.X.Offset, is.baseH or is.Size.Y.Offset; is.card.Size = Qs and(UDim2.fromOffset(math.max(4, ms - 6), math.max(4, As - 6))) or(UDim2.fromOffset(ms, As)); is.card.Position = Qs and(UDim2.new(0, cs + 3, 0, hs + 3)) or(UDim2.new(0, cs, 0, hs)); is.image.Size = UDim2.new(1, 0, 1, 0); is.image.Position = UDim2.new(0, 0, 0, 0); end; end; for cs, is in ipairs(Li) do li, si, Ei = Instance.new("TextButton", Bi), 12 + (cs - 1) % 2 * 98, 12 + math.floor((cs - 1) / 2) * 62; li.Size = UDim2.fromOffset(88, 56); li.Position = UDim2.new(0, si, 0, Ei); li.BackgroundColor3 = zi; li.BorderSizePixel = 0; li.Text = ""; li.AutoButtonColor = false; li.ZIndex = 21; Instance.new("UICorner", li).CornerRadius = UDim.new(0, 7); local Qs = Instance.new("ImageLabel", li); Qs.Size = UDim2.new(1, 0, 1, 0); Qs.BackgroundTransparency = 1; Qs.Image = is; Qs.ScaleType = Enum.ScaleType.Crop; Qs.ZIndex = 21; Instance.new("UICorner", Qs).CornerRadius = UDim.new(0, 7); is = Instance.new("TextLabel", li); is.Size = UDim2.new(1,- 6, 0, 14); is.Position = UDim2.new(0, 3, 1,- 16); is.BackgroundTransparency = 1; is.Text = "GUI " .. tostring(cs); is.TextColor3 = zi; is.TextSize = 8; is.Font = Enum.Font.GothamBold; is.ZIndex = 23; is.TextStrokeColor3 = Color3.fromRGB(11, 11, 11); is.TextStrokeTransparency = 0.25; is = Instance.new("UIStroke", li); is.Color = Color3.fromRGB(0, 0, 0); is.Thickness = 1; is.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; table.insert(di, {card = li, stroke = is, image = Qs, baseX = si, baseY = Ei, baseW = 88, baseH = 56}); li.Activated:Connect(function() Di = cs; Xs(); end); end; si = Instance.new("TextButton", Bi); si.Size = UDim2.new(1,- 24, 0, 28); si.Position = UDim2.new(0, 12, 1,- 44); si.BackgroundColor3 = Color3.fromRGB(45, 45, 45); si.BorderSizePixel = 0; si.Text = "Save Theme"; si.TextColor3 = zi; si.TextSize = 11; si.Font = Enum.Font.GothamBold; si.ZIndex = 21; Instance.new("UICorner", si).CornerRadius = UDim.new(0, 7); si.Activated:Connect(function() ai = Di; qi.Image = Li[ai]; _G.__K4TFramePanelBackground (qi, ai, "Bypass"); Yi.Transparency = ai == 1 and 1 or 0.448; vi.Transparency = ai == 1 and 1 or 0.782; Mi.Transparency = ai == 1 and 1 or 0.891; if Ui then Ui(); end; Bi.Visible = false; Ci(); end); fi.Activated:Connect(function() Di = ai; ti(); Bi.Visible = not Bi.Visible; Xs(); end); Ji = Instance.new("TextButton"); Ji.AnchorPoint = Vector2.new(0, 0); Ji.Size = UDim2.new(0, 44, 0, 22); Ji.Position = UDim2.new(0, 16, 0, 13); Ji.BackgroundColor3 = Color3.fromRGB(21, 21, 21); Ji.BackgroundTransparency = 0; Ji.AutoButtonColor = false; Ji.Font = Enum.Font.GothamBold; Ji.Text = "V1"; Ji.TextColor3 = Si; Ji.TextSize = 10; Ji.Parent = ui; Instance.new("UICorner", Ji).CornerRadius = UDim.new(0, 6); Ei = Instance.new("UIGradient", Ji); Ei.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(21, 21, 21)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(199, 199, 199)), ColorSequenceKeypoint.new(1, Color3.fromRGB(21, 21, 21))}); Ei.Rotation = 0; local Di = Instance.new("UIStroke", Ji); Di.Color = Color3.fromRGB(213, 213, 213); Di.Thickness = 1; Di.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; local function di() Ji.Text = bi.Version; Ji.TextColor3 = zi; Di.Color = Color3.fromRGB(213, 213, 213); end; Ji.Activated:Connect(function() Pi(bi.Version == "V1" and "V2" or "V1"); di(); Ci(); end); si = Instance.new("Frame"); si.Name = "PCToggleFrame"; si.AnchorPoint = Vector2.new(0.5, 0); si.Position = UDim2.new(0.5, 0, 0, 13); si.Size = UDim2.new(0, 100, 0, 22); si.BackgroundColor3 = Color3.fromRGB(32, 32, 32); si.BackgroundTransparency = 0.4; si.Parent = ui; Instance.new("UICorner", si).CornerRadius = UDim.new(0, 6); li = Instance.new("UIStroke", si); li.Color = Color3.fromRGB(86, 86, 86); li.Transparency = 0.3; ji = Instance.new("TextButton"); ji.Position = UDim2.new(0, 2, 0, 2); ji.Size = UDim2.new(0.5,- 2, 1,- 4); ji.BackgroundTransparency = 0.4; ji.Text = "PC"; ji.TextSize = 9; ji.Font = Enum.Font.GothamBold; ji.AutoButtonColor = false; ji.Parent = si; Instance.new("UICorner", ji).CornerRadius = UDim.new(0, 5); wi = Instance.new("TextButton"); wi.Position = UDim2.new(0.5, 2, 0, 2); wi.Size = UDim2.new(0.5,- 2, 1,- 4); wi.BackgroundTransparency = 0.4; wi.Text = "Mobile"; wi.TextSize = 9; wi.Font = Enum.Font.GothamBold; wi.AutoButtonColor = false; wi.Parent = si; Instance.new("UICorner", wi).CornerRadius = UDim.new(0, 5); li = Instance.new("Frame"); li.Name = "PowerRow"; li.Position = UDim2.new(0, 22, 0, 74); li.Size = UDim2.new(1,- 44, 0, 40); li.BackgroundColor3 = Color3.fromRGB(32, 32, 32); li.BackgroundTransparency = 0.4; li.Parent = ui; Instance.new("UICorner", li).CornerRadius = UDim.new(0, 10); si = Instance.new("UIStroke", li); si.Color = Color3.fromRGB(86, 86, 86); si.Transparency = 0.3; Ei = Instance.new("TextLabel"); Ei.Size = UDim2.new(0, 38, 1, 0); Ei.Position = UDim2.new(0, 8, 0, 0); Ei.BackgroundTransparency = 1; Ei.Text = "POWER"; Ei.TextColor3 = zi; Ei.TextTransparency = 0; Ei.TextSize = 8; Ei.Font = Enum.Font.GothamBold; Ei.TextXAlignment = Enum.TextXAlignment.Left; Ei.Parent = li; ki = Instance.new("TextBox"); ki.Size = UDim2.new(0, 60, 0, 24); ki.Position = UDim2.new(0, 46, 0, 8); ki.BackgroundColor3 = Color3.fromRGB(23, 23, 23); ki.BackgroundTransparency = 0.4; ki.Font = Enum.Font.GothamBold; ki.Text = "97000"; ki.PlaceholderText = "97000"; ki.TextColor3 = zi; ki.TextSize = 10; ki.ClearTextOnFocus = false; ki.ZIndex = 4; ki.Parent = li; Instance.new("UICorner", ki).CornerRadius = UDim.new(0, 6); Ei = Instance.new("UIStroke", ki); Ei.Color = Color3.fromRGB(0, 0, 0); Ei.Thickness = 1.2; Ei.Transparency = 0.2; ki:GetPropertyChangedSignal("Text"):Connect(function() local Di = ki.Text:gsub("%D", ""); if Di ~= ki.Text then ki.Text = Di; end; end); ki.FocusLost:Connect(function() local Di = tonumber(ki.Text); if Di then local Xs = bi.Mode == "PC" and 150000 or 100000; local cs = math.clamp(Di, 10000, Xs); ki.Text = tostring(cs); Qi(cs); else ki.Text = tostring(bi.Power); end; Ci(); end); si = Instance.new("TextLabel"); si.Size = UDim2.new(0.8, 0, 0, 20); si.Position = UDim2.new(0.1, 0, 0, 135); si.BackgroundTransparency = 1; si.Text = "KEYBIND"; si.TextColor3 = zi; si.TextTransparency = 0.25; si.TextSize = 10; si.Font = Enum.Font.Gotham; si.TextXAlignment = Enum.TextXAlignment.Left; si.Parent = ui; si.Visible = false; gi = Instance.new("TextButton"); gi.Size = UDim2.new(0, 30, 0, 24); gi.Position = UDim2.new(1,- 34, 0, 8); gi.BackgroundColor3 = Color3.fromRGB(23, 23, 23); gi.BackgroundTransparency = 0.4; gi.AutoButtonColor = false; gi.Font = Enum.Font.GothamBold; gi.Text = "5"; gi.TextColor3 = zi; gi.TextSize = 10; gi.ZIndex = 4; gi.Parent = li; Instance.new("UICorner", gi).CornerRadius = UDim.new(0, 6); si = Instance.new("UIStroke", gi); si.Color = Color3.fromRGB(0, 0, 0); si.Thickness = 1.2; si.Transparency = 0.2; Oi = Instance.new("TextButton"); Oi.AnchorPoint = Vector2.new(0, 0); Oi.Size = UDim2.new(1,- 150, 0, 32); Oi.Position = UDim2.new(0, 112, 0, 4); Oi.BackgroundColor3 = Color3.fromRGB(35, 35, 35); Oi.BackgroundTransparency = 0.1; Oi.AutoButtonColor = false; Oi.Font = Enum.Font.GothamBold; Oi.Text = "ACTIVATE BYPASS"; Oi.TextColor3 = zi; Oi.TextSize = 9; Oi.Parent = li; Instance.new("UICorner", Oi).CornerRadius = UDim.new(0, 8); local Di = Instance.new("UIStroke", Oi); Di.Color = Color3.fromRGB(0, 0, 0); Di.Thickness = 1.2; Di.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; local Xs = Instance.new("UIGradient"); Xs.Color = ColorSequence.new(Color3.fromRGB(97, 97, 97), Color3.fromRGB(45, 45, 45)); Xs.Rotation = 90; Xs.Parent = Oi; Xs.Enabled = false; local cs = Instance.new("UIScale", Oi); cs.Scale = 1; li = Instance.new("Frame"); li.Size = UDim2.new(1,- 44, 0, 24); li.Position = UDim2.new(0, 22, 0, 118); li.BackgroundColor3 = Color3.fromRGB(32, 32, 32); li.BackgroundTransparency = 0.4; li.Parent = ui; Instance.new("UICorner", li).CornerRadius = UDim.new(0, 8); Ei = Instance.new("UIStroke", li); Ei.Color = Color3.fromRGB(86, 86, 86); Ei.Transparency = 0.3; ni = Instance.new("TextButton"); ni.Size = UDim2.new(0, 28, 0, 14); ni.Position = UDim2.new(1,- 38, 0.5,- 7); ni.BackgroundColor3 = Color3.fromRGB(32, 32, 32); ni.BackgroundTransparency = 0.4; ni.AutoButtonColor = false; ni.Text = ""; ni.Parent = li; Instance.new("UICorner", ni).CornerRadius = UDim.new(1, 0); local Ei = Instance.new("UIStroke", ni); Ei.Color = Color3.fromRGB(0, 0, 0); Ei.Thickness = 1.2; local ui = Instance.new("Frame"); ui.Size = UDim2.new(0, 10, 0, 10); ui.Position = UDim2.new(0, 2, 0.5,- 5); ui.BackgroundColor3 = Color3.fromRGB(172, 172, 172); ui.BorderSizePixel = 0; ui.Parent = ni; Instance.new("UICorner", ui).CornerRadius = UDim.new(1, 0); local is = Instance.new("TextLabel"); is.Size = UDim2.new(0.5, 0, 1, 0); is.Position = UDim2.new(0, 10, 0, 0); is.BackgroundTransparency = 1; is.Font = Enum.Font.GothamBold; is.Text = "Auto On Steal"; is.TextColor3 = Si; is.TextSize = 9; is.TextXAlignment = Enum.TextXAlignment.Left; is.TextYAlignment = Enum.TextYAlignment.Center; is.Parent = li; -- K4T Bypass tabs: keep the main panel focused and move secondary controls into Settings.
-local K4TPowerRow = Oi.Parent;
-local K4TAutoRow = ni.Parent;
-local K4TModeFrame = ui:FindFirstChild("PCToggleFrame");
-local K4TMainPage = Instance.new("Frame");
-K4TMainPage.Name = "MainPage";
-K4TMainPage.Size = UDim2.new(1, 0, 1, -42);
-K4TMainPage.Position = UDim2.fromOffset(0, 42);
-K4TMainPage.BackgroundTransparency = 1;
-K4TMainPage.ZIndex = 4;
-K4TMainPage.Parent = ui;
-local K4TVisualsPage = Instance.new("Frame");
-K4TVisualsPage.Name = "VisualsPage";
-K4TVisualsPage.Size = K4TMainPage.Size;
-K4TVisualsPage.Position = K4TMainPage.Position;
-K4TVisualsPage.BackgroundTransparency = 1;
-K4TVisualsPage.ZIndex = 4;
-K4TVisualsPage.Visible = false;
-K4TVisualsPage.Parent = ui;
-local K4TSettingsPage = Instance.new("Frame");
-K4TSettingsPage.Name = "SettingsPage";
-K4TSettingsPage.Size = K4TMainPage.Size;
-K4TSettingsPage.Position = K4TMainPage.Position;
-K4TSettingsPage.BackgroundTransparency = 1;
-K4TSettingsPage.ZIndex = 4;
-K4TSettingsPage.Visible = false;
-K4TSettingsPage.Parent = ui;
-local K4TTabBar = Instance.new("Frame");
-K4TTabBar.Name = "TabBar";
-K4TTabBar.Size = UDim2.new(1, -24, 0, 32);
-K4TTabBar.Position = UDim2.fromOffset(12, 4);
-K4TTabBar.BackgroundColor3 = Color3.fromRGB(15, 15, 15);
-K4TTabBar.BackgroundTransparency = 0.14;
-K4TTabBar.BorderSizePixel = 0;
-K4TTabBar.ZIndex = 8;
-K4TTabBar.Parent = ui;
-Instance.new("UICorner", K4TTabBar).CornerRadius = UDim.new(0, 10);
-local K4TTabLayout = Instance.new("UIListLayout", K4TTabBar);
-K4TTabLayout.FillDirection = Enum.FillDirection.Horizontal;
-K4TTabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center;
-K4TTabLayout.VerticalAlignment = Enum.VerticalAlignment.Center;
-K4TTabLayout.Padding = UDim.new(0, 4);
-local K4TTabs = {};
-local K4TActiveTab = "Main";
-local function K4TMakeBypassTab(name)
-    local b = Instance.new("TextButton");
-    b.Name = name .. "Tab";
-    b.Size = UDim2.new(0.5, -6, 1, -8);
-    b.BackgroundColor3 = Color3.fromRGB(32, 32, 32);
-    b.BorderSizePixel = 0;
-    b.AutoButtonColor = false;
-    b.Font = Enum.Font.GothamBold;
-    b.TextSize = 10;
-    b.Text = name;
-    b.TextColor3 = Color3.fromRGB(194, 194, 194);
-    b.ZIndex = 9;
-    b.Parent = K4TTabBar;
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7);
-    K4TTabs[name] = b;
-    return b;
-end;
-local K4TMainTab = K4TMakeBypassTab("Main");
-K4TMainTab.Visible = false;
-local K4TVisualsTab = K4TMakeBypassTab("Visuals");
-local K4TSettingsTab = K4TMakeBypassTab("Settings");
-K4TSettingsTab.Text = "⚙";
-K4TSettingsTab.TextSize = 16;
-K4TSettingsTab.Name = "SettingsGearTab";
-local function K4TStyleBypassTabs()
-    for name,b in pairs(K4TTabs) do
-        local active = name == K4TActiveTab;
-        b.BackgroundColor3 = active and Color3.fromRGB(126, 126, 126) or Color3.fromRGB(32, 32, 32);
-        b.TextColor3 = active and Color3.fromRGB(248, 248, 248) or Color3.fromRGB(194, 194, 194);
-    end;
-end;
-local function K4TShowBypassTab(name)
-    K4TActiveTab = name;
-    K4TMainPage.Visible = name == "Main";
-    K4TVisualsPage.Visible = name == "Visuals";
-    K4TSettingsPage.Visible = name == "Settings";
-    K4TStyleBypassTabs();
-end;
-K4TMainTab.Activated:Connect(function() K4TShowBypassTab("Main"); end);
-K4TVisualsTab.Activated:Connect(function() K4TShowBypassTab("Visuals"); end);
-K4TSettingsTab.Activated:Connect(function() K4TShowBypassTab("Settings"); end);
--- The base view is the home screen; the header returns to it without closing the GUI.
-K4TBypassHeader.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        K4TShowBypassTab("Main");
-    end;
-end);
--- Main: only activation, Power, and V1/V2.
-K4TPowerRow.Parent = K4TMainPage;
-K4TPowerRow.Position = UDim2.fromOffset(22, 56);
-K4TPowerRow.Size = UDim2.new(1, -44, 0, 40);
-Ji.Parent = K4TSettingsPage;
-Ji.Position = UDim2.fromOffset(22, 146);
--- Visuals: image selector plus compact color presets.
-fi.Visible = true;
-fi.Text = "Image / Colors";
-fi.Parent = K4TVisualsPage;
-fi.Position = UDim2.fromOffset(16, 8);
-local K4TVisualLabel = Instance.new("TextLabel", K4TVisualsPage);
-K4TVisualLabel.Size = UDim2.new(1, -32, 0, 24);
-K4TVisualLabel.Position = UDim2.fromOffset(16, 52);
-K4TVisualLabel.BackgroundTransparency = 1;
-K4TVisualLabel.Text = "PANEL COLOR";
-K4TVisualLabel.TextColor3 = Color3.fromRGB(194, 194, 194);
-K4TVisualLabel.Font = Enum.Font.GothamBold;
-K4TVisualLabel.TextSize = 10;
-K4TVisualLabel.TextXAlignment = Enum.TextXAlignment.Left;
-K4TVisualLabel.ZIndex = 5;
-local K4TColorBar = Instance.new("Frame", K4TVisualsPage);
-K4TColorBar.Name = "ColorPresets";
-K4TColorBar.Size = UDim2.new(1, -32, 0, 44);
-K4TColorBar.Position = UDim2.fromOffset(16, 78);
-K4TColorBar.BackgroundTransparency = 1;
-K4TColorBar.ZIndex = 5;
-local K4TColorLayout = Instance.new("UIListLayout", K4TColorBar);
-K4TColorLayout.FillDirection = Enum.FillDirection.Horizontal;
-K4TColorLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left;
-K4TColorLayout.VerticalAlignment = Enum.VerticalAlignment.Center;
-K4TColorLayout.Padding = UDim.new(0, 8);
-local K4TColorPresets = {
-    {"BLUE", Color3.fromRGB(126, 126, 126), Color3.fromRGB(15, 15, 15)},
-    {"CYAN", Color3.fromRGB(160, 160, 160), Color3.fromRGB(26, 26, 26)},
-    {"PURPLE", Color3.fromRGB(108, 108, 108), Color3.fromRGB(17, 17, 17)},
-    {"RED", Color3.fromRGB(103, 103, 103), Color3.fromRGB(19, 19, 19)},
-};
-for _,preset in ipairs(K4TColorPresets) do
-    local b = Instance.new("TextButton", K4TColorBar);
-    b.Size = UDim2.fromOffset(60, 28);
-    b.BackgroundColor3 = preset[2];
-    b.BorderSizePixel = 0;
-    b.AutoButtonColor = false;
-    b.Text = preset[1];
-    b.TextColor3 = Color3.fromRGB(248, 248, 248);
-    b.Font = Enum.Font.GothamBold;
-    b.TextSize = 8;
-    b.ZIndex = 6;
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7);
-    b.Activated:Connect(function()
-        oi.BackgroundColor3 = preset[3];
-        K4TBypassHeader.BackgroundColor3 = preset[3];
-        K4TBypassBadge.BackgroundColor3 = preset[2];
-        Yi.Color = preset[2];
-        vi.Color = preset[2];
-        Mi.Color = preset[2];
-        Ci();
-    end);
-end;
-local K4TVisualHint = Instance.new("TextLabel", K4TVisualsPage);
-K4TVisualHint.Size = UDim2.new(1, -32, 0, 36);
-K4TVisualHint.Position = UDim2.fromOffset(16, 132);
-K4TVisualHint.BackgroundTransparency = 1;
-K4TVisualHint.Text = "Inicio: nombre, Power y Activate. Visuals cambia fondo/color; Settings contiene el resto.";
-K4TVisualHint.TextColor3 = Color3.fromRGB(194, 194, 194);
-K4TVisualHint.TextWrapped = true;
-K4TVisualHint.Font = Enum.Font.Gotham;
-K4TVisualHint.TextSize = 10;
-K4TVisualHint.TextXAlignment = Enum.TextXAlignment.Left;
-K4TVisualHint.ZIndex = 5;
--- Settings: secondary controls kept out of the default Main view.
-if K4TModeFrame then
-    K4TModeFrame.Parent = K4TSettingsPage;
-    K4TModeFrame.Position = UDim2.fromOffset(22, 8);
-end;
-gi.Parent = K4TSettingsPage;
-gi.Position = UDim2.fromOffset(22, 58);
 
-K4TAutoRow.Parent = K4TSettingsPage;
-K4TAutoRow.Position = UDim2.fromOffset(22, 104);
-K4TShowBypassTab("Main");
-yi = function() local li = bi.Mode == "PC"; ji.BackgroundColor3 = li and(Color3.fromRGB(126, 126, 126)) or(Color3.fromRGB(15, 15, 15)); ji.TextColor3 = li and zi or(Color3.fromRGB(177, 177, 177)); wi.BackgroundColor3 = li and(Color3.fromRGB(15, 15, 15)) or(Color3.fromRGB(126, 126, 126)); wi.TextColor3 = li and(Color3.fromRGB(177, 177, 177)) or zi; gi.Visible = li; ki.Size = UDim2.new(0, 60, 0, 24); end; local function li(Qs) if Qs ~= "PC" and Qs ~= "Mobile" then return; end; if bi.Mode == Qs then return; end; local hs = Fi; if hs then _i (); end; bi.Mode = Qs; bi.Power = Qs == "PC" and bi.PCPower or bi.MobilePower; ki.Text = tostring(bi.Power); yi(); if hs then xi(); end; Ci(); end; ji.Activated:Connect(function() li("PC"); end); wi.Activated:Connect(function() li("Mobile"); end); yi(); Ui = function() ei.Visible = false; fi.TextColor3 = zi or Si; ei.TextColor3 = zi; pi.TextColor3 = zi or(Color3.fromRGB(47, 47, 47)); Ji.TextColor3 = zi or Si; Oi.TextColor3 = zi; is.TextColor3 = zi or Si; end; Ui(); local Si, fi = false, false; local function ji(wi, ei) wi = wi == true; if Fi == wi then Ks(); return; end; if wi then if not xi() then return; end; Oi.Text = "DEACTIVATE BYPASS"; Oi.TextColor3 = zi; Xs.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(225, 225, 225)), ColorSequenceKeypoint.new(1, Color3.fromRGB(195, 195, 195))}); if ei then X:Create(Oi, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(126, 126, 126)}):Play(); X:Create(Di, TweenInfo.new(0.2), {Color = Color3.fromRGB(213, 213, 213), Thickness = 1.8, Transparency = 0}):Play(); else Oi.BackgroundColor3 = Color3.fromRGB(126, 126, 126); Di.Color = Color3.fromRGB(213, 213, 213); Di.Thickness = 1.8; end; else _i (); Oi.Text = "ACTIVATE BYPASS"; Oi.TextColor3 = zi; Xs.Color = ColorSequence.new(Color3.fromRGB(97, 97, 97), Color3.fromRGB(45, 45, 45)); if ei then X:Create(Oi, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(32, 32, 32)}):Play(); X:Create(Di, TweenInfo.new(0.2), {Color = Color3.fromRGB(0, 0, 0), Thickness = 1.2, Transparency = 0}):Play(); else Oi.BackgroundColor3 = Color3.fromRGB(32, 32, 32); Di.Color = Color3.fromRGB(0, 0, 0); Di.Thickness = 1.2; end; end; cs.Scale = 0.94; X:Create(cs, TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play(); Ks(); Ci(); end; local function zi(wi) local ei, pi, Di, Ks = Wi and(Color3.fromRGB(126, 126, 126)) or(Color3.fromRGB(32, 32, 32)), Wi and(UDim2.new(0, 16, 0.5,- 5)) or(UDim2.new(0, 2, 0.5,- 5)), Wi and(Color3.fromRGB(213, 213, 213)) or(Color3.fromRGB(86, 86, 86)), Wi and 1.6 or 1.2; if wi then X:Create(ni, TweenInfo.new(0.2), {BackgroundColor3 = ei}):Play(); X:Create(ui, TweenInfo.new(0.2), {Position = pi, BackgroundColor3 = Wi and(Color3.fromRGB(45, 45, 45)) or(Color3.fromRGB(172, 172, 172))}):Play(); X:Create(Ei, TweenInfo.new(0.2), {Color = Di, Thickness = Ks}):Play(); else ni.BackgroundColor3 = ei; ui.Position = pi; ui.BackgroundColor3 = Wi and(Color3.fromRGB(45, 45, 45)) or(Color3.fromRGB(172, 172, 172)); Ei.Color = Di; Ei.Thickness = Ks; end; end; local function Ei() if not Hi then return false; end; return Hi:GetAttribute("Stealing") == true; end; local function wi(ei) local pi = Ei(); Si = pi; if Wi and not Zi and pi ~= Fi then ji(pi, ei); end; end; _G.__K4TTrackConn (Hi:GetAttributeChangedSignal("Stealing"):Connect(function() local Ei = Hi:GetAttribute("Stealing"); if Ei == true then Zi = false; end; wi(true); end)); task.spawn(function() while h.Parent do wi(false); task.wait(1); end; end); local Hi = {[Enum.UserInputType.Gamepad1] = true, [Enum.UserInputType.Gamepad2] = true, [Enum.UserInputType.Gamepad3] = true, [Enum.UserInputType.Gamepad4] = true}; local function Ei(ei) local pi = ei.UserInputType; return pi == Enum.UserInputType.Keyboard or pi == Enum.UserInputType.MouseButton3 or Hi[pi] == true; end; local function Hi(ei) if ei.UserInputType == Enum.UserInputType.MouseButton3 then return "Mouse3"; end; return({Zero = "0", One = "1", Two = "2", Three = "3", Four = "4", Five = "5", Six = "6", Seven = "7", Eight = "8", Nine = "9"})[ei.KeyCode.Name] or ei.KeyCode.Name; end; local function ei(pi) fi = pi; gi.Text = pi and "..." or(Ti and(Hi({UserInputType = Ti.inputType, KeyCode = Ti.keyCode})) or "None"); end; gi.Activated:Connect(function() ei(true); end); local function pi() Zi = true; ji(not Fi, true); Ci(); end; Oi.Activated:Connect(function() pi(); end); Gi.Activated:Connect(function() pi(); end); Oi.MouseEnter:Connect(function() if not Fi then X:Create(Oi, TweenInfo.new(0.1), {BackgroundColor3 = Color3.fromRGB(35, 35, 35)}):Play(); end; end); Oi.MouseLeave:Connect(function() if not Fi then X:Create(Oi, TweenInfo.new(0.1), {BackgroundColor3 = Color3.fromRGB(32, 32, 32)}):Play(); end; end); _G.__K4TTrackConn (R.InputBegan:Connect(function(Oi, ui) if fi then if Oi.UserInputType == Enum.UserInputType.MouseButton1 then ei(false); return; end; if Ei(Oi) then Ti = {inputType = Oi.UserInputType, keyCode = Oi.KeyCode}; gi.Text = Hi(Oi); fi = false; Ci(); end; return; end; if ui then return; end; if Ti and Oi.UserInputType == Ti.inputType and Oi.KeyCode == Ti.keyCode then pi(); end; end)); ni.Activated:Connect(function() Wi = not Wi; _G._K4THub_BypassAuto = Wi; zi(true); if Wi then Zi = false; wi(true); end; Ci(); end); local Ei, Oi, ni, fi = false; local function ei(pi) local ui, Gi = oi.AbsolutePosition, oi.AbsoluteSize; return pi.X >= ui.X and pi.X <= ui.X + Gi.X and pi.Y >= ui.Y and pi.Y <= ui.Y + 48; end; _G.__K4TTrackConn (R.InputBegan:Connect(function(pi) if pi.UserInputType ~= Enum.UserInputType.MouseButton1 and pi.UserInputType ~= Enum.UserInputType.Touch then return; end; if not oi.Visible or not ei(pi.Position) then return; end; Ei = true; Oi = pi.Position; ni, fi = oi.AbsolutePosition, pi; end)); _G.__K4TTrackConn (R.InputChanged:Connect(function(ei) if not Ei then return; end; if ei.UserInputType ~= Enum.UserInputType.MouseMovement and ei.UserInputType ~= Enum.UserInputType.Touch then return; end; local pi = ei.Position - Oi; local Oi, ei = ni.X + pi.X, ni.Y + pi.Y; oi.Position = UDim2.new(0, Oi, 0, ei); end)); _G.__K4TTrackConn (R.InputEnded:Connect(function(Oi) local ni = fi and fi.UserInputType == Enum.UserInputType.MouseButton1 and Oi.UserInputType == Enum.UserInputType.MouseButton1; if not Ei or Oi ~= fi and not ni then return; end; Ei, fi = false, nil; Ci(); end)); for Oi, Oi in ipairs(h:GetDescendants()) do if Oi:IsA("TextLabel") or(Oi:IsA("TextButton")) or(Oi:IsA("TextBox")) then Oi:SetAttribute("K4TKeepBlackText", true); Oi.TextStrokeColor3 = Color3.fromRGB(0, 0, 0); Oi.TextStrokeTransparency = 0.2; end; end; if Ui then Ui(); end; local Oi = ri(); if Oi then if Oi.visible ~= nil then oi.Visible = Oi.visible; end; if Oi.bypassVersion then bi.Version = Oi.bypassVersion; di(); else bi.Version = "V1"; di(); end; bi.Mode = Oi.mode == "Mobile" and "Mobile" or "PC"; si = tonumber(Oi.power); bi.PCPower = math.clamp(tonumber(Oi.pcPower) or bi.Mode == "PC" and si or 97000, 10000, 150000); bi.MobilePower = math.clamp(tonumber(Oi.mobilePower) or bi.Mode == "Mobile" and si or 72000, 10000, 150000); bi.Power = bi.Mode == "PC" and bi.PCPower or bi.MobilePower; ki.Text = tostring(bi.Power); yi(); if Oi.autoOnSteal ~= nil then Wi = Oi.autoOnSteal == true; _G._K4THub_BypassAuto = Wi; zi(false); end; if Oi.keybind and Oi.keybind.inputType and Oi.keybind.keyCode then pcall(function() local si, ni = Enum.UserInputType[Oi.keybind.inputType], Enum.KeyCode[Oi.keybind.keyCode]; if si and ni then Ti = {inputType = si, keyCode = ni}; gi.Text = Hi({UserInputType = si, KeyCode = ni}); end; end); end; if Oi.background then ai = math.clamp(Oi.background, 1, #Li); qi.Image = Li[ai]; _G.__K4TFramePanelBackground (qi, ai, "Bypass"); Yi.Transparency = ai == 1 and 1 or 0.448; vi.Transparency = ai == 1 and 1 or 0.782; Mi.Transparency = ai == 1 and 1 or 0.891; end; if Ui then Ui(); end; if Oi.position and not _G.__K4TGuiPositionsReset then pcall(function() oi.Position = UDim2.new(Oi.position.xScale, Oi.position.xOffset, Oi.position.yScale, Oi.position.yOffset); end); end; Rs(Oi.minimized == true, false); if Oi.manualOverride ~= nil then Zi = Oi.manualOverride; end; if Wi then wi(false); end; else bi.Version = "V1"; bi.Mode = "PC"; bi.PCPower = 97000; bi.MobilePower = 72000; bi.Power = 97000; ki.Text = "97000"; Ji.Text = "V1"; di(); yi(); Ci(); end; ai = 1; qi.Image = Li[ai]; _G.__K4TFramePanelBackground (qi, ai, "Bypass"); Yi.Transparency = ai == 1 and 1 or 0.448; vi.Transparency = ai == 1 and 1 or 0.782; Mi.Transparency = ai == 1 and 1 or 0.891; if Ui then Ui(); end; Ci(); local Hi = 0; oi:GetPropertyChangedSignal("Position"):Connect(function() if Bi.Visible then ti(); end; Hi += 1; local si = Hi; task.delay(0.4, function() if si == Hi then Ci(); end; end); end); _G.K4TBypass = {ResetPosition = function() Ei, fi = false, nil; oi.Position = UDim2.new(0.5,- 160, 0.5,- 164); Ci(); end, GetPower = function() return bi.Power; end, GetKeybind = function() return Ti; end, IsEnabled = function() return Fi; end, IsAutoOnSteal = function() return Wi; end, IsStealing = function() return Si; end, PauseForDrop = function() if bi.DropPaused then return true; end; bi.DropPaused = Fi == true; if bi.DropPaused then _i (true); end; return bi.DropPaused; end, ResumeAfterDrop = function() if not bi.DropPaused then return false; end; bi.DropPaused = false; return xi(); end, GetBackground = function() return ai; end, GetVersion = function() return bi.Version; end, GetMode = function() return bi.Mode; end, GetPosition = function() return {x = oi.Position.X.Offset, y = oi.Position.Y.Offset}; end, SetBackground = function(Hi) ai = math.clamp(Hi, 1, #Li); qi.Image = Li[ai]; _G.__K4TFramePanelBackground (qi, ai, "Bypass"); Yi.Transparency = ai == 1 and 1 or 0.448; vi.Transparency = ai == 1 and 1 or 0.782; Mi.Transparency = ai == 1 and 1 or 0.891; if Ui then Ui(); end; Ci(); end, SetBypass = function(Hi) Zi = true; ji(Hi, true); Ci(); end, SetPower = function(Hi) local Ei = bi.Mode == "PC" and 150000 or 100000; local si = math.clamp(Hi, 10000, Ei); ki.Text = tostring(si); Qi(si); Ci(); end, SetMode = function(Qi) li(Qi); end, SetAutoOnSteal = function(Qi) Wi = Qi == true; _G._K4THub_BypassAuto = Wi; zi(true); if Wi then Zi = false; wi(true); end; Ci(); end, SetVisible = function(Qi) if oi then local Hi = Qi and true or false; oi.Visible = Hi; r = Hi; ci(); if not Hi and Bi then Bi.Visible = false; end; Ci(); end; end, SetVersion = function(Qi) if Qi ~= "V1" and Qi ~= "V2" then return; end; Pi(Qi); di(); Ci(); end, SetPosition = function(Qi, Hi) pcall(function() oi.Position = UDim2.new(oi.Position.X.Scale, Qi, oi.Position.Y.Scale, Hi); Ci(); end); end, Stop = function() _i (); end}; if not H.alive then _i (); pcall(function() h:Destroy(); end); return; end; _G.__K4TTrackStopper (function() _i (); pcall(function() if h and h.Parent then h:Destroy(); end; end); _G.K4TBypass = nil; _G._K4TBypassGUILoaded = false; end); function _G.__setBypassAuto (h) pcall(function() Wi = h and true or false; _G._K4THub_BypassAuto = Wi; zi(true); Ci(); if Wi then Zi = false; wi(true); end; end); end; pcall(function() if ii and oi and not oi.Visible then oi.Visible = true; Ci(); end; end); end); end);
-                                                end;
-                                                _G.__openBypassGUI = e;
-                                                local function h()
-                                                    r = not r;
-                                                    ci();
-                                                    if r then
-                                                        if _G._K4TBypassGUILoaded then
-                                                            if _G.K4TBypass and _G.K4TBypass.SetVisible then
-                                                                _G.K4TBypass.SetVisible(true);
-                                                            end;
-                                                            if _G.K4TBypass and _G.K4TBypass.SaveSettings then
-                                                                _G.K4TBypass.SaveSettings();
-                                                            end;
-                                                        else
-                                                            e(true);
-                                                        end;
-                                                    else
-                                                        if _G.K4TBypass and _G.K4TBypass.SetVisible then
-                                                            _G.K4TBypass.SetVisible(false);
-                                                        end;
-                                                        if _G.K4TBypass and _G.K4TBypass.SaveSettings then
-                                                            _G.K4TBypass.SaveSettings();
-                                                        end;
-                                                    end;
-                                                    if _G.K4TBypass and _G.K4TBypass.SetVisible then
-                                                        _G.K4TBypass.SetVisible(r);
-                                                    end;
-                                                end;
-                                                Q.Activated:Connect(function() pcall(function() if _G.K4TBypass and _G.K4TBypass.SetBypass and _G.K4TBypass.IsEnabled then local Q = _G.K4TBypass.IsEnabled() == true; _G.K4TBypass.SetBypass(not Q); if _G.__syncBypassVisual then pcall(_G.__syncBypassVisual); end; end; end); h(); end);
-                                                ci();
-                                                Z, Ki = _G.__K4TReadSavedPanelVisibility ("K4TBypass_Settings.json");
-                                                r = Z and Ki or false;
-                                                ci();
-                                                if Z then
-                                                    e(false);
-                                                end;
-                                                _G.__K4TReadSavedPanelVisibility = nil;
-                                                Ki = Instance.new("Frame", Y);
-                                                Ki.Size = UDim2.new(1,- 18, 0, 28);
-                                                Ki.Position = UDim2.new(0, 9, 0, 68);
-                                                Ki.BackgroundTransparency = 1;
-                                                Ki.Visible = true;
-                                                Z = Instance.new("TextLabel", Ki);
-                                                Z.Size = UDim2.new(1,- 50, 0, 32);
-                                                Z.Position = UDim2.new(0, 0, 0, 2);
-                                                Z.BackgroundTransparency = 1;
-                                                Z.Text = "Toggle UI";
-                                                Z.TextColor3 = Color3.fromRGB(77, 77, 77);
-                                                Z.TextSize = 10;
-                                                Z.Font = Enum.Font.GothamBold;
-                                                Z.TextXAlignment = Enum.TextXAlignment.Left;
-                                                Z.TextYAlignment = Enum.TextYAlignment.Center;
-                                                local Q = Instance.new("TextButton", Ki);
-                                                Q.Size = UDim2.new(0, 40, 0, 20);
-                                                Q.Position = UDim2.new(1,- 48, 0.5,- 10);
-                                                Q.BackgroundColor3 = Color3.fromRGB(31, 31, 31);
-                                                Q.BackgroundTransparency = 0.15;
-                                                Q.BorderSizePixel = 0;
-                                                Q.Text = q["Toggle UI"] and(D(q["Toggle UI"])) or "-";
-                                                Q.TextColor3 = Color3.fromRGB(236, 236, 236);
-                                                Q.TextSize = 9;
-                                                Q.Font = Enum.Font.GothamBold;
-                                                Q.AutoButtonColor = false;
-                                                Instance.new("UICorner", Q).CornerRadius = UDim.new(0, 4);
-                                                Z = Instance.new("UIStroke", Q);
-                                                Z.Color = Color3.fromRGB(255, 255, 255);
-                                                Z.Thickness = 1;
-                                                Z.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
-                                                u(Q, function() if B then B.BackgroundColor3 = Color3.fromRGB(25, 25, 25); B.BackgroundTransparency = 1; B.Text = "-"; end; B, j = Q, "Toggle UI"; Q.Text = "..."; Q.BackgroundColor3 = Color3.fromRGB(17, 17, 17); Q.BackgroundTransparency = 0; end);
-                                                table.insert(w, Q);
-                                                if U["Toggle UI"] == nil then
-                                                    U["Toggle UI"] = function()
-                                                        Q.Text = q["Toggle UI"] and(D(q["Toggle UI"])) or "-";
-                                                        Q.BackgroundColor3 = Color3.fromRGB(31, 31, 31);
-                                                        Q.BackgroundTransparency = 0.15;
-                                                        Q.TextColor3 = Color3.fromRGB(236, 236, 236);
-                                                    end;
-                                                end;
-                                            end;
-                                            local Q, h, H, e, Z = Vi(o.Animations, "ANIMATIONS"), {"Adidas Sports", "Adidas Community", "Adidas Aura", "Wicked Popular", "Elder", "Zombie", "Mage", "Catwalk Glam", "Astronaut", "Wicked \"Dancing Through Life\"", "Werewolf", "Superhero", "Toy", "No Boundaries", "NFL", "Amazon Unboxed", "Vampire", "Ninja", "Robot", "Levitation", "Stylish", "Bubbly", "Cartoon"}, {["Adidas Sports"] = {WalkAnim = 18537392113, RunAnim = 18537384940, JumpAnim = 18537380791, FallAnim = 18537367238, SwimIdle = 18537387180, Swim = 18537389531, Animation1 = 18537376492, Animation2 = 18537371272, ClimbAnim = 18537363391}, ["Adidas Community"] = {WalkAnim = 122150855457006, RunAnim = 82598234841035, JumpAnim = 75290611992385, FallAnim = 98600215928904, SwimIdle = 109346520324160, Swim = 133308483266208, Animation1 = 122257458498464, Animation2 = 102357151005774, ClimbAnim = 88763136693023}, ["Adidas Aura"] = {WalkAnim = 83842218823011, RunAnim = 118320322718866, JumpAnim = 109996626521204, FallAnim = 95603166884636, SwimIdle = 94922130551805, Swim = 134530128383903, Animation1 = 110211186840347, Animation2 = 114191137265065, ClimbAnim = 97824616490448}, ["Wicked Popular"] = {WalkAnim = 92072849924640, RunAnim = 72301599441680, JumpAnim = 104325245285198, FallAnim = 121152442762481, Animation1 = 118832222982049, ClimbAnim = 131326830509784, SwimIdle = 113199415118199, Swim = 99384245425157, Animation2 = 76049494037641}, Elder = {WalkAnim = 10921111375, RunAnim = 10921104374, JumpAnim = 10921107367, FallAnim = 10921105765, SwimIdle = 10921110146, Swim = 10921108971, ClimbAnim = 10921100400, Animation1 = 10921101664, Animation2 = 10921102574}, Zombie = {WalkAnim = 10921355261, RunAnim = 616163682, JumpAnim = 10921351278, FallAnim = 10921350320, SwimIdle = 10921353442, Swim = 10921352344, Animation1 = 10921344533, Animation2 = 10921345304, ClimbAnim = 10921343576}, Mage = {WalkAnim = 10921152678, RunAnim = 10921148209, JumpAnim = 10921149743, FallAnim = 10921148939, SwimIdle = 10921151661, Swim = 10921150788, ClimbAnim = 10921143404, Animation1 = 10921144709, Animation2 = 10921145797}, ["Catwalk Glam"] = {WalkAnim = 109168724482748, RunAnim = 81024476153754, JumpAnim = 116936326516985, FallAnim = 92294537340807, SwimIdle = 98854111361360, Swim = 134591743181628, ClimbAnim = 119377220967554, Animation1 = 133806214992291, Animation2 = 94970088341563}, Astronaut = {WalkAnim = 10921046031, RunAnim = 10921039308, JumpAnim = 10921042494, FallAnim = 10921040576, SwimIdle = 10921045006, Swim = 10921044000, ClimbAnim = 10921032124, Animation1 = 10921034824, Animation2 = 10921036806}, ["Wicked \"Dancing Through Life\""] = {WalkAnim = 73718308412641, RunAnim = 135515454877967, JumpAnim = 78508480717326, FallAnim = 78147885297412, SwimIdle = 129183123083281, Swim = 110657013921774, ClimbAnim = 129447497744818, Animation1 = 92849173543269, Animation2 = 132238900951109}, Werewolf = {WalkAnim = 10921342074, RunAnim = 10921336997, FallAnim = 10921337907, SwimIdle = 10921341319, Swim = 10921340419, ClimbAnim = 10921329322, Animation1 = 10921330408, Animation2 = 10921333667}, Superhero = {WalkAnim = 10921298616, RunAnim = 10921291831, JumpAnim = 10921294559, FallAnim = 10921293373, SwimIdle = 10921297391, Swim = 10921295495, ClimbAnim = 10921286911, Animation1 = 10921288909, Animation2 = 10921290167}, Toy = {WalkAnim = 10921312010, RunAnim = 10921306285, JumpAnim = 10921308158, FallAnim = 10921307241, SwimIdle = 10921310341, Swim = 10921309319, ClimbAnim = 10921300839, Animation1 = 10921301576}, ["No Boundaries"] = {WalkAnim = 18747074203, RunAnim = 18747070484, JumpAnim = 18747069148, FallAnim = 18747062535, SwimIdle = 18747071682, Swim = 18747073181, ClimbAnim = 18747060903, Animation1 = 18747067405, Animation2 = 18747063918}, NFL = {WalkAnim = 110358958299415, RunAnim = 117333533048078, JumpAnim = 119846112151352, FallAnim = 129773241321032, SwimIdle = 79090109939093, Swim = 132697394189921, ClimbAnim = 134630013742019, Animation1 = 92080889861410, Animation2 = 74451233229259}, ["Amazon Unboxed"] = {WalkAnim = 90478085024465, RunAnim = 134824450619865, JumpAnim = 121454505477205, FallAnim = 94788218468396, SwimIdle = 129126268464847, Swim = 105962919001086, ClimbAnim = 121145883950231, Animation1 = 98281136301627}, Vampire = {WalkAnim = 10921326949, RunAnim = 10921320299, JumpAnim = 10921322186, FallAnim = 10921321317, SwimIdle = 10921325443, Swim = 10921324408, ClimbAnim = 10921314188, Animation1 = 10921315373}, Ninja = {RunAnim = 656118852, WalkAnim = 656121766, JumpAnim = 656117878, FallAnim = 656115606, Swim = 656119721, SwimIdle = 656121397, ClimbAnim = 656114359, Idle = {656117400, 656118341, 886742569}}, Robot = {RunAnim = 616091570, WalkAnim = 616095330, JumpAnim = 616090535, FallAnim = 616087089, Swim = 616092998, SwimIdle = 616094091, ClimbAnim = 616086039, Idle = {616088211, 616089559, 885531463}}, Levitation = {RunAnim = 616010382, WalkAnim = 616013216, JumpAnim = 616008936, FallAnim = 616005863, Swim = 616011509, SwimIdle = 616012453, ClimbAnim = 616003713, Idle = {616006778, 616008087, 886862142}}, Stylish = {RunAnim = 616140816, WalkAnim = 616146177, JumpAnim = 616139451, FallAnim = 616134815, Swim = 616143378, SwimIdle = 616144772, ClimbAnim = 616133594, Idle = {616136790, 616138447, 886888594}}, Bubbly = {RunAnim = 910025107, WalkAnim = 910034870, JumpAnim = 910016857, FallAnim = 910001910, Swim = 910028158, SwimIdle = 910030921, ClimbAnim = 909997997, Idle = {910004836, 910009958, 1018536639}}, Cartoon = {RunAnim = 742638842, WalkAnim = 742640026, JumpAnim = 742637942, FallAnim = 742637151, Swim = 742639220, SwimIdle = 742639812, ClimbAnim = 742636889, Idle = {742637544, 742638445, 885477856}}}, {"idle1", "idle2", "walk", "run", "jump", "fall", "climb", "swim", "swimidle"}, {idle1 = "Idle 1", idle2 = "Idle 2", walk = "Walk", run = "Run", jump = "Jump", fall = "Fall", climb = "Climb", swim = "Swim", swimidle = "Swim Idle"};
-                                            local function o(r)
-                                                if not r then
-                                                    return nil;
-                                                end;
-                                                if type(r) == "number" then
-                                                    return "rbxassetid://" .. tostring(r);
-                                                end;
-                                                if type(r) == "string" then
-                                                    local Ki = string.gsub(r, "^%s+", "");
-                                                    Ki = string.gsub(Ki, "%s+$", "");
-                                                    if Ki == "" then
-                                                        return nil;
-                                                    end;
-                                                    if string.sub(Ki, 1, 11) == "rbxassetid://" then
-                                                        return Ki;
-                                                    end;
-                                                    if string.match(Ki, "^%d+$") then
-                                                        return "rbxassetid://" .. Ki;
-                                                    end;
-                                                    return Ki;
-                                                end;
-                                                return nil;
-                                            end;
-                                            local function r(Ki)
-                                                local ci = Ki and Ki.Idle;
-                                                return {idle1 = o(Ki and(Ki.Animation1 or ci and ci[1])), idle2 = o(Ki and(Ki.Animation2 or ci and ci[2])), walk = o(Ki and(Ki.WalkAnim or Ki.Walk)), run = o(Ki and(Ki.RunAnim or Ki.Run)), jump = o(Ki and(Ki.JumpAnim or Ki.Jump)), fall = o(Ki and(Ki.FallAnim or Ki.Fall)), climb = o(Ki and(Ki.ClimbAnim or Ki.Climb)), swim = o(Ki and(Ki.Swim or Ki.SwimAnim)), swimidle = o(Ki and(Ki.SwimIdle or Ki.SwimIdleAnim))};
-                                            end;
-                                            local o, Ki = {}, {idle1 = "rbxassetid://133806214992291", idle2 = "rbxassetid://94970088341563", walk = "rbxassetid://707897309", run = "rbxassetid://707861613", jump = "rbxassetid://116936326516985", fall = "rbxassetid://116936326516985", climb = "rbxassetid://116936326516985", swim = "rbxassetid://116936326516985", swimidle = "rbxassetid://116936326516985"};
-                                            _G.__K4THub_Anims = Ki;
-                                            local ci, ii = {}, {};
-                                            for Qi, Hi in pairs(H) do
-                                                p = r(Hi);
-                                                for Ei, Ei in ipairs(e) do
-                                                    Hi = p[Ei];
-                                                    if Hi then
-                                                        i = Qi .. " " .. Z[Ei];
-                                                        if not ii[i] then
-                                                            ii[i] = Hi;
-                                                            ci[Hi] = i;
-                                                        end;
-                                                    end;
-                                                end;
-                                            end;
-                                            local function Qi(Hi)
-                                                if not Hi then
-                                                    return "";
-                                                end;
-                                                if Hi == "rbxassetid://" then
-                                                    return "Custom";
-                                                end;
-                                                return ci[Hi] or Hi;
-                                            end;
-                                            local ci = {};
-                                            for Hi, Hi in ipairs(e) do
-                                                ci[Hi] = {};
-                                            end;
-                                            for Hi, Ei in ipairs(h) do
-                                                Hi = H[Ei];
-                                                if Hi then
-                                                    a = r(Hi);
-                                                    for Hi, Hi in ipairs(e) do
-                                                        ii = a[Hi];
-                                                        if ii and not table.find(ci[Hi], ii) then
-                                                            table.insert(ci[Hi], ii);
-                                                        end;
-                                                    end;
-                                                end;
-                                            end;
-                                            local function a(Hi, Ei)
-                                                local si = ci[Hi];
-                                                if not si or not Ei then
-                                                    return;
-                                                end;
-                                                local ci, bi = Ki[Hi], 1;
-                                                for Vi, Fi in ipairs(si) do
-                                                    if Fi == ci then
-                                                        bi = Vi % #si + 1;
-                                                        break;
-                                                    end;
-                                                end;
-                                                Ki[Hi] = si[bi];
-                                                Ei.Text = Qi(si[bi]);
-                                                mi();
-                                                if E["Harder Hit Anim"] and saveOriginalAnims then
-                                                    si = m.Character;
-                                                    if si then
-                                                        saveOriginalAnims(si);
-                                                        applyAnimPack(si);
-                                                    end;
-                                                end;
-                                            end;
-                                            local ci = h[1];
-                                            local function Hi(Ei)
-                                                local si = H[Ei];
-                                                if not si then
-                                                    return;
-                                                end;
-                                                local bi = r(si);
-                                                ci = Ei;
-                                                Ki.idle1 = bi.idle1 or Ki.idle1;
-                                                Ki.idle2 = bi.idle2 or Ki.idle2;
-                                                Ki.walk = bi.walk or Ki.walk;
-                                                Ki.run = bi.run or Ki.run;
-                                                Ki.jump = bi.jump or Ki.jump;
-                                                Ki.fall = bi.fall or Ki.fall;
-                                                Ki.climb = bi.climb or Ki.climb;
-                                                Ki.swim = bi.swim or Ki.swim;
-                                                Ki.swimidle = bi.swimidle or Ki.swimidle;
-                                                if E["Harder Hit Anim"] and saveOriginalAnims and applyAnimPack then
-                                                    bi = m.Character;
-                                                    if bi then
-                                                        saveOriginalAnims(bi);
-                                                        applyAnimPack(bi);
-                                                    end;
-                                                end;
-                                            end;
-                                            local function Ei(si)
-                                                local bi = H[si];
-                                                if not bi then
-                                                    return;
-                                                end;
-                                                local Vi = r(bi);
-                                                for r, r in ipairs(e) do
-                                                    bi = o[r];
-                                                    if bi then
-                                                        bi.Text = Qi(Vi[r] or "");
-                                                    end;
-                                                end;
-                                                Hi(si);
-                                            end;
-                                            Ni(Q, "Animaciones (Master)", "Animaciones");
-                                            W.Animaciones = function(r)
-                                                if E["Harder Hit Anim"] == r then
-                                                    return;
-                                                end;
-                                                E["Harder Hit Anim"] = r;
-                                                if W["Harder Hit Anim"] then
-                                                    W["Harder Hit Anim"](r);
-                                                end;
-                                                if U["Harder Hit Anim"] then
-                                                    U["Harder Hit Anim"]();
-                                                end;
-                                                mi();
-                                            end;
-                                            local r = Instance.new("TextButton", Q);
-                                            r.Size = UDim2.new(1, 0, 0, 34);
-                                            r.BackgroundColor3 = Color3.fromRGB(22, 22, 22);
-                                            r.BorderSizePixel = 0;
-                                            r.Text = "Preset: " .. ci;
-                                            r.TextColor3 = Color3.fromRGB(255, 255, 255);
-                                            r.TextSize = 11;
-                                            r.Font = Enum.Font.GothamBold;
-                                            r.AutoButtonColor = false;
-                                            Instance.new("UICorner", r).CornerRadius = UDim.new(0, 8);
-                                            u(r, function() local u = 1; for Hi, si in ipairs(h) do if si == ci then u = Hi; break; end; end; local Hi = u + 1; u = h[if Hi > #h then 1 else Hi]; r.Text = "Preset: " .. u; Ei(u); mi(); end);
-                                            local r = Instance.new("Frame", Q);
-                                            r.Size = UDim2.new(1,- 2, 0, 0);
-                                            r.BackgroundTransparency = 1;
-                                            r.ClipsDescendants = false;
-                                            local u = Instance.new("UIListLayout", r);
-                                            u.Padding = UDim.new(0, 6);
-                                            u.SortOrder = Enum.SortOrder.LayoutOrder;
-                                            u:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() r.Size = UDim2.new(1,- 2, 0, u.AbsoluteContentSize.Y); end);
-                                            for u, Hi in ipairs(e) do
-                                                u = Instance.new("Frame", r);
-                                                u.Size = UDim2.new(1, 0, 0, 30);
-                                                u.BackgroundColor3 = Color3.fromRGB(16, 16, 16);
-                                                u.BackgroundTransparency = 0.25;
-                                                u.BorderSizePixel = 0;
-                                                Instance.new("UICorner", u).CornerRadius = UDim.new(0, 8);
-                                                ii = Instance.new("TextLabel", u);
-                                                ii.Size = UDim2.new(0.48, 0, 1, 0);
-                                                ii.Position = UDim2.new(0, 8, 0, 0);
-                                                ii.BackgroundTransparency = 1;
-                                                ii.Text = Z[Hi];
-                                                ii.TextColor3 = Color3.fromRGB(221, 221, 221);
-                                                ii.TextSize = 11;
-                                                ii.Font = Enum.Font.GothamBold;
-                                                ii.TextXAlignment = Enum.TextXAlignment.Left;
-                                                local e = Instance.new("TextButton", u);
-                                                e.Size = UDim2.new(0.5,- 10, 0, 20);
-                                                e.Position = UDim2.new(0.5, 0, 0.5,- 10);
-                                                e.BackgroundColor3 = Color3.fromRGB(20, 20, 20);
-                                                e.BorderSizePixel = 0;
-                                                e.Text = "";
-                                                e.TextColor3 = Color3.fromRGB(255, 255, 255);
-                                                e.TextSize = 10;
-                                                e.Font = Enum.Font.Gotham;
-                                                e.AutoButtonColor = false;
-                                                Instance.new("UICorner", e).CornerRadius = UDim.new(0, 6);
-                                                e.Activated:Connect(function() a(Hi, e); end);
-                                                o[Hi] = e;
-                                            end;
-                                            Z = Instance.new("TextLabel", Q);
-                                            Z.Size = UDim2.new(1, 0, 0, 24);
-                                            Z.BackgroundTransparency = 1;
-                                            Z.Text = "Master: activa/desactiva todas. Toca una animacion para pasar a la siguiente.";
-                                            Z.TextColor3 = Color3.fromRGB(174, 174, 174);
-                                            Z.TextSize = 10;
-                                            Z.Font = Enum.Font.Gotham;
-                                            Z.TextXAlignment = Enum.TextXAlignment.Left;
-                                            Ei(ci);
-                                            if _G.__savedAnimations then
-                                                for e, a in pairs(_G.__savedAnimations) do
-                                                    if Ki[e] ~= nil then
-                                                        Ki[e] = a;
-                                                        i = o[e];
-                                                        if i then
-                                                            i.Text = Qi(a);
-                                                        end;
-                                                    end;
-                                                end;
-                                                _G.__savedAnimations = nil;
-                                            end;
-                                            local o;
-                                            _G.__toggleBtn = nil;
-                                            local e = Instance.new("UIScale", C);
-                                            e.Scale = 1;
-                                            local a = E["Toggle UI"] ~= false;
-                                            if type(_G.__K4TPanelVisible) == "boolean" then
-                                                a = _G.__K4TPanelVisible;
-                                            end;
-                                            if E["Toggle UI"] ~= a then
-                                                E["Toggle UI"] = a;
-                                            end;
-                                            if U["Toggle UI"] then
-                                                U["Toggle UI"]();
-                                            end;
-                                            local r, u, Ki, Qi = false, false;
-                                            function setPanelVisible(Hi)
-                                                Hi = Hi == true;
-                                                _G.__K4TPanelVisible = Hi;
-                                                E["Toggle UI"] = Hi;
-                                                if C.Visible == Hi then
-                                                    a = Hi;
-                                                    if Ki then
-                                                        Ki.Visible = not Hi;
-                                                    end;
-                                                    if Qi then
-                                                        Qi.Visible = not Hi;
-                                                    end;
-                                                    mi();
-                                                    return;
-                                                end;
-                                                if r or u then
-                                                    return;
-                                                end;
-                                                u = true;
-                                                task.delay(0.3, function() u = false; end);
-                                                a = Hi;
-                                                if Hi then
-                                                    C.Visible = true;
-                                                    if Ki then
-                                                        Ki.Visible = false;
-                                                    end;
-                                                    if Qi then
-                                                        Qi.Visible = false;
-                                                    end;
-                                                    e.Scale = 0.92;
-                                                    C.BackgroundTransparency = 0.2;
-                                                    X:Create(e, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play();
-                                                    X:Create(C, TweenInfo.new(0.18, Enum.EasingStyle.Quad), {BackgroundTransparency = 0.2}):Play();
-                                                else
-                                                    r = true;
-                                                    X:Create(e, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Scale = 0.9}):Play();
-                                                    X:Create(C, TweenInfo.new(0.16, Enum.EasingStyle.Quad), {BackgroundTransparency = 0.8}):Play();
-                                                    task.delay(0.16, function() C.Visible = false; if Ki then Ki.Visible = true; end; if Qi then Qi.Visible = true; end; e.Scale = 1; C.BackgroundTransparency = 0.95; r = false; end);
-                                                end;
-                                                if U["Toggle UI"] then
-                                                    U["Toggle UI"]();
-                                                end;
-                                                mi();
-                                            end;
-                                            C.Visible = false;
-                                            _G.__setPanelVisible = setPanelVisible;
-                                            FeatureToggles["Toggle UI"] = function()
-                                                setPanelVisible(not C.Visible);
-                                            end;
-                                            b = _G._K4THub_UI_MenuPos;
-                                            if b then
-                                                i, Z, Y = Vector2.new, v(C, 0, b.x, 0, b.y);
-                                                ii = i(Z, Y);
-                                                C.Position = UDim2.new(0, ii.X, 0, ii.Y);
-                                            else
-                                                C.Position = UDim2.new(1,- F - 20, 0.5,- L / 2);
-                                            end;
-                                            C.Visible = false;
-                                            E["Toggle UI"] = a;
-                                            _G.__K4TPanelVisible = a;
-                                            if Ki then
-                                                Q = not a;
-                                                Ki.Visible = Q;
-                                            end;
-                                            if Qi then
-                                                p = not a;
-                                                Qi.Visible = p;
-                                            end;
-                                            (function() _G.__K4TModernGuiActive = true; local i = V:FindFirstChild("MainThemesPanel"); if i then i:Destroy(); end; if T then T.Parent = V; end; if l then l.Parent = V; end; for Q, Q in ipairs(C:GetChildren()) do if Q ~= e then Q:Destroy(); end; end; if e then e.Scale = 1; end; if o then o:Destroy(); o = nil; _G.__toggleBtn = nil; end; if Ki then pcall(function() Ki:Destroy(); end); Ki, Qi = nil, nil; end; C.Name = "K4TModernPanel"; local Q, b = {headerH = 62, pageGap = 6, sectionH = 28, inputH = 36, toggleH = 38, toggleBindH = 58, actionH = 42, textSize = 11, categoryH = 34}, workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or s; local s, F = A and(math.floor(b.X * 0.40)) or 350, A and(math.max(200, math.floor(b.Y - 16))) or 520; C.Size = UDim2.new(0, s, 0, F); F = _G._K4THub_UI_MenuPos; if F and F.x ~= nil and F.y ~= nil then C.Position = UDim2.new(F.xs or 0, F.x, F.ys or 0, F.y); else C.Position = UDim2.new(0, 6, 0, A and 8 or 54); end; C.BackgroundTransparency = 1; C.BorderSizePixel = 0; C.ClipsDescendants = false; C.Visible = a; local L = {bg = Color3.fromRGB(22, 22, 22), bgDark = Color3.fromRGB(30, 30, 30), row = Color3.fromRGB(38, 38, 38), accent = Color3.fromRGB(152, 152, 152), accentDim = Color3.fromRGB(19, 19, 19), text = Color3.fromRGB(252, 252, 252), textDim = Color3.fromRGB(209, 209, 209), textMuted = Color3.fromRGB(148, 148, 148), divider = Color3.fromRGB(74, 74, 74)}; local function o(e, a) local Z = Instance.new("UICorner"); Z.CornerRadius = UDim.new(0, a or 10); Z.Parent = e; return Z; end; local function e(a, Z, p) local r = Instance.new("UIStroke"); r.Color = Z or L.divider; r.Thickness = p or 1; r.Parent = a; return r; end; local a = setmetatable({}, {__mode = "k"}); local function Z(p, r, Y, u, Ki) if not p or not p.Parent then return nil; end; local ii = a[p]; if ii then pcall(function() ii:Cancel(); end); end; local ii = X:Create(p, TweenInfo.new(Y or 0.16, u or Enum.EasingStyle.Quart, Ki or Enum.EasingDirection.Out), r); a[p] = ii; ii:Play(); return ii; end; local function a(p, r) local Y, u, Ki, ii = false; p.Active = true; _G.__K4TGuiPositionResetters [r.Name] = function() Y, u, Ki, ii = false, nil, nil, nil; r.Position = UDim2.fromOffset(6, 54); if r == C then _G._K4THub_UI_MenuPos = nil; else _G._K4THub_UI_ModernMiniPos = nil; end; end; p.InputBegan:Connect(function(Qi) if r == C and _G.__K4TMenuLocked then return; end; if Qi.UserInputType == Enum.UserInputType.MouseButton1 or Qi.UserInputType == Enum.UserInputType.Touch then if Y then return; end; u, Y = Qi, true; Ki = Qi.Position; ii = r.Position; Qi.Changed:Connect(function() if Qi.UserInputState == Enum.UserInputState.End then Y = false; if r == C then _G._K4THub_UI_MenuPos = {x = r.Position.X.Offset, y = r.Position.Y.Offset, xs = r.Position.X.Scale, ys = r.Position.Y.Scale}; pcall(mi); elseif r.Name == "K4TRestoreButton" then _G._K4THub_UI_ModernMiniPos = {x = r.Position.X.Offset, y = r.Position.Y.Offset}; pcall(mi); end; end; end); end; end); p.InputChanged:Connect(function(p) local Qi = Y and u.UserInputType ~= Enum.UserInputType.Touch and p.UserInputType == Enum.UserInputType.MouseMovement; if Qi then u = p; end; end); _G.__K4TTrackConn (R.InputChanged:Connect(function(p) if Y and p == u then local Y = p.Position - Ki; v(r, ii.X.Scale, ii.X.Offset + Y.X, ii.Y.Scale, ii.Y.Offset + Y.Y); end; end)); end; local p = Instance.new("Frame"); p.Name = "Inner"; p.Size = UDim2.new(1, 0, 1, 0); p.BackgroundColor3 = L.bgDark; p.BackgroundTransparency = 0; p.BorderSizePixel = 0; p.Parent = C; o(p, 24); b = Instance.new("ImageLabel"); b.Name = "K4THubBackground"; b.Size = UDim2.fromScale(1, 1); b.Position = UDim2.fromScale(0, 0); b.BackgroundTransparency = 1; b.Image = hi[Ai]; b.ImageColor3 = Color3.new(1, 1, 1); b.ImageTransparency = 0; b.ScaleType = Enum.ScaleType.Crop; b.ZIndex = 1; b.Visible = true; b.Parent = p; o(b, 24); _G.__K4TBackgroundImageLabel = b; local r, Y, u, Ki = e(p, Color3.fromRGB(45, 45, 45), 1.5), {["GUI 1"] = true}, {["GUI 1"] = 1}, "GUI 1"; _G.__K4TGuiTheme = Ki; local ii; local function Qi(hi) local Ai = u[hi] or 1; pcall(function() if _G.K4TLagger and _G.K4TLagger.SetBackground then _G.K4TLagger.SetBackground(Ai); end; end); pcall(function() if _G.K4TBypass and _G.K4TBypass.SetBackground then _G.K4TBypass.SetBackground(Ai); end; end); end; _G.__K4TAddUnifiedPanelShade (p, 24, 1); (function(u) u = if not Y[u] then "GUI 1" else u; Ki = u; _G.__K4TGuiTheme = u; if _G.__K4TApplyTheme then _G.__K4TApplyTheme (); end; p.BackgroundColor3 = L.bgDark; p.BackgroundTransparency = 0; local Y = p:FindFirstChild("UnifiedBackgroundShade"); if Y then Y.Visible = false; end; r.Transparency = 1; Qi(u); if _G.__K4TApplyAutoStealBarTheme then pcall(_G.__K4TApplyAutoStealBarTheme, u); end; if _G.__K4TRefreshESPTheme then pcall(_G.__K4TRefreshESPTheme, _G.__K4TThemeAccent, Color3.fromRGB(0, 0, 0)); end; if _G.__refreshSpeedBillboards then pcall(_G.__refreshSpeedBillboards); end; if ii then ii(); end; end)(Ki); F = Instance.new("Frame"); F.Name = "HeaderFrame"; F.Size = UDim2.new(1, 0, 0, Q.headerH); F.BackgroundTransparency = 1; F.ZIndex = 10; F.Parent = p; a(F, C); i = Instance.new("Frame"); i.Name = "HeaderStats"; i.Position = UDim2.new(0, 14, 0, 8); i.Size = UDim2.new(0, 78, 0, 40); i.BackgroundColor3 = L.bgDark; i.BackgroundTransparency = 0.35; i.BorderSizePixel = 0; i.ZIndex = 12; i.Parent = F; i.Visible = false; o(i, 8); e(i, Color3.fromRGB(45, 45, 45), 1); if T then T.Parent = i; T.Position = UDim2.new(0, 7, 0, 3); T.Size = UDim2.new(1,- 14, 0, 16); T.BackgroundTransparency = 1; T.TextColor3 = L.text; T.TextSize = 9; T.Font = Enum.Font.GothamBold; T.TextXAlignment = Enum.TextXAlignment.Left; T.TextTransparency = 0; T.Visible = false; T.ZIndex = 13; end; if l then l.Parent = i; l.Position = UDim2.new(0, 7, 0, 20); l.Size = UDim2.new(1,- 14, 0, 16); l.BackgroundTransparency = 1; l.TextColor3 = L.textDim; l.TextSize = 9; l.Font = Enum.Font.GothamBold; l.TextXAlignment = Enum.TextXAlignment.Left; l.TextTransparency = 0; l.Visible = false; l.ZIndex = 13; end; i = Instance.new("TextLabel"); i.Name = "HeaderTitle"; i.Position = UDim2.new(0, 12, 0, 2); i.Size = UDim2.new(1,- 60, 0, Q.headerH - 4); i.BackgroundTransparency = 1; i.BorderSizePixel = 0; i.Text = "CYPHER DUELS"; i.TextColor3 = Color3.fromRGB(193, 193, 193); i.TextSize = 32; i.Font = Enum.Font.GothamBlack; i.TextXAlignment = Enum.TextXAlignment.Center; i.TextYAlignment = Enum.TextYAlignment.Center; i.TextStrokeColor3 = Color3.fromRGB(34, 34, 34); i.TextStrokeTransparency = 0.45; i.ZIndex = 1000; i.Parent = F; local _4ktHeaderGradient = Instance.new("UIGradient"); _4ktHeaderGradient.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(223, 223, 223)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(189, 189, 189)), ColorSequenceKeypoint.new(1, Color3.fromRGB(123, 123, 123))}); _4ktHeaderGradient.Rotation = 90; _4ktHeaderGradient.Parent = i; local _4ktLockButton = Instance.new("TextButton"); _4ktLockButton.Name = "K4TMenuLockButton"; _4ktLockButton.Size = UDim2.new(0, 28, 0, 28); _4ktLockButton.Position = UDim2.new(1,- 72, 0, 8); _4ktLockButton.BackgroundColor3 = L.bgDark; _4ktLockButton.BorderSizePixel = 0; _4ktLockButton.Text = "🔓"; _4ktLockButton.TextColor3 = L.textMuted; _4ktLockButton.Font = Enum.Font.GothamBold; _4ktLockButton.TextSize = 15; _4ktLockButton.ZIndex = 12; _4ktLockButton.Parent = F; o(_4ktLockButton, 7); e(_4ktLockButton, Color3.fromRGB(45, 45, 45), 1);
-_G.__K4TMenuLocked = _G.__K4TMenuLocked == true;
-local function _4ktRefreshMenuLock() _4ktLockButton.Text = _G.__K4TMenuLocked and "🔒" or "🔓"; _4ktLockButton.TextColor3 = _G.__K4TMenuLocked and L.accent or L.textMuted; _4ktLockButton.BackgroundColor3 = _G.__K4TMenuLocked and L.accentDim or L.bgDark; end;
-_4ktLockButton.MouseButton1Click:Connect(function() _G.__K4TMenuLocked = not _G.__K4TMenuLocked; _4ktRefreshMenuLock(); end); _4ktRefreshMenuLock();
-s = Instance.new("TextButton"); s.Size = UDim2.new(0, 28, 0, 28); s.Position = UDim2.new(1,- 38, 0, 8); s.BackgroundColor3 = L.bgDark; s.BorderSizePixel = 0; s.Text = "-"; s.TextColor3 = L.textMuted; s.Font = Enum.Font.GothamBlack; s.TextSize = 22; s.ZIndex = 12; s.Parent = F; o(s, 7); e(s, Color3.fromRGB(45, 45, 45), 1); b = Instance.new("Frame"); b.Position = UDim2.new(0, 14, 0, Q.headerH); b.Size = UDim2.new(1,- 28, 0, 1); b.BackgroundColor3 = L.accent; b.BackgroundTransparency = 0.7; b.BorderSizePixel = 0; b.ZIndex = 9; b.Parent = p; b = Instance.new("Frame"); b.Name = "LeftPanel"; b.Size = UDim2.new(0, 85, 1,- 78); b.Position = UDim2.new(1,- 85, 0, 68); b.BackgroundColor3 = L.bgDark; b.BackgroundTransparency = 0.5; b.BorderSizePixel = 0; b.ZIndex = 5; b.Parent = p; o(b, 12); b.Visible = false; local K = Instance.new("Frame"); K.Size = UDim2.new(1,- 16, 0, Q.categoryH + 8); K.Position = UDim2.new(0, 8, 0, Q.headerH + 8); K.BackgroundColor3 = L.bgDark; K.BackgroundTransparency = 0.18; K.BorderSizePixel = 0; K.ZIndex = 12; K.Parent = p; o(K, 11); e(K, L.divider, 1); F = Instance.new("UIListLayout", K); F.SortOrder = Enum.SortOrder.LayoutOrder; F.FillDirection = Enum.FillDirection.Horizontal; F.HorizontalAlignment = Enum.HorizontalAlignment.Center; F.VerticalAlignment = Enum.VerticalAlignment.Center; F.Padding = UDim.new(0, 4); b = Instance.new("UIPadding", K); b.PaddingLeft = UDim.new(0, 4); b.PaddingRight = UDim.new(0, 4); b.PaddingTop = UDim.new(0, 4); b.PaddingBottom = UDim.new(0, 4); local T = Instance.new("Frame"); T.Name = "ContentFrame"; T.Size = UDim2.new(1,- 12, 1,- (Q.headerH + Q.categoryH + 24)); T.Position = UDim2.new(0, 6, 0, Q.headerH + Q.categoryH + 20); T.BackgroundTransparency = 1; T.ClipsDescendants = true; T.ZIndex = 4; T.Parent = p; local function l(r) r:SetAttribute("K4TKeepBlackText", true); r.TextStrokeTransparency = 1; return r; end; for r, r in ipairs(p:GetDescendants()) do if r:IsA("TextLabel") or(r:IsA("TextButton")) or(r:IsA("TextBox")) then l(r); end; end; s.TextColor3 = L.textMuted; local p = {}; i.TextColor3 = Color3.fromRGB(193, 193, 193); i.TextStrokeTransparency = 0.45; local function r(Y) local u = Instance.new("ScrollingFrame"); u.Name = Y .. "Page"; u.Size = UDim2.new(1, 0, 1, 0); u.BackgroundTransparency = 1; u.BorderSizePixel = 0; u.ScrollBarThickness = 2; u.ScrollBarImageColor3 = L.accent; u.ScrollBarImageTransparency = 0.28; u.ElasticBehavior = Enum.ElasticBehavior.Always; u.ScrollingDirection = Enum.ScrollingDirection.Y; u.AutomaticCanvasSize = Enum.AutomaticSize.Y; u.CanvasSize = UDim2.new(0, 0, 0, 0); u.Visible = Y == "Movement"; u.ZIndex = 5; u.Parent = T; local T = Instance.new("UIScale"); T.Name = "PageTransitionScale"; T.Scale = 1; T.Parent = u; p[Y] = T; Y = Instance.new("UIListLayout", u); Y.SortOrder = Enum.SortOrder.LayoutOrder; Y.Padding = UDim.new(0, Q.pageGap); T = Instance.new("UIPadding", u); T.PaddingLeft = UDim.new(0, 4); T.PaddingRight = UDim.new(0, 4); T.PaddingTop = UDim.new(0, 6); T.PaddingBottom = UDim.new(0, 6); return u; end; local T = {Movement = r("Movement"), Combat = r("Combat"), Visual = r("Visual"), Animations = r("Animations"), Keybinds = r("Keybinds")}; local function Y(u, Ki) if E[u] == true == Ki then return; end; local Qi = FeatureToggles[u]; if Qi then pcall(Qi); end; if E[u] ~= Ki then E[u] = Ki; Qi = W[u]; if Qi then pcall(Qi, Ki); end; end; Qi = U[u]; if Qi then pcall(Qi); end; pcall(mi); end; local function u(Ki, Qi) if B then B.Text = "-"; end; B, j = Ki, Qi; Ki.Text = "..."; end; local function Ki(Qi, hi, Ai) local Hi = Instance.new("Frame"); Hi.Size = UDim2.new(1, 0, 0, Q.sectionH); Hi.BackgroundColor3 = L.bgDark; Hi.BackgroundTransparency = 0.28; Hi.BorderSizePixel = 0; Hi.LayoutOrder = Ai; Hi.Parent = Qi; o(Hi, 8); e(Hi, L.divider, 1); Qi = Instance.new("Frame"); Qi.Name = "SectionAccent"; Qi.Size = UDim2.new(0, 3, 0, 16); Qi.Position = UDim2.new(0, 6, 0.5, -8); Qi.BackgroundColor3 = L.accent; Qi.BackgroundTransparency = 0.2; Qi.BorderSizePixel = 0; Qi.Parent = Hi; o(Qi, 2); Qi = l(Instance.new("TextLabel")); Qi.Size = UDim2.new(0.58,- 16, 1, 0); Qi.Position = UDim2.new(0, 15, 0, 0); Qi.BackgroundTransparency = 1; Qi.Text = hi; Qi.TextColor3 = L.textDim; Qi.TextSize = 10; Qi.Font = Enum.Font.GothamBold; Qi.TextXAlignment = Enum.TextXAlignment.Left; Qi.Parent = Hi; hi = Instance.new("Frame"); hi.Name = "SectionLine"; hi.Size = UDim2.new(0.42,- 14, 0, 1); hi.Position = UDim2.new(0.58, 4, 0.5, 0); hi.BackgroundColor3 = L.textMuted; hi.BackgroundTransparency = 0.35; hi.BorderSizePixel = 0; hi.Parent = Hi; end; local function Qi(hi, Ai, Hi) local Ei = l(Instance.new("TextButton")); Ei.Name = "ModeKeybind"; Ei.Size = UDim2.fromOffset(44, 20); Ei.Position = Hi; Ei.BackgroundColor3 = L.accentDim; Ei.BackgroundTransparency = 0.25; Ei.BorderSizePixel = 0; Ei.TextColor3 = L.text; Ei.TextSize = 9; Ei.Font = Enum.Font.GothamBold; Ei.Text = q[Ai] and(D(q[Ai])) or "-"; Ei.ZIndex = 8; Ei.Parent = hi; o(Ei, 5); e(Ei, Color3.fromRGB(55, 55, 55), 1); Ei.MouseButton1Click:Connect(function() u(Ei, Ai); end); table.insert(w, Ei); local hi = U[Ai]; U[Ai] = function() if hi then pcall(hi); end; local hi = q[Ai]; Ei.Text = hi and(D(hi)) or "-"; Ei.BackgroundColor3 = L.accentDim; Ei.BackgroundTransparency = 0.25; Ei.TextColor3 = L.text; end; return Ei; end; local function hi(Ai, Hi, Ei, si, bi, Vi) local _4ktIsSpeedCard = type(Hi) == "string" and (Hi:lower():find("speed") ~= nil or Hi:lower():find("lagger") ~= nil); local Fi = Instance.new("Frame"); Fi:SetAttribute("HeartlessSpeedCard", _4ktIsSpeedCard); Fi.Size = UDim2.new(1, 0, 0, _4ktIsSpeedCard and (Q.inputH + 6) or Q.inputH); Fi.BackgroundColor3 = L.row; Fi.BackgroundTransparency = _4ktIsSpeedCard and 0.22 or 0.5; Fi.BorderSizePixel = 0; Fi.LayoutOrder = si; Fi.Parent = Ai; o(Fi, 10); e(Fi, L.divider, 1); Ai = l(Instance.new("TextLabel")); Ai.Size = Vi and(UDim2.new(1, -142, 1, 0)) or(UDim2.new(0.65, 0, 1, 0)); Ai.Position = UDim2.new(0, 12, 0, 0); Ai.BackgroundTransparency = 1; Ai.Text = Hi; Ai.TextColor3 = L.text; Ai.TextSize = Q.textSize; Ai.Font = Enum.Font.GothamBold; Ai.TextXAlignment = Enum.TextXAlignment.Left; Ai.Parent = Fi; if Vi then Qi(Fi, Vi, UDim2.new(1, -116, 0.5, -10)); end; Hi = Instance.new("Frame"); Hi.Size = UDim2.new(0, 54, 0, 22); Hi.Position = UDim2.new(1, -52, 0.5, -11); Hi.BackgroundColor3 = L.row; Hi.BackgroundTransparency = 0.15; Hi.BorderSizePixel = 0; Hi.Parent = Fi; o(Hi, 6); e(Hi, Color3.fromRGB(55, 55, 55), 1); local Ai = l(Instance.new("TextBox")); Ai.Size = UDim2.new(1, 0, 1, 0); Ai.BackgroundTransparency = 1; Ai.Text = tostring(Ei); Ai.TextColor3 = L.text; Ai.TextSize = 11; Ai.Font = Enum.Font.GothamBold; Ai.ClearTextOnFocus = false; Ai.Parent = Hi; Ai.FocusLost:Connect(function() local Hi = tonumber(Ai.Text); if Hi then bi(Hi); Ai.Text = tostring(Hi); else Ai.Text = tostring(Ei); end; end); end; local function activateOrCycle4KTSpeedProfile(profile)
-    local carryToggle=type(FeatureToggles)=="table" and FeatureToggles["Carry Speed"] or nil
-    if _==profile then
-        if carryToggle then pcall(carryToggle) end
-    else
-        if E["Carry Speed"] and carryToggle then pcall(carryToggle) end
-        Ii(profile)
+pcall(function()
+    local character = LP.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if humanoid then humanoid.AutoRotate = true end
+end)
+
+local function hubConnect(signal, handler)
+    local conn = signal:Connect(function(...)
+        pcall(handler, ...)
+    end)
+    local list = _G.__YOUTConns
+    list[#list + 1] = conn
+    if #list % 128 == 0 then
+        local kept = {}
+        for _, c in ipairs(list) do
+            local ok, alive = pcall(function() return c.Connected end)
+            if ok and alive then kept[#kept + 1] = c end
+        end
+        _G.__YOUTConns = kept
     end
-    for _,entry in ipairs(_speedCardRefs or {}) do
-        if entry.updateVisual then pcall(entry.updateVisual) end
+    return conn
+end
+
+local function hubSpawn(fn, ...)
+    local thread = task.spawn(fn, ...)
+    local list = _G.__YOUTThreads
+    list[#list + 1] = thread
+    if #list % 128 == 0 then
+        local kept = {}
+        for _, th in ipairs(list) do
+            if coroutine.status(th) ~= "dead" then kept[#kept + 1] = th end
+        end
+        _G.__YOUTThreads = kept
+    end
+    return thread
+end
+
+local _tick          = tick
+local _clamp         = math.clamp
+local _floor         = math.floor
+local _huge          = math.huge
+local _sqrt          = math.sqrt
+local _V3new         = Vector3.new
+local _V3zero        = Vector3.zero
+local _CFnew         = CFrame.new
+local _CFlookAt      = CFrame.lookAt
+local _RayParams_new = RaycastParams.new
+
+local _GetPlayersCached
+do
+    local cache, cacheTime = nil, 0
+    _GetPlayersCached = function()
+        local now = _tick()
+        if cache and now - cacheTime < 0.03 then return cache end
+        cache = Players:GetPlayers()
+        cacheTime = now
+        return cache
     end
 end
-local function make4KTSpeedPairCard(parent,title,order,normGetter,carryGetter,normSetter,carrySetter,normKey,carryKey,selectProfile,isActive)
-    local card=Instance.new("Frame",parent)
-    card.Name="K4TSpeedPair_"..tostring(title):gsub("%s+","_")
-    card:SetAttribute("K4TButtonThemeControl",true)
-    card.Size=UDim2.new(1,-4,0,88)
-    card.BackgroundColor3=L.row
-    card.BackgroundTransparency=0.28
-    card.BorderSizePixel=0
-    card.LayoutOrder=order
-    o(card,10)
-    local cardStroke=e(card,L.divider,1.2)
 
-    local marker=Instance.new("Frame",card)
-    marker.Name="ActiveAccent"
-    marker.Size=UDim2.new(0,3,0,17)
-    marker.Position=UDim2.new(0,5,0,5)
-    marker.BackgroundColor3=L.accent
-    marker.BackgroundTransparency=0.45
-    marker.BorderSizePixel=0
-    marker.ZIndex=5
-    o(marker,2)
+local function waitForCharReady(char, timeout)
+    timeout = timeout or 5
+    local deadline = _tick() + timeout
+    while (not char) or (not char.Parent)
+          or (not char:FindFirstChild("HumanoidRootPart"))
+          or (not char:FindFirstChildOfClass("Humanoid")) do
+        if _tick() > deadline then return false end
+        task.wait(0.05)
+    end
+    return true
+end
 
-    local titleButton=Instance.new("TextButton",card)
-    titleButton.Name="ProfileHeader"
-    titleButton.Size=UDim2.new(0.53,-14,0,26)
-    titleButton.Position=UDim2.new(0,10,0,1)
-    titleButton.BackgroundTransparency=1
-    titleButton.BorderSizePixel=0
-    titleButton.Text=tostring(title):upper()
-    titleButton.TextColor3=L.text
-    titleButton.TextSize=11
-    titleButton.Font=Enum.Font.GothamBold
-    titleButton.TextXAlignment=Enum.TextXAlignment.Left
-    titleButton.ZIndex=6
-    if selectProfile then titleButton.MouseButton1Click:Connect(selectProfile) end
-    local profileBindKey=normKey or carryKey
-    if profileBindKey then
-        local profileBind=Qi(card,profileBindKey,UDim2.new(0.55,6,0,3))
-        if profileBind then profileBind.Size=UDim2.fromOffset(42,20); profileBind.TextSize=8; profileBind.ZIndex=8 end
+local NS, CS, LAGGER_SPEED, LAGGER_CARRY_SPEED = 60, 29, 15, 24.5
+local AIMBOT_SPEED, speedMode, laggerToggled, laggerCarryToggled, lastMoveDir, movementLoop, MOVE_KEYS, autoBatEnabled, autoLeftEnabled, autoRightEnabled, dropActive, CONFIG, getActiveMoveSpeed, refreshSpeedModeLabel, resetMovementState, toggleCarryMode, toggleLaggerCycle, setLaggerNormalMode, setLaggerCarryMode, setupMovementAndIndicators, autoSwingEnabled, autoCarryEnabled, findBat, ensureBatEquipped
+MEDUSA_COOLDOWN = 25
+autoSwingEnabled = false
+autoCarryEnabled = false
+local CONFIG_FILE = "YOUT_" .. tostring(LP.UserId) .. ".json"
+_isDraggingButton = false
+
+floatingButtonScale = 1
+_floatingUIScales = {}
+
+local COLOR_THEMES = {
+    ["Silver"] = Color3.fromRGB(205, 205, 215),
+    ["White"] = Color3.fromRGB(205, 205, 215),
+    ["Ash"] = Color3.fromRGB(170, 25, 38),
+    ["Graphite"] = Color3.fromRGB(120, 12, 20),
+}
+
+currentColorTheme = "Silver"
+selectedColor = COLOR_THEMES["Silver"]
+
+function getThemeColor() return selectedColor end
+
+local _lastThemeUpdate = 0
+local _lastThemeColor = nil
+local refreshESPThemeColors
+
+
+function updateAllUIThemeColors(color)
+    local now = _tick()
+    if color == _lastThemeColor and now - _lastThemeUpdate < 0.1 then return end
+    _lastThemeUpdate = now
+    _lastThemeColor = color
+
+    local function searchAndUpdateText(parent)
+        for _, child in ipairs(parent:GetDescendants()) do
+            if child:IsA("TextLabel") then
+            end
+            if child:IsA("UIStroke") then
+                if child.Color == Color3.fromRGB(170, 35, 45) then child.Color = color end
+            end
+        end
+    end
+    if gui then searchAndUpdateText(gui) end
+    if refreshESPThemeColors then refreshESPThemeColors(color) end
+
+    if MobilePanel then
+        for _, btn in ipairs(MobilePanel:GetChildren()) do
+            if btn:IsA("TextButton") and btn:FindFirstChild("BtnGrad") then
+                paintFloatingBtn(btn, btn:GetAttribute("MobActive") == true)
+            end
+        end
+    end
+end
+
+BODY_TYPE_ORDER = {"OFF", "WOMAN", "CLASSIC"}
+local BODY_TYPES = {
+    WOMAN = {bundle = 239, fallback = {Torso = 86499666, RightArm = 86499698,
+        LeftArm = 86499716, LeftLeg = 86499753, RightLeg = 86499793}},
+    CLASSIC = {scale = {BodyTypeScale = 0, BodyProportionScale = 0,
+        BodyHeightScale = 1, BodyWidthScale = 1, BodyDepthScale = 1,
+        HeadScale = 1}},
+}
+local BODY_SCALE_VALUES = {
+    "BodyDepthScale", "BodyHeightScale", "BodyWidthScale",
+    "HeadScale", "BodyProportionScale", "BodyTypeScale",
+}
+bodyTypeValue = "OFF"
+bodyTypeSelectorLabel = nil
+local setBodyType
+do
+    local originalDescriptions = setmetatable({}, {__mode = "k"})
+    local originalScales = setmetatable({}, {__mode = "k"})
+    local packageActive = false
+    local scaleToken = 0
+    local bodyTypeApplyToken = 0
+
+    local function captureOriginalBody(character)
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if not humanoid then return end
+        if not originalDescriptions[character] then
+            local ok, description = pcall(function() return humanoid:GetAppliedDescription() end)
+            if ok and description then originalDescriptions[character] = description:Clone() end
+        end
+        if not originalScales[character] then
+            local scales = {}
+            for _, bname in ipairs(BODY_SCALE_VALUES) do
+                local value = humanoid:FindFirstChild(bname)
+                if value then scales[bname] = value.Value end
+            end
+            originalScales[character] = scales
+        end
     end
 
-    local function makeValueField(labelText,getter,setter,xScale,xOffset)
-        local field=Instance.new("Frame",card)
-        field.Name=labelText:gsub("%s+","_").."Field"
-        field:SetAttribute("K4TButtonThemeControl",true)
-        field.Size=UDim2.new(0.5,-14,0,50)
-        field.Position=UDim2.new(xScale,xOffset,0,31)
-        field.BackgroundColor3=L.bgDark
-        field.BackgroundTransparency=0.12
-        field.BorderSizePixel=0
-        field.ZIndex=5
-        o(field,8)
-        e(field,L.divider,0.9)
-
-        local label=Instance.new("TextLabel",field)
-        label.Size=UDim2.new(1,-14,0,15)
-        label.Position=UDim2.new(0,7,0,1)
-        label.BackgroundTransparency=1
-        label.Text=labelText
-        label.TextColor3=L.textDim
-        label.TextSize=8
-        label.Font=Enum.Font.GothamBold
-        label.TextXAlignment=Enum.TextXAlignment.Left
-        label.ZIndex=6
-
-        local value=Instance.new("TextBox",field)
-        value.Name="SpeedValue"
-        value.Size=UDim2.new(1,-14,0,21)
-        value.Position=UDim2.new(0,7,0,24)
-        value.BackgroundColor3=L.row
-        value.BackgroundTransparency=0.08
-        value.BorderSizePixel=0
-        value.Text=tostring(getter())
-        value.TextColor3=L.text
-        value.TextSize=10
-        value.Font=Enum.Font.GothamBold
-        value.TextXAlignment=Enum.TextXAlignment.Center
-        value.ClearTextOnFocus=false
-        value.TextEditable=true
-        value.ZIndex=7
-        o(value,5)
-        e(value,L.divider,0.8)
-        value.FocusLost:Connect(function()
-            local number=tonumber(value.Text)
-            if not number then value.Text=tostring(getter()); return end
-            setter(number)
-            value.Text=tostring(getter())
-            pcall(function() if _G.__refreshSpeedBoost then _G.__refreshSpeedBoost(); end; end)
-            pcall(function() if _G.__refreshSpeedBillboards then _G.__refreshSpeedBillboards(); end; end)
-            pcall(mi)
+    local function getOriginalBodyDescription(character)
+        local saved = originalDescriptions[character]
+        if saved then return saved:Clone() end
+        local ok, description = pcall(function()
+            return Players:GetHumanoidDescriptionFromUserId(LP.UserId)
         end)
-        return value
+        if ok and description then return description end
+        return nil
     end
 
-    local normalValue=makeValueField("NORMAL SPD",normGetter,normSetter,0,8)
-    local carryValue=makeValueField("CARRY SPD",carryGetter,carrySetter,0.5,6)
-    local function updateVisual()
-        local active=false
-        if isActive then pcall(function() active=isActive()==true end) end
-        marker.BackgroundTransparency=active and 0 or 0.48
-        card.BackgroundTransparency=active and 0.18 or 0.32
-        cardStroke.Color=active and L.accent or L.divider
-        cardStroke.Transparency=active and 0 or 0.12
-        normalValue.Text=tostring(normGetter())
-        carryValue.Text=tostring(carryGetter())
+    local function writeBodyScales(character, scales)
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if not humanoid or not scales then return end
+        for bname, target in pairs(scales) do
+            local value = humanoid:FindFirstChild(bname)
+            if value and value:IsA("NumberValue") and value.Value ~= target then
+                pcall(function() value.Value = target end)
+            end
+        end
     end
-    _speedCardRefs=_speedCardRefs or {}
-    table.insert(_speedCardRefs,{modeName=title,updateVisual=updateVisual})
-    updateVisual()
-    return card,updateVisual
+
+    local function watchBodyScales(character, scales)
+        scaleToken = scaleToken + 1
+        local token = scaleToken
+        hubSpawn(function()
+            while token == scaleToken and character.Parent do
+                writeBodyScales(character, scales)
+                task.wait(0.5)
+            end
+        end)
+    end
+
+    local function restoreBodyScales(character)
+        scaleToken = scaleToken + 1
+        writeBodyScales(character, originalScales[character])
+    end
+
+    local function resolveBodyPackageParts(spec)
+        local result = {}
+        for property, id in pairs(spec.fallback or {}) do result[property] = id end
+        if not spec.bundle then return result end
+        local ok, details = pcall(function()
+            return game:GetService("AssetService"):GetBundleDetailsAsync(spec.bundle)
+        end)
+        if ok and type(details) == "table" then
+            local valid = {Torso = true, RightArm = true, LeftArm = true,
+                LeftLeg = true, RightLeg = true}
+            for _, item in ipairs(details.Items or {}) do
+                local property = tostring(item.AssetType or ""):gsub("^Enum%.AvatarAssetType%.", "")
+                if valid[property] and item.Id then result[property] = item.Id end
+            end
+        end
+        return result
+    end
+
+    local BODY_SWAPPABLE = {
+        {"UpperTorso", Enum.BodyPartR15.UpperTorso},
+        {"LowerTorso", Enum.BodyPartR15.LowerTorso},
+        {"LeftUpperLeg", Enum.BodyPartR15.LeftUpperLeg},
+        {"LeftLowerLeg", Enum.BodyPartR15.LeftLowerLeg},
+        {"LeftFoot", Enum.BodyPartR15.LeftFoot},
+        {"RightUpperLeg", Enum.BodyPartR15.RightUpperLeg},
+        {"RightLowerLeg", Enum.BodyPartR15.RightLowerLeg},
+        {"RightFoot", Enum.BodyPartR15.RightFoot},
+    }
+
+    local function buildBodyRig(description)
+        local ok, rig = pcall(function()
+            return Players:CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
+        end)
+        if not ok or not rig then
+            ok, rig = pcall(function()
+                return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
+            end)
+        end
+        if ok then return rig end
+        return nil
+    end
+
+    local function swapBodyParts(character, humanoid, description, token)
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        local savedRootCFrame = root and root.CFrame
+        local savedHealth = humanoid and humanoid.Health
+        local rig = buildBodyRig(description)
+        if not rig then return false end
+        if token and token ~= bodyTypeApplyToken then
+            rig:Destroy()
+            return false
+        end
+        for _, entry in ipairs(BODY_SWAPPABLE) do
+            if token and token ~= bodyTypeApplyToken then
+                rig:Destroy()
+                return false
+            end
+            local source = rig:FindFirstChild(entry[1])
+            if source and source:IsA("BasePart") then
+                local replacement = source:Clone()
+                local replaced = false
+                pcall(function() replaced = humanoid:ReplaceBodyPartR15(entry[2], replacement) end)
+                if not replaced and replacement.Parent == nil then replacement:Destroy() end
+            end
+        end
+        rig:Destroy()
+        task.defer(function()
+            task.wait(0.1)
+            if not character or not character.Parent or LP.Character ~= character then return end
+            local currentHumanoid = character:FindFirstChildOfClass("Humanoid")
+            local currentRoot = character:FindFirstChild("HumanoidRootPart")
+            if currentRoot and savedRootCFrame then
+                pcall(function() character:PivotTo(savedRootCFrame) end)
+            end
+            if currentHumanoid and savedHealth and currentHumanoid.Health > 0 then
+                currentHumanoid.Health = math.min(savedHealth, currentHumanoid.MaxHealth)
+            end
+            pcall(applyCosmetic, character)
+        end)
+        return true
+    end
+
+    local function restoreBodyPackage(character, humanoid, token)
+        if not packageActive then return true end
+        local description = getOriginalBodyDescription(character)
+        if not description then return false end
+        local ok = swapBodyParts(character, humanoid, description, token)
+        if ok then packageActive = false end
+        return ok
+    end
+
+    local function applyBodyPackage(character, humanoid, spec, token)
+        local description
+        pcall(function() description = humanoid:GetAppliedDescription() end)
+        if not description then description = getOriginalBodyDescription(character) end
+        if not description then return false end
+        for property, id in pairs(resolveBodyPackageParts(spec)) do
+            pcall(function() description[property] = id end)
+        end
+        local ok = swapBodyParts(character, humanoid, description, token)
+        if ok then packageActive = true end
+        return ok
+    end
+
+    setBodyType = function(mode)
+        if mode ~= "OFF" and not BODY_TYPES[mode] then mode = "OFF" end
+        bodyTypeApplyToken = bodyTypeApplyToken + 1
+        local applyToken = bodyTypeApplyToken
+        bodyTypeValue = mode
+        if bodyTypeSelectorLabel then bodyTypeSelectorLabel.Text = mode end
+        if saveAllSettings then saveAllSettings() end
+
+        local character = LP.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if not humanoid then return false end
+        captureOriginalBody(character)
+        if humanoid.RigType ~= Enum.HumanoidRigType.R15 then return false end
+
+        restoreBodyScales(character)
+        restoreBodyPackage(character, humanoid, applyToken)
+        if applyToken ~= bodyTypeApplyToken then return false end
+        if mode == "OFF" then return true end
+
+        local spec = BODY_TYPES[mode]
+        local ok = true
+        if spec.bundle then ok = applyBodyPackage(character, humanoid, spec, applyToken) end
+        if spec.scale then
+            writeBodyScales(character, spec.scale)
+            watchBodyScales(character, spec.scale)
+        end
+        return ok
+    end
+
+    if LP.Character then captureOriginalBody(LP.Character) end
+    hubConnect(LP.CharacterAdded, function(character)
+        packageActive = false
+        scaleToken = scaleToken + 1
+        character:WaitForChild("Humanoid", 5)
+        captureOriginalBody(character)
+        if bodyTypeValue ~= "OFF" then
+            task.wait(0.5)
+            pcall(setBodyType, bodyTypeValue)
+        end
+    end)
 end
 
-local function Ai(parent,profile,order)
-    local modeKey="SelectCustomMode_"..profile.name
-    local card,updateVisual=make4KTSpeedPairCard(parent,profile.name,order,
-        function() return profile.boost end,
-        function() return profile.steal end,
-        function(value)
-            value=math.clamp(math.floor(value+0.5),1,200)
-            profile.boost=value
-            N["CustomBoost_"..profile.name]=value
-            pcall(function() if _G.__refreshSpeedBoost then _G.__refreshSpeedBoost(); end; end)
-            mi()
-            pcall(function() if _G.__refreshSpeedBillboards then _G.__refreshSpeedBillboards() end end)
-        end,
-        function(value)
-            value=math.clamp(math.floor(value+0.5),1,200)
-            profile.steal=value
-            N["CustomSteal_"..profile.name]=value
-            pcall(function() if _G.__refreshSpeedBoost then _G.__refreshSpeedBoost(); end; end)
-            mi()
-            pcall(function() if _G.__refreshSpeedBillboards then _G.__refreshSpeedBillboards() end end)
-        end,
-        modeKey,nil,
-        function() activateOrCycle4KTSpeedProfile(profile.name) end,
-        function() return _==profile.name end)
-    card.Name="CustomSpeed_Fixed"
-    FeatureToggles[modeKey]=function() activateOrCycle4KTSpeedProfile(profile.name) end
-    updateVisual()
-    return card
+COSMETIC_ORDER = {"OFF", "Headless", "Korblox", "Both"}
+cosmeticValue = "OFF"
+cosmeticSelectorLabel = nil
+local HOMERO_CFG = {
+    body = { 10725826963, 86500008, 86500054, 86500036, 86500064, 86500078 },
+    aplicarCuerpo = true,
+    items = {
+        { id = 103227869700418, offset = _CFnew(0,0,0) },
+        { id = 84952305140948,   offset = _CFnew(0,0,0) },
+        { id = 122465238537030,  offset = _CFnew(0,0,0) },
+    },
+    shirt = nil,
+    pants = "rbxassetid://78591690208112",
+    skinColor = Color3.fromRGB(234,184,146),
+    headColor = Color3.fromRGB(0,0,0),
+}
+
+local TAG = "LocalOutfit_"
+
+local function loadObjects(id)
+    local ok, res = pcall(function()
+        return game:GetObjects("rbxassetid://" .. tostring(id))
+    end)
+    if ok and typeof(res) == "table" and #res > 0 then return res end
+    ok, res = pcall(function()
+        return game:GetService("InsertService"):LoadAsset(id)
+    end)
+    if ok and res then return { res } end
+    return nil
 end
-local ToggleTheme = {row = Color3.fromRGB(62, 62, 62), bgDark = Color3.fromRGB(22, 22, 22), accent = Color3.fromRGB(255, 255, 255), accentDim = Color3.fromRGB(0, 0, 0), text = Color3.fromRGB(255, 255, 255), textDim = Color3.fromRGB(255, 255, 255), divider = Color3.fromRGB(145, 145, 145)}; local function Hi(Ei, si, bi, Vi, Fi, Ni, Pi, ki) local xi = Instance.new("Frame"); xi:SetAttribute("K4TButtonThemeControl", true); xi.Size = UDim2.new(1, 0, 0, Ni and Q.toggleBindH or Q.toggleH); xi.BackgroundColor3 = ToggleTheme.row; xi.BackgroundTransparency = 0.5; xi.BorderSizePixel = 0; xi.LayoutOrder = Fi; xi.Parent = Ei; o(xi, 10); e(xi, ToggleTheme.divider, 1); local Ei = Instance.new("UIScale", xi); Ei.Scale = 1; local Fi = l(Instance.new("TextLabel")); Fi.Size = UDim2.new(1, -72, 0, Ni and(20) or Q.toggleH); Fi.Position = UDim2.new(0, 12, 0, Ni and(3) or 0); Fi.BackgroundTransparency = 1; Fi.Text = si; Fi.TextColor3 = ToggleTheme.text; Fi.TextSize = Q.textSize; Fi.Font = Enum.Font.GothamBold; Fi.TextXAlignment = Enum.TextXAlignment.Left; Fi.Parent = xi; local _i = l(Instance.new("TextButton")); _i.Name = "ActiveMarker"; _i.Size = UDim2.fromOffset(38, 20); _i.Position = UDim2.new(1, -48, 0.5, -10); _i.BackgroundColor3 = ToggleTheme.bgDark; _i.BackgroundTransparency = 0.08; _i.BorderSizePixel = 0; _i.Text = ""; _i.TextColor3 = ToggleTheme.bgDark; _i.TextSize = 14; _i.Font = Enum.Font.GothamBold; _i.AutoButtonColor = false; _i.ZIndex = 9; _i.Parent = xi; o(_i, 999); e(_i, ToggleTheme.textDim, 1); local Li = Instance.new("Frame"); Li.Name = "ToggleKnob"; local zi = 14; Li.Size = UDim2.fromOffset(zi, zi); Li.AnchorPoint = Vector2.new(0, 0.5); Li.Position = UDim2.new(0, 3, 0.5, 0); Li.BackgroundColor3 = ToggleTheme.text; Li.BorderSizePixel = 0; Li.ZIndex = 10; Li.Parent = _i; o(Li, 999); local Si = ki or bi; if Ni and Si then local Ni = l(Instance.new("TextButton")); Ni.Size = UDim2.new(0, 42, 0, 17); Ni.Position = UDim2.new(0, 12, 1, -21); Ni.BackgroundColor3 = ToggleTheme.accentDim; Ni.BackgroundTransparency = 0.35; Ni.BorderSizePixel = 0; si = q[Si]; Ni.Text = si and(D(si)) or "-"; Ni.TextColor3 = ToggleTheme.text; Ni.TextSize = 9; Ni.Font = Enum.Font.GothamBold; Ni.Parent = xi; o(Ni, 5); Ni.MouseButton1Click:Connect(function() u(Ni, Si); end); table.insert(w, Ni); end; local si, Ni = Vi == true, false; local function Vi(ki) si = ki == true; local ki, Si = si and(Color3.fromRGB(28, 28, 28)) or ToggleTheme.row, si and 0.22 or 0.5; Fi.TextColor3 = ToggleTheme.text; local Fi, gi = si and(UDim2.new(1,- zi - 3, 0.5, 0)) or(UDim2.new(0, 3, 0.5, 0)), si and ToggleTheme.bgDark or ToggleTheme.text; if Ni then Z(xi, {BackgroundColor3 = ki, BackgroundTransparency = Si}, 0.18); Z(_i, {BackgroundColor3 = si and ToggleTheme.accent or ToggleTheme.bgDark, BackgroundTransparency = si and 0.02 or 0.08}, 0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out); Z(Li, {Position = Fi, BackgroundColor3 = gi}, 0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out); else xi.BackgroundColor3 = ki; xi.BackgroundTransparency = Si; _i.BackgroundColor3 = si and ToggleTheme.accent or ToggleTheme.bgDark; _i.BackgroundTransparency = si and 0.02 or 0.08; Li.Position = Fi; Li.BackgroundColor3 = gi; Ni = true; end; end; Vi(si); _i.MouseButton1Click:Connect(function() Ei.Scale = 0.985; Z(Ei, {Scale = 1}, 0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out); local Ei = not si; Pi(Ei); Vi(bi and E[bi] == true or Ei); end); if bi then local Ei = U[bi]; U[bi] = function() if Ei then pcall(Ei); end; Vi(E[bi] == true); end; end; return Vi, xi; end; local function Ei(si, bi, Vi) local Fi = l(Instance.new("TextButton")); Fi.Size = UDim2.new(0, 56, 0, 20); Fi.Position = UDim2.new(1, -120, 0.5, -10); Fi.BackgroundColor3 = L.accentDim; Fi.BackgroundTransparency = 0.25; Fi.BorderSizePixel = 0; Fi.Text = bi; Fi.TextColor3 = L.text; Fi.TextSize = 9; Fi.Font = Enum.Font.GothamBold; Fi.ZIndex = 8; Fi.Parent = si; o(Fi, 5); e(Fi, Color3.fromRGB(45, 45, 45), 1); local si = Instance.new("UIScale", Fi); si.Scale = 1; Fi.MouseButton1Click:Connect(function() si.Scale = 0.92; Z(si, {Scale = 1}, 0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out); local si = Vi(); if si then Fi.Text = tostring(si); end; end); return Fi; end; local function si(bi, Vi, Fi, Ni, Pi, ki) Fi = Instance.new("Frame"); Fi:SetAttribute("K4TButtonThemeControl", true); Fi.Size = UDim2.new(1, 0, 0, Q.actionH); Fi.BackgroundColor3 = L.row; Fi.BackgroundTransparency = 0.5; Fi.BorderSizePixel = 0; Fi.LayoutOrder = Ni; Fi.Parent = bi; o(Fi, 10); e(Fi, L.divider, 1); local Ni = Instance.new("UIScale", Fi); Ni.Scale = 1; bi = l(Instance.new(ki == false and "TextLabel" or "TextButton")); bi.Size = UDim2.new(1,- 24, 1, 0); bi.Position = UDim2.new(0, 12, 0, 0); bi.BackgroundTransparency = 1; bi.Text = Vi; bi.TextColor3 = L.text; bi.TextSize = Q.textSize; bi.Font = Enum.Font.GothamBold; bi.TextXAlignment = Enum.TextXAlignment.Left; bi.Parent = Fi; if ki ~= false then bi.Name = "ActionButton"; bi.AutoButtonColor = false; bi.MouseButton1Click:Connect(function() Ni.Scale = 0.985; Z(Ni, {Scale = 1}, 0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out); Pi(); end); end; return Fi; end; local bi=T.Movement
-q["Carry Speed"]=nil
-Ki(bi,"SPEED CONFIGURATION",0)
-make4KTSpeedPairCard(bi,"NORMAL SPEED",1,
-    function() return N.NormalBoost end,
-    function() return N.NormalSteal end,
-    function(value) value=math.clamp(math.floor(value+0.5),1,200); N.NormalBoost=value; z=value; _G.__4KTNormalSpeed=value; pcall(function() if _G.__refreshSpeedBoost then _G.__refreshSpeedBoost(); end; end); mi() end,
-    function(value) value=math.clamp(math.floor(value+0.5),1,200); N.NormalSteal=value; S=value; _G.__4KTNormalCarrySpeed=value; pcall(function() if _G.__refreshSpeedBoost then _G.__refreshSpeedBoost(); end; end); mi() end,
-    "SelectNormalMode",nil,
-    function() activateOrCycle4KTSpeedProfile("Normal") end,
-    function() return _=="Normal" end)
-Ki(bi,"LAGGER SPEED",3)
-make4KTSpeedPairCard(bi,"LAGGER SPEED",4,
-    function() return N.LaggerBoost end,
-    function() return N.LaggerSteal end,
-    function(value) value=math.clamp(math.floor(value+0.5),1,200); N.LaggerBoost=value; g=value; _G.__4KTLaggerSpeed=value; pcall(function() if _G.__refreshSpeedBoost then _G.__refreshSpeedBoost(); end; end); mi() end,
-    function(value) value=math.clamp(math.floor(value+0.5),1,200); N.LaggerSteal=value; S=value; _G.__4KTLaggerCarrySpeed=value; pcall(function() if _G.__refreshSpeedBoost then _G.__refreshSpeedBoost(); end; end); mi() end,
-    "SelectLaggerMode",nil,
-    function() activateOrCycle4KTSpeedProfile("Lagger") end,
-    function() return _=="Lagger" end)
-Ai(bi,I[1],6)
--- Shared selector used by the floating speed buttons.
-_G.__K4TSetSpeedProfile = function(profile)
-    local target = profile;
-    if profile == "Custom" and I[1] then target = I[1].name; end
-    if target and _ ~= target then
-        Ii(target);
+
+local function collectParts(objs)
+    local out = {}
+    for _, o in ipairs(objs) do
+        if o:IsA("BasePart") then out[#out + 1] = o end
+        for _, d in ipairs(o:GetDescendants()) do
+            if d:IsA("BasePart") then out[#out + 1] = d end
+        end
     end
-    for _, entry in ipairs(_speedCardRefs or {}) do
-        if entry.updateVisual then pcall(entry.updateVisual); end
+    return out
+end
+
+local function findAtt(char, name)
+    for _, p in ipairs(char:GetDescendants()) do
+        if p:IsA("Attachment") and p.Name == name and p.Parent:IsA("BasePart") then
+            return p
+        end
     end
-    pcall(mi);
 end
-Ki(bi, "CONTROLS", 60); b, i = Hi(bi, "Auto Play", "Autoplay", E.Autoplay, 61, false, function(b) Y("Autoplay", b); end); Ei(i, string.upper(_G.__autoplayMode or "Full"), function() _G.__autoplayMode = _G.__autoplayMode == "Semi" and "Full" or "Semi"; mi(); return string.upper(_G.__autoplayMode); end); Hi(bi, "Auto Carry Speed", "Auto Carry Speed", E["Auto Carry Speed"], 62, false, function(b) Y("Auto Carry Speed", b); end); Ki(bi, "MOVEMENT SETTINGS", 70); F, i = Hi(bi, "Infinite Jump", "Inf Jump", E["Inf Jump"], 71, false, function(b) Y("Inf Jump", b); end); Ei(i, string.upper(_G.__K4TInfJumpMode or "hold"), function() _G.__K4TInfJumpMode = (_G.__K4TInfJumpMode or "hold") == "hold" and "manual" or "hold"; if E["Inf Jump"] then if _G.__K4TInfJumpMode == "hold" and startInfJump then pcall(startInfJump); elseif stopInfJump then pcall(stopInfJump); end; end; mi(); return string.upper(_G.__K4TInfJumpMode); end); Hi(bi, "Unwalk", "Unwalk", E.Unwalk, 72, false, function(b) Y("Unwalk", b); end); Ki(bi, "TP DOWN", 73); Hi(bi, "Auto TP Down", "Auto TP Down", E["Auto TP Down"], 75, false, function(b) Y("Auto TP Down", b); end); hi(bi, "Height (studs)", N.AutoTPDownHeight, 76, function(b) N.AutoTPDownHeight = math.clamp(math.floor(b + 0.5), 1, 1000); mi(); end); 
--- AUTO GRAB INTEGRATION
-_G.__K4TAutoGrabSource = "local a=game:GetService(\"Players\")local b=game:GetService(\"HttpService\")local b=game:GetService(\"RunService\")local b=game:GetService(\"MarketplaceService\")local c=(getgenv and getgenv())or _G or{}local function d()return http_request or request or(syn and syn.request)or(http and http.request)or(fluxus and fluxus.request)or c.http_request or c.request or(c.syn and c.syn.request)end;local c=d()if not c then local a=tick()+10;repeat task.wait(0.25)request=resolveRequest()until request or tick()>deadline end;if not c then return end;local a=a.LocalPlayer;if not a then local a=tick()+30;repeat task.wait(0.1)LP=Players.LocalPlayer until LP or tick()>deadline end;if not a then return end;local function a(a)local a,b=pcall(a)if a then return b end;return nil end;local function c()local a=a(function()return b:GetProductInfo(game.PlaceId)end)if a and a.Name then return a.Name end;return\"Unknown Game\"end;repeat task.wait()until game:IsLoaded()local a=game:GetService(\"Players\")local b=game:GetService(\"RunService\")local c=game:GetService(\"UserInputService\")local c=game:GetService(\"TweenService\")local d=game:GetService(\"HttpService\")local d=game:GetService(\"ReplicatedStorage\")local a=a.LocalPlayer;local e={AutoStealEnabled=false,StealRadius=61,StealDuration=1.3,StealDelay=0.25,Data={}}local f=false;local g=9;local h=0.96;local i=true;local j={autoSteal=nil}local k=nil;local l=nil;local m=nil;local n=1.0;local o=nil;local p={}local function q(a)local b=workspace:FindFirstChild(\"Plots\")if not b then return false end;local a=b:FindFirstChild(a)if not a then return false end;local a=a:FindFirstChild(\"PlotSign\")if a then local a=a:FindFirstChild(\"YourBase\")if a and a:IsA(\"BillboardGui\")then return a.Enabled==true end end;return false end;local function r()local a=a.Character;if not a then return nil,nil end;local a=a:FindFirstChild(\"HumanoidRootPart\")if not a then return nil,nil end;local b=workspace:FindFirstChild(\"Plots\")if not b then return nil,nil end;local c,d,f=nil,math.huge,nil;for b,b in ipairs(b:GetChildren())do if q(b.Name)then continue end;local b=b:FindFirstChild(\"AnimalPodiums\")if not b then continue end;for b,b in ipairs(b:GetChildren())do pcall(function()local g=b:FindFirstChild(\"Base\")local g=g and g:FindFirstChild(\"Spawn\")if g then local a=(g.Position-a.Position).Magnitude;if a<d and a<=e.StealRadius then local e=g:FindFirstChild(\"PromptAttachment\")if e then for e,e in ipairs(e:GetChildren())do if e:IsA(\"ProximityPrompt\")and e.ActionText and e.ActionText:find(\"Steal\")then c=e;d=a;f=b.Name;break end end end end end end)end end;return c,f end;local function q(b,c)if f then return end;if not e.Data[b]then e.Data[b]={hold={},trigger={},ready=true}pcall(function()if getconnections then for a,a in ipairs(getconnections(b.PromptButtonHoldBegan))do if a.Function then table.insert(e.Data[b].hold,a.Function)end end;for a,a in ipairs(getconnections(b.Triggered))do if a.Function then table.insert(e.Data[b].trigger,a.Function)end end end end)end;local j=e.Data[b];if not j.ready then return end;j.ready=false;f=true;if k then k.Size=UDim2.new(0,0,1,0)end;if l then l.Text=\"0%\"end;task.spawn(function()for a,a in ipairs(j.hold)do task.spawn(a)end;local m=tick()local n=e.StealDuration;local o=false;if i then while f and e.AutoStealEnabled do local c=tick()-m;if c>=h then break end;if k then k.Size=UDim2.new(math.clamp(c/n,0,1),0,1,0)end;if l then l.Text=math.floor(math.clamp(c/n,0,1)*100)..\"%\"end;if not b.Parent or not b.Parent.Parent then break end;local a=a.Character;local a=a and a:FindFirstChild(\"HumanoidRootPart\")if a and(a.Position-b.Parent.Parent.Position).Magnitude>e.StealRadius then break end;task.wait()end;local i=math.clamp(h/n,0,1)if k then k.Size=UDim2.new(i,0,1,0)end;if l then l.Text=math.floor(i*100)..\"%\"end;local m=math.max(2.99-h-math.max(n-h,0),0.05)local p=tick()while f and e.AutoStealEnabled do if tick()-p>=m then if k then k.Size=UDim2.new(0,0,1,0)end;if l then l.Text=\"0%\"end;j.ready=true;f=false;task.wait()local a,b=r()if a then q(a,b)end;return end;if not b.Parent or not b.Parent.Parent then f=false;if k then k.Size=UDim2.new(0,0,1,0)end;if l then l.Text=\"0%\"end;j.ready=true;return end;local a=a.Character;local a=a and a:FindFirstChild(\"HumanoidRootPart\")if a then local a=(a.Position-b.Parent.Parent.Position).Magnitude;if a<=g then break elseif a>e.StealRadius then f=false;if k then k.Size=UDim2.new(0,0,1,0)end;if l then l.Text=\"0%\"end;j.ready=true;return end end;task.wait()end;if f and e.AutoStealEnabled then local a=tick()local e=math.max(n-h,0.05)while true do local a=math.clamp((tick()-a)/e,0,1)if k then k.Size=UDim2.new(i+a*(1-i),0,1,0)end;if l then l.Text=math.floor((i+a*(1-i))*100)..\"%\"end;if a>=1 and not o then o=true;pcall(function()for a,a in ipairs(j.trigger)do task.spawn(a)end;local a=d:FindFirstChild(\"StealAnimal\")if a and c then a:FireServer(c)end;if b then b:Fire()end end)break end;task.wait()end end else while f and e.AutoStealEnabled do local f=tick()-m;local g=math.clamp(f/n,0,1)if k then k.Size=UDim2.new(g,0,1,0)end;if l then l.Text=math.floor(g*100)..\"%\"end;if not b.Parent or not b.Parent.Parent then break end;local a=a.Character;local a=a and a:FindFirstChild(\"HumanoidRootPart\")if a and(a.Position-b.Parent.Parent.Position).Magnitude>e.StealRadius then break end;if f>=n and not o then o=true;pcall(function()for a,a in ipairs(j.trigger)do task.spawn(a)end;local a=d:FindFirstChild(\"StealAnimal\")if a and c then a:FireServer(c)end;if b then b:Fire()end end)break end;task.wait()end end;if k then k.Size=UDim2.new(0,0,1,0)end;if l then l.Text=\"0%\"end;j.ready=true;f=false end)end;local function a()if j.autoSteal then return end;j.autoSteal=b.Heartbeat:Connect(function()if not e.AutoStealEnabled or f then return end;local a,b=r()if a then q(a,b)end end)end;local function b()if j.autoSteal then j.autoSteal:Disconnect()j.autoSteal=nil end;f=false;if k then c:Create(k,TweenInfo.new(0.2),{Size=UDim2.new(0,0,1,0)}):Play()end;if l then l.Text=\"0%\"end end;local function c()local c=game:GetService(\"CoreGui\")local d=c:FindFirstChild(\"AutoStealBar\")if d then d:Destroy()end;local d=Instance.new(\"ScreenGui\")d.Name=\"AutoStealBar\";d.ResetOnSpawn=false;d.DisplayOrder=999;d.Parent=c;local c=320;local f=70;local g=c*n;local h=f*n;o=Instance.new(\"ImageLabel\",d)o.Size=UDim2.new(0,g,0,h)o.Position=UDim2.new(0.5,-(g/2),0.03,0)o.BackgroundColor3=Color3.fromRGB(5, 5, 5)o.BackgroundTransparency=0.05;o.BorderSizePixel=0;o.ZIndex=10;o.Active=true;o.Draggable=false;o.Image=\"\";o.ImageTransparency=1;o.ScaleType=Enum.ScaleType.Crop;o.SliceCenter=Rect.new(10,10,10,10)Instance.new(\"UICorner\",o).CornerRadius=UDim.new(0,14)local d=Instance.new(\"UIStroke\",o)d.Color=Color3.fromRGB(36, 36, 36)d.Thickness=2.5;d.Transparency=0.2;local d=Instance.new(\"UIStroke\",o)d.Color=Color3.fromRGB(76, 76, 76)d.Thickness=4;d.Transparency=0.7;d.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;local d=15;local g=10;local g=11;local h=150;local i=20;local j=50;local j=16;local j=0.83;local q=16;local r=44;local s=0.80;local t=46;local u=40;local v=16;local w=18;local w=0.5;local w=44;local x=22;local y=-48;local y=16;local y=Instance.new(\"TextLabel\",o)y.Size=UDim2.new(0,h,0,i)y.Position=UDim2.new(0,12,0,4)y.BackgroundTransparency=1;y.Text=\"CYPHER AUTO GRAB\";y.TextColor3=Color3.fromRGB(255, 255, 255)y.Font=Enum.Font.GothamBlack;y.TextSize=d;y.TextXAlignment=Enum.TextXAlignment.Left;y.ZIndex=12;table.insert(p,y)local d=Instance.new(\"TextButton\",o)d.Size=UDim2.new(0,45,0,18)d.Position=UDim2.new(1,-110,0,4)d.BackgroundColor3=Color3.fromRGB(36, 36, 36)d.BackgroundTransparency=0.2;d.Text=\"LOCK\";d.TextColor3=Color3.fromRGB(255, 255, 255)d.Font=Enum.Font.GothamBlack;d.TextSize=9;d.ZIndex=15;d.Visible=true;d.TextXAlignment=Enum.TextXAlignment.Center;Instance.new(\"UICorner\",d).CornerRadius=UDim.new(0,4)table.insert(p,d)local h=Instance.new(\"UIStroke\",d)h.Color=Color3.fromRGB(150, 150, 150)h.Thickness=1.5;h.Transparency=0.5;table.insert(p,h)local i=Instance.new(\"TextButton\",o)i.Size=UDim2.new(0,w,0,x)i.Position=UDim2.new(1,-48,0,2)i.BackgroundColor3=Color3.fromRGB(111, 111, 111)i.BackgroundTransparency=0.2;i.Text=\"OFF\";i.TextColor3=Color3.fromRGB(255, 255, 255)i.Font=Enum.Font.GothamBold;i.TextSize=10;i.ZIndex=14;Instance.new(\"UICorner\",i).CornerRadius=UDim.new(0,7)table.insert(p,i)local w=Instance.new(\"UIStroke\",i)w.Color=Color3.fromRGB(150, 150, 150)w.Thickness=1.5;w.Transparency=0.5;table.insert(p,w)local x=Instance.new(\"TextLabel\",o)x.Size=UDim2.new(0,60,0,16)x.Position=UDim2.new(1,-110,0,26)x.BackgroundTransparency=1;x.Text=\"RADIUS\";x.TextColor3=Color3.fromRGB(255, 255, 255)x.Font=Enum.Font.GothamBold;x.TextSize=11;x.TextXAlignment=Enum.TextXAlignment.Right;x.ZIndex=12;table.insert(p,x)m=Instance.new(\"TextLabel\",o)m.Size=UDim2.new(0,40,0,16)m.Position=UDim2.new(1,-70,0,26)m.BackgroundTransparency=1;m.Text=\"61\";m.TextColor3=Color3.fromRGB(255, 255, 255)m.Font=Enum.Font.GothamBold;m.TextSize=11;m.TextXAlignment=Enum.TextXAlignment.Right;m.ZIndex=12;table.insert(p,m)local z=Instance.new(\"Frame\",o)z.Size=UDim2.new(j,-10,0,q)z.Position=UDim2.new(0,10,0,r)z.BackgroundColor3=Color3.fromRGB(36, 36, 36)z.BackgroundTransparency=0.3;z.ZIndex=11;Instance.new(\"UICorner\",z).CornerRadius=UDim.new(1,0)table.insert(p,z)k=Instance.new(\"Frame\",z)k.Size=UDim2.new(0,0,1,0)k.BackgroundColor3=Color3.fromRGB(255, 255, 255)k.ZIndex=12;Instance.new(\"UICorner\",k).CornerRadius=UDim.new(1,0)table.insert(p,k)l=Instance.new(\"TextLabel\",o)l.Size=UDim2.new(0,u,0,v)l.Position=UDim2.new(s,-5,0,t)l.BackgroundTransparency=1;l.Text=\"0%\";l.TextColor3=Color3.fromRGB(255, 255, 255)l.Font=Enum.Font.GothamBold;l.TextSize=g;l.ZIndex=13;table.insert(p,l)local function g()local a=c*n;local b=f*n;o.Size=UDim2.new(0,a,0,b)o.Position=UDim2.new(0.5,-(a/2),0.03,0)y.TextSize=15*n;d.TextSize=9*n;i.TextSize=10*n;x.TextSize=11*n;m.TextSize=11*n;l.TextSize=11*n end;local function c()y.TextColor3=Color3.fromRGB(255, 255, 255)d.TextColor3=Color3.fromRGB(255, 255, 255)x.TextColor3=Color3.fromRGB(255, 255, 255)m.TextColor3=Color3.fromRGB(255, 255, 255)l.TextColor3=Color3.fromRGB(255, 255, 255)i.TextColor3=Color3.fromRGB(255, 255, 255)i.BackgroundColor3=Color3.fromRGB(111, 111, 111)w.Color=Color3.fromRGB(150, 150, 150)d.BackgroundColor3=Color3.fromRGB(36, 36, 36)h.Color=Color3.fromRGB(150, 150, 150)k.BackgroundColor3=Color3.fromRGB(255, 255, 255)z.BackgroundColor3=Color3.fromRGB(36, 36, 36)end;local function f()y.TextColor3=Color3.fromRGB(255, 255, 255)d.TextColor3=Color3.fromRGB(255, 255, 255)x.TextColor3=Color3.fromRGB(255, 255, 255)m.TextColor3=Color3.fromRGB(255, 255, 255)l.TextColor3=Color3.fromRGB(255, 255, 255)i.TextColor3=Color3.fromRGB(255, 255, 255)i.BackgroundColor3=Color3.fromRGB(111, 111, 111)w.Color=Color3.fromRGB(150, 150, 150)d.BackgroundColor3=Color3.fromRGB(36, 36, 36)h.Color=Color3.fromRGB(150, 150, 150)k.BackgroundColor3=Color3.fromRGB(255, 255, 255)z.BackgroundColor3=Color3.fromRGB(49, 49, 49)end;local function g()if isLocked then d.Text=\"LOCK\";d.TextColor3=Color3.fromRGB(255, 255, 255)o.Draggable=false else d.Text=\"UNLOCK\";d.TextColor3=Color3.fromRGB(255, 255, 255)o.Draggable=true end end;d.MouseButton1Click:Connect(function()isLocked=not isLocked;g()end)i.MouseButton1Click:Connect(function()e.AutoStealEnabled=not e.AutoStealEnabled;if e.AutoStealEnabled then i.Text=\"ON\";f()a()else i.Text=\"OFF\";c()b()end;g()end)g()c()end;c()print(\"slepm\")"
-local _4ktAutoGrabLoaded = false
-local _4ktAutoGrabWanted = false
-local _4ktAutoGrabManualButtonConn = nil
-local _4ktAutoGrabWatchConn = nil
-local _4ktAutoGrabBusy = false
-local function _4ktAutoGrabBar()
-    local coreGui = game:GetService("CoreGui")
-    return coreGui:FindFirstChild("AutoStealBar")
+
+local function applyBody(char)
+    local total = 0
+    for _, id in ipairs(HOMERO_CFG.body) do
+        local objs = loadObjects(id)
+        if objs then
+            for _, mp in ipairs(collectParts(objs)) do
+                local orig = char:FindFirstChild(mp.Name)
+                if orig and orig:IsA("BasePart") then
+                    local c = mp:Clone()
+                    c.Name = TAG .. "body_" .. mp.Name
+                    c.CanCollide = false
+                    c.Anchored = false
+                    c.Massless = true
+                    c.Size = orig.Size
+                    c.CFrame = orig.CFrame
+                    c.Parent = char
+                    local w = Instance.new("WeldConstraint")
+                    w.Part0 = orig
+                    w.Part1 = c
+                    w.Parent = c
+                    if orig:GetAttribute("YoutOutfitOriginalTransparency") == nil then
+                        orig:SetAttribute("YoutOutfitOriginalTransparency", orig.Transparency)
+                    end
+                    orig.Transparency = 1
+                    total = total + 1
+                end
+            end
+            for _, o in ipairs(objs) do pcall(function() o:Destroy() end) end
+        end
+    end
+    return total
 end
-local function _4ktAutoGrabToggleButton(targetText)
-    local bar = _4ktAutoGrabBar()
-    if not bar then return false end
-    for _, item in ipairs(bar:GetDescendants()) do
-        if item:IsA("TextButton") and item.Text == targetText then
-            local connections = typeof(getconnections) == "function" and getconnections(item.MouseButton1Click) or {}
-            for _, connection in ipairs(connections) do
-                if connection.Function then
-                    pcall(connection.Function)
-                    return true
+
+local function attachItem(char, entry)
+    local objs = loadObjects(entry.id)
+    if not objs then return false end
+
+    local handle
+    for _, p in ipairs(collectParts(objs)) do
+        if p.Name == "Handle" then handle = p; break end
+        if not handle then handle = p end
+    end
+    if not handle then
+        for _, o in ipairs(objs) do pcall(function() o:Destroy() end) end
+        return false
+    end
+
+    local H = handle:Clone()
+    for _, o in ipairs(objs) do pcall(function() o:Destroy() end) end
+
+    H.Name = TAG .. "item_" .. tostring(entry.id)
+    H.CanCollide = false
+    H.Anchored = false
+    H.Massless = true
+
+    local wrap = H:FindFirstChildWhichIsA("WrapLayer")
+    local target, c0, c1
+
+    if wrap then
+        target = char:FindFirstChild("UpperTorso")
+              or char:FindFirstChild("Torso")
+              or char:FindFirstChild("HumanoidRootPart")
+        c0 = entry.offset or _CFnew()
+        c1 = _CFnew()
+    else
+        local hAtt = H:FindFirstChildOfClass("Attachment")
+        local bAtt = hAtt and findAtt(char, hAtt.Name)
+        if bAtt then
+            target = bAtt.Parent
+            c0 = bAtt.CFrame * (entry.offset or _CFnew())
+            c1 = hAtt.CFrame
+        else
+            target = char:FindFirstChild("Head")
+            c0 = entry.offset or _CFnew(0, 1.4, 0)
+            c1 = _CFnew()
+        end
+    end
+
+    if not target then H:Destroy(); return false end
+
+    H.CFrame = target.CFrame * c0 * c1:Inverse()
+    H.Parent = char
+
+    local w = Instance.new("Weld")
+    w.Part0 = target
+    w.Part1 = H
+    w.C0 = c0
+    w.C1 = c1
+    w.Parent = H
+    return true
+end
+
+function applyHomeroOutfit(char)
+    if not char then char = LP.Character end
+    if not char then return end
+    char:WaitForChild("Humanoid", 10)
+    char:WaitForChild("Head", 10)
+    task.wait(0.4)
+
+    for _, d in ipairs(char:GetChildren()) do
+        if d.Name:sub(1, #TAG) == TAG then pcall(function() d:Destroy() end) end
+    end
+
+    if HOMERO_CFG.skinColor then
+        local bc = char:FindFirstChildWhichIsA("BodyColors") or Instance.new("BodyColors")
+        bc.HeadColor3 = HOMERO_CFG.headColor or HOMERO_CFG.skinColor
+        bc.TorsoColor3 = HOMERO_CFG.skinColor
+        bc.LeftArmColor3, bc.RightArmColor3 = HOMERO_CFG.skinColor, HOMERO_CFG.skinColor
+        bc.LeftLegColor3, bc.RightLegColor3 = HOMERO_CFG.skinColor, HOMERO_CFG.skinColor
+        bc.Parent = char
+    end
+
+    for _, a in ipairs(char:GetChildren()) do
+        if a:IsA("Accessory") then
+            local h = a:FindFirstChild("Handle")
+            if h then h.Transparency = 1 end
+        end
+    end
+
+    if HOMERO_CFG.shirt then
+        local s = char:FindFirstChildWhichIsA("Shirt") or Instance.new("Shirt")
+        s.Name = "Shirt"
+        s.ShirtTemplate = HOMERO_CFG.shirt
+        s.Parent = char
+    end
+    if HOMERO_CFG.pants then
+        local p = char:FindFirstChildWhichIsA("Pants") or Instance.new("Pants")
+        p.Name = "Pants"
+        p.PantsTemplate = HOMERO_CFG.pants
+        p.Parent = char
+    end
+    if HOMERO_CFG.aplicarCuerpo then applyBody(char) end
+    for _, e in ipairs(HOMERO_CFG.items) do attachItem(char, e) end
+end
+
+local _originalAppearance = nil
+
+local function captureOriginalAppearance(char)
+    if not char or _originalAppearance then return end
+    local data = {
+        bodyColors = nil,
+        shirt = nil,
+        pants = nil,
+        headMesh = nil,
+        headTexture = nil,
+    }
+    local bc = char:FindFirstChildWhichIsA("BodyColors")
+    if bc then
+        data.bodyColors = {
+            head = bc.HeadColor3,
+            torso = bc.TorsoColor3,
+            leftArm = bc.LeftArmColor3,
+            rightArm = bc.RightArmColor3,
+            leftLeg = bc.LeftLegColor3,
+            rightLeg = bc.RightLegColor3,
+        }
+    end
+    local sh = char:FindFirstChildWhichIsA("Shirt")
+    if sh then data.shirt = sh.ShirtTemplate end
+    local pa = char:FindFirstChildWhichIsA("Pants")
+    if pa then data.pants = pa.PantsTemplate end
+    local head = char:FindFirstChild("Head")
+    if head then
+        local sm = head:FindFirstChildWhichIsA("SpecialMesh")
+        if sm and sm.MeshType == Enum.MeshType.FileMesh then
+            data.headMesh = sm.MeshId
+            data.headTexture = sm.TextureId
+        end
+    end
+    _originalAppearance = data
+end
+
+local function clearPreviousOutfitAssets(char)
+    if not char then return end
+    for _, child in ipairs(char:GetChildren()) do
+        if child.Name:sub(1, #TAG) == TAG
+        or child.Name == "AuFfitAccessory"
+        or child.Name == "Korblox_RightLeg" then
+            pcall(function() child:Destroy() end)
+        elseif child:IsA("CharacterMesh") and child.BodyPart == Enum.BodyPart.Head then
+            pcall(function() child:Destroy() end)
+        end
+    end
+    for _, part in ipairs(char:GetDescendants()) do
+        if part:IsA("BasePart") then
+            local originalTransparency = part:GetAttribute("YoutOutfitOriginalTransparency")
+            if originalTransparency ~= nil then
+                part.Transparency = originalTransparency
+                part:SetAttribute("YoutOutfitOriginalTransparency", nil)
+            end
+            local originalLocalTransparency = part:GetAttribute("YoutOutfitOriginalLocalTransparency")
+            if originalLocalTransparency ~= nil then
+                part.LocalTransparencyModifier = originalLocalTransparency
+                part:SetAttribute("YoutOutfitOriginalLocalTransparency", nil)
+            end
+        end
+    end
+    if _originalAppearance and _originalAppearance.bodyColors then
+        local bc = char:FindFirstChildWhichIsA("BodyColors") or Instance.new("BodyColors")
+        local o = _originalAppearance.bodyColors
+        bc.HeadColor3, bc.TorsoColor3 = o.head, o.torso
+        bc.LeftArmColor3, bc.RightArmColor3 = o.leftArm, o.rightArm
+        bc.LeftLegColor3, bc.RightLegColor3 = o.leftLeg, o.rightLeg
+        bc.Parent = char
+    end
+    local head = char:FindFirstChild("Head")
+    if head and head:IsA("MeshPart") and head:GetAttribute("YoutOutfitModifiedMeshPart") then
+        pcall(function()
+            head.MeshId = head:GetAttribute("YoutOutfitOriginalMeshId") or ""
+            head.TextureID = head:GetAttribute("YoutOutfitOriginalTextureId") or ""
+        end)
+        head:SetAttribute("YoutOutfitModifiedMeshPart", nil)
+        head:SetAttribute("YoutOutfitOriginalMeshId", nil)
+        head:SetAttribute("YoutOutfitOriginalTextureId", nil)
+    elseif head then
+        local specialMesh = head:FindFirstChildWhichIsA("SpecialMesh")
+        if specialMesh and specialMesh:GetAttribute("YoutOutfitCreatedMesh") then
+            specialMesh:Destroy()
+        elseif specialMesh and specialMesh:GetAttribute("YoutOutfitModifiedMesh") then
+            specialMesh.MeshId = specialMesh:GetAttribute("YoutOutfitOriginalMeshId") or ""
+            specialMesh.TextureId = specialMesh:GetAttribute("YoutOutfitOriginalTextureId") or ""
+            specialMesh:SetAttribute("YoutOutfitModifiedMesh", nil)
+            specialMesh:SetAttribute("YoutOutfitOriginalMeshId", nil)
+            specialMesh:SetAttribute("YoutOutfitOriginalTextureId", nil)
+        end
+    end
+end
+
+local function applyNoOutfit(char)
+    if not char then char = LP.Character end
+    if not char then return end
+    for _, d in ipairs(char:GetChildren()) do
+        if d.Name:sub(1, #TAG) == TAG then pcall(function() d:Destroy() end) end
+    end
+    local oldAcc = char:FindFirstChild("AuFfitAccessory")
+    if oldAcc then pcall(function() oldAcc:Destroy() end) end
+    local oldKorblox = char:FindFirstChild("Korblox_RightLeg")
+    if oldKorblox then pcall(function() oldKorblox:Destroy() end) end
+    for _, d in ipairs(char:GetChildren()) do
+        if d:IsA("CharacterMesh") and d.BodyPart == Enum.BodyPart.Head then
+            pcall(function() d:Destroy() end)
+        end
+    end
+    local head = char:FindFirstChild("Head")
+    if head then
+        head.Transparency = 0
+        head.CanCollide = true
+        head.LocalTransparencyModifier = 0
+        local face = head:FindFirstChild("face")
+        if face then face.Transparency = 0 end
+        local sm = head:FindFirstChildWhichIsA("SpecialMesh")
+        if sm then
+            if _originalAppearance and _originalAppearance.headMesh then
+                sm.MeshId = _originalAppearance.headMesh
+                sm.TextureId = _originalAppearance.headTexture or ""
+            else
+                pcall(function() sm:Destroy() end)
+            end
+        end
+    end
+    pcall(function()
+        local neck = char:FindFirstChild("Neck")
+        if neck then neck.Enabled = true end
+    end)
+    for _, partName in ipairs({"RightUpperLeg", "RightLowerLeg", "RightFoot"}) do
+        local limb = char:FindFirstChild(partName)
+        if limb then limb.Transparency = 0 end
+    end
+    if _originalAppearance and _originalAppearance.bodyColors then
+        local bc = char:FindFirstChildWhichIsA("BodyColors") or Instance.new("BodyColors")
+        local o = _originalAppearance.bodyColors
+        bc.HeadColor3 = o.head
+        bc.TorsoColor3 = o.torso
+        bc.LeftArmColor3 = o.leftArm
+        bc.RightArmColor3 = o.rightArm
+        bc.LeftLegColor3 = o.leftLeg
+        bc.RightLegColor3 = o.rightLeg
+        bc.Parent = char
+    end
+    if _originalAppearance and _originalAppearance.shirt then
+        local s = char:FindFirstChildWhichIsA("Shirt") or Instance.new("Shirt")
+        s.ShirtTemplate = _originalAppearance.shirt
+        s.Parent = char
+    end
+    if _originalAppearance and _originalAppearance.pants then
+        local p = char:FindFirstChildWhichIsA("Pants") or Instance.new("Pants")
+        p.PantsTemplate = _originalAppearance.pants
+        p.Parent = char
+    end
+    for _, a in ipairs(char:GetChildren()) do
+        if a:IsA("Accessory") then
+            local h = a:FindFirstChild("Handle")
+            if h then h.Transparency = 0 end
+        end
+    end
+end
+
+local OUTFITS = {
+    { label = "OFF", customApply = applyNoOutfit },
+    { accessory = 10159600649, offset = _V3new(0, 1, -0.2), shirt = "http://www.roblox.com/asset/?id=9683332638", pants = "http://www.roblox.com/asset/?id=93182020184041", headMesh = "http://www.roblox.com/asset/?id=134079402", headTexture = "http://www.roblox.com/asset/?id=133940918 ", korblox = "none", label = "OUTFIT 1" },
+    { accessory = 1744060292, offset = _V3new(0, 1.3, -0.2), shirt = "http://www.roblox.com/asset/?id=9683332638", pants = "http://www.roblox.com/asset/?id=93182020184041", headMesh = "http://www.roblox.com/asset/?id=134079402", headTexture = "http://www.roblox.com/asset/?id=133940918 ", korblox = "none", label = "OUTFIT 2" },
+    { accessory = 8349240186, offset = _V3new(0, 0.9, 0), shirt = "http://www.roblox.com/asset/?id=11926549070", pants = "http://www.roblox.com/asset/?id=13189494471", headMesh = "https://assetdelivery.roblox.com/v1/asset/?id=16673245747", headTexture = nil, korblox = "none", label = "OUTFIT 3" },
+    { accessory = 121097973925756, offset = _V3new(0, 0.9, 0), shirt = "http://www.roblox.com/asset/?id=123181702116947", pants = "http://www.roblox.com/asset/?id=93330291631062", headMesh = "http://www.roblox.com/asset/?id=134079402", headTexture = "http://www.roblox.com/asset/?id=133940918 ", korblox = "none", label = "OUTFIT 4" },
+    { label = "OUTFIT 5", customApply = applyHomeroOutfit },
+}
+local currentOutfitIndex = 1
+local outfitSelectorLabel = nil
+
+local function loadObjectsStd(id)
+    local ok, res = pcall(function() return game:GetObjects("rbxassetid://" .. tostring(id)) end)
+    if ok and typeof(res) == "table" and #res > 0 then return res end
+    ok, res = pcall(function() return game:GetService("InsertService"):LoadAsset(id) end)
+    if ok and res then return {res} end
+    return nil
+end
+
+local function applyHeadlessKorblox(char)
+    if not char then return end
+    pcall(function() LP.CharacterAvatarType = Enum.AvatarType.R6 end)
+    local head = char:FindFirstChild("Head")
+    if head then
+        if head:GetAttribute("YoutOutfitOriginalTransparency") == nil then
+            head:SetAttribute("YoutOutfitOriginalTransparency", head.Transparency)
+            head:SetAttribute("YoutOutfitOriginalLocalTransparency", head.LocalTransparencyModifier)
+        end
+        head.Transparency = 1
+        head.CanCollide = false
+        head.LocalTransparencyModifier = 1
+        local face = head:FindFirstChild("face")
+        if face then face.Transparency = 1 end
+    end
+    pcall(function()
+        local neck = char:FindFirstChild("Neck")
+        if neck then neck.Enabled = false end
+    end)
+    for _, v in pairs(char:GetChildren()) do
+        if v:IsA("Accessory") then
+            local w = v:FindFirstChildWhichIsA("Weld") or v:FindFirstChildWhichIsA("WeldConstraint") or v:FindFirstChildWhichIsA("Motor6D")
+            if w then
+                local p0, p1 = w.Part0, w.Part1
+                if (p0 and p0.Name == "Head") or (p1 and p1.Name == "Head") then
+                    for _, part in ipairs(v:GetDescendants()) do
+                        if part:IsA("BasePart") then
+                            if part:GetAttribute("YoutOutfitOriginalTransparency") == nil then
+                                part:SetAttribute("YoutOutfitOriginalTransparency", part.Transparency)
+                                part:SetAttribute("YoutOutfitOriginalLocalTransparency", part.LocalTransparencyModifier)
+                            end
+                            part.Transparency = 1
+                            part.LocalTransparencyModifier = 1
+                        end
+                    end
                 end
             end
         end
     end
+    local rightLegConfig = { id = "rbxassetid://139607718", targetBodyPart = "RightUpperLeg", partsToHide = {"RightUpperLeg", "RightLowerLeg", "RightFoot"}, scale = _V3new(1, 1, 1), offset = _CFnew(0, 0, 0) }
+    local targetPart = char:FindFirstChild(rightLegConfig.targetBodyPart)
+    if targetPart then
+        local oldAsset = char:FindFirstChild("Korblox_RightLeg")
+        if oldAsset then oldAsset:Destroy() end
+        for _, partName in ipairs(rightLegConfig.partsToHide) do
+            local limb = char:FindFirstChild(partName)
+            if limb and limb:IsA("BasePart") then
+                if limb:GetAttribute("YoutOutfitOriginalTransparency") == nil then
+                    limb:SetAttribute("YoutOutfitOriginalTransparency", limb.Transparency)
+                end
+                limb.Transparency = 1
+            end
+        end
+        local success, objects = pcall(function() return game:GetObjects(rightLegConfig.id) end)
+        if success and objects and #objects > 0 then
+            local assetModel = objects[1]
+            assetModel.Name = "Korblox_RightLeg"
+            local mainMesh = assetModel:IsA("BasePart") and assetModel or assetModel:FindFirstChildWhichIsA("BasePart", true)
+            if mainMesh then
+                mainMesh.Size = mainMesh.Size * rightLegConfig.scale
+                mainMesh.CanCollide = false
+                mainMesh.CFrame = targetPart.CFrame * rightLegConfig.offset
+                local weld = Instance.new("WeldConstraint")
+                weld.Part0 = targetPart
+                weld.Part1 = mainMesh
+                weld.Parent = mainMesh
+                assetModel.Parent = char
+            end
+        end
+    end
+end
+
+function applyOutfitByIndex(index)
+    local cfg = OUTFITS[index]
+    if not cfg then return end
+    local char = LP.Character
+    if not char then return end
+    clearPreviousOutfitAssets(char)
+    if cfg.customApply then
+        cfg.customApply(char)
+        if applyCosmetic then
+            pcall(function() applyCosmetic(char) end)
+        end
+        if outfitSelectorLabel then outfitSelectorLabel.Text = cfg.label end
+        return
+    end
+    char:WaitForChild("Head", 5)
+    local head = char:FindFirstChild("Head")
+    if not head then return end
+    for _, d in ipairs(char:GetChildren()) do
+        if d:IsA("CharacterMesh") and d.BodyPart == Enum.BodyPart.Head then
+            pcall(function() d:Destroy() end)
+        end
+    end
+    local done = false
+    if head:IsA("MeshPart") then
+        done = pcall(function()
+            if not head:GetAttribute("YoutOutfitModifiedMeshPart") then
+                head:SetAttribute("YoutOutfitOriginalMeshId", head.MeshId)
+                head:SetAttribute("YoutOutfitOriginalTextureId", head.TextureID)
+                head:SetAttribute("YoutOutfitModifiedMeshPart", true)
+            end
+            head.MeshId = cfg.headMesh
+            head.TextureID = cfg.headTexture or ""
+        end)
+    end
+    if not done then
+        local sm = head:FindFirstChildWhichIsA("SpecialMesh")
+        if not sm then
+            sm = Instance.new("SpecialMesh")
+            sm:SetAttribute("YoutOutfitCreatedMesh", true)
+        elseif not sm:GetAttribute("YoutOutfitModifiedMesh") then
+            sm:SetAttribute("YoutOutfitOriginalMeshId", sm.MeshId)
+            sm:SetAttribute("YoutOutfitOriginalTextureId", sm.TextureId)
+            sm:SetAttribute("YoutOutfitModifiedMesh", true)
+        end
+        sm.Parent = head
+        sm.MeshType = Enum.MeshType.FileMesh
+        sm.MeshId = cfg.headMesh
+        sm.TextureId = cfg.headTexture or ""
+    end
+    if cfg.shirt then
+        local s = char:FindFirstChildWhichIsA("Shirt") or Instance.new("Shirt")
+        s.Name = "Shirt"
+        s.ShirtTemplate = cfg.shirt
+        s.Parent = char
+    end
+    if cfg.pants then
+        local p = char:FindFirstChildWhichIsA("Pants") or Instance.new("Pants")
+        p.Name = "Pants"
+        p.PantsTemplate = cfg.pants
+        p.Parent = char
+    end
+    local old = char:FindFirstChild("AuFfitAccessory")
+    if old then old:Destroy() end
+    if cfg.accessory and head then
+        local objs = loadObjectsStd(cfg.accessory)
+        if objs then
+            local handle
+            for _, o in ipairs(objs) do
+                if o:IsA("BasePart") then handle = o; break end
+                local f = o:FindFirstChildWhichIsA("BasePart", true)
+                if f then handle = f; break end
+            end
+            if handle then
+                local h = handle:Clone()
+                h.Name = "AuFfitAccessory"
+                h.CanCollide = false
+                h.Anchored = false
+                h.Massless = true
+                h.Parent = char
+                local weld = Instance.new("Weld")
+                weld.Part0 = head
+                weld.Part1 = h
+                weld.C0 = _CFnew(cfg.offset)
+                weld.Parent = h
+            end
+            for _, o in ipairs(objs) do pcall(function() o:Destroy() end) end
+        end
+    end
+    local head2 = char:FindFirstChild("Head")
+    if head2 then
+        head2.Transparency = 0
+        head2.CanCollide = true
+        head2.LocalTransparencyModifier = 0
+        local face2 = head2:FindFirstChild("face")
+        if face2 then face2.Transparency = 0 end
+    end
+    pcall(function()
+        local neck = char:FindFirstChild("Neck")
+        if neck then neck.Enabled = true end
+    end)
+    for _, partName in ipairs({"RightUpperLeg", "RightLowerLeg", "RightFoot"}) do
+        local limb = char:FindFirstChild(partName)
+        if limb then limb.Transparency = 0 end
+    end
+    local oldKorblox = char:FindFirstChild("Korblox_RightLeg")
+    if oldKorblox then oldKorblox:Destroy() end
+
+    if applyCosmetic then
+        pcall(function() applyCosmetic(char) end)
+    end
+    if outfitSelectorLabel then outfitSelectorLabel.Text = cfg.label end
+end
+
+
+if LP.Character then
+    task.defer(function()
+        local char = LP.Character
+        if char then
+            char:WaitForChild("Humanoid", 10)
+            captureOriginalAppearance(char)
+        end
+    end)
+end
+hubConnect(LP.CharacterAdded, function(char)
+    _originalAppearance = nil
+    task.wait(0.5)
+    captureOriginalAppearance(char)
+    if currentOutfitIndex > 1 then
+        task.defer(function()
+            pcall(function() applyOutfitByIndex(currentOutfitIndex) end)
+        end)
+    end
+end)
+
+do
+    local KORBLOX_ASSET = "rbxassetid://139607718"
+    local KORBLOX_LEG_PARTS = {"RightUpperLeg", "RightLowerLeg", "RightFoot"}
+    local HEAD_ATTR = "YOUTHeadlessOriginal"
+    local LEG_ATTR = "YOUTKorbloxOriginal"
+    local korbloxTemplate = nil
+
+    local function hide(instance, attribute)
+        if instance:GetAttribute(attribute) == nil then
+            instance:SetAttribute(attribute, instance.Transparency)
+        end
+        instance.Transparency = 1
+    end
+
+    local function restore(character, attribute)
+        for _, instance in ipairs(character:GetDescendants()) do
+            local original = instance:GetAttribute(attribute)
+            if original ~= nil then
+                instance.Transparency = original
+                instance:SetAttribute(attribute, nil)
+            end
+        end
+    end
+
+    local function isHeadAccessory(accessory)
+        local weld = accessory:FindFirstChildWhichIsA("Weld", true) or accessory:FindFirstChildWhichIsA("WeldConstraint", true)
+        if not weld then return false end
+        local part0, part1 = weld.Part0, weld.Part1
+        return (part0 ~= nil and part0.Name == "Head") or (part1 ~= nil and part1.Name == "Head")
+    end
+
+    local function setHeadless(character, on)
+        if not on then
+            restore(character, HEAD_ATTR)
+            return
+        end
+        local head = character:FindFirstChild("Head")
+        if head then
+            hide(head, HEAD_ATTR)
+            for _, child in ipairs(head:GetChildren()) do
+                if child:IsA("Decal") then hide(child, HEAD_ATTR) end
+            end
+        end
+        for _, accessory in ipairs(character:GetChildren()) do
+            if accessory:IsA("Accessory") and isHeadAccessory(accessory) then
+                for _, part in ipairs(accessory:GetDescendants()) do
+                    if part:IsA("BasePart") then hide(part, HEAD_ATTR) end
+                end
+            end
+        end
+    end
+
+    local function getKorbloxTemplate()
+        if korbloxTemplate then return korbloxTemplate end
+        local ok, objects = pcall(function() return game:GetObjects(KORBLOX_ASSET) end)
+        if ok and type(objects) == "table" and objects[1] then
+            korbloxTemplate = objects[1]
+        end
+        return korbloxTemplate
+    end
+
+    local function setKorblox(character, on)
+        local existing = character:FindFirstChild("Korblox_RightLeg")
+        if not on then
+            restore(character, LEG_ATTR)
+            if existing then existing:Destroy() end
+            return
+        end
+        local target = character:FindFirstChild("RightUpperLeg")
+        if not target then return end
+        for _, name in ipairs(KORBLOX_LEG_PARTS) do
+            local limb = character:FindFirstChild(name)
+            if limb and limb:IsA("BasePart") then hide(limb, LEG_ATTR) end
+        end
+        if existing then return end
+        local template = getKorbloxTemplate()
+        if not template then return end
+        local model = template:Clone()
+        model.Name = "Korblox_RightLeg"
+        local mesh = model:IsA("BasePart") and model or model:FindFirstChildWhichIsA("BasePart", true)
+        if not mesh then
+            model:Destroy()
+            return
+        end
+        mesh.CanCollide = false
+        mesh.Massless = true
+        mesh.Anchored = false
+        mesh.CFrame = target.CFrame
+        local weld = Instance.new("WeldConstraint")
+        weld.Part0 = target
+        weld.Part1 = mesh
+        weld.Parent = mesh
+        model.Parent = character
+    end
+
+    function applyCosmetic(character)
+        character = character or LP.Character
+        if not character then return end
+        setHeadless(character, cosmeticValue == "Headless" or cosmeticValue == "Both")
+        setKorblox(character, cosmeticValue == "Korblox" or cosmeticValue == "Both")
+    end
+
+    function setCosmetic(mode)
+        local valid = false
+        for _, name in ipairs(COSMETIC_ORDER) do
+            if name == mode then valid = true; break end
+        end
+        cosmeticValue = valid and mode or "OFF"
+        if cosmeticSelectorLabel then cosmeticSelectorLabel.Text = cosmeticValue end
+        applyCosmetic()
+        if saveAllSettings then saveAllSettings(true) end
+    end
+end
+
+speedMode = false
+antiRagdollMode = "off"
+antiDieEnabled = false
+laggerToggled = false
+laggerCarryToggled = false
+medusaCounterEnabled = false
+batCounterEnabled = false
+unwalkEnabled = false
+autoLeftEnabled = false
+autoRightEnabled = false
+autoBatEnabled = false
+dropMode = 1
+antiLagEnabled = false
+potatoGraphicsEnabled = false
+infJumpEnabled = false
+setInfJumpVisual = nil
+fovEnabled = false
+local FOV_VALUE = 120
+uiLocked = false
+uiScaleValue = 90
+autoStealScaleValue = 100
+function YOUT_isPC()
+    local ok, res = pcall(function()
+        if game:GetService("GuiService"):IsTenFootInterface() then return false end
+        return UIS.KeyboardEnabled and UIS.MouseEnabled
+    end)
+    return ok and res == true
+end
+YOUT_PC_UI_SCALE = 150
+function YOUT_applyPCScale()
+    if not YOUT_isPC() then return false end
+    -- Keep the saved UI scale; only use the default value when no saved value exists.
+    uiScaleValue = _clamp(tonumber(uiScaleValue) or YOUT_PC_UI_SCALE, 50, 150)
+    if mainUIScale then mainUIScale.Scale = uiScaleValue / 100 end
+    if uiScaleBox then uiScaleBox.Text = tostring(uiScaleValue) end
+    return true
+end
+espEnabled = false
+espBoxEnabled = false
+espLineEnabled = false
+
+hideButtonsEnabled = false
+setHideButtonsVisual = nil
+
+bodyLockEnabled = false
+bodyLockRange = 20
+bodyLockRangeBox = nil
+_bodyLockConn = nil
+_blSuppressCount = 0
+_blWasEnabled = false
+_blRestoreTimer = nil
+
+savedProgressBarPos = nil
+savedButtonPositions = {}
+instaResetFloatingPos = nil
+instaResetFloatingButton = nil
+
+skyTheme = "OFF"
+skySelectorLabel = nil
+
+currentAnimPack = "OFF"
+originalTryardAnims = nil
+animSelectorLabel = nil
+
+lastMoveDir = _V3zero
+
+local InfiniteJump = { enabled = false, conn = nil, lv = nil, att = nil, mode = nil, force = nil, accel = 3500 }
+
+function InfiniteJump.release()
+    InfiniteJump.mode = nil
+    local lv = InfiniteJump.lv
+    if lv and lv.Parent and lv.Enabled then pcall(function() lv.Enabled = false end) end
+end
+
+function InfiniteJump.destroy()
+    if InfiniteJump.lv then pcall(function() InfiniteJump.lv:Destroy() end) end
+    if InfiniteJump.att then pcall(function() InfiniteJump.att:Destroy() end) end
+    InfiniteJump.lv, InfiniteJump.att, InfiniteJump.force, InfiniteJump.mode = nil, nil, nil, nil
+end
+
+function InfiniteJump.constraint(root)
+    local lv, att = InfiniteJump.lv, InfiniteJump.att
+    if lv and lv.Parent and att and att.Parent == root then return lv end
+    InfiniteJump.destroy()
+    local created = pcall(function()
+        att = Instance.new("Attachment")
+        att:SetAttribute("_YOUTSpeed", true)
+        att.Parent = root
+        lv = Instance.new("LinearVelocity")
+        lv:SetAttribute("_YOUTSpeed", true)
+        lv.Attachment0 = att
+        lv.RelativeTo = Enum.ActuatorRelativeTo.World
+        lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Line
+        lv.LineDirection = Vector3.yAxis
+        lv.ForceLimitMode = Enum.ForceLimitMode.Magnitude
+        InfiniteJump.force = math.max(root.AssemblyMass, 1) * InfiniteJump.accel
+        lv.MaxForce = InfiniteJump.force
+        lv.LineVelocity = 0
+        lv.Enabled = false
+        lv.Parent = root
+    end)
+    if not created then
+        InfiniteJump.destroy()
+        return nil
+    end
+    InfiniteJump.lv, InfiniteJump.att = lv, att
+    return lv
+end
+
+function InfiniteJump.stop()
+    InfiniteJump.enabled = false
+    if InfiniteJump.conn then
+        InfiniteJump.conn:Disconnect()
+        InfiniteJump.conn = nil
+    end
+    InfiniteJump.destroy()
+end
+
+function InfiniteJump.start()
+    if InfiniteJump.enabled and InfiniteJump.conn then return end
+    InfiniteJump.stop()
+    InfiniteJump.enabled = true
+    local hasSignal, signal = pcall(function() return RunService.PreSimulation end)
+    InfiniteJump.conn = hubConnect(hasSignal and signal or RunService.Heartbeat, function()
+        if not InfiniteJump.enabled then return end
+        local char = LP.Character; if not char then return end
+        local root = char:FindFirstChild("HumanoidRootPart")
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if not root or not hum then return end
+
+        local velocityY = root.AssemblyLinearVelocity.Y
+        local isJumpHeld = UIS:IsKeyDown(Enum.KeyCode.Space) or (hum.Jump == true)
+        local lv = InfiniteJump.constraint(root)
+
+        if not lv then
+            local velocity = root.AssemblyLinearVelocity
+            if isJumpHeld and velocity.Y < 35 then root.AssemblyLinearVelocity = Vector3.new(velocity.X, 55, velocity.Z) end
+            if velocity.Y < -120 then root.AssemblyLinearVelocity = Vector3.new(velocity.X, -120, velocity.Z) end
+            return
+        end
+
+        local force = math.max(root.AssemblyMass, 1) * InfiniteJump.accel
+        if InfiniteJump.force ~= force then
+            InfiniteJump.force = force
+            lv.MaxForce = force
+        end
+
+        if isJumpHeld and (velocityY < 35 or (InfiniteJump.mode == "up" and velocityY < 55)) then
+            InfiniteJump.mode = "up"
+            lv.LineVelocity = 55
+            if not lv.Enabled then lv.Enabled = true end
+        elseif velocityY < -120 or (InfiniteJump.mode == "clamp" and velocityY < -115) then
+            InfiniteJump.mode = "clamp"
+            lv.LineVelocity = -120
+            if not lv.Enabled then lv.Enabled = true end
+        else
+            InfiniteJump.release()
+        end
+    end)
+end
+
+function getActiveMoveSpeed()
+    if laggerCarryToggled then return LAGGER_CARRY_SPEED
+    elseif laggerToggled then return LAGGER_SPEED
+    elseif autoCarryEnabled and LP:GetAttribute("Stealing") == true then return CS
+    elseif speedMode then return CS
+    else return NS end
+end
+
+local HIJACK = {v = Vector3.zero, ownerCheck = 0, easeUntil = 0, active = true}
+local HIJACK_FAKE_SPEED = 16
+if type(getrawmetatable) == "function" and type(setreadonly) == "function"
+   and type(newcclosure) == "function" and type(checkcaller) == "function" then
+    pcall(function()
+        local mt = getrawmetatable(game)
+        setreadonly(mt, false)
+        local oldIndex = mt.__index
+        local oldNewIndex = mt.__newindex
+        local function isOurRoot(t, k)
+            local key = tostring(k)
+            if key ~= "AssemblyLinearVelocity" and key ~= "Velocity" then return false end
+            if typeof(t) ~= "Instance" or not t:IsA("BasePart") then return false end
+            if t.Name ~= "HumanoidRootPart" and t.Name ~= "Torso" and t.Name ~= "UpperTorso" then return false end
+            local char = LP.Character
+            return char ~= nil and t:IsDescendantOf(char)
+        end
+        local hookIndex = newcclosure(function(t, k)
+            if (k == "AssemblyLinearVelocity" or k == "Velocity") and HIJACK.active and not checkcaller() then
+                local good, mine = pcall(isOurRoot, t, k)
+                if good and mine then return HIJACK.v end
+            end
+            if type(oldIndex) == "function" then return oldIndex(t, k) end
+            if type(oldIndex) == "table" then return oldIndex[k] end
+        end)
+        local hookNewIndex = newcclosure(function(t, k, value)
+            if (k == "AssemblyLinearVelocity" or k == "Velocity") and HIJACK.active and not checkcaller() then
+                local good, mine = pcall(isOurRoot, t, k)
+                if good and mine then HIJACK.v = value; return end
+            end
+            if type(oldNewIndex) == "function" then return oldNewIndex(t, k, value) end
+            if type(oldNewIndex) == "table" then oldNewIndex[k] = value; return end
+        end)
+        mt.__index = hookIndex
+        mt.__newindex = hookNewIndex
+        setreadonly(mt, true)
+        _G.__YOUTHook = {
+            state = HIJACK, mt = mt,
+            oldIndex = oldIndex, oldNewIndex = oldNewIndex,
+            hookIndex = hookIndex, hookNewIndex = hookNewIndex,
+        }
+    end)
+end
+local function _isRagdollState(hum)
+    if not hum then return true end
+    local st = hum:GetState()
+    return hum.PlatformStand
+        or st == Enum.HumanoidStateType.Physics
+        or st == Enum.HumanoidStateType.Ragdoll
+        or st == Enum.HumanoidStateType.FallingDown
+end
+
+local _youtVelRng = Random.new()
+local _easedSpeed = nil
+
+local function _claimNetworkOwnership(hrp)
+    local now = os.clock()
+    if now - (HIJACK.ownerCheck or 0) < 1 then return end
+    HIJACK.ownerCheck = now
+    local ok, owner = pcall(hrp.GetNetworkOwner, hrp)
+    if ok and owner ~= LP then
+        pcall(hrp.SetNetworkOwner, hrp, LP)
+    end
+end
+
+HIJACK.useConstraint = true
+HIJACK.accel = 2600
+HIJACK.brake = 650
+HIJACK.lastStep = nil
+HIJACK.force = nil
+
+function HIJACK.release()
+    local lv = HIJACK.lv
+    if lv and lv.Parent and lv.Enabled then pcall(function() lv.Enabled = false end) end
+end
+
+function HIJACK.destroy()
+    if HIJACK.lv then pcall(function() HIJACK.lv:Destroy() end) end
+    if HIJACK.att then pcall(function() HIJACK.att:Destroy() end) end
+    HIJACK.lv, HIJACK.att = nil, nil
+end
+
+function HIJACK.constraint(hrp)
+    local lv, att = HIJACK.lv, HIJACK.att
+    if lv and lv.Parent and att and att.Parent == hrp then return lv end
+    HIJACK.destroy()
+    local created = pcall(function()
+        att = Instance.new("Attachment")
+        att:SetAttribute("_YOUTSpeed", true)
+        att.Parent = hrp
+        lv = Instance.new("LinearVelocity")
+        lv:SetAttribute("_YOUTSpeed", true)
+        lv.Attachment0 = att
+        lv.RelativeTo = Enum.ActuatorRelativeTo.World
+        lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+        lv.PrimaryTangentAxis = Vector3.xAxis
+        lv.SecondaryTangentAxis = Vector3.zAxis
+        lv.ForceLimitMode = Enum.ForceLimitMode.Magnitude
+        HIJACK.force = math.max(hrp.AssemblyMass, 1) * HIJACK.accel
+        lv.MaxForce = HIJACK.force
+        lv.PlaneVelocity = Vector2.zero
+        lv.Enabled = false
+        lv.Parent = hrp
+    end)
+    if not created then
+        HIJACK.destroy()
+        return nil
+    end
+    HIJACK.lv, HIJACK.att = lv, att
+    return lv
+end
+
+local function _applyVelocitySpeed(dir, speed, hrp)
+    if not hrp or not hrp.Parent then return end
+    if autoBatEnabled then HIJACK.release(); return end
+    if type(speed) ~= "number" or speed ~= speed or speed <= 0 or speed == math.huge then return end
+
+    local now = os.clock()
+    local dt = math.clamp(now - (HIJACK.lastStep or now), 0, 0.1)
+    HIJACK.lastStep = now
+
+    local current = hrp.AssemblyLinearVelocity
+    local verticalVelocity = current.Y
+    local lv = HIJACK.useConstraint and HIJACK.constraint(hrp) or nil
+    local mass = math.max(hrp.AssemblyMass, 1)
+    local planar, force
+
+    if dir and dir.Magnitude > 0.05 then
+        _claimNetworkOwnership(hrp)
+        local base = _easedSpeed or speed
+        _easedSpeed = base + (speed - base) * (1 - math.exp(-dt * 30))
+        _youtEngineSpeed = _easedSpeed
+        local unit = dir.Unit
+        local jx = _youtVelRng:NextNumber(-0.003, 0.003)
+        local jz = _youtVelRng:NextNumber(-0.003, 0.003)
+        HIJACK.v = _V3new(unit.X * HIJACK_FAKE_SPEED + jx, verticalVelocity, unit.Z * HIJACK_FAKE_SPEED + jz)
+        planar = Vector2.new(unit.X * _easedSpeed + jx, unit.Z * _easedSpeed + jz)
+        force = mass * HIJACK.accel * (LP:GetAttribute("Stealing") == true and 6 or 1)
+    else
+        _easedSpeed = nil
+        _youtEngineSpeed = (_youtEngineSpeed or 0) * math.exp(-dt * 9)
+        if _youtEngineSpeed < 0.3 then _youtEngineSpeed = 0 end
+        HIJACK.v = _V3new(0, verticalVelocity, 0)
+        planar = Vector2.zero
+        local planarSpeed = math.sqrt(current.X * current.X + current.Z * current.Z)
+        local gentle = os.clock() < HIJACK.easeUntil
+        if lv then
+            if planarSpeed < 4 then HIJACK.release(); return end
+            force = mass * HIJACK.brake * (gentle and 0.5 or 1)
+        else
+            local keep = math.exp(-dt * (gentle and 21 or 36))
+            planar = Vector2.new(current.X * keep, current.Z * keep)
+        end
+    end
+
+    if lv then
+        if HIJACK.force ~= force then
+            HIJACK.force = force
+            lv.MaxForce = force
+        end
+        lv.PlaneVelocity = planar
+        if not lv.Enabled then lv.Enabled = true end
+    else
+        hrp.AssemblyLinearVelocity = _V3new(planar.X, verticalVelocity, planar.Y)
+    end
+end
+
+ANIM_PACKS = {
+    ["Zombie"] = { idle1="rbxassetid://616158929", idle2="rbxassetid://616160636", walk="rbxassetid://616168032", run="rbxassetid://616163682", jump="rbxassetid://616161997", fall="rbxassetid://616157476", climb="rbxassetid://616156119", swim="rbxassetid://616165109", swimidle="rbxassetid://616166655" },
+    ["Knight"] = { idle1="rbxassetid://657595757", idle2="rbxassetid://657595757", walk="rbxassetid://657552124", run="rbxassetid://657564596", jump="rbxassetid://658409194", fall="rbxassetid://657600338", climb="rbxassetid://658360781", swim="rbxassetid://657595757", swimidle="rbxassetid://657595757" },
+    ["Elder"] = { idle1="rbxassetid://845397899", idle2="rbxassetid://845397899", walk="rbxassetid://845403856", run="rbxassetid://845386501", jump="rbxassetid://845398858", fall="rbxassetid://845397673", climb="rbxassetid://845392038", swim="rbxassetid://845397899", swimidle="rbxassetid://845397899" },
+    ["Astronaut"] = { idle1="rbxassetid://891621366", idle2="rbxassetid://891621366", walk="rbxassetid://891636393", run="rbxassetid://891636393", jump="rbxassetid://891627522", fall="rbxassetid://891617961", climb="rbxassetid://891609353", swim="rbxassetid://891621366", swimidle="rbxassetid://891621366" },
+    ["Pirate"] = { idle1="rbxassetid://750781874", idle2="rbxassetid://750781874", walk="rbxassetid://750785693", run="rbxassetid://750783738", jump="rbxassetid://750782230", fall="rbxassetid://750780242", climb="rbxassetid://750779899", swim="rbxassetid://750781874", swimidle="rbxassetid://750781874" },
+    ["Toy"] = { idle1="rbxassetid://782841498", idle2="rbxassetid://782841498", walk="rbxassetid://782843345", run="rbxassetid://782842708", jump="rbxassetid://782847020", fall="rbxassetid://782846423", climb="rbxassetid://782843869", swim="rbxassetid://782841498", swimidle="rbxassetid://782841498" },
+    ["Vampire"] = { idle1="rbxassetid://1083445855", idle2="rbxassetid://1083445855", walk="rbxassetid://1083473930", run="rbxassetid://1083462077", jump="rbxassetid://1083455352", fall="rbxassetid://1083443587", climb="rbxassetid://1083439238", swim="rbxassetid://1083445855", swimidle="rbxassetid://1083445855" },
+    ["Werewolf"] = { idle1="rbxassetid://1083195517", idle2="rbxassetid://1083195517", walk="rbxassetid://1083178339", run="rbxassetid://1083216690", jump="rbxassetid://1083218792", fall="rbxassetid://1083189019", climb="rbxassetid://1083182000", swim="rbxassetid://1083195517", swimidle="rbxassetid://1083195517" },
+    ["Rthro"] = { idle1="rbxassetid://2510196951", idle2="rbxassetid://2510196951", walk="rbxassetid://2510202577", run="rbxassetid://2510198475", jump="rbxassetid://2510197830", fall="rbxassetid://2510195892", climb="rbxassetid://2510192778", swim="rbxassetid://2510196951", swimidle="rbxassetid://2510196951" },
+    ["Stylish"] = { idle1="rbxassetid://616136790", idle2="rbxassetid://616136790", walk="rbxassetid://616146177", run="rbxassetid://616140816", jump="rbxassetid://616139451", fall="rbxassetid://616134815", climb="rbxassetid://616133594", swim="rbxassetid://616136790", swimidle="rbxassetid://616136790" },
+}
+
+ANIM_PACKS["Adidas Sports"] = {idle1="rbxassetid://18537376492", idle2="rbxassetid://18537371272", walk="rbxassetid://18537392113", run="rbxassetid://18537384940", jump="rbxassetid://18537380791", fall="rbxassetid://18537367238", climb="rbxassetid://18537363391", swim="rbxassetid://18537389531", swimidle="rbxassetid://18537387180"}
+ANIM_PACKS["Adidas Community"] = {idle1="rbxassetid://122257458498464", idle2="rbxassetid://102357151005774", walk="rbxassetid://122150855457006", run="rbxassetid://82598234841035", jump="rbxassetid://75290611992385", fall="rbxassetid://98600215928904", climb="rbxassetid://88763136693023", swim="rbxassetid://133308483266208", swimidle="rbxassetid://109346520324160"}
+ANIM_PACKS["Adidas Aura"] = {idle1="rbxassetid://110211186840347", idle2="rbxassetid://114191137265065", walk="rbxassetid://83842218823011", run="rbxassetid://118320322718866", jump="rbxassetid://109996626521204", fall="rbxassetid://95603166884636", climb="rbxassetid://97824616490448", swim="rbxassetid://134530128383903", swimidle="rbxassetid://94922130551805"}
+ANIM_PACKS["Wicked Popular"] = {idle1="rbxassetid://118832222982049", idle2="rbxassetid://76049494037641", walk="rbxassetid://92072849924640", run="rbxassetid://72301599441680", jump="rbxassetid://104325245285198", fall="rbxassetid://121152442762481", climb="rbxassetid://131326830509784", swim="rbxassetid://99384245425157", swimidle="rbxassetid://113199415118199"}
+ANIM_PACKS["Dancing Through Life"] = {idle1="rbxassetid://92849173543269", idle2="rbxassetid://132238900951109", walk="rbxassetid://73718308412641", run="rbxassetid://135515454877967", jump="rbxassetid://78508480717326", fall="rbxassetid://78147885297412", climb="rbxassetid://129447497744818", swim="rbxassetid://110657013921774", swimidle="rbxassetid://129183123083281"}
+ANIM_PACKS["Catwalk Glam"] = {idle1="rbxassetid://133806214992291", idle2="rbxassetid://94970088341563", walk="rbxassetid://109168724482748", run="rbxassetid://81024476153754", jump="rbxassetid://116936326516985", fall="rbxassetid://92294537340807", climb="rbxassetid://119377220967554", swim="rbxassetid://134591743181628", swimidle="rbxassetid://98854111361360"}
+ANIM_PACKS["No Boundaries"] = {idle1="rbxassetid://18747067405", idle2="rbxassetid://18747063918", walk="rbxassetid://18747074203", run="rbxassetid://18747070484", jump="rbxassetid://18747069148", fall="rbxassetid://18747062535", climb="rbxassetid://18747060903", swim="rbxassetid://18747073181", swimidle="rbxassetid://18747071682"}
+ANIM_PACKS["Amazon Unboxed"] = {idle1="rbxassetid://98281136301627", idle2="rbxassetid://98281136301627", walk="rbxassetid://90478085024465", run="rbxassetid://134824450619865", jump="rbxassetid://121454505477205", fall="rbxassetid://94788218468396", climb="rbxassetid://121145883950231", swim="rbxassetid://105962919001086", swimidle="rbxassetid://129126268464847"}
+ANIM_PACKS["NFL"] = {idle1="rbxassetid://92080889861410", idle2="rbxassetid://74451233229259", walk="rbxassetid://110358958299415", run="rbxassetid://117333533048078", jump="rbxassetid://119846112151352", fall="rbxassetid://129773241321032", climb="rbxassetid://134630013742019", swim="rbxassetid://132697394189921", swimidle="rbxassetid://79090109939093"}
+ANIM_PACKS["Mage"] = {idle1="rbxassetid://10921144709", idle2="rbxassetid://10921145797", walk="rbxassetid://10921152678", run="rbxassetid://10921148209", jump="rbxassetid://10921149743", fall="rbxassetid://10921148939", climb="rbxassetid://10921143404", swim="rbxassetid://10921150788", swimidle="rbxassetid://10921151661"}
+ANIM_PACKS["Superhero"] = {idle1="rbxassetid://10921288909", idle2="rbxassetid://10921290167", walk="rbxassetid://10921298616", run="rbxassetid://10921291831", jump="rbxassetid://10921294559", fall="rbxassetid://10921293373", climb="rbxassetid://10921286911", swim="rbxassetid://10921295495", swimidle="rbxassetid://10921297391"}
+ANIM_PACKS["Robot"] = {idle1="rbxassetid://616088211", idle2="rbxassetid://616089559", walk="rbxassetid://616095330", run="rbxassetid://616091570", jump="rbxassetid://616090535", fall="rbxassetid://616087089", climb="rbxassetid://616086039", swim="rbxassetid://616092998", swimidle="rbxassetid://616094091"}
+ANIM_PACKS["Bubbly"] = {idle1="rbxassetid://910004836", idle2="rbxassetid://910009958", walk="rbxassetid://910034870", run="rbxassetid://910025107", jump="rbxassetid://910016857", fall="rbxassetid://910001910", climb="rbxassetid://909997997", swim="rbxassetid://910028158", swimidle="rbxassetid://910030921"}
+ANIM_PACKS["Cartoon"] = {idle1="rbxassetid://742637544", idle2="rbxassetid://742638445", walk="rbxassetid://742640026", run="rbxassetid://742638842", jump="rbxassetid://742637942", fall="rbxassetid://742637151", climb="rbxassetid://742636889", swim="rbxassetid://742639220", swimidle="rbxassetid://742639812"}
+ANIM_PACKS["Ninja"] = {idle1="rbxassetid://656117400", idle2="rbxassetid://656117400", walk="rbxassetid://656121766", run="rbxassetid://656118852", jump="rbxassetid://656117878", fall="rbxassetid://656115606", climb="rbxassetid://656114359", swim="rbxassetid://656119721", swimidle="rbxassetid://656121397"}
+ANIM_PACKS["Levitate"] = {idle1="rbxassetid://616006778", idle2="rbxassetid://616006778", walk="rbxassetid://616013216", run="rbxassetid://616013216", jump="rbxassetid://616008936", fall="rbxassetid://616005863", climb="rbxassetid://616003713", swim="rbxassetid://616011509", swimidle="rbxassetid://616012453"}
+
+ANIM_PACK_ORDER = {{"OFF", "OFF"}, {"Adidas Sports", "Adidas Sports"}, {"Adidas Community", "Adidas Community"}, {"Adidas Aura", "Adidas Aura"}, {"Amazon Unboxed", "Amazon Unboxed"}, {"Astronaut", "Astronaut"}, {"Bubbly", "Bubbly"}, {"Cartoon", "Cartoon"}, {"Catwalk Glam", "Catwalk Glam"}, {"Dancing Through Life", "Dancing Through Life"}, {"Elder", "Elder"}, {"Knight", "Knight"}, {"Levitate", "Levitate"}, {"Mage", "Mage"}, {"NFL", "NFL"}, {"Ninja", "Ninja"}, {"No Boundaries", "No Boundaries"}, {"Pirate", "Pirate"}, {"Robot", "Robot"}, {"Rthro", "Rthro"}, {"Stylish", "Stylish"}, {"Superhero", "Superhero"}, {"Toy", "Toy"}, {"Vampire", "Vampire"}, {"Werewolf", "Werewolf"}, {"Wicked Popular", "Wicked Popular"}, {"Zombie", "Zombie"}}
+
+local function isPackAnim(id)
+    for _, pack in pairs(ANIM_PACKS) do
+        for _, v in pairs(pack) do
+            if v == id then return true end
+        end
+    end
     return false
 end
-local function _4ktAutoGrabFindToggle()
-    local bar = _4ktAutoGrabBar()
-    if not bar then return nil end
-    for _, item in ipairs(bar:GetDescendants()) do
-        if item:IsA("TextButton") and (item.Text == "ON" or item.Text == "OFF") then
-            return item
+
+local function saveOriginalAnims(char)
+    local animate = char:FindFirstChild("Animate")
+    if not animate then return end
+    local function g(obj) return obj and obj.AnimationId or nil end
+    local ids = {
+        idle1 = g(animate.idle and animate.idle.Animation1),
+        idle2 = g(animate.idle and animate.idle.Animation2),
+        walk  = g(animate.walk and animate.walk.WalkAnim),
+        run   = g(animate.run  and animate.run.RunAnim),
+        jump  = g(animate.jump and animate.jump.JumpAnim),
+        fall  = g(animate.fall and animate.fall.FallAnim),
+        climb = g(animate.climb and animate.climb.ClimbAnim),
+        swim  = g(animate.swim and animate.swim.Swim),
+        swimidle = g(animate.swimidle and animate.swimidle.SwimIdle),
+    }
+    if not isPackAnim(ids.walk) then originalTryardAnims = ids end
+end
+
+local function applyAnimPack(packName)
+    currentAnimPack = packName
+    if animSelectorLabel then animSelectorLabel.Text = packName end
+    local char = LP.Character
+    local animate = char and char:FindFirstChild("Animate")
+    if packName == "OFF" then
+        if originalTryardAnims and animate then
+            local function setId(obj, id) if obj and id then obj.AnimationId = id end end
+            setId(animate.idle and animate.idle.Animation1, originalTryardAnims.idle1)
+            setId(animate.idle and animate.idle.Animation2, originalTryardAnims.idle2)
+            setId(animate.walk and animate.walk.WalkAnim, originalTryardAnims.walk)
+            setId(animate.run and animate.run.RunAnim, originalTryardAnims.run)
+            setId(animate.jump and animate.jump.JumpAnim, originalTryardAnims.jump)
+            setId(animate.fall and animate.fall.FallAnim, originalTryardAnims.fall)
+            setId(animate.climb and animate.climb.ClimbAnim, originalTryardAnims.climb)
+            setId(animate.swim and animate.swim.Swim, originalTryardAnims.swim)
+            setId(animate.swimidle and animate.swimidle.SwimIdle, originalTryardAnims.swimidle)
+        end
+    else
+        local pack = ANIM_PACKS[packName]
+        if not pack then return end
+        if not originalTryardAnims and char then saveOriginalAnims(char) end
+        if animate then
+            local function setId(obj, id) if obj and id then obj.AnimationId = id end end
+            setId(animate.idle and animate.idle.Animation1, pack.idle1)
+            setId(animate.idle and animate.idle.Animation2, pack.idle2)
+            setId(animate.walk and animate.walk.WalkAnim, pack.walk)
+            setId(animate.run and animate.run.RunAnim, pack.run)
+            setId(animate.jump and animate.jump.JumpAnim, pack.jump)
+            setId(animate.fall and animate.fall.FallAnim, pack.fall)
+            setId(animate.climb and animate.climb.ClimbAnim, pack.climb)
+            setId(animate.swim and animate.swim.Swim, pack.swim)
+            setId(animate.swimidle and animate.swimidle.SwimIdle, pack.swimidle)
+        end
+    end
+    if char and animate then
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum then
+            for _, track in ipairs(hum:GetPlayingAnimationTracks()) do pcall(function() track:Stop(0) end) end
+        end
+        pcall(function() animate.Disabled = true; task.wait(); animate.Disabled = false end)
+        if hum then pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end) end
+    end
+end
+
+local function startAnimPack(packName)
+    local char = LP.Character
+    if char then saveOriginalAnims(char) end
+    applyAnimPack(packName)
+    currentAnimPack = packName
+    if saveAllSettings then saveAllSettings() end
+end
+
+local function stopAnimPack()
+    currentAnimPack = "OFF"
+    if animSelectorLabel then animSelectorLabel.Text = "OFF" end
+    applyAnimPack("OFF")
+    if saveAllSettings then saveAllSettings() end
+end
+
+hubConnect(LP.CharacterAdded, function(char)
+    task.wait(0.2)
+    if currentAnimPack ~= "OFF" and ANIM_PACKS[currentAnimPack] then
+        saveOriginalAnims(char)
+        applyAnimPack(currentAnimPack)
+    end
+end)
+
+DEFAULT_KB = {
+    DropBrainrot = {kb = Enum.KeyCode.Unknown, gp = nil},
+    AutoLeft     = {kb = Enum.KeyCode.Unknown, gp = nil},
+    AutoRight    = {kb = Enum.KeyCode.Unknown, gp = nil},
+    AutoBat      = {kb = Enum.KeyCode.Unknown, gp = nil},
+    TPFloor      = {kb = Enum.KeyCode.Unknown, gp = nil},
+    CarryToggle  = {kb = Enum.KeyCode.Unknown, gp = nil},
+    LaggerMode   = {kb = Enum.KeyCode.Unknown, gp = nil},
+    InstaReset   = {kb = Enum.KeyCode.Unknown, gp = nil},
+    ToggleUI     = {kb = Enum.KeyCode.F, gp = nil},
+}
+
+KB = {
+    DropBrainrot = {kb = DEFAULT_KB.DropBrainrot.kb, gp = DEFAULT_KB.DropBrainrot.gp},
+    AutoLeft     = {kb = DEFAULT_KB.AutoLeft.kb, gp = DEFAULT_KB.AutoLeft.gp},
+    AutoRight    = {kb = DEFAULT_KB.AutoRight.kb, gp = DEFAULT_KB.AutoRight.gp},
+    AutoBat      = {kb = DEFAULT_KB.AutoBat.kb, gp = DEFAULT_KB.AutoBat.gp},
+    TPFloor      = {kb = DEFAULT_KB.TPFloor.kb, gp = DEFAULT_KB.TPFloor.gp},
+    CarryToggle  = {kb = DEFAULT_KB.CarryToggle.kb, gp = DEFAULT_KB.CarryToggle.gp},
+    LaggerMode   = {kb = DEFAULT_KB.LaggerMode.kb, gp = DEFAULT_KB.LaggerMode.gp},
+    InstaReset   = {kb = DEFAULT_KB.InstaReset.kb, gp = DEFAULT_KB.InstaReset.gp},
+    ToggleUI     = {kb = DEFAULT_KB.ToggleUI.kb, gp = DEFAULT_KB.ToggleUI.gp},
+}
+
+_isResetting = false
+_lastSavedJSON = nil
+_isLoading = false
+
+CONFIG = { AUTO_STEAL_ENABLED = false, STEAL_RANGE = 61 }
+
+local stealConnection = nil
+
+local Steal = {
+    AutoStealEnabled = false,
+    StealRadius = CONFIG.STEAL_RANGE,
+    TriggerRadius = 14,
+    StealDuration = 1.3,
+    StealDelay = 0.04,
+    Mode = "NX1",
+}
+
+local autoGrabSetDelayRadius = 9
+local autoGrabStopEnabled = true
+
+do
+    local ReplicatedStorageS = game:GetService("ReplicatedStorage")
+
+    local DEFAULT_RADIUS, DEFAULT_DURATION, DEFAULT_DELAY = 70, 1.3, 0.02
+    local LIST_MAX_AGE, LIST_EMPTY_AGE, LIST_DIRTY_AGE = 1, 0.05, 0.02
+    local LEASH_FACTOR = 1.15
+    local MAX_SKIP = 0.35
+    local FLASH_TIME = 0.15
+    local PAUSE_TIMEOUT = 2.2
+
+    local STATES = {
+        idle = {fill = 0}, searching = {fill = 0},
+        stolen = {fill = 1}, missed = {fill = 0},
+    }
+
+    local Scan = {
+        generation = 0, busy = false, busySince = 0, confirming = false,
+        nextPrefetch = 0, cooldownUntil = 0,
+        list = {}, listAt = 0, dirty = true,
+        watchRoot = nil, watch = {},
+        callbacks = setmetatable({}, {__mode = "k"}),
+        skip = setmetatable({}, {__mode = "k"}),
+        fails = setmetatable({}, {__mode = "k"}),
+        holdOrig = setmetatable({}, {__mode = "k"}),
+    }
+    local ui = {state = nil, flashUntil = 0}
+    local stealRemote = nil
+
+    local function number(value, minimum, maximum, fallback)
+        local n = tonumber(value)
+        if not n or n ~= n then n = fallback end
+        return math.clamp(n, minimum, maximum)
+    end
+
+    local function getRootS(character)
+        return character and (character:FindFirstChild("HumanoidRootPart") or character:FindFirstChild("UpperTorso"))
+    end
+
+    local function isCarrying()
+        return LP:GetAttribute("Stealing") == true
+    end
+
+    local function canAct(humanoid)
+        if not humanoid or humanoid.Health <= 0 then return false end
+        if antiRagdollMode == "on" then return true end
+        local ok, ragdolled = pcall(_isRagdollState, humanoid)
+        return ok and not ragdolled
+    end
+
+    local function showState(state, force)
+        if ui.state == state and not force then return end
+        ui.state = state
+        local info = STATES[state]
+        local fill = progressFill
+        if fill and fill.Parent then setProgressTarget(info.fill or 0) end
+        local label = progressPct
+        if label and label.Parent then label.Text = "0%" end
+    end
+
+    local function showProgress(progress)
+        if ui.state ~= "stealing" then ui.state = "stealing" end
+        local fill = progressFill
+        if fill and fill.Parent then setProgressTarget(progress) end
+        local label = progressPct
+        if label and label.Parent then
+            label.Text = math.floor(progress * 100) .. "%"
+        end
+    end
+
+    local function flash(state)
+        ui.flashUntil = os.clock() + FLASH_TIME
+        showState(state, true)
+    end
+
+    local function cancelCurrent()
+        Scan.generation = Scan.generation + 1
+        Scan.busy = false
+        Scan.confirming = false
+        ui.flashUntil = 0
+        showState("idle", true)
+    end
+
+    local function unwatchPlots()
+        for _, connection in ipairs(Scan.watch) do pcall(function() connection:Disconnect() end) end
+        Scan.watch = {}
+        Scan.watchRoot = nil
+    end
+
+    local function watchPlots(plotsRoot)
+        if Scan.watchRoot == plotsRoot then return end
+        unwatchPlots()
+        Scan.watchRoot = plotsRoot
+        local function onChange(instance)
+            if instance:IsA("ProximityPrompt") or instance.Name == "PromptAttachment"
+                or instance.Name == "AnimalPodiums" or instance.Name == "Spawn" then
+                Scan.dirty = true
+            end
+        end
+        local function markDirty() Scan.dirty = true end
+        Scan.watch[#Scan.watch + 1] = hubConnect(plotsRoot.DescendantAdded, onChange)
+        Scan.watch[#Scan.watch + 1] = hubConnect(plotsRoot.DescendantRemoving, onChange)
+        Scan.watch[#Scan.watch + 1] = hubConnect(plotsRoot.ChildAdded, markDirty)
+        Scan.watch[#Scan.watch + 1] = hubConnect(plotsRoot.ChildRemoved, markDirty)
+    end
+
+    local function isMyPlot(plot)
+        local sign = plot and plot:FindFirstChild("PlotSign")
+        local yourBase = sign and sign:FindFirstChild("YourBase")
+        return yourBase ~= nil and yourBase:IsA("BillboardGui") and yourBase.Enabled == true
+    end
+
+    local function rebuildPromptList()
+        local prompts, seen = {}, {}
+        local plotsRoot = Workspace:FindFirstChild("Plots")
+        if plotsRoot then
+            watchPlots(plotsRoot)
+            for _, plot in ipairs(plotsRoot:GetChildren()) do
+                if not isMyPlot(plot) then
+                    local podiums = plot:FindFirstChild("AnimalPodiums")
+                    if podiums then
+                        for _, podium in ipairs(podiums:GetChildren()) do
+                            local base = podium:FindFirstChild("Base")
+                            local spawnPart = base and base:FindFirstChild("Spawn")
+                            local attachment = spawnPart and spawnPart:FindFirstChild("PromptAttachment")
+                            if attachment then
+                                for _, prompt in ipairs(attachment:GetChildren()) do
+                                    if prompt:IsA("ProximityPrompt") and not seen[prompt] then
+                                        seen[prompt] = true
+                                        prompts[#prompts + 1] = {prompt = prompt, part = spawnPart, name = podium.Name}
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        else
+            unwatchPlots()
+        end
+        Scan.list = prompts
+        Scan.listAt = os.clock()
+        Scan.dirty = false
+    end
+
+    local function findNearestPromptS(root, now)
+        local age = now - Scan.listAt
+        if (Scan.dirty and age > LIST_DIRTY_AGE) or age > (#Scan.list == 0 and LIST_EMPTY_AGE or LIST_MAX_AGE) then
+            rebuildPromptList()
+        end
+        local radius = math.min(
+            number(Steal.StealRadius, 0.5, 500, DEFAULT_RADIUS),
+            number(Steal.TriggerRadius, 1, 100, 14)
+        )
+        local origin = root.Position
+        local best, bestName, bestPart, bestDistance = nil, nil, nil, math.huge
+        for _, entry in ipairs(Scan.list) do
+            local prompt, part = entry.prompt, entry.part
+            if prompt.Parent and part.Parent and prompt.Enabled then
+                local blockedUntil = Scan.skip[prompt]
+                if not blockedUntil or blockedUntil <= now then
+                    local distance = (part.Position - origin).Magnitude
+                    if distance <= radius and distance < bestDistance
+                        and string.lower(tostring(prompt.ActionText or "")):find("steal", 1, true) then
+                        best, bestName, bestPart, bestDistance = prompt, entry.name, part, distance
+                    end
+                end
+            end
+        end
+        return best, bestName, bestPart
+    end
+
+    local function getCallbacks(prompt)
+        local cached = Scan.callbacks[prompt]
+        if cached then return cached end
+        local data = {hold = {}, trigger = {}}
+        if type(getconnections) == "function" then
+            local function collect(signal, out)
+                local ok, connections = pcall(getconnections, signal)
+                if not ok or type(connections) ~= "table" then return end
+                for _, connection in ipairs(connections) do
+                    local okFn, callback = pcall(function() return connection.Function end)
+                    if okFn and type(callback) == "function" then out[#out + 1] = callback end
+                end
+            end
+            collect(prompt.PromptButtonHoldBegan, data.hold)
+            collect(prompt.Triggered, data.trigger)
+        end
+        Scan.callbacks[prompt] = data
+        return data
+    end
+
+    local function holdDurationOf(prompt)
+        local original = Scan.holdOrig[prompt]
+        if original == nil then
+            local ok, value = pcall(function() return prompt.HoldDuration end)
+            original = (ok and type(value) == "number") and value or 0
+            Scan.holdOrig[prompt] = original
+        end
+        return original
+    end
+
+    local function prefetchPrompts(root, now)
+        if now < Scan.nextPrefetch then return end
+        Scan.nextPrefetch = now + 0.05
+        local reach = number(Steal.StealRadius, 0.5, 500, DEFAULT_RADIUS) * LEASH_FACTOR
+        local warmed = 0
+        for _, entry in ipairs(Scan.list) do
+            local prompt, part = entry.prompt, entry.part
+            if not Scan.callbacks[prompt] and prompt.Parent and part.Parent
+                and (part.Position - root.Position).Magnitude <= reach then
+                getCallbacks(prompt)
+                holdDurationOf(prompt)
+                warmed = warmed + 1
+                if warmed >= 4 then return end
+            end
+        end
+    end
+
+    local function fireAll(callbacks)
+        for _, callback in ipairs(callbacks) do hubSpawn(callback) end
+    end
+
+    local function getStealRemote()
+        if stealRemote and stealRemote.Parent then return stealRemote end
+        local found = ReplicatedStorageS:FindFirstChild("StealAnimal")
+        stealRemote = (found and found:IsA("RemoteEvent")) and found or nil
+        return stealRemote
+    end
+
+    local function fireSteal(prompt, callbacks, podiumName, attempt)
+        local methods = {}
+        if #callbacks.trigger > 0 then
+            methods[#methods + 1] = function()
+                fireAll(callbacks.trigger)
+                return true
+            end
+        end
+        if type(fireproximityprompt) == "function" then
+            methods[#methods + 1] = function() return pcall(fireproximityprompt, prompt) end
+        end
+        local remote = podiumName and getStealRemote()
+        if remote then
+            methods[#methods + 1] = function() return pcall(function() remote:FireServer(podiumName) end) end
+        end
+        methods[#methods + 1] = function()
+            return pcall(function() prompt:InputHoldBegin(); prompt:InputHoldEnd() end)
+        end
+        return methods[((attempt - 1) % #methods) + 1]()
+    end
+
+    local function confirmSteal(prompt, generation, timeout)
+        local deadline = os.clock() + timeout
+        repeat
+            if isCarrying() or not prompt.Parent or not prompt.Enabled then return true end
+            if generation ~= Scan.generation then return false end
+            RunService.Heartbeat:Wait()
+        until os.clock() >= deadline
+        return isCarrying() or not prompt.Parent or not prompt.Enabled
+    end
+
+    local startNext
+
+    local function beginSteal(prompt, podiumName, part)
+        if Scan.busy or Scan.confirming or not prompt.Parent or not prompt.Enabled then return end
+        Scan.busy = true
+        Scan.busySince = os.clock()
+        Scan.generation = Scan.generation + 1
+        local generation = Scan.generation
+        ui.flashUntil = 0
+        showProgress(0)
+
+        hubSpawn(function()
+            local outcome = "aborted"
+            local callbacks = getCallbacks(prompt)
+            local duration = number(Steal.StealDuration, 0.05, 30, DEFAULT_DURATION)
+            local origHold = holdDurationOf(prompt)
+            if origHold >= 0.05 and origHold < duration then duration = origHold end
+            local leash = number(Steal.StealRadius, 0.5, 500, DEFAULT_RADIUS) * LEASH_FACTOR
+            local started = os.clock()
+            local stopTime = 0.96
+            local stopRadius = number(autoGrabSetDelayRadius, 0.5, 100, 9)
+            local stopAt = Steal.Mode == "NX2" and 0.80 or 0.90
+            local reachedPause = false
+
+            local function alive()
+                return generation == Scan.generation and Steal.AutoStealEnabled
+                    and prompt.Parent ~= nil and prompt.Enabled
+            end
+
+            pcall(function()
+                pcall(function() prompt.HoldDuration = 0 end)
+                fireAll(callbacks.hold)
+
+                while alive() and os.clock() - started < stopTime do
+                    local character = LP.Character
+                    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+                    local root = getRootS(character)
+                    if not (humanoid and root and part.Parent and canAct(humanoid)) then break end
+                    if isCarrying() then
+                        outcome = "fired"
+                        break
+                    end
+                    local distance = (root.Position - part.Position).Magnitude
+                    if distance > leash then break end
+                    showProgress(math.clamp((os.clock() - started) / duration, 0, stopAt))
+                    RunService.Heartbeat:Wait()
+                end
+
+                if outcome ~= "fired" and alive() then
+                    showProgress(stopAt)
+                    local waitStarted = os.clock()
+                    while alive() and os.clock() - waitStarted <= PAUSE_TIMEOUT do
+                        local character = LP.Character
+                        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+                        local root = getRootS(character)
+                        if not (humanoid and root and part.Parent and canAct(humanoid)) then break end
+                        if isCarrying() then
+                            outcome = "fired"
+                            break
+                        end
+                        local distance = (root.Position - part.Position).Magnitude
+                        if distance > leash then break end
+                        if distance <= stopRadius then
+                            reachedPause = true
+                            break
+                        end
+                        RunService.Heartbeat:Wait()
+                    end
+                end
+
+                if outcome ~= "fired" and reachedPause and alive() then
+                    local finalStarted = os.clock()
+                    local finalDuration = math.max(duration - stopTime, 0.05)
+                    while alive() do
+                        local character = LP.Character
+                        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+                        local root = getRootS(character)
+                        if not (humanoid and root and part.Parent and canAct(humanoid)) then break end
+                        if isCarrying() then
+                            outcome = "fired"
+                            break
+                        end
+                        local distance = (root.Position - part.Position).Magnitude
+                        if distance > leash then break end
+                        local finalProgress = math.clamp((os.clock() - finalStarted) / finalDuration, 0, 1)
+                        showProgress(stopAt + finalProgress * (1 - stopAt))
+                        if finalProgress >= 1 then
+                            outcome = fireSteal(prompt, callbacks, podiumName, 1) and "fired" or "missed"
+                            break
+                        end
+                        RunService.Heartbeat:Wait()
+                    end
+                end
+            end)
+
+            local delay = number(Steal.StealDelay, 0.03, 5, DEFAULT_DELAY)
+
+            if outcome == "fired" then
+                local pingS = 0.1
+                local okP, seconds = pcall(function() return LP:GetNetworkPing() end)
+                if okP and tonumber(seconds) and tonumber(seconds) > 0 then pingS = tonumber(seconds) end
+                local gap = math.clamp(pingS * 0.6 + 0.015, 0.035, 0.1)
+                Scan.skip[prompt] = os.clock() + gap * 3 + delay
+                Scan.confirming = true
+                hubSpawn(function()
+                    local okConfirm, confirmed = pcall(function()
+                        local result = confirmSteal(prompt, generation, gap)
+                        local retries = 0
+                        while not result and retries < 3 and Steal.AutoStealEnabled and generation == Scan.generation do
+                            retries = retries + 1
+                            if not fireSteal(prompt, callbacks, podiumName, retries + 1) then break end
+                            result = confirmSteal(prompt, generation, gap)
+                        end
+                        return result
+                    end)
+                    if generation ~= Scan.generation then return end
+                    if not okConfirm then confirmed = false end
+                    local t = os.clock()
+                    if confirmed then
+                        Scan.fails[prompt] = nil
+                        Scan.callbacks[prompt] = nil
+                        Scan.skip[prompt] = t + delay
+                        Scan.dirty = true
+                        if Steal.AutoStealEnabled and not Scan.busy then flash("stolen") end
+                    else
+                        local fails = (Scan.fails[prompt] or 0) + 1
+                        Scan.fails[prompt] = fails
+                        Scan.callbacks[prompt] = nil
+                        Scan.skip[prompt] = t + math.min(delay * (2 ^ (fails - 1)), MAX_SKIP)
+                        if Steal.AutoStealEnabled and not Scan.busy then flash("missed") end
+                    end
+                    Scan.confirming = false
+                    if Steal.AutoStealEnabled and not isCarrying() and startNext then
+                        pcall(startNext, os.clock())
+                    end
+                end)
+                if generation ~= Scan.generation then return end
+                Scan.busy = false
+                Scan.cooldownUntil = os.clock()
+                showState("searching", true)
+                return
+            end
+
+            local now = os.clock()
+            if outcome == "missed" then
+                local fails = (Scan.fails[prompt] or 0) + 1
+                Scan.fails[prompt] = fails
+                Scan.skip[prompt] = now + math.min(delay * (2 ^ (fails - 1)), MAX_SKIP)
+            else
+                Scan.skip[prompt] = now + delay
+            end
+
+            if generation ~= Scan.generation then return end
+            Scan.busy = false
+            Scan.cooldownUntil = 0
+            if outcome == "missed" then
+                flash("missed")
+            else
+                showState("searching", true)
+            end
+            if Steal.AutoStealEnabled and not isCarrying() and startNext then
+                task.defer(function() pcall(startNext, os.clock()) end)
+            end
+        end)
+    end
+
+    local function tryStart(now)
+        local character = LP.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        local root = getRootS(character)
+        if not (humanoid and root and canAct(humanoid)) then return false end
+        local ok, prompt, name, part = pcall(findNearestPromptS, root, now)
+        if ok then pcall(prefetchPrompts, root, now) end
+        if ok and prompt then
+            beginSteal(prompt, name, part)
+            return true
+        end
+        return false
+    end
+
+    local function step()
+        if not Steal.AutoStealEnabled or Scan.confirming or isCarrying() then return end
+        local now = os.clock()
+
+        if Scan.busy then
+            local timeout = math.max(3.5, number(Steal.StealDuration, 0.05, 30, DEFAULT_DURATION) + PAUSE_TIMEOUT + 1.5)
+            if now - Scan.busySince > timeout then cancelCurrent() end
+            return
+        end
+        if now < Scan.cooldownUntil then return end
+
+        if not tryStart(now) and now >= ui.flashUntil then showState("searching") end
+    end
+
+    startNext = function(now)
+        if not Steal.AutoStealEnabled or Scan.busy or Scan.confirming or isCarrying() then return end
+        tryStart(now)
+    end
+
+    function resetAutoStealState()
+        cancelCurrent()
+        Scan.cooldownUntil = 0
+        Scan.dirty = true
+    end
+
+    function startAutoSteal()
+        Steal.AutoStealEnabled = true
+        CONFIG.AUTO_STEAL_ENABLED = true
+        Steal.StealRadius = CONFIG.STEAL_RANGE
+        cancelCurrent()
+        Scan.cooldownUntil, Scan.dirty = 0, true
+        if Conns.autoSteal then pcall(function() Conns.autoSteal:Disconnect() end) end
+        if Conns.autoStealCarry then pcall(function() Conns.autoStealCarry:Disconnect() end) end
+        Conns.autoStealCarry = hubConnect(LP:GetAttributeChangedSignal("Stealing"), function()
+            if not Steal.AutoStealEnabled or isCarrying() then return end
+            Scan.dirty = true
+            task.defer(startNext, os.clock())
+        end)
+        Conns.autoSteal = hubConnect(RunService.Heartbeat, function()
+            pcall(step)
+        end)
+        return true
+    end
+
+    function stopAutoSteal()
+        Steal.AutoStealEnabled = false
+        CONFIG.AUTO_STEAL_ENABLED = false
+        cancelCurrent()
+        if Conns.autoSteal then pcall(function() Conns.autoSteal:Disconnect() end); Conns.autoSteal = nil end
+        if Conns.autoStealCarry then pcall(function() Conns.autoStealCarry:Disconnect() end); Conns.autoStealCarry = nil end
+        unwatchPlots()
+        Scan.list, Scan.listAt, Scan.dirty = {}, 0, true
+        Scan.callbacks = setmetatable({}, {__mode = "k"})
+        Scan.skip = setmetatable({}, {__mode = "k"})
+        Scan.fails = setmetatable({}, {__mode = "k"})
+        Scan.holdOrig = setmetatable({}, {__mode = "k"})
+    end
+end
+
+medusaDebounce = false
+medusaLastUsed = 0
+dropActive = false
+lastDropTime = 0
+local _dropMobileVisualToken = 0
+local function setDropMobileVisual(active, lingerAfterStop)
+    _dropMobileVisualToken = _dropMobileVisualToken + 1
+    local token = _dropMobileVisualToken
+    if mobSetDropBR then mobSetDropBR(active or lingerAfterStop == true) end
+    if not active and lingerAfterStop then
+        task.delay(0.65, function()
+            if token == _dropMobileVisualToken and not dropActive and mobSetDropBR then
+                mobSetDropBR(false)
+            end
+        end)
+    end
+end
+lastMoveDir = _V3new(0,0,0)
+origFOV = nil
+
+_anyKeyListening = false
+
+enemySpeedConn = nil
+movementLoop = nil
+steppedConn = nil
+alConn = nil
+arConn = nil
+fovConn = nil
+dropConnections = {}
+enemySpeedLabels = {}
+Conns = {autoSteal = nil, autoStealCarry = nil, batCounter = nil, anchor = {}, progress = nil, autoLeft = nil, autoRight = nil}
+Conns.autoCarrySpeed = LP:GetAttributeChangedSignal("Stealing"):Connect(function()
+    if autoCarryEnabled and applySpeedNow then applySpeedNow() end
+end)
+keyButtonRefs = {}
+local function getKeybindDisplayName(entry)
+    local key = entry and entry.gp
+    if typeof(key) ~= "EnumItem" or key == Enum.KeyCode.Unknown then
+        key = entry and entry.kb
+    end
+    if typeof(key) ~= "EnumItem" or key == Enum.KeyCode.Unknown then return "None" end
+    return key.Name
+end
+progressFill = nil
+_pfCur, _pfTarget, _pfConn = 0, 0, nil
+function setProgressTarget(v)
+    v = math.clamp(tonumber(v) or 0, 0, 1)
+    _pfTarget = v
+    local currentFill = progressFill
+    if currentFill and currentFill.Parent then
+        currentFill.BackgroundColor3 = (v > 0) and Color3.fromRGB(255, 25, 35) or Color3.fromRGB(100, 100, 110)
+    end
+    if v < _pfCur then
+        _pfCur = v
+        local f = progressFill
+        if f and f.Parent then f.Size = UDim2.new(v, 0, 1, 0) end
+    end
+    if not (_pfConn and _pfConn.Connected) then
+        _pfConn = hubConnect(RunService.RenderStepped, function(dt)
+            if _pfCur == _pfTarget then return end
+            local f = progressFill
+            if not (f and f.Parent) then _pfCur = _pfTarget return end
+            _pfCur = _pfCur + (_pfTarget - _pfCur) * (1 - math.exp(-dt * 16))
+            if math.abs(_pfTarget - _pfCur) < 0.002 then _pfCur = _pfTarget end
+            f.Size = UDim2.new(_pfCur, 0, 1, 0)
+        end)
+    end
+end
+
+function newSmoothMover(f)
+    local conn, xs, ys, tx, ty, cx, cy
+    local mover = {}
+    function mover.move(nxs, nx, nys, ny)
+        xs, ys, tx, ty = nxs, nys, nx, ny
+        if not (conn and conn.Connected) then
+            cx, cy = f.Position.X.Offset, f.Position.Y.Offset
+            conn = hubConnect(RunService.RenderStepped, function(dt)
+                local a = 1 - math.exp(-dt * 30)
+                cx = cx + (tx - cx) * a
+                cy = cy + (ty - cy) * a
+                f.Position = UDim2.new(xs, _floor(cx + 0.5), ys, _floor(cy + 0.5))
+            end)
+        end
+    end
+    function mover.stop()
+        if conn then
+            conn:Disconnect()
+            conn = nil
+            if tx then f.Position = UDim2.new(xs, tx, ys, ty) end
+        end
+    end
+    return mover
+end
+progressPct = nil
+progressRadiusLabel = nil
+pbFrame = nil
+speedLabel = nil
+_youtEngineSpeed = 0
+modeValLbl = nil
+laggerValLbl = nil
+modeTitleLbl = nil
+laggerTitleLbl = nil
+modeRowRef, laggerRowRef, modeBadgeRef, laggerBadgeRef = nil, nil, nil, nil
+tpDownSetVisual = nil
+instaResetSetVisual = nil
+normalBox, carryBox, laggerBox, lagger2Box, radInput, uiScaleBox, batAimbotSpeedBox, buttonScaleBox = nil, nil, nil, nil, nil, nil, nil, nil
+dropModeBtnRef = nil
+autoBatSetVisual, autoLeftSetVisual, autoRightSetVisual, setBatCounterVisual, setMedusaVisual = nil, nil, nil, nil, nil
+setAntiRagVisual, setUnwalkVisual, setAntiLagVisual, setLockUIVisual, setInstaGrab = nil, nil, nil, nil, nil
+setAntiDieVisual = nil
+setESPVIsual = nil
+setESPLineVisual = nil
+mobSetAutoBat, mobSetAutoLeft, mobSetAutoRight, mobSetDropBR, mobSetTpDown, mobSetCarry, mobSetLagger1, mobSetLagger2 = nil, nil, nil, nil, nil, nil, nil, nil
+miniBtn, main, gui = nil, nil, nil
+MobilePanel = nil
+instaResetFloatingButton = nil
+showGui = nil
+hideGui = nil
+uiToggleEnabled = true
+mainUIScale = nil
+animSelectorLabel = nil
+
+GAMEPAD_KEYS = {
+    [Enum.KeyCode.ButtonA] = true, [Enum.KeyCode.ButtonB] = true,
+    [Enum.KeyCode.ButtonX] = true, [Enum.KeyCode.ButtonY] = true,
+    [Enum.KeyCode.ButtonL1] = true, [Enum.KeyCode.ButtonR1] = true,
+    [Enum.KeyCode.ButtonL2] = true, [Enum.KeyCode.ButtonR2] = true,
+    [Enum.KeyCode.ButtonL3] = true, [Enum.KeyCode.ButtonR3] = true,
+    [Enum.KeyCode.ButtonStart] = true, [Enum.KeyCode.ButtonSelect] = true,
+    [Enum.KeyCode.DPadUp] = true, [Enum.KeyCode.DPadDown] = true,
+    [Enum.KeyCode.DPadLeft] = true, [Enum.KeyCode.DPadRight] = true,
+}
+
+MOVE_KEYS = {
+    [Enum.KeyCode.W] = true, [Enum.KeyCode.A] = true,
+    [Enum.KeyCode.S] = true, [Enum.KeyCode.D] = true,
+    [Enum.KeyCode.Up] = true, [Enum.KeyCode.Left] = true,
+    [Enum.KeyCode.Down] = true, [Enum.KeyCode.Right] = true,
+}
+
+BAT_COUNTER_SLAP_LIST = {
+    "Bat", "Slap", "Iron Slap", "Gold Slap", "Diamond Slap",
+    "Emerald Slap", "Ruby Slap", "Dark Matter Slap", "Flame Slap",
+    "Nuclear Slap", "Galaxy Slap", "Glitched Slap"
+}
+
+AP = {
+    L1 = _V3new(-476.48, -6.28, 92.73),
+    L2 = _V3new(-483.12, -4.95, 94.80),
+    L_FACE = _V3new(-482.25, -4.96, 92.09),
+    R1 = _V3new(-476.16, -6.52, 25.62),
+    R2 = _V3new(-483.06, -5.03, 25.48),
+    R_FACE = _V3new(-482.06, -6.93, 35.47),
+}
+
+function isGamepadInput(inp)
+    return inp and inp.UserInputType and inp.UserInputType.Name:match("^Gamepad") ~= nil
+end
+
+function isBindableInput(inp)
+    if not inp or inp.KeyCode == Enum.KeyCode.Unknown then return false end
+    if inp.UserInputType == Enum.UserInputType.Keyboard then return true end
+    return isGamepadInput(inp) and GAMEPAD_KEYS[inp.KeyCode] == true
+end
+
+function kbMatch(entry, kc)
+    return kc and (kc == entry.kb or (entry.gp and kc == entry.gp))
+end
+local function clearDuplicateKeybinds(changedEntry, slot)
+    if not changedEntry or (slot ~= "kb" and slot ~= "gp") then return end
+    local key = changedEntry[slot]
+    if not key then return end
+    for _, entry in pairs(KB) do
+        if entry ~= changedEntry and entry[slot] == key then
+            entry[slot] = nil
+        end
+    end
+end
+
+do
+    local autoTPHeight = 20
+    local _lastTPTime = 0
+    local function doAutoTPDown(force)
+        local char = LP.Character; if not char then return end
+        local hrp = char:FindFirstChild("HumanoidRootPart"); if not hrp then return end
+        local hum2 = char:FindFirstChildOfClass("Humanoid"); if not hum2 then return end
+        if hum2.Health <= 0 then return end
+        local now = tick()
+        if now - _lastTPTime < 0.08 then return end
+        if not force then
+            if hum2.FloorMaterial ~= Enum.Material.Air then return end
+            if not (hrp.Position.Y >= autoTPHeight) then return end
+        end
+        if hrp.Position.Y <= -6.5 and not force then return end
+        _lastTPTime = now
+        hrp.CFrame = CFrame.new(hrp.Position.X, -7.00, hrp.Position.Z) * CFrame.Angles(0, select(2, hrp.CFrame:ToEulerAnglesYXZ()), 0)
+        hrp.Velocity = Vector3.zero
+        hrp.AssemblyLinearVelocity = Vector3.zero
+        HIJACK.release()
+        HIJACK.lastStep = nil
+        _easedSpeed = nil
+    end
+
+    local function runTPFloor() pcall(function() doAutoTPDown(true) end) end
+    function doTpDown() runTPFloor() end
+end
+
+local AntiRagdoll = {
+    Enabled = false,
+    Connection = nil,
+    ResetCooldown = 0,
+}
+
+local function startAntiRagdoll()
+    if AntiRagdoll.Connection then return end
+    AntiRagdoll.Enabled = true
+    AntiRagdoll.Connection = hubConnect(RunService.Heartbeat, function()
+        if not AntiRagdoll.Enabled then return end
+        local char = LP.Character
+        if not char then return end
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        local root = char:FindFirstChild("HumanoidRootPart")
+        if not hum or not root or hum.Health <= 0 then return end
+        if dropActive then return end
+        local state = hum:GetState()
+        local now = _tick()
+        if state == Enum.HumanoidStateType.Physics or
+           state == Enum.HumanoidStateType.Ragdoll or
+           state == Enum.HumanoidStateType.FallingDown then
+            if now - AntiRagdoll.ResetCooldown > 0.15 then
+                AntiRagdoll.ResetCooldown = now
+                pcall(function()
+                    hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+                    root.Velocity = _V3zero
+                    root.RotVelocity = _V3zero
+                    root.AssemblyLinearVelocity = _V3zero
+                    root.AssemblyAngularVelocity = _V3zero
+                    for _, obj in ipairs(char:GetDescendants()) do
+                        if obj:IsA("Motor6D") then obj.Enabled = true end
+                        if obj:IsA("Constraint") then obj.Enabled = true end
+                    end
+                    workspace.CurrentCamera.CameraSubject = hum
+                    local PM = LP.PlayerScripts:FindFirstChild("PlayerModule")
+                    if PM then
+                        local CM = require(PM:FindFirstChild("ControlModule"))
+                        if CM then CM:Enable() end
+                    end
+                    hum.AutoRotate = true
+                    hum.PlatformStand = false
+                    hum.Sit = false
+                end)
+            end
+        end
+    end)
+end
+
+local function stopAntiRagdoll()
+    AntiRagdoll.Enabled = false
+    if AntiRagdoll.Connection then
+        AntiRagdoll.Connection:Disconnect()
+        AntiRagdoll.Connection = nil
+    end
+    AntiRagdoll.ResetCooldown = 0
+end
+
+hubConnect(LP.CharacterAdded, function()
+    task.wait(0.5)
+    if antiRagdollMode == "on" then
+        if AntiRagdoll.Connection then
+            AntiRagdoll.Connection:Disconnect()
+            AntiRagdoll.Connection = nil
+        end
+        startAntiRagdoll()
+    end
+end)
+
+_antiDieEnabled = false
+_antiDieSources = { toggle = false, autobat = false }
+
+_antiDie = {
+    enabled = false, loop = nil, healthConn = nil, charConn = nil,
+    invincibleUntil = 0,
+    config = {
+        healthThreshold = 50,
+        invincibilityFrames = 0.75,
+        ragdollProtection = true,
+        autoRevive = true,
+    },
+}
+
+function _antiDie.SuperHeal(hum)
+    if not hum or not hum.Parent then return end
+    local maxHealth = hum.MaxHealth or 100
+    if maxHealth <= 0 or maxHealth == math.huge then maxHealth = 100 end
+    pcall(function()
+        hum.Health = maxHealth
+        if hum.MaxHealth < maxHealth then hum.MaxHealth = maxHealth end
+    end)
+    _antiDie.invincibleUntil = _tick() + _antiDie.config.invincibilityFrames
+    pcall(function()
+        local char = hum.Parent
+        if not char then return end
+        for _, child in ipairs(char:GetChildren()) do
+            if child:IsA("NumberValue") then
+                local name = child.Name:lower()
+                if name:find("health") or name:find("hp") or name:find("life") then
+                    child.Value = maxHealth
+                end
+            end
+            if child:IsA("BoolValue") and child.Name:lower():find("dead") then
+                child.Value = false
+            end
+        end
+    end)
+end
+
+function _antiDie.PreventDamage(root, hum)
+    if not hum then return end
+    if hum.Health < (hum.MaxHealth or 100) then _antiDie.SuperHeal(hum) end
+    if _tick() < _antiDie.invincibleUntil then
+        if hum.Health < (hum.MaxHealth or 100) then
+            hum.Health = hum.MaxHealth or 100
+        end
+    end
+    if _antiDie.config.ragdollProtection then
+        local state = hum:GetState()
+        if state == Enum.HumanoidStateType.Physics or
+           state == Enum.HumanoidStateType.Ragdoll or
+           state == Enum.HumanoidStateType.FallingDown or
+           state == Enum.HumanoidStateType.Dead then
+            pcall(function()
+                hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+                hum:ChangeState(Enum.HumanoidStateType.Running)
+            end)
+            _antiDie.SuperHeal(hum)
+            if root then
+                pcall(function() root.AssemblyAngularVelocity = Vector3.zero end)
+            end
+        end
+    end
+    if hum.Health <= 0 then
+        _antiDie.SuperHeal(hum)
+        pcall(function()
+            hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+            hum:ChangeState(Enum.HumanoidStateType.Running)
+        end)
+        if root then
+            pcall(function()
+                root.CFrame = CFrame.new(root.Position + Vector3.new(0, 2, 0))
+                root.AssemblyLinearVelocity = Vector3.zero
+            end)
+        end
+    end
+end
+
+function _antiDie.AutoRevive()
+    if not _antiDie.config.autoRevive then return end
+    local char = LP.Character
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if not hum then return end
+    if hum.Health <= 0 then
+        _antiDie.SuperHeal(hum)
+        pcall(function()
+            hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+            hum:ChangeState(Enum.HumanoidStateType.Running)
+        end)
+        if root then
+            pcall(function()
+                root.CFrame = CFrame.new(root.Position + Vector3.new(0, 3, 0))
+                root.AssemblyLinearVelocity = Vector3.zero
+            end)
+        end
+    end
+end
+
+function _antiDie.AttachHealth(char)
+    if _antiDie.healthConn then _antiDie.healthConn:Disconnect(); _antiDie.healthConn = nil end
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not hum then hum = char and char:WaitForChild("Humanoid", 3) end
+    if not hum then return end
+    _antiDie.healthConn = hubConnect(hum:GetPropertyChangedSignal("Health"), function()
+        if not _antiDie.enabled then return end
+        if hum.Health < (hum.MaxHealth or 100) then _antiDie.SuperHeal(hum) end
+        if hum.Health <= 0 then _antiDie.AutoRevive() end
+    end)
+    if hum.Health < (hum.MaxHealth or 100) then _antiDie.SuperHeal(hum) end
+end
+
+function _antiDie.StartEngine()
+    if _antiDie.enabled and _antiDie.loop then return end
+    _antiDie.enabled = true
+    _antiDieEnabled = true
+    antiDieEnabled = true
+    if _antiDie.loop then _antiDie.loop:Disconnect(); _antiDie.loop = nil end
+    if _antiDie.healthConn then _antiDie.healthConn:Disconnect(); _antiDie.healthConn = nil end
+    _antiDie.loop = hubConnect(RunService.Heartbeat, function()
+        if not _antiDie.enabled then return end
+        local char = LP.Character
+        if not char then return end
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        local root = char:FindFirstChild("HumanoidRootPart")
+        if not hum then return end
+        if hum.Health <= 0 then _antiDie.AutoRevive()
+        elseif hum.Health <= _antiDie.config.healthThreshold then _antiDie.SuperHeal(hum)
+        elseif hum.Health < (hum.MaxHealth or 100) then _antiDie.SuperHeal(hum) end
+        _antiDie.PreventDamage(root, hum)
+    end)
+    if LP.Character then _antiDie.AttachHealth(LP.Character) end
+    if _antiDie.charConn then _antiDie.charConn:Disconnect(); _antiDie.charConn = nil end
+    _antiDie.charConn = hubConnect(LP.CharacterAdded, function(char)
+        if not _antiDie.enabled then return end
+        task.wait(0.05)
+        _antiDie.AttachHealth(char)
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum then _antiDie.SuperHeal(hum) end
+    end)
+end
+
+function _antiDie.StopEngine()
+    _antiDie.enabled = false
+    _antiDieEnabled = false
+    antiDieEnabled = false
+    if _antiDie.loop then _antiDie.loop:Disconnect(); _antiDie.loop = nil end
+    if _antiDie.healthConn then _antiDie.healthConn:Disconnect(); _antiDie.healthConn = nil end
+    if _antiDie.charConn then _antiDie.charConn:Disconnect(); _antiDie.charConn = nil end
+    pcall(function()
+        local char = LP.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if not hum then return end
+        hum:SetStateEnabled(Enum.HumanoidStateType.Dead, true)
+        hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, true)
+        hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
+        hum.BreakJointsOnDeath = true
+        if hum.MaxHealth == math.huge or hum.MaxHealth <= 0 then
+            hum.MaxHealth = 100
+            hum.Health = math.min(hum.Health, 100)
+        end
+    end)
+end
+
+function _antiDieSetEnabled(enabled)
+    enabled = enabled == true
+    if enabled == _antiDieEnabled then return end
+    if enabled then
+        _antiDie.StartEngine()
+    else
+        _antiDie.StopEngine()
+    end
+end
+
+function _antiDieRefresh()
+    local manual = _antiDieSources.toggle
+    _antiDieSetEnabled(manual or _antiDieSources.autobat)
+end
+
+local function setAntiDieSource(source, enabled)
+    if _antiDieSources[source] == nil then return end
+    _antiDieSources[source] = enabled == true
+    _antiDieRefresh()
+end
+
+AntiDieModule = {
+    enabled = false,
+    start = function()
+        AntiDieModule.enabled = true
+        antiDieEnabled = true
+        setAntiDieSource("toggle", true)
+    end,
+    stop = function()
+        AntiDieModule.enabled = false
+        antiDieEnabled = false
+        setAntiDieSource("toggle", false)
+    end,
+}
+
+local espEnabled = espEnabled or false
+local espBoxEnabled = espBoxEnabled or false
+local espLineEnabled = espLineEnabled or false
+local function removeOldYOUTESP(root)
+    if not root then return end
+    local old = root:FindFirstChild("YOUT_PlayerESP_Visual")
+    if old then pcall(function() old:Destroy() end) end
+end
+local oldHui
+pcall(function() if type(gethui) == "function" then oldHui = gethui() end end)
+local oldCore
+pcall(function() oldCore = game:GetService("CoreGui") end)
+local oldPlayerGui = LP:FindFirstChildOfClass("PlayerGui")
+for _, root in pairs({oldHui, oldCore, oldPlayerGui}) do removeOldYOUTESP(root) end
+local ESPState = {}
+ESPState.ESPColor = getThemeColor() or Color3.fromRGB(205, 205, 215)
+ESPState.ESPEnabled = espEnabled
+ESPState.ESPShowBox = espBoxEnabled
+ESPState.ESPShowTracer = espLineEnabled
+    do
+        ESPState.ESPColor = getThemeColor() or Color3.fromRGB(205, 205, 215)
+        ESPState.ESPEnabled = espEnabled
+        ESPState.ESPShowBox = espBoxEnabled
+        if type(ESPState.ESPBoxFill) ~= "number" then ESPState.ESPBoxFill = 0.72 end
+        ESPState.ESPShowTracer = espLineEnabled
+
+        local espData = {}
+        local espSG = Instance.new("ScreenGui")
+        espSG.Name = "YOUT_PlayerESP_Visual"
+        espSG.ResetOnSpawn = false
+        espSG.IgnoreGuiInset = true
+        espSG.DisplayOrder = -1000
+        pcall(function() espSG.Parent = (gethui and gethui()) or game:GetService("CoreGui") end)
+        if not espSG.Parent then espSG.Parent = LP:WaitForChild("PlayerGui") end
+
+        local function attachHL(_, char)
+            if not char then return end
+            local old = char:FindFirstChild("YOUT_PlayerESP_HL"); if old then old:Destroy() end
+            local col = ESPState.ESPColor
+            local hl = Instance.new("Highlight")
+            hl.Name = "YOUT_PlayerESP_HL"
+            hl.FillColor = col; hl.OutlineColor = col
+            hl.FillTransparency = 0.4; hl.OutlineTransparency = 1
+            hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+            hl.Enabled = ESPState.ESPEnabled
+            hl.Adornee = char; hl.Parent = char
+            return hl
+        end
+
+        local function buildVisuals(player)
+            local col = ESPState.ESPColor
+            local box = Instance.new("Frame", espSG)
+            box.Name = "YOUT_ESP_BOX_" .. player.Name
+            box.BackgroundColor3 = col
+            box.BackgroundTransparency = 1
+            box.BorderSizePixel = 0
+            box.Visible = false; box.ZIndex = 9999
+            local boxSt = Instance.new("UIStroke", box)
+            boxSt.Color = col; boxSt.Thickness = 1.5
+            boxSt.Transparency = 0.1
+            boxSt.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+            local tracer = Instance.new("Frame", espSG)
+            tracer.Name = "YOUT_ESP_TRACER_" .. player.Name
+            tracer.AnchorPoint = Vector2.new(0.5, 0.5)
+            tracer.BackgroundColor3 = col
+            tracer.BackgroundTransparency = 0.05
+            tracer.BorderSizePixel = 0; tracer.Visible = false; tracer.ZIndex = 9998
+
+            local offscreen = Instance.new("TextLabel", espSG)
+            offscreen.Name = "YOUT_ESP_DIRECTION_" .. player.Name
+            offscreen.AnchorPoint = Vector2.new(0.5, 0.5)
+            offscreen.Size = UDim2.fromOffset(24, 24)
+            offscreen.BackgroundTransparency = 1
+            offscreen.Text = utf8.char(0x25B2)
+            offscreen.TextColor3 = col
+            offscreen.TextStrokeColor3 = Color3.fromRGB(85, 85, 95)
+            offscreen.TextStrokeTransparency = 0.1
+            offscreen.Font = Enum.Font.GothamBlack
+            offscreen.TextSize = 21
+            offscreen.Visible = false
+            offscreen.ZIndex = 10002
+
+            return box, tracer, offscreen
+        end
+
+        local function refreshESPColor(newColor)
+            ESPState.ESPColor = newColor
+            for _, d in pairs(espData) do
+                if d.box then
+                    local st = d.box:FindFirstChildOfClass("UIStroke")
+                    if st then st.Color = newColor end
+                    d.box.BackgroundColor3 = newColor
+                end
+                if d.tracer then d.tracer.BackgroundColor3 = newColor end
+                if d.offscreen then d.offscreen.TextColor3 = newColor end
+                if d.hl then d.hl.FillColor = newColor; d.hl.OutlineColor = newColor end
+            end
+        end
+        ESPState.RefreshESPColor = refreshESPColor
+
+        local function createForPlayer(player)
+            if player == LP then return end
+            if espData[player] then return end
+            local box, tracer, offscreen = buildVisuals(player)
+            local d = {box=box, tracer=tracer, offscreen=offscreen, hl=nil}
+            espData[player] = d
+            if player.Character then d.hl = attachHL(player, player.Character) end
+            d.charConn = hubConnect(player.CharacterAdded, function(char)
+                task.wait(0.4)
+                d.hl = attachHL(player, char)
+            end)
+        end
+        local function clearPlayer(player)
+            local d = espData[player]; if not d then return end
+            if d.charConn then pcall(function() d.charConn:Disconnect() end) end
+            for _, key in ipairs({"box", "tracer", "offscreen", "hl"}) do
+                if d[key] then pcall(function() d[key]:Destroy() end) end
+            end
+            espData[player] = nil
+        end
+
+        hubConnect(Players.PlayerAdded, createForPlayer)
+        hubConnect(Players.PlayerRemoving, clearPlayer)
+
+        hubSpawn(function()
+            while espSG.Parent do
+                task.wait(2)
+                for _, p in ipairs(Players:GetPlayers()) do
+                    if p ~= LP then
+                        if not espData[p] then
+                            pcall(createForPlayer, p)
+                        else
+                            local d = espData[p]
+                            local char = p.Character
+                            if char and (not d.hl or d.hl.Parent ~= char) then
+                                pcall(function() if d.hl then d.hl:Destroy() end end)
+                                d.hl = attachHL(p, char)
+                            end
+                        end
+                    end
+                end
+            end
+        end)
+
+        hubConnect(RunService.RenderStepped, function()
+            local cam = workspace.CurrentCamera; if not cam then return end
+            local boxOn    = ESPState.ESPShowBox == true
+            local tracerOn = ESPState.ESPShowTracer == true
+            local on = boxOn or tracerOn
+            local viewSize = cam.ViewportSize
+            local startX, startY
+            local myChar = LP.Character
+            local myHRP = myChar and myChar:FindFirstChild("HumanoidRootPart")
+            if myHRP then
+                local myScr = cam:WorldToViewportPoint(myHRP.Position + Vector3.new(0, -0.5, 0))
+                if myScr.Z > 0 then
+                    startX = math.clamp(myScr.X, 10, viewSize.X - 10)
+                    startY = math.clamp(myScr.Y, 10, viewSize.Y - 10)
+                end
+            end
+            if not startX then startX = viewSize.X / 2; startY = viewSize.Y * 0.85 end
+
+            for player, d in pairs(espData) do
+                local char = player.Character
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                if not on or not hrp or not hum or hum.Health <= 0 then
+                    d.box.Visible = false; d.tracer.Visible = false
+                    d.offscreen.Visible = false
+                else
+                    local topS = cam:WorldToViewportPoint(hrp.Position + Vector3.new(0, 3.2, 0))
+                    local botS = cam:WorldToViewportPoint(hrp.Position + Vector3.new(0, -3.0, 0))
+                    if topS.Z > 0 then
+                        local boxH = math.abs(botS.Y - topS.Y)
+                        local boxW = boxH * 0.55
+                        local cx = (topS.X + botS.X) / 2
+                        local cy = (topS.Y + botS.Y) / 2
+                        d.box.Position = UDim2.new(0, cx - boxW/2, 0, cy - boxH/2)
+                        d.box.Size = UDim2.new(0, boxW, 0, boxH)
+                        d.box.Visible = boxOn
+                        local dx, dy = cx - startX, cy - startY
+                        local length = math.sqrt(dx*dx + dy*dy)
+                        d.tracer.Position = UDim2.new(0, (startX+cx)/2, 0, (startY+cy)/2)
+                        d.tracer.Size = UDim2.new(0, length, 0, 1)
+                        d.tracer.Rotation = math.deg(math.atan2(dy, dx))
+                        d.tracer.Visible = tracerOn
+                        d.offscreen.Visible = false
+                    else
+                        d.box.Visible = false
+                        local rootS = cam:WorldToViewportPoint(hrp.Position)
+                        local centerX, centerY = viewSize.X * 0.5, viewSize.Y * 0.5
+                        local targetX, targetY = rootS.X, rootS.Y
+                        if rootS.Z <= 0 then
+                            targetX = viewSize.X - targetX
+                            targetY = viewSize.Y - targetY
+                        end
+                        local dx, dy = targetX - centerX, targetY - centerY
+                        if math.abs(dx) < 0.001 and math.abs(dy) < 0.001 then dy = -1 end
+                        local margin = 30
+                        local tx = (centerX - margin) / math.max(math.abs(dx), 0.001)
+                        local ty = (centerY - margin) / math.max(math.abs(dy), 0.001)
+                        local edgeScale = math.min(tx, ty)
+                        local edgeX = centerX + dx * edgeScale
+                        local edgeY = centerY + dy * edgeScale
+                        local lineDx, lineDy = edgeX - startX, edgeY - startY
+                        local length = math.sqrt(lineDx * lineDx + lineDy * lineDy)
+                        d.tracer.Position = UDim2.fromOffset((startX + edgeX) * 0.5, (startY + edgeY) * 0.5)
+                        d.tracer.Size = UDim2.fromOffset(length, 1)
+                        d.tracer.Rotation = math.deg(math.atan2(lineDy, lineDx))
+                        d.tracer.Visible = ESPState.ESPShowTracer == true
+                        d.offscreen.Position = UDim2.fromOffset(edgeX, edgeY)
+                        d.offscreen.Rotation = math.deg(math.atan2(dy, dx)) + 90
+                        d.offscreen.Visible = false
+                    end
+                end
+            end
+        end)
+
+        ESPState.ESPSetEnabled = function(on)
+            ESPState.ESPEnabled = on and true or false
+            for _, p in ipairs(Players:GetPlayers()) do
+                if p ~= LP and not espData[p] then pcall(createForPlayer, p) end
+            end
+            for _, d in pairs(espData) do
+                if d.hl then d.hl.Enabled = ESPState.ESPEnabled end
+            end
+        end
+        ESPState.ESPSetShowTracer = function(on) ESPState.ESPShowTracer = on and true or false end
+        ESPState.ESPSetShowBox    = function(on) ESPState.ESPShowBox    = on and true or false end
+
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= LP then pcall(createForPlayer, p) end
+        end
+        ESPState.ESPSetEnabled(espEnabled)
+    end
+
+refreshESPThemeColors = function(accent)
+    local fn = ESPState.RefreshESPColor
+    if fn then pcall(fn, accent or getThemeColor()) end
+end
+
+function toggleESP(on)
+    espEnabled = on == true
+    if ESPState.ESPSetEnabled then pcall(ESPState.ESPSetEnabled, espEnabled) end
+end
+
+function toggleESPBox(on)
+    espBoxEnabled = on == true
+    if ESPState.ESPSetShowBox then pcall(ESPState.ESPSetShowBox, espBoxEnabled) end
+end
+
+function startESPBox()
+    toggleESPBox(true)
+end
+
+function stopESPBox()
+    toggleESPBox(false)
+end
+
+function startESPLine()
+    espLineEnabled = true
+    if ESPState.ESPSetShowTracer then pcall(ESPState.ESPSetShowTracer, true) end
+end
+
+function stopESPLine()
+    espLineEnabled = false
+    if ESPState.ESPSetShowTracer then pcall(ESPState.ESPSetShowTracer, false) end
+end
+
+local _enemySpeedAcc = 0
+function updateEnemySpeedLabels()
+    _enemySpeedAcc = _enemySpeedAcc + 1
+    if _enemySpeedAcc < 6 then return end
+    _enemySpeedAcc = 0
+    local color = getThemeColor()
+    local players = _GetPlayersCached()
+    for i = 1, #players do
+        local player = players[i]
+        if player ~= LP then
+            local char = player.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if hrp and hum and hum.Health > 0 then
+                local v = hrp.AssemblyLinearVelocity
+                local speed = _sqrt(v.X*v.X + v.Z*v.Z)
+                local label = enemySpeedLabels[player]
+                if not label then
+                    local head = char:FindFirstChild("Head")
+                    if head then
+                        local bb = Instance.new("BillboardGui")
+                        bb.Size = UDim2.new(0, 100, 0, 25)
+                        bb.StudsOffset = _V3new(0, 5.5, 0)
+                        bb.AlwaysOnTop = true
+                        bb.Name = "EnemySpeedGui"
+                        bb.Parent = head
+                        local tl = Instance.new("TextLabel", bb)
+                        tl.Size = UDim2.new(1, 0, 1, 0)
+                        tl.BackgroundTransparency = 1
+                        tl.TextColor3 = color
+                        tl.Font = Enum.Font.GothamBold
+                        tl.TextScaled = true
+                        tl.TextStrokeTransparency = 0.05
+                        tl.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+                        enemySpeedLabels[player] = tl
+                        label = tl
+                    end
+                elseif label.Parent and label.Parent.Parent ~= char then
+                    local head = char:FindFirstChild("Head")
+                    if head then label.Parent.Parent = head end
+                end
+                if label then
+                    label.Text = string.format("%.1f", speed)
+                    if label.TextColor3 ~= color then label.TextColor3 = color end
+                end
+            else
+                local label = enemySpeedLabels[player]
+                if label and label.Parent and label.Parent.Parent then label.Parent.Parent = nil end
+                enemySpeedLabels[player] = nil
+            end
+        end
+    end
+end
+
+function startEnemySpeed()
+    if enemySpeedConn then enemySpeedConn:Disconnect() end
+    enemySpeedConn = hubConnect(RunService.Heartbeat, updateEnemySpeedLabels)
+end
+
+local function getClosestTargetBody()
+    local char = LP.Character
+    if not char then return nil end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+    local rpos = root.Position
+    local closest, minDist = nil, _huge
+    local plist = _GetPlayersCached()
+    for i = 1, #plist do
+        local plr = plist[i]
+        if plr ~= LP then
+            local c = plr.Character
+            if c then
+                local tRoot = c:FindFirstChild("HumanoidRootPart")
+                if tRoot then
+                    local hum = c:FindFirstChildOfClass("Humanoid")
+                    if hum and hum.Health > 0 then
+                        local dx = tRoot.Position.X - rpos.X
+                        local dy = tRoot.Position.Y - rpos.Y
+                        local dz = tRoot.Position.Z - rpos.Z
+                        local d = dx*dx + dy*dy + dz*dz
+                        if d < minDist then minDist = d; closest = tRoot end
+                    end
+                end
+            end
+        end
+    end
+    return closest
+end
+
+local function _bodyLockTick()
+    local char = LP.Character
+    if not char then return end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+    local target = getClosestTargetBody()
+    if not target then
+        if not hum.AutoRotate then hum.AutoRotate = true end
+        return
+    end
+    local dist = (target.Position - root.Position).Magnitude
+    if dist > bodyLockRange then
+        if not hum.AutoRotate then hum.AutoRotate = true end
+        return
+    end
+    if hum.AutoRotate then hum.AutoRotate = false end
+    local targetVel = target.AssemblyLinearVelocity
+    local speed3 = targetVel.Magnitude
+    local predictTime = _clamp(speed3 / 80, 0.08, 0.35)
+    local predictedPos = target.Position + targetVel * predictTime
+    local targetHead = target.Parent and target.Parent:FindFirstChild("Head")
+    local targetHeight = targetHead and targetHead.Position.Y or target.Position.Y
+    local myHeight = root.Position.Y + (hum.HipHeight or 0)
+    local heightDiff = targetHeight - myHeight
+    local verticalCorrection = _clamp(heightDiff * 0.15, -1.5, 1.5)
+    local flatTarget = _V3new(predictedPos.X, root.Position.Y + verticalCorrection, predictedPos.Z)
+    local toPredict = flatTarget - root.Position
+    if toPredict.Magnitude > 0.1 then
+        local goalCF = _CFlookAt(root.Position, flatTarget)
+        local diffCF = root.CFrame:Inverse() * goalCF
+        local _, ry, _ = diffCF:ToEulerAnglesXYZ()
+        ry = _clamp(ry, -2.5, 2.5)
+        root.AssemblyAngularVelocity = root.CFrame:VectorToWorldSpace(_V3new(0, ry * 42, 0))
+    end
+end
+
+function startBodyLock()
+    if _bodyLockConn then _bodyLockConn:Disconnect() end
+    local acc = 0
+    _bodyLockConn = hubConnect(RunService.Heartbeat, function(dt)
+        if not bodyLockEnabled then return end
+        if _blSuppressCount > 0 then return end
+        acc = acc + dt
+        if acc < 0.033 then return end
+        acc = 0
+        _bodyLockTick()
+    end)
+end
+
+function stopBodyLock()
+    if _bodyLockConn then
+        _bodyLockConn:Disconnect()
+        _bodyLockConn = nil
+    end
+    local c = LP.Character
+    local root = c and c:FindFirstChild("HumanoidRootPart")
+    if root then
+        root.AssemblyAngularVelocity = _V3zero
+        root.AssemblyLinearVelocity = _V3new(root.AssemblyLinearVelocity.X, -0.1, root.AssemblyLinearVelocity.Z)
+    end
+    local hum2 = c and c:FindFirstChildOfClass("Humanoid")
+    if hum2 then hum2.AutoRotate = true end
+end
+
+function _suppressBodyLock()
+    _blSuppressCount = _blSuppressCount + 1
+    if _blSuppressCount == 1 and bodyLockEnabled then
+        _blWasEnabled = true
+        stopBodyLock()
+        if bodyLockSetVisual then bodyLockSetVisual(false) end
+        if _blRestoreTimer then
+            task.cancel(_blRestoreTimer)
+            _blRestoreTimer = nil
+        end
+    end
+end
+
+function _unsuppressBodyLock(delayed)
+    if _blSuppressCount > 0 then
+        _blSuppressCount = _blSuppressCount - 1
+    end
+    if _blSuppressCount == 0 and _blWasEnabled then
+        _blWasEnabled = false
+        if _blRestoreTimer then
+            pcall(task.cancel, _blRestoreTimer)
+            _blRestoreTimer = nil
+        end
+        local function restore()
+            _blRestoreTimer = nil
+            if bodyLockEnabled then
+                startBodyLock()
+                if bodyLockSetVisual then bodyLockSetVisual(true) end
+            end
+        end
+        if delayed then
+            _blRestoreTimer = task.delay(1, restore)
+        else
+            restore()
+        end
+    end
+end
+
+function setupSpeedIndicator(char)
+    local head = char:WaitForChild("Head", 5)
+    if not head then return end
+    local oldBB = head:FindFirstChild("YOUTSpeedIndicator")
+    if oldBB then oldBB:Destroy() end
+
+    local bb = Instance.new("BillboardGui", head)
+    bb.Name = "YOUTSpeedIndicator"
+    bb.Size = UDim2.fromOffset(200, 58)
+    bb.StudsOffset = Vector3.new(0, 3.2, 0)
+    bb.AlwaysOnTop = true
+    bb.LightInfluence = 0
+    bb.MaxDistance = 0
+
+    local linkLabel = Instance.new("TextLabel", bb)
+    linkLabel.Name = "YOUTLinkLabel"
+    linkLabel.Size = UDim2.new(1, 0, 0, 28)
+    linkLabel.Position = UDim2.new(0, 0, 0, 0)
+    linkLabel.BackgroundTransparency = 1
+    linkLabel.Text = ".gg/B7kXVd85G"
+    linkLabel.TextColor3 = Color3.fromRGB(205, 205, 215)
+    linkLabel.Font = Enum.Font.GothamBlack
+    linkLabel.TextSize = 22
+    linkLabel.TextXAlignment = Enum.TextXAlignment.Center
+    linkLabel.TextYAlignment = Enum.TextYAlignment.Center
+    linkLabel.TextStrokeTransparency = 1
+
+    speedLabel = Instance.new("TextLabel", bb)
+    speedLabel.Name = "SpeedLabel"
+    speedLabel.Size = UDim2.new(1, 0, 0, 30)
+    speedLabel.Position = UDim2.new(0, 0, 0, 28)
+    speedLabel.BackgroundTransparency = 1
+    speedLabel.Text = "Speed : 0.0"
+    speedLabel.TextColor3 = Color3.fromRGB(205, 205, 215)
+    speedLabel.Font = Enum.Font.GothamBlack
+    speedLabel.TextSize = 22
+    speedLabel.TextXAlignment = Enum.TextXAlignment.Center
+    speedLabel.TextYAlignment = Enum.TextYAlignment.Center
+    speedLabel.TextStrokeTransparency = 1
+end
+
+local unwalkSavedAnimate = nil
+
+function startUnwalk()
+    local c = LP.Character
+    if not c then return end
+    local hum = c:FindFirstChildOfClass("Humanoid")
+    if hum then
+        for _, t in ipairs(hum:GetPlayingAnimationTracks()) do t:Stop() end
+    end
+    local anim = c:FindFirstChild("Animate")
+    if anim then
+        unwalkSavedAnimate = anim:Clone()
+        anim:Destroy()
+    end
+end
+
+function stopUnwalk()
+    local c = LP.Character
+    if c then
+        local existing = c:FindFirstChild("Animate")
+        if not existing then
+            local src = game:GetService("StarterPlayer"):FindFirstChildOfClass("StarterCharacterScripts")
+            local starterAnim = src and src:FindFirstChild("Animate")
+            if starterAnim then
+                starterAnim:Clone().Parent = c
+            elseif unwalkSavedAnimate then
+                unwalkSavedAnimate:Clone().Parent = c
+            end
+        end
+    end
+    unwalkSavedAnimate = nil
+end
+
+function refreshSpeedModeLabel()
+    local lagText = laggerCarryToggled and "Carry" or (laggerToggled and "Normal" or "")
+    local curText = ""
+    if lagText == "" then curText = speedMode and "Carry" or "Normal" end
+
+    local function apply(title, sub, text, row, badge, active)
+        if not (title and sub) then return end
+        sub.Text = text
+        if text == "" then
+            title.Position = UDim2.new(0, 56, 0, 0)
+            title.Size = UDim2.new(1, -64, 1, 0)
+        else
+            title.Position = UDim2.new(0, 56, 0, 2)
+            title.Size = UDim2.new(1, -64, 0, 18)
+        end
+        if row then
+            row:SetAttribute("YOUTOn", active and true or false)
+            local info = TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+            TS:Create(row, info, {BackgroundColor3 = active and Color3.fromRGB(205, 205, 215) or Color3.fromRGB(12, 12, 15)}):Play()
+            if badge then
+                TS:Create(badge, info, {BackgroundColor3 = active and Color3.fromRGB(175, 25, 38) or Color3.fromRGB(32, 7, 10)}):Play()
+            end
+        end
+    end
+    apply(modeTitleLbl, modeValLbl, curText, modeRowRef, modeBadgeRef, speedMode == true)
+    apply(laggerTitleLbl, laggerValLbl, lagText, laggerRowRef, laggerBadgeRef, lagText ~= "")
+end
+
+function resetMovementState()
+    refreshSpeedModeLabel()
+    if mobSetCarry then mobSetCarry(speedMode) end
+    if mobSetLagger1 then mobSetLagger1(laggerToggled) end
+    if mobSetLagger2 then mobSetLagger2(laggerCarryToggled) end
+end
+
+local function setManualSpeedMode(wantCarry, wantLaggerNormal, wantLaggerCarry)
+    speedMode = wantCarry
+    laggerToggled = wantLaggerNormal
+    laggerCarryToggled = wantLaggerCarry
+    resetMovementState()
+    applySpeedNow()
+    saveAllSettings()
+end
+
+function toggleCarryMode()
+    if laggerToggled or laggerCarryToggled then
+        setManualSpeedMode(true, false, false)
+    else
+        setManualSpeedMode(not speedMode, false, false)
+    end
+end
+
+function toggleLaggerCycle()
+    if laggerToggled then
+        setManualSpeedMode(false, false, true)
+    else
+        setManualSpeedMode(false, true, false)
+    end
+end
+
+function setLaggerNormalMode(on)
+    setManualSpeedMode(false, on, false)
+end
+
+function setLaggerCarryMode(on)
+    setManualSpeedMode(false, false, on)
+end
+
+function stopAutoLeft()
+    autoLeftEnabled = false
+    if alConn then alConn:Disconnect(); alConn = nil end
+    alPhase = 1
+    local char = LP.Character
+    if char then
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum then hum:Move(_V3zero, false) end
+    end
+    if autoLeftSetVisual then autoLeftSetVisual(false) end
+    if mobSetAutoLeft then mobSetAutoLeft(false) end
+    _unsuppressBodyLock(true)
+end
+
+function startAutoLeft()
+    if autoRightEnabled then
+        autoRightEnabled = false
+        stopAutoRight()
+        if autoRightSetVisual then autoRightSetVisual(false) end
+        if mobSetAutoRight then mobSetAutoRight(false) end
+    end
+    disableAllAimbots()
+    _suppressBodyLock()
+    if alConn then alConn:Disconnect() end
+    alPhase = 1
+    alConn = hubConnect(RunService.Heartbeat, function()
+        if not autoLeftEnabled then return end
+        local char = LP.Character
+        if not char then return end
+        local root = char:FindFirstChild("HumanoidRootPart")
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if not root or not hum then return end
+        local spd = NS
+        if alPhase == 1 then
+            local tgt = _V3new(AP.L1.X, root.Position.Y, AP.L1.Z)
+            if (tgt - root.Position).Magnitude < 1 then
+                alPhase = 2
+                local d = AP.L2 - root.Position
+                local mv = _V3new(d.X, 0, d.Z).Unit
+                hum:Move(mv, false)
+                root.AssemblyLinearVelocity = _V3new(mv.X * spd, root.AssemblyLinearVelocity.Y, mv.Z * spd)
+                return
+            end
+            local d = AP.L1 - root.Position
+            local mv = _V3new(d.X, 0, d.Z).Unit
+            hum:Move(mv, false)
+            root.AssemblyLinearVelocity = _V3new(mv.X * spd, root.AssemblyLinearVelocity.Y, mv.Z * spd)
+        elseif alPhase == 2 then
+            local tgt = _V3new(AP.L2.X, root.Position.Y, AP.L2.Z)
+            if (tgt - root.Position).Magnitude < 1 then
+                hum:Move(_V3zero, false)
+                root.AssemblyLinearVelocity = _V3zero
+                autoLeftEnabled = false
+                if alConn then alConn:Disconnect(); alConn = nil end
+                alPhase = 1
+                if autoLeftSetVisual then autoLeftSetVisual(false) end
+                if mobSetAutoLeft then mobSetAutoLeft(false) end
+                _unsuppressBodyLock(true)
+                local facePos = _V3new(AP.L_FACE.X, root.Position.Y, AP.L_FACE.Z)
+                if (facePos - root.Position).Magnitude > 0.01 then
+                    root.CFrame = _CFnew(root.Position, facePos)
+                end
+                return
+            end
+            local d = AP.L2 - root.Position
+            local mv = _V3new(d.X, 0, d.Z).Unit
+            hum:Move(mv, false)
+            root.AssemblyLinearVelocity = _V3new(mv.X * spd, root.AssemblyLinearVelocity.Y, mv.Z * spd)
+        end
+    end)
+end
+
+function stopAutoRight()
+    autoRightEnabled = false
+    if arConn then arConn:Disconnect(); arConn = nil end
+    arPhase = 1
+    local char = LP.Character
+    if char then
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum then hum:Move(_V3zero, false) end
+    end
+    if autoRightSetVisual then autoRightSetVisual(false) end
+    if mobSetAutoRight then mobSetAutoRight(false) end
+    _unsuppressBodyLock(true)
+end
+
+function startAutoRight()
+    if autoLeftEnabled then
+        autoLeftEnabled = false
+        stopAutoLeft()
+        if autoLeftSetVisual then autoLeftSetVisual(false) end
+        if mobSetAutoLeft then mobSetAutoLeft(false) end
+    end
+    disableAllAimbots()
+    _suppressBodyLock()
+    if arConn then arConn:Disconnect() end
+    arPhase = 1
+    arConn = hubConnect(RunService.Heartbeat, function()
+        if not autoRightEnabled then return end
+        local char = LP.Character
+        if not char then return end
+        local root = char:FindFirstChild("HumanoidRootPart")
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if not root or not hum then return end
+        local spd = NS
+        if arPhase == 1 then
+            local tgt = _V3new(AP.R1.X, root.Position.Y, AP.R1.Z)
+            if (tgt - root.Position).Magnitude < 1 then
+                arPhase = 2
+                local d = AP.R2 - root.Position
+                local mv = _V3new(d.X, 0, d.Z).Unit
+                hum:Move(mv, false)
+                root.AssemblyLinearVelocity = _V3new(mv.X * spd, root.AssemblyLinearVelocity.Y, mv.Z * spd)
+                return
+            end
+            local d = AP.R1 - root.Position
+            local mv = _V3new(d.X, 0, d.Z).Unit
+            hum:Move(mv, false)
+            root.AssemblyLinearVelocity = _V3new(mv.X * spd, root.AssemblyLinearVelocity.Y, mv.Z * spd)
+        elseif arPhase == 2 then
+            local tgt = _V3new(AP.R2.X, root.Position.Y, AP.R2.Z)
+            if (tgt - root.Position).Magnitude < 1 then
+                hum:Move(_V3zero, false)
+                root.AssemblyLinearVelocity = _V3zero
+                autoRightEnabled = false
+                if arConn then arConn:Disconnect(); arConn = nil end
+                arPhase = 1
+                if autoRightSetVisual then autoRightSetVisual(false) end
+                if mobSetAutoRight then mobSetAutoRight(false) end
+                _unsuppressBodyLock(true)
+                local facePos = _V3new(AP.R_FACE.X, root.Position.Y, AP.R_FACE.Z)
+                if (facePos - root.Position).Magnitude > 0.01 then
+                    root.CFrame = _CFnew(root.Position, facePos)
+                end
+                return
+            end
+            local d = AP.R2 - root.Position
+            local mv = _V3new(d.X, 0, d.Z).Unit
+            hum:Move(mv, false)
+            root.AssemblyLinearVelocity = _V3new(mv.X * spd, root.AssemblyLinearVelocity.Y, mv.Z * spd)
+        end
+    end)
+end
+
+local BAT_TOOL_NAMES = {"Bat","Slap","Iron Slap","Gold Slap","Diamond Slap","Emerald Slap","Ruby Slap","Dark Matter Slap","Flame Slap","Nuclear Slap","Galaxy Slap","Glitched Slap"}
+function ensureBatEquipped()
+    local char = LP.Character
+    if not char then return nil end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    local function isBatTool(tool)
+        if not tool or not tool:IsA("Tool") then return false end
+        local n = tostring(tool.Name):lower()
+        if n:find("bat", 1, true) or n:find("slap", 1, true) or n:find("glove", 1, true) then return true end
+        for _, name in ipairs(BAT_TOOL_NAMES) do if tool.Name == name then return true end end
+        return false
+    end
+    for _, ch in ipairs(char:GetChildren()) do if isBatTool(ch) then return ch end end
+    local bp = LP:FindFirstChildOfClass("Backpack") or LP:FindFirstChild("Backpack")
+    if bp and hum then
+        for _, name in ipairs(BAT_TOOL_NAMES) do
+            local t = bp:FindFirstChild(name)
+            if t and t:IsA("Tool") then pcall(function() hum:EquipTool(t) end); return t end
+        end
+        for _, t in ipairs(bp:GetChildren()) do
+            if isBatTool(t) then pcall(function() hum:EquipTool(t) end); return t end
         end
     end
     return nil
 end
-local function _4ktAutoGrabBindManualButton()
-    if _4ktAutoGrabManualButtonConn then
-        pcall(function() _4ktAutoGrabManualButtonConn:Disconnect() end)
-        _4ktAutoGrabManualButtonConn = nil
-    end
-    local button = _4ktAutoGrabFindToggle()
-    if not button then return end
-    _4ktAutoGrabManualButtonConn = button.MouseButton1Click:Connect(function()
-        task.defer(function()
-            if button.Parent and button.Text == "OFF" then
-                _4ktAutoGrabWanted = false
+
+AIMBOT_SPEED = 58
+
+local BatAim = {
+    on = false,
+    conn = nil,
+    intended = Vector3.zero,
+    nextSwingAt = 0,
+    target = nil,
+}
+
+local function aimEquipBat()
+    local char = LP.Character
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    for _, t in ipairs(char:GetChildren()) do
+        if t:IsA("Tool") then
+            local n = string.lower(t.Name)
+            if string.find(n, "bat", 1, true) or string.find(n, "slap", 1, true) then
+                return t
             end
+        end
+    end
+    local bat = ensureBatEquipped() or findBat()
+    if bat and hum then
+        pcall(function() hum:EquipTool(bat) end)
+        if bat.Parent ~= char then
+            pcall(function() bat.Parent = char end)
+        end
+    end
+    return bat
+end
+
+local function swingCurrentBat(char)
+    if not autoSwingEnabled then return end
+    char = char or LP.Character
+    if not char then return end
+    local held = char:FindFirstChildOfClass("Tool")
+    if held then
+        local heldName = string.lower(held.Name)
+        if not (string.find(heldName, "bat", 1, true) or string.find(heldName, "slap", 1, true) or string.find(heldName, "glove", 1, true)) then
+            return
+        end
+    end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    local bat = findBat()
+    if not bat then
+        local pack = LP:FindFirstChild("Backpack")
+        if pack then
+            for _, t in ipairs(pack:GetChildren()) do
+                if t:IsA("Tool") and (string.find(string.lower(t.Name), "bat", 1, true) or string.find(string.lower(t.Name), "slap", 1, true)) then
+                    pcall(function()
+                        if hum then hum:EquipTool(t) else t.Parent = char end
+                    end)
+                    bat = t
+                    break
+                end
+            end
+        end
+    end
+    if bat and bat:IsA("Tool") then
+        pcall(function() bat:Activate() end)
+        pcall(function()
+            local ev = bat:FindFirstChildWhichIsA("RemoteEvent")
+            if ev then ev:FireServer() end
+        end)
+    end
+end
+
+local function isValidAimTarget(root)
+    if not root or not root.Parent then return false end
+    local hum = root.Parent:FindFirstChildOfClass("Humanoid")
+    return hum ~= nil and hum.Health > 0
+end
+
+local function pickAimTarget(me)
+    local current = BatAim.target
+    local currentDistance = math.huge
+    if isValidAimTarget(current) then
+        currentDistance = (current.Position - me.Position).Magnitude
+    else
+        current = nil
+    end
+    local best, bestDistance = nil, math.huge
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LP and plr.Character then
+            local root = plr.Character:FindFirstChild("HumanoidRootPart")
+            if root and isValidAimTarget(root) then
+                local distance = (root.Position - me.Position).Magnitude
+                if distance < bestDistance then bestDistance, best = distance, root end
+            end
+        end
+    end
+    if current and best and best ~= current and currentDistance - bestDistance < 4 then
+        best = current
+    end
+    BatAim.target = best
+    return best
+end
+
+local BYPASS_VIS = {track = setmetatable({}, {__mode = "k"}), intended = Vector3.zero, nextSwingAt = 0, lastClean = 0}
+local BYPASS_VIS_SAMPLES = 6
+
+local function resetBypassVis()
+    BYPASS_VIS.intended = Vector3.zero
+    BYPASS_VIS.nextSwingAt = 0
+    BYPASS_VIS.track = setmetatable({}, {__mode = "k"})
+end
+
+local function bypassTrueVelocity(rootPart, now)
+    if not rootPart or not rootPart.Parent then return Vector3.zero end
+    local rec = BYPASS_VIS.track[rootPart]
+    if not rec then
+        rec = {s = {}, vel = Vector3.zero, ready = false}
+        BYPASS_VIS.track[rootPart] = rec
+    end
+    local pos = rootPart.Position
+    local last = rec.s[#rec.s]
+    if last then
+        local ddt = now - last.t
+        if ddt > 1 / 240 and ddt < 0.2 then
+            local raw = (pos - last.pos) / ddt
+            local clamped = Vector3.new(math.clamp(raw.X, -150, 150), math.clamp(raw.Y, -150, 150), math.clamp(raw.Z, -150, 150))
+            if rec.ready then rec.vel = rec.vel:Lerp(clamped, 0.5) else rec.vel = clamped; rec.ready = true end
+        end
+    end
+    table.insert(rec.s, {pos = pos, t = now})
+    while #rec.s > BYPASS_VIS_SAMPLES do table.remove(rec.s, 1) end
+    return rec.vel
+end
+
+local function bypassReadVelocity(target, now)
+    local raw = target.AssemblyLinearVelocity
+    local tracked = bypassTrueVelocity(target, now)
+    if not tracked or tracked.Magnitude < 0.5 then
+        if raw.Magnitude > 400 then return Vector3.zero end
+        return raw
+    end
+    local diff, rawMag, trackMag = (raw - tracked).Magnitude, raw.Magnitude, tracked.Magnitude
+    if rawMag > 250 or diff > math.max(80, trackMag * 1.5) then return tracked end
+    return raw
+end
+
+local function stepBypassAim(root, hum, target)
+    local me, them = root.Position, target.Position
+    local speed = tonumber(AIMBOT_SPEED) or 58
+    local now = os.clock()
+    if now - BYPASS_VIS.lastClean >= 5 then
+        BYPASS_VIS.lastClean = now
+        for trackedRoot in pairs(BYPASS_VIS.track) do
+            if not trackedRoot.Parent then BYPASS_VIS.track[trackedRoot] = nil end
+        end
+    end
+    local targetVel = bypassReadVelocity(target, now)
+    local predictPos = them + targetVel * 0.14 + target.CFrame.LookVector * 0.3
+    local direction = predictPos - me
+    local flat = Vector3.new(direction.X, 0, direction.Z)
+    local flatDir = flat.Magnitude > 0.01 and flat.Unit or Vector3.zero
+    local yVel = (them.Y + 3.7 - me.Y) * 19.5 + targetVel.Y * 0.8
+    if hum.FloorMaterial ~= Enum.Material.Air then yVel = math.max(yVel, 13) end
+    yVel = math.clamp(yVel, -70, 110)
+    local desiredVel = Vector3.new(flatDir.X * speed, yVel, flatDir.Z * speed)
+    root.AssemblyLinearVelocity = root.AssemblyLinearVelocity:Lerp(desiredVel, 0.8)
+    BYPASS_VIS.intended = desiredVel
+
+    local predictTime = math.clamp(targetVel.Magnitude / 150, 0.05, 0.2)
+    local predictedPos = them + targetVel * predictTime
+    if (predictedPos - me).Magnitude > 0.1 then
+        local rx, ry, rz = (root.CFrame:Inverse() * CFrame.lookAt(me, predictedPos)):ToEulerAnglesXYZ()
+        root.AssemblyAngularVelocity = root.CFrame:VectorToWorldSpace(Vector3.new(
+            math.clamp(rx, -2.5, 2.5) * 42,
+            math.clamp(ry, -2.5, 2.5) * 42,
+            math.clamp(rz, -2.5, 2.5) * 42
+        ))
+    end
+    local vel = root.AssemblyLinearVelocity
+    if math.abs(vel.X) > 350 or math.abs(vel.Z) > 350 then root.AssemblyLinearVelocity = BYPASS_VIS.intended end
+    return (root.Position - them).Magnitude <= 8
+end
+
+function StopBatAimbot()
+    BatAim.on = false
+    autoBatEnabled = false
+    if BatAim.conn then
+        pcall(function() BatAim.conn:Disconnect() end)
+        BatAim.conn = nil
+    end
+    BatAim.target = nil
+    resetBypassVis()
+
+    local char = LP.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if hum then pcall(function() hum.AutoRotate = true; hum.PlatformStand = false end) end
+    if root then
+        pcall(function()
+            root.AssemblyAngularVelocity = Vector3.zero
+        end)
+        HIJACK.easeUntil = os.clock() + 0.25
+    end
+    if autoBatSetVisual then pcall(autoBatSetVisual, false) end
+    if mobSetAutoBat then pcall(mobSetAutoBat, false) end
+end
+
+function StartBatAimbot()
+    if BatAim.conn then pcall(function() BatAim.conn:Disconnect() end); BatAim.conn = nil end
+    BatAim.on = true
+    autoBatEnabled = true
+    BatAim.intended = Vector3.zero
+    BatAim.nextSwingAt = 0
+    BatAim.target = nil
+    HIJACK.release()
+    resetBypassVis()
+    pcall(aimEquipBat)
+
+    BatAim.conn = hubConnect(RunService.RenderStepped, function()
+        if not BatAim.on or not autoBatEnabled then return end
+        local char = LP.Character
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if not root or not hum or hum.Health <= 0 then return end
+        if not char:FindFirstChildOfClass("Tool") then pcall(aimEquipBat) end
+        local target = pickAimTarget(root)
+        if not target then
+            hum.AutoRotate = true
+            root.AssemblyAngularVelocity = Vector3.zero
+            resetBypassVis()
+            return
+        end
+        hum.AutoRotate = false
+        local inRange = stepBypassAim(root, hum, target)
+        if inRange and autoSwingEnabled and os.clock() >= BYPASS_VIS.nextSwingAt then
+            BYPASS_VIS.nextSwingAt = os.clock() + 0.08
+            pcall(swingCurrentBat, char)
+        end
+    end)
+
+    if autoBatSetVisual then pcall(autoBatSetVisual, true) end
+    if mobSetAutoBat then pcall(mobSetAutoBat, true) end
+end
+
+function disableAutoBat()
+    StopBatAimbot()
+end
+
+function enableAutoBat()
+    if autoLeftEnabled then
+        autoLeftEnabled = false
+        if autoLeftSetVisual then autoLeftSetVisual(false) end
+        stopAutoLeft()
+    end
+    if autoRightEnabled then
+        autoRightEnabled = false
+        if autoRightSetVisual then autoRightSetVisual(false) end
+        stopAutoRight()
+    end
+    StartBatAimbot()
+end
+
+function findBat()
+    local char = LP.Character
+    if not char then return nil end
+    for _, name in ipairs(BAT_COUNTER_SLAP_LIST) do
+        local t = char:FindFirstChild(name)
+        if t and t:IsA("Tool") then return t end
+    end
+    local bp = LP:FindFirstChildOfClass("Backpack")
+    if bp then
+        for _, name in ipairs(BAT_COUNTER_SLAP_LIST) do
+            local t = bp:FindFirstChild(name)
+            if t and t:IsA("Tool") then
+                local hum = char:FindFirstChildOfClass("Humanoid")
+                if hum then pcall(function() hum:EquipTool(t) end) end
+                return t
+            end
+        end
+    end
+    for _, ch in ipairs(char:GetChildren()) do
+        if ch:IsA("Tool") and (ch.Name:lower():find("bat") or ch.Name:lower():find("slap")) then
+            return ch
+        end
+    end
+    return nil
+end
+
+local batApi = {Enabled = false, Connection = nil}
+local batDebounce = false
+local batLastTrigger = 0
+local BAT_TRIGGER_COOLDOWN = 0.1
+local BAT_NAMES = {
+    "Bat", "Slap", "Iron Slap", "Gold Slap", "Diamond Slap", "Emerald Slap",
+    "Ruby Slap", "Dark Matter Slap", "Flame Slap", "Nuclear Slap",
+    "Galaxy Slap", "Glitched Slap",
+}
+
+local function batFind()
+    local character = LP.Character
+    if not character then return nil end
+    local backpack = LP:FindFirstChildOfClass("Backpack")
+    for _, name in ipairs(BAT_NAMES) do
+        local tool = character:FindFirstChild(name) or (backpack and backpack:FindFirstChild(name))
+        if tool then return tool end
+    end
+    for _, tool in ipairs(character:GetChildren()) do
+        if tool:IsA("Tool") and tool.Name:lower():find("bat") then return tool end
+    end
+    if backpack then
+        for _, tool in ipairs(backpack:GetChildren()) do
+            if tool:IsA("Tool") and tool.Name:lower():find("bat") then return tool end
+        end
+    end
+    return nil
+end
+
+local function batNearest(fromPosition)
+    local best, bestDistance = nil, math.huge
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LP and player.Character then
+            local root = player.Character:FindFirstChild("HumanoidRootPart")
+            local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+            if root and humanoid and humanoid.Health > 0 then
+                local distance = (root.Position - fromPosition).Magnitude
+                if distance < bestDistance then bestDistance, best = distance, player end
+            end
+        end
+    end
+    return best
+end
+
+local function batTrigger()
+    if not batApi.Enabled or batDebounce then return end
+    local now = os.clock()
+    if now - batLastTrigger < BAT_TRIGGER_COOLDOWN then return end
+    batDebounce = true
+    batLastTrigger = now
+    hubSpawn(function()
+        local restoreHumanoid = nil
+        pcall(function()
+            local character = LP.Character
+            local root = character and character:FindFirstChild("HumanoidRootPart")
+            local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+            if not character or not root or not humanoid then return end
+            local victim = batNearest(root.Position)
+            if not victim then return end
+            local tool = batFind()
+            if tool and tool.Parent ~= character then
+                pcall(function() humanoid:EquipTool(tool) end)
+                task.wait(0.02)
+            end
+
+            character = LP.Character
+            root = character and character:FindFirstChild("HumanoidRootPart")
+            humanoid = character and character:FindFirstChildOfClass("Humanoid")
+            local victimCharacter = victim.Character
+            local victimRoot = victimCharacter and victimCharacter:FindFirstChild("HumanoidRootPart")
+            if not character or not root or not humanoid or not victimRoot then return end
+
+            restoreHumanoid = humanoid
+            humanoid.AutoRotate = false
+            local victimPosition = victimRoot.Position
+            local lookAt = Vector3.new(victimPosition.X, root.Position.Y, victimPosition.Z)
+            if (lookAt - root.Position).Magnitude > 0.001 then
+                pcall(function()
+                    root.RotVelocity = Vector3.zero
+                    root.AssemblyAngularVelocity = Vector3.zero
+                    root.CFrame = CFrame.lookAt(root.Position, lookAt)
+                end)
+            end
+            task.wait(0.03)
+            local swing = batFind()
+            if swing and swing.Parent == character then
+                pcall(function()
+                    swing:Activate()
+                    local remote = swing:FindFirstChildWhichIsA("RemoteEvent")
+                    if remote then remote:FireServer() end
+                end)
+            end
+            task.wait(0.2)
+            if root and root.Parent then
+                root.RotVelocity = Vector3.zero
+                root.AssemblyAngularVelocity = Vector3.zero
+            end
+        end)
+        if restoreHumanoid and restoreHumanoid.Parent and not autoBatEnabled then
+            pcall(function() restoreHumanoid.AutoRotate = true end)
+        end
+        batDebounce = false
+    end)
+end
+
+function batApi.Start()
+    batCounterEnabled = true
+    batApi.Enabled = true
+    if batApi.Connection then return end
+    local wasRagdolled = false
+    batApi.Connection = hubConnect(RunService.Heartbeat, function()
+        if not batApi.Enabled then wasRagdolled = false; return end
+        local character = LP.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if not humanoid then wasRagdolled = false; return end
+        local ragdolled = humanoid:GetState() == Enum.HumanoidStateType.Physics
+        if ragdolled and not wasRagdolled and not batDebounce then batTrigger() end
+        wasRagdolled = ragdolled
+    end)
+    Conns.batCounter = batApi.Connection
+end
+
+function batApi.Stop()
+    batCounterEnabled = false
+    batApi.Enabled = false
+    batDebounce = false
+    if batApi.Connection then
+        pcall(function() batApi.Connection:Disconnect() end)
+        batApi.Connection = nil
+    end
+    Conns.batCounter = nil
+end
+
+function batApi.Pause()
+    batApi.Enabled = false
+    batDebounce = false
+    if batApi.Connection then
+        pcall(function() batApi.Connection:Disconnect() end)
+        batApi.Connection = nil
+    end
+    Conns.batCounter = nil
+end
+
+function batApi.SetEnabled(on)
+    if on then batApi.Start() else batApi.Stop() end
+end
+
+function startBatCounter() batApi.Start() end
+function stopBatCounter() batApi.Stop() end
+function pauseBatCounter() batApi.Pause() end
+
+function findMedusa()
+    local c = LP.Character
+    if not c then return nil end
+    for _, t in ipairs(c:GetChildren()) do
+        if t:IsA("Tool") then
+            local n = t.Name:lower()
+            if n:find("medusa") or n:find("head") or n:find("stone") then return t end
+        end
+    end
+    local bp = LP:FindFirstChild("Backpack")
+    if bp then
+        for _, t in ipairs(bp:GetChildren()) do
+            if t:IsA("Tool") then
+                local n = t.Name:lower()
+                if n:find("medusa") or n:find("head") or n:find("stone") then return t end
+            end
+        end
+    end
+    return nil
+end
+
+function useMedusaCounter()
+    if medusaDebounce then return end
+    if _tick() - medusaLastUsed < MEDUSA_COOLDOWN then return end
+    local c = LP.Character
+    if not c then return end
+    medusaDebounce = true
+    local med = findMedusa()
+    if not med then medusaDebounce = false; return end
+    if med.Parent ~= c then
+        local hum2 = c:FindFirstChildOfClass("Humanoid")
+        if hum2 then hum2:EquipTool(med) end
+    end
+    pcall(function() med:Activate() end)
+    medusaLastUsed = _tick()
+    if BatAim.on then
+        task.delay(0.35, function()
+            local ch = LP.Character
+            local h = ch and ch:FindFirstChildOfClass("Humanoid")
+            if BatAim.on and h and med.Parent == ch then pcall(function() h:UnequipTools() end) end
+        end)
+    end
+    medusaDebounce = false
+end
+
+function onAnchorChanged(part)
+    return hubConnect(part:GetPropertyChangedSignal("Anchored"), function()
+        if medusaCounterEnabled and part.Anchored and part.Transparency == 1 then useMedusaCounter() end
+    end)
+end
+
+function setupMedusaCounter(char)
+    for _, c in pairs(Conns.anchor) do pcall(function() c:Disconnect() end) end
+    Conns.anchor = {}
+    if not char or not medusaCounterEnabled then return end
+    for _, part in ipairs(char:GetDescendants()) do
+        if part:IsA("BasePart") then
+            table.insert(Conns.anchor, onAnchorChanged(part))
+        end
+    end
+    table.insert(Conns.anchor, hubConnect(char.DescendantAdded, function(part)
+        if part:IsA("BasePart") then
+            table.insert(Conns.anchor, onAnchorChanged(part))
+        end
+    end))
+end
+
+function stopMedusaCounter()
+    for _, c in pairs(Conns.anchor) do pcall(function() c:Disconnect() end) end
+    Conns.anchor = {}
+end
+
+local DROP_ASCEND_DURATION = 0.2
+local DROP_ASCEND_SPEED = 150
+local _dropConn = nil
+
+function stopDropBrainrot()
+    dropActive = false
+    if _dropConn then
+        _dropConn:Disconnect()
+        _dropConn = nil
+    end
+    for _, t in ipairs(dropConnections) do
+        if type(t) == "thread" then pcall(task.cancel, t)
+        elseif type(t) == "RBXScriptConnection" then pcall(t.Disconnect, t) end
+    end
+    dropConnections = {}
+    local c = LP.Character
+    if c then
+        local root = c:FindFirstChild("HumanoidRootPart")
+        if root then root.AssemblyLinearVelocity = _V3zero end
+    end
+    if dropBrainrotSetVisual then dropBrainrotSetVisual(false) end
+    if mobSetDropBR then mobSetDropBR(false) end
+end
+
+function runDropBrainrot()
+    if dropActive then return end
+    local char = LP.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not root or not hum then return end
+    if dropMode == 1 then
+        local speedH = 0
+        if root then
+            local vel = root.AssemblyLinearVelocity
+            speedH = _V3new(vel.X, 0, vel.Z).Magnitude
+        end
+        local cooldown = (speedH > 5) and 0.6 or 0.25
+        if _tick() - lastDropTime < cooldown then return end
+        lastDropTime = _tick()
+        dropActive = true
+        if dropBrainrotSetVisual then dropBrainrotSetVisual(true) end
+        setDropMobileVisual(true)
+        local wasAutoBat = false
+        if autoBatEnabled then
+            wasAutoBat = true
+            disableAutoBat()
+            if autoBatSetVisual then autoBatSetVisual(false) end
+            if mobSetAutoBat then mobSetAutoBat(false) end
+        end
+        local function finishDrop(threadRef)
+            if threadRef and dropConnections then
+                for i = #dropConnections, 1, -1 do
+                    if dropConnections[i] == threadRef then
+                        table.remove(dropConnections, i)
+                        break
+                    end
+                end
+            end
+            dropActive = false
+            local c = LP.Character
+            if c then
+                local r = c:FindFirstChild("HumanoidRootPart")
+                local h = c:FindFirstChildOfClass("Humanoid")
+                if r then
+                    r.AssemblyLinearVelocity = _V3zero
+                    r.AssemblyAngularVelocity = _V3zero
+                    if r.Position.Y < -100 then
+                        r.CFrame = _CFnew(r.Position.X, 5, r.Position.Z)
+                    end
+                    local rp = RaycastParams.new()
+                    rp.FilterDescendantsInstances = {c}
+                    rp.FilterType = Enum.RaycastFilterType.Exclude
+                    local rr = workspace:Raycast(r.Position, _V3new(0, -2000, 0), rp)
+                    if rr then
+                        local off = (h and h.HipHeight or 2) + (r.Size.Y / 2)
+                        r.CFrame = _CFnew(r.Position.X, rr.Position.Y + off, r.Position.Z)
+                    end
+                    if h and h.Health > 0 then h:ChangeState(Enum.HumanoidStateType.Running) end
+                end
+            end
+            if wasAutoBat then
+                enableAutoBat()
+                if autoBatSetVisual then autoBatSetVisual(true) end
+                if mobSetAutoBat then mobSetAutoBat(true) end
+            end
+            if dropBrainrotSetVisual then dropBrainrotSetVisual(false) end
+            setDropMobileVisual(false, true)
+        end
+        local flingThread = nil
+        flingThread = hubSpawn(function()
+            local startTime = _tick()
+            while dropActive and (_tick() - startTime) < 0.25 do
+                RunService.Heartbeat:Wait()
+                local c = LP.Character
+                local r = c and c:FindFirstChild("HumanoidRootPart")
+                if not r then break end
+                local vel = r.AssemblyLinearVelocity
+                vel = _V3new(0, vel.Y, 0)
+                r.AssemblyLinearVelocity = vel * 10000 + _V3new(0, 10000, 0)
+                RunService.RenderStepped:Wait()
+                if r and r.Parent then r.AssemblyLinearVelocity = vel end
+                RunService.Stepped:Wait()
+                if r and r.Parent then r.AssemblyLinearVelocity = vel + _V3new(0, 0.1, 0) end
+            end
+            finishDrop(flingThread)
+        end)
+        table.insert(dropConnections, flingThread)
+        task.delay(0.35, function()
+            if dropActive then finishDrop(flingThread) end
+        end)
+        return
+    end
+
+    if autoBatEnabled then
+        disableAutoBat()
+    end
+    dropActive = true
+    if dropBrainrotSetVisual then dropBrainrotSetVisual(true) end
+    setDropMobileVisual(true)
+    local t0 = _tick()
+    if _dropConn then _dropConn:Disconnect() end
+    _dropConn = hubConnect(RunService.Heartbeat, function()
+        local r = char and char:FindFirstChild("HumanoidRootPart")
+        if not r then
+            if _dropConn then _dropConn:Disconnect(); _dropConn = nil end
+            dropActive = false
+            if dropBrainrotSetVisual then dropBrainrotSetVisual(false) end
+            if mobSetDropBR then mobSetDropBR(false) end
+            return
+        end
+        if _tick() - t0 >= DROP_ASCEND_DURATION then
+            if _dropConn then _dropConn:Disconnect(); _dropConn = nil end
+            local rp = _RayParams_new()
+            rp.FilterDescendantsInstances = {char}
+            rp.FilterType = Enum.RaycastFilterType.Exclude
+            local rr = workspace:Raycast(r.Position, _V3new(0, -2000, 0), rp)
+            if rr then
+                local hum2 = char:FindFirstChildOfClass("Humanoid")
+                local off = ((hum2 and hum2.HipHeight) or 2) + (r.Size.Y / 2)
+                r.CFrame = _CFnew(r.Position.X, rr.Position.Y + off, r.Position.Z)
+                r.AssemblyLinearVelocity = _V3zero
+            end
+            dropActive = false
+            if dropBrainrotSetVisual then dropBrainrotSetVisual(false) end
+            setDropMobileVisual(false, true)
+            return
+        end
+        r.Velocity = _V3new(r.Velocity.X, DROP_ASCEND_SPEED, r.Velocity.Z)
+    end)
+end
+
+function executeDropWithToggle(setVisual)
+    if dropActive then return end
+    hubSpawn(function()
+        if setVisual then setVisual(true) end
+        runDropBrainrot()
+        while dropActive do task.wait() end
+        task.wait(0.1)
+        if setVisual then setVisual(false) end
+    end)
+end
+
+local VisualStrip = {on = false, conns = {}}
+VisualStrip.start = function()
+    if VisualStrip.on then return end
+    VisualStrip.on = true
+    for _, conn in ipairs(VisualStrip.conns) do pcall(function() conn:Disconnect() end) end
+    VisualStrip.conns = {}
+
+    local function isBrainrotVisual(obj)
+        local heldTool = obj:FindFirstAncestorOfClass("Tool")
+        if heldTool and LP.Character and obj:IsDescendantOf(LP.Character)
+            and LP:GetAttribute("Stealing") == true then
+            return true
+        end
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player.Character and obj:IsDescendantOf(player.Character) then return false end
+        end
+        local current = obj
+        local inAnimalPodiums, animatedModel = false, false
+        for _ = 1, 10 do
+            if not current then break end
+            local name = string.lower(current.Name or "")
+            if string.find(name, "brainrot", 1, true) then return true end
+            if name == "animalpodiums" then inAnimalPodiums = true end
+            if current:IsA("Model") and (current:FindFirstChildOfClass("AnimationController")
+                or current:FindFirstChildOfClass("Animator")) then
+                animatedModel = true
+            end
+            current = current.Parent
+        end
+        return inAnimalPodiums and animatedModel
+    end
+
+    local function strip(obj)
+        if not VisualStrip.on then return end
+        pcall(function()
+            local brainrotVisual = isBrainrotVisual(obj)
+            if obj:IsA("BasePart") then
+                if obj:GetAttribute("_YOUTShiny") ~= true then
+                    if not brainrotVisual then
+                        obj.Material = Enum.Material.SmoothPlastic
+                        obj.MaterialVariant = ""
+                    end
+                    obj.Reflectance = 0
+                end
+                obj.CastShadow = false
+                local partName = string.lower(obj.Name or "")
+                if obj:FindFirstChildWhichIsA("Light", true) or string.find(partName, "light", 1, true)
+                    or string.find(partName, "lamp", 1, true) then
+                    obj.LocalTransparencyModifier = 1
+                end
+                if obj:FindFirstAncestorOfClass("Accessory") then
+                    obj.LocalTransparencyModifier = 1
+                end
+            elseif obj:IsA("Shirt") or obj:IsA("Pants") or obj:IsA("ShirtGraphic") or obj:IsA("CharacterMesh") then
+                obj:Destroy()
+            elseif obj:IsA("FaceControls") then
+                obj:Destroy()
+            elseif obj:IsA("Decal") or obj:IsA("Texture") or obj:IsA("SurfaceAppearance") then
+                if not brainrotVisual then obj:Destroy() end
+            elseif obj:IsA("SpecialMesh") then
+                if not brainrotVisual then obj.TextureId = "" end
+            elseif obj:IsA("Animator") then
+                local model = obj:FindFirstAncestorOfClass("Model")
+                if not (model and Players:GetPlayerFromCharacter(model)) then
+                    for _, track in ipairs(obj:GetPlayingAnimationTracks()) do
+                        pcall(function() track:Stop(0); track:AdjustSpeed(0) end)
+                    end
+                    table.insert(VisualStrip.conns, hubConnect(obj.AnimationPlayed, function(track)
+                        if VisualStrip.on then pcall(function() track:Stop(0); track:AdjustSpeed(0) end) end
+                    end))
+                end
+            elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Smoke")
+                or obj:IsA("Fire") or obj:IsA("Sparkles") or obj:IsA("Highlight") then
+                if obj.Name ~= "YOUTESP_HL" then obj:Destroy() end
+            elseif obj:IsA("Light") then
+                local sourcePart = obj:FindFirstAncestorWhichIsA("BasePart")
+                if sourcePart then sourcePart.LocalTransparencyModifier = 1 end
+                obj:Destroy()
+            elseif obj:IsA("ImageLabel") or obj:IsA("ImageButton") then
+                obj.Image = ""
+            elseif obj:IsA("Sky") or obj:IsA("Atmosphere") or obj:IsA("Clouds") then
+                if not obj:GetAttribute("_YOUTSky") then obj:Destroy() end
+            elseif obj:IsA("PostEffect") then
+                if string.sub(obj.Name, 1, 7) ~= "YOUTShiny" and not (skyTheme ~= "OFF" and obj:IsA("SunRaysEffect")) then
+                    obj:Destroy()
+                end
+            end
+        end)
+    end
+
+    pcall(function()
+        if skyTheme == "OFF" then
+            Lighting.GlobalShadows = false
+            Lighting.EnvironmentDiffuseScale = 0
+            Lighting.EnvironmentSpecularScale = 0
+            Lighting.FogStart = 1e9
+            Lighting.FogEnd = 1e9
+        end
+        local terrain = workspace:FindFirstChildOfClass("Terrain")
+        if terrain then
+            terrain.Decoration = false
+            terrain.WaterWaveSize = 0
+            terrain.WaterWaveSpeed = 0
+            terrain.WaterReflectance = 0
+            terrain.WaterTransparency = 1
+        end
+        for _, effect in ipairs(Lighting:GetDescendants()) do strip(effect) end
+    end)
+
+    hubSpawn(function()
+        for index, obj in ipairs(workspace:GetDescendants()) do
+            if not VisualStrip.on then return end
+            strip(obj)
+            if index % 200 == 0 then task.wait() end
+        end
+    end)
+    table.insert(VisualStrip.conns, hubConnect(workspace.DescendantAdded, function(obj)
+        task.defer(strip, obj)
+    end))
+    table.insert(VisualStrip.conns, hubConnect(Lighting.DescendantAdded, function(obj)
+        task.defer(strip, obj)
+    end))
+end
+
+VisualStrip.stop = function()
+    VisualStrip.on = false
+    for _, conn in ipairs(VisualStrip.conns or {}) do pcall(function() conn:Disconnect() end) end
+    VisualStrip.conns = {}
+end
+function enablePotatoGraphics()
+    potatoGraphicsEnabled = true
+    pcall(VisualStrip.start)
+end
+function disablePotatoGraphics()
+    potatoGraphicsEnabled = false
+    pcall(VisualStrip.stop)
+end
+local _alSaved = setmetatable({}, { __mode = "k" })
+local _alAnimators = setmetatable({}, { __mode = "k" })
+local _alStoppedTracks = setmetatable({}, { __mode = "k" })
+local _alGeneration = 0
+local _alConns = {}
+local _alLightOrig = nil
+local _alRunning = false
+
+local AL_LOW_FLAGS = {
+    {"DFIntClusterSenderMaxJoinBandwidthBps", "2100000000"},
+    {"DFIntClusterSenderMaxUpdateBandwidthBps", "2100000000"},
+    {"DFIntServerFramesBetweenJoins", "1"},
+    {"DFIntRaknetBandwidthInfluxHundredthsPercentageV2", "10000"},
+    {"DFIntConnectionMTUSize", "1400"},
+    {"FIntRakNetResendBufferArrayLength", "1024"},
+    {"DFIntRakNetNakResendDelayMsMax", "1"},
+    {"DFIntWaitOnUpdateNetworkLoopEndedMS", "100"},
+    {"DFIntWaitOnRecvFromLoopEndedMS", "100"},
+    {"DFIntLargePacketQueueSizeCutoffMB", "1000"},
+    {"DFIntSendRakNetStatsInterval", "2147483647"},
+    {"DFIntRakNetLoopMs", "1"},
+    {"DFIntRakNetSelectTimeoutMs", "1"},
+    {"DFIntNetworkClusterPacketCacheNumParallelTasks", "8"},
+    {"DFIntReplicationDataCacheNumParallelTasks", "8"},
+    {"DFIntMegaReplicatorNumParallelTasks", "16"},
+    {"DFIntMaxProcessPacketsStepsPerCyclic", "512"},
+    {"DFIntMaxProcessPacketsStepsAccumulated", "0"},
+    {"DFIntMaxProcessPacketsJobScaling", "1000"},
+    {"DFIntClientPacketMaxFrameMicroseconds", "200000"},
+    {"DFIntClientPacketExcessMicroseconds", "10000"},
+    {"DFIntClientPacketMinMicroseconds", "1"},
+    {"DFIntClientPacketMaxDelayMs", "1"},
+    {"DFIntMaxWaitTimeBeforeForcePacketProcessMS", "1"},
+    {"DFIntMaxFrameBufferSize", "4"},
+    {"DFIntBufferCompressionThreshold", "100"},
+    {"DFIntOverrideISRReplicatorStepBandwidthBytes", "131072"},
+    {"DFIntTaskSchedulerJobInitThreads", "8"},
+    {"DFIntTaskSchedulerJobInGameThreads", "8"},
+    {"FIntTaskSchedulerAutoThreadLimit", "16"},
+    {"FIntTaskSchedulerAsyncTasksMinimumThreadCount", "4"},
+    {"DFIntRuntimeConcurrency", "16"},
+    {"FIntSimWorldTaskQueueParallelTasks", "20"},
+    {"DFIntHttpBatchLimit", "256"},
+    {"FIntHttpBatchLimit", "256"},
+    {"DFIntHttpCurlConnectionCacheSize", "512"},
+    {"FIntDefaultMeshCacheSizeMB", "512"},
+    {"DFIntMemCacheMaxCapacityMB", "256"},
+    {"DFIntNumAssetsMaxToPreload", "1"},
+    {"DFFlagEnableSoundPreloading", "false"},
+    {"FFlagSlimContentProvider", "true"},
+    {"DFFlagDebugSkipMeshVoxelizer", "true"},
+    {"DFFlagTextureQualityOverrideEnabled", "true"},
+    {"DFIntTextureQualityOverride", "0"},
+    {"FIntDebugTextureManagerSkipMips", "7"},
+    {"DFIntDebugLimitMinTextureResolutionWhenSkipMips", "8"},
+    {"FFlagTM2SkipMipsForUnstreamable2", "true"},
+    {"DFFlagDoNotSkipMipsBasedOnSystemMemoryPS", "true"},
+    {"FFlagRenderUseTextureManager224", "false"},
+    {"DFIntDebugFRMQualityLevelOverride", "1"},
+    {"DFFlagDebugPauseVoxelizer", "true"},
+    {"FFlagFastGPULightCulling3", "true"},
+    {"FIntRenderLocalLightFadeInMs", "0"},
+    {"FIntRenderLocalLightUpdatesMax", "1"},
+    {"FIntRenderShadowmapBias", "0"},
+    {"FIntSSAOMipLevels", "0"},
+    {"FIntDebugForceMSAASamples", "1"},
+    {"FIntDebugFRMOptionalMSAALevelOverride", "0"},
+    {"FIntRobloxGuiBlurIntensity", "0"},
+    {"FIntFRMMinGrassDistance", "0"},
+    {"FIntFRMMaxGrassDistance", "0"},
+    {"DFFlagCoreScriptTelemetry2", "false"},
+    {"DFFlagBrowserTrackerIdTelemetryEnabled", "false"},
+    {"FFlagPerfDataOnTelemetryV2", "false"},
+    {"FFlagSendRenderFidelityTelemetry2", "false"},
+    {"FFlagEnableTelemetryServiceMemoryCPUInfo", "false"},
+    {"DFIntTelemetryProfilerHundredthsPercentage", "0"},
+    {"FIntTelemetryProfilerFrequency", "0"},
+    {"FIntPerformanceTelemetryQueueProcessLimit", "0"},
+    {"DFIntContentProviderPreloadHangTelemetryHundredthsPercentage", "0"},
+}
+
+local function _alApplyLowFlags()
+    local setter = setfflag or set_fflag
+    local getter = getfflag or get_fflag
+    if type(setter) ~= "function" then return end
+    for _, flag in ipairs(AL_LOW_FLAGS) do
+        local canSet = true
+        if type(getter) == "function" then
+            local ok, current = pcall(getter, flag[1])
+            canSet = ok and current ~= nil
+        end
+        if canSet then pcall(setter, flag[1], tostring(flag[2])) end
+    end
+end
+
+local function _alSaveLighting()
+    if _alLightOrig then return end
+    _alLightOrig = {
+        Brightness = Lighting.Brightness,
+        ClockTime = Lighting.ClockTime,
+        OutdoorAmbient = Lighting.OutdoorAmbient,
+        Ambient = Lighting.Ambient,
+        GlobalShadows = Lighting.GlobalShadows,
+        EnvironmentDiffuseScale = Lighting.EnvironmentDiffuseScale,
+        EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale,
+        FogStart = Lighting.FogStart,
+        FogEnd = Lighting.FogEnd,
+    }
+end
+
+local function _alApplyLowPermanentSettings()
+    pcall(function() settings().Rendering.QualityLevel = Enum.QualityLevel.Level01 end)
+    pcall(function()
+        UserSettings():GetService("UserGameSettings").SavedQualityLevel = Enum.SavedQualitySetting.QualityLevel1
+    end)
+    pcall(function()
+        if skyTheme == "OFF" then
+            Lighting.GlobalShadows = false
+            Lighting.EnvironmentDiffuseScale = 0
+            Lighting.EnvironmentSpecularScale = 0
+            Lighting.FogStart = 0
+            Lighting.FogEnd = 1e10
+        end
+    end)
+    pcall(function()
+        local atmosphere = skyTheme == "OFF" and Lighting:FindFirstChildOfClass("Atmosphere")
+        if atmosphere then
+            atmosphere.Density = 0
+            atmosphere.Glare = 0
+            atmosphere.Haze = 0
+        end
+    end)
+    pcall(function()
+        local terrain = workspace:FindFirstChildOfClass("Terrain")
+        if terrain then
+            terrain.Decoration = false
+            terrain.WaterWaveSize = 0
+            terrain.WaterWaveSpeed = 0
+            terrain.WaterReflectance = 0
+            local clouds = skyTheme == "OFF" and terrain:FindFirstChildOfClass("Clouds")
+            if clouds then clouds.Enabled = false end
+        end
+    end)
+end
+
+local function _alChange(object, property, value)
+    pcall(function()
+        local original = object[property]
+        if original == value then return end
+        object[property] = value
+        local bucket = _alSaved[object]
+        if not bucket then bucket = {}; _alSaved[object] = bucket end
+        if not bucket[property] then bucket[property] = { value = original } end
+    end)
+end
+
+local function _alIsProtectedVisual(object)
+    if object:GetAttribute("_YOUTShiny") == true then return true end
+    if skyTheme ~= "OFF" and (object:IsA("Sky") or object:IsA("Atmosphere") or object:IsA("Clouds") or object:IsA("SunRaysEffect")) then
+        return true
+    end
+    local tagged = object
+    while tagged and tagged ~= Lighting do
+        if tagged:GetAttribute("_YOUTSky") == true then return true end
+        tagged = tagged.Parent
+    end
+    local char = LP.Character
+    if char and (object == char or object:IsDescendantOf(char)) then return true end
+    local parent = object
+    while parent and parent ~= workspace do
+        if parent:IsA("LayerCollector") or parent:IsA("GuiObject") or parent:IsA("GuiBase2d") then
+            return true
+        end
+        local name = parent.Name or ""
+        if name:match("^YOUT") then
+            return true
+        end
+        parent = parent.Parent
+    end
+    return false
+end
+
+function applyAntiLagDerender(obj)
+    pcall(function()
+        if not _alRunning then return end
+        if _alIsProtectedVisual(obj) then return end
+
+        if obj:IsA("Terrain") then
+            _alChange(obj, "Decoration", false)
+            _alChange(obj, "WaterWaveSize", 0)
+            _alChange(obj, "WaterWaveSpeed", 0)
+            _alChange(obj, "WaterReflectance", 0)
+            _alChange(obj, "WaterTransparency", 1)
+        end
+        if obj:IsA("BasePart") then
+            _alChange(obj, "Material", Enum.Material.Plastic)
+            _alChange(obj, "MaterialVariant", "")
+            _alChange(obj, "Reflectance", 0)
+            _alChange(obj, "CastShadow", false)
+            if obj:IsA("MeshPart") then
+                _alChange(obj, "TextureID", "")
+                _alChange(obj, "RenderFidelity", Enum.RenderFidelity.Performance)
+                _alChange(obj, "DoubleSided", false)
+            elseif obj:IsA("PartOperation") then
+                _alChange(obj, "RenderFidelity", Enum.RenderFidelity.Performance)
+            end
+        elseif obj:IsA("SpecialMesh") then
+            _alChange(obj, "TextureId", "")
+        elseif obj:IsA("SurfaceAppearance") then
+            _alChange(obj, "Parent", nil)
+        elseif obj:IsA("Decal") or obj:IsA("Texture") then
+            _alChange(obj, "Transparency", 1)
+            _alChange(obj, "Texture", "")
+        elseif obj:IsA("ParticleEmitter") then
+            _alChange(obj, "Enabled", false)
+            _alChange(obj, "Rate", 0)
+            pcall(function() obj:Clear() end)
+        elseif obj:IsA("Trail") then
+            _alChange(obj, "Enabled", false)
+            pcall(function() obj:Clear() end)
+        elseif obj:IsA("Beam") or obj:IsA("Fire") or obj:IsA("Smoke")
+            or obj:IsA("Sparkles") or obj:IsA("Light") or obj:IsA("PostEffect")
+            or obj:IsA("Clouds") then
+            _alChange(obj, "Enabled", false)
+        elseif obj:IsA("Atmosphere") then
+            _alChange(obj, "Density", 0)
+            _alChange(obj, "Haze", 0)
+            _alChange(obj, "Glare", 0)
+        elseif obj:IsA("Sky") then
+            for _, face in ipairs({"SkyboxBk","SkyboxDn","SkyboxFt","SkyboxLf","SkyboxRt","SkyboxUp","SunTextureId","MoonTextureId"}) do
+                _alChange(obj, face, "")
+            end
+            _alChange(obj, "StarCount", 0)
+            _alChange(obj, "CelestialBodiesShown", false)
+        elseif obj:IsA("Shirt") then
+            _alChange(obj, "ShirtTemplate", "")
+        elseif obj:IsA("Pants") then
+            _alChange(obj, "PantsTemplate", "")
+        elseif obj:IsA("ShirtGraphic") then
+            _alChange(obj, "Graphic", "")
+        elseif obj:IsA("Animator") then
+            if not _alAnimators[obj] then
+                local char = LP.Character
+                if not (char and obj:IsDescendantOf(char)) then
+                    _alAnimators[obj] = true
+                    local token = _alGeneration
+                    local ok, conn = pcall(function()
+                        return hubConnect(obj.AnimationPlayed, function(track)
+                            if not _alRunning or _alGeneration ~= token then return end
+                            task.defer(function()
+                                if _alRunning and _alGeneration == token then
+                                    pcall(function() track:Stop(0) end)
+                                end
+                            end)
+                        end)
+                    end)
+                    if ok then table.insert(_alConns, conn) end
+                    pcall(function()
+                        for _, track in ipairs(obj:GetPlayingAnimationTracks()) do
+                            if track.IsPlaying then
+                                _alStoppedTracks[track] = {
+                                    animator = obj,
+                                    time = track.TimePosition,
+                                    speed = track.Speed,
+                                }
+                                track:Stop(0)
+                            end
+                        end
+                    end)
+                end
+            end
+        end
+    end)
+end
+
+function enableAntiLag()
+    if _alRunning then return end
+    _alRunning = true
+    antiLagEnabled = true
+    _alGeneration = _alGeneration + 1
+    local token = _alGeneration
+
+    _alSaveLighting()
+    _alApplyLowFlags()
+    _alApplyLowPermanentSettings()
+
+    for _, delaySeconds in ipairs({2, 6, 12, 20}) do
+        task.delay(delaySeconds, function()
+            if _alRunning and _alGeneration == token then
+                _alApplyLowFlags()
+            end
+        end)
+    end
+
+    pcall(function() game:GetService("ReplicatedFirst"):RemoveDefaultLoadingScreen() end)
+
+    table.insert(_alConns, hubConnect(workspace.DescendantAdded, function(obj)
+        task.defer(function()
+            if _alRunning and _alGeneration == token then
+                pcall(applyAntiLagDerender, obj)
+            end
+        end)
+    end))
+    table.insert(_alConns, hubConnect(Lighting.DescendantAdded, function(obj)
+        task.defer(function()
+            if _alRunning and _alGeneration == token then
+                pcall(applyAntiLagDerender, obj)
+            end
+        end)
+    end))
+
+    local function walkBatched(roots, apply, shouldContinue)
+        hubSpawn(function()
+            local pending = {}
+            for _, root in ipairs(roots) do
+                if root then
+                    local ok, children = pcall(function() return root:GetChildren() end)
+                    if ok then for _, c in ipairs(children) do table.insert(pending, c) end end
+                end
+            end
+            while #pending > 0 and _alRunning and _alGeneration == token and shouldContinue() do
+                local deadline = os.clock() + 0.0008
+                while #pending > 0 and os.clock() < deadline do
+                    local obj = table.remove(pending)
+                    pcall(apply, obj)
+                    local ok, children = pcall(function() return obj:GetChildren() end)
+                    if ok then for _, c in ipairs(children) do table.insert(pending, c) end end
+                end
+                RunService.Heartbeat:Wait()
+            end
+        end)
+    end
+
+    walkBatched({workspace, Lighting}, applyAntiLagDerender, function()
+        return _alRunning and _alGeneration == token
+    end)
+end
+
+function disableAntiLag()
+    if not _alRunning then
+        antiLagEnabled = false
+        return
+    end
+    _alRunning = false
+    antiLagEnabled = false
+    _alGeneration = _alGeneration + 1
+
+    for _, conn in ipairs(_alConns) do pcall(function() conn:Disconnect() end) end
+    _alConns = {}
+
+    for object, properties in pairs(_alSaved) do
+        for property, original in pairs(properties) do
+            pcall(function() object[property] = original.value end)
+        end
+    end
+    _alSaved = setmetatable({}, { __mode = "k" })
+    _alAnimators = setmetatable({}, { __mode = "k" })
+
+    for track, state in pairs(_alStoppedTracks) do
+        pcall(function()
+            if state.animator.Parent and not track.IsPlaying then
+                track:Play(0, 1, state.speed)
+                track.TimePosition = state.time
+            end
+        end)
+    end
+    _alStoppedTracks = setmetatable({}, { __mode = "k" })
+
+    if _alLightOrig then
+        pcall(function()
+            Lighting.Brightness = _alLightOrig.Brightness
+            Lighting.ClockTime = _alLightOrig.ClockTime
+            Lighting.OutdoorAmbient = _alLightOrig.OutdoorAmbient
+            Lighting.Ambient = _alLightOrig.Ambient
+            Lighting.GlobalShadows = _alLightOrig.GlobalShadows
+            Lighting.EnvironmentDiffuseScale = _alLightOrig.EnvironmentDiffuseScale
+            Lighting.EnvironmentSpecularScale = _alLightOrig.EnvironmentSpecularScale
+            Lighting.FogStart = _alLightOrig.FogStart
+            Lighting.FogEnd = _alLightOrig.FogEnd
+        end)
+        _alLightOrig = nil
+    end
+    if potatoGraphicsEnabled then task.defer(enablePotatoGraphics) end
+    if skyTheme ~= "OFF" then pcall(applyCustomSky, skyTheme) end
+end
+
+function enableFov()
+    fovEnabled = true
+    local cam = workspace.CurrentCamera
+    if cam and origFOV == nil then origFOV = cam.FieldOfView or 70 end
+    if cam then cam.FieldOfView = FOV_VALUE end
+    if fovConn then return end
+    fovConn = hubConnect(RunService.RenderStepped, function()
+        if not fovEnabled then
+            if fovConn then fovConn:Disconnect(); fovConn = nil end
+            return
+        end
+        local currentCamera = workspace.CurrentCamera
+        if currentCamera then
+            if origFOV == nil then origFOV = currentCamera.FieldOfView or 70 end
+            if currentCamera.FieldOfView ~= FOV_VALUE then currentCamera.FieldOfView = FOV_VALUE end
+        end
+    end)
+end
+
+function disableFov()
+    fovEnabled = false
+    if fovConn then fovConn:Disconnect(); fovConn = nil end
+    local cam = workspace.CurrentCamera
+    if cam then cam.FieldOfView = origFOV or 70 end
+    origFOV = nil
+end
+
+SKY_PRESETS_LIST = {"OFF","Crimson","Neon City","Amethyst","Golden Hour","Frost Moon","Rose Gold","Abyss","Matrix","Candy","Retro Sun","Night","Aurora","Sunset","Galaxy","Cyber","Sakura","Pink Night","Blood Moon","Emerald Dawn","Volcanic","Arctic","Midnight Ocean","Vaporwave","Toxic","Solar Eclipse","Hellscape","Heaven","Storm","Sunrise","Deep Space","Lavender Dream","Inferno","Mint Sky"}
+
+SKY_PRESETS = {
+    ["OFF"]={kind="off"},
+    ["Crimson"]={clock=21,brightness=1.8,ambient={105,25,35},outAmb={125,35,45},sky={stars=2600,moon=20,sun=0,moonTex=true},atm={dens=0.55,color={190,40,55},decay={95,12,24},glare=0.8,haze=2.0},clouds={cover=0.45,dens=0.5,color={110,28,38}}},
+    ["Neon City"]={clock=21.5,brightness=2.5,ambient={35,65,115},outAmb={45,80,135},sky={stars=1800,moon=12},atm={dens=0.42,color={70,130,255},decay={210,30,210},glare=2.4,haze=2.2},clouds={cover=0.4,dens=0.55,color={120,90,200}}},
+    ["Amethyst"]={clock=19.5,brightness=2.3,ambient={95,65,145},outAmb={120,85,170},sky={stars=3200,moon=18,sun=0,moonTex=true},atm={dens=0.48,color={170,100,255},decay={75,40,150},glare=1.1,haze=1.7}},
+    ["Golden Hour"]={clock=17.2,brightness=3.0,ambient={185,135,75},outAmb={205,150,85},sky={stars=0,sun=22,moon=0},atm={dens=0.4,color={255,190,95},decay={255,120,45},glare=2.2,haze=1.8},clouds={cover=0.5,dens=0.45,color={255,210,145}}},
+    ["Frost Moon"]={clock=0.5,brightness=1.8,ambient={80,105,145},outAmb={95,120,165},sky={stars=6500,moon=28,sun=0,moonTex=true},atm={dens=0.45,color={125,185,255},decay={45,80,145},glare=0.6,haze=1.4},clouds={cover=0.35,dens=0.4,color={180,220,255}}},
+    ["Rose Gold"]={clock=18,brightness=2.6,ambient={170,95,115},outAmb={195,120,140},sky={stars=300,sun=17,moon=0},atm={dens=0.42,color={255,170,185},decay={175,70,95},glare=1.7,haze=1.9},clouds={cover=0.55,dens=0.5,color={255,205,195}}},
+    ["Abyss"]={clock=1,brightness=1.1,ambient={25,35,75},outAmb={30,45,90},sky={stars=9000,moon=16,sun=0,moonTex=true},atm={dens=0.28,color={30,60,150},decay={5,10,45},glare=0.2,haze=0.4}},
+    ["Matrix"]={clock=2,brightness=1.7,ambient={35,100,50},outAmb={45,115,60},sky={stars=2400,moon=10,sun=0},atm={dens=0.5,color={70,210,95},decay={20,95,35},glare=1.7,haze=2.1},clouds={cover=0.55,dens=0.7,color={35,125,65}}},
+    ["Candy"]={clock=14,brightness=3.4,ambient={180,135,195},outAmb={205,155,215},sky={stars=1200,moon=0,sun=12},atm={dens=0.35,color={255,170,220},decay={125,210,255},glare=1.8,haze=1.5},clouds={cover=0.6,dens=0.45,color={250,220,255}}},
+    ["Retro Sun"]={clock=16.5,brightness=2.6,ambient={180,95,155},outAmb={205,110,170},sky={stars=0,sun=24,moon=0},atm={dens=0.46,color={255,150,95},decay={125,45,180},glare=2.5,haze=2.4},clouds={cover=0.4,dens=0.5,color={255,185,125}}},
+    ["Night"]={clock=22,brightness=2,ambient={110,100,130},outAmb={120,110,140},sky={stars=4000,moon=18,sun=0,moonTex=true},atm={dens=0.45,color={120,60,180},decay={60,20,100},glare=0.5,haze=1.2}},
+    ["Aurora"]={clock=14,brightness=3,ambient={150,120,150},outAmb={160,130,150},atm={dens=0.55,color={255,80,200},decay={255,20,150},glare=2.5,haze=3},clouds={cover=0.7,dens=0.7,color={255,240,250}}},
+    ["Sunset"]={clock=17.2,brightness=2.5,ambient={170,120,100},outAmb={180,130,110},sky={stars=0,sun=25,moon=0},atm={dens=0.5,color={255,130,60},decay={255,80,30},glare=2,haze=2.5},clouds={cover=0.55,dens=0.55,color={255,200,140}}},
+    ["Galaxy"]={clock=0,brightness=1.5,ambient={70,60,100},outAmb={80,70,110},sky={stars=10000,moon=30,sun=0},atm={dens=0.15,color={40,20,80},decay={20,10,50},glare=0.3,haze=0.5}},
+    ["Cyber"]={clock=21,brightness=2.2,ambient={90,130,170},outAmb={100,140,180},sky={stars=2000,moon=12},atm={dens=0.4,color={0,200,255},decay={150,0,255},glare=2,haze=2},clouds={cover=0.4,dens=0.6,color={100,200,255}}},
+    ["Sakura"]={clock=11,brightness=3.5,ambient={170,150,160},outAmb={180,160,170},sky={sun=8},atm={dens=0.3,color={255,200,220},decay={255,170,200},glare=1,haze=1.5},clouds={cover=0.6,dens=0.4,color={255,250,252}}},
+    ["Pink Night"]={clock=23,brightness=2.2,ambient={120,60,110},outAmb={140,70,120},sky={stars=5000,moon=22,sun=0,moonTex=true},atm={dens=0.5,color={255,80,180},decay={140,30,100},glare=0.7,haze=1.4},clouds={cover=0.3,dens=0.5,color={180,90,150}}},
+    ["Blood Moon"]={clock=22.5,brightness=1.6,ambient={130,40,40},outAmb={150,50,50},sky={stars=1500,moon=28,sun=0,moonTex=true},atm={dens=0.6,color={220,30,30},decay={120,10,10},glare=1.4,haze=2},clouds={cover=0.5,dens=0.7,color={120,30,30}}},
+    ["Emerald Dawn"]={clock=6.5,brightness=2.8,ambient={130,170,140},outAmb={140,180,150},sky={sun=18,moon=0,stars=0},atm={dens=0.4,color={80,200,140},decay={40,150,90},glare=1.8,haze=2.2},clouds={cover=0.5,dens=0.5,color={200,255,220}}},
+    ["Volcanic"]={clock=19,brightness=2,ambient={180,80,40},outAmb={200,90,50},sky={stars=200,sun=12,moon=0},atm={dens=0.75,color={255,60,0},decay={180,20,0},glare=3,haze=3.5},clouds={cover=0.8,dens=0.9,color={120,40,20}}},
+    ["Arctic"]={clock=9,brightness=3.2,ambient={200,220,235},outAmb={210,230,245},sky={sun=10,stars=0,moon=0},atm={dens=0.3,color={180,220,255},decay={140,200,240},glare=1.5,haze=1.8},clouds={cover=0.7,dens=0.6,color={250,253,255}}},
+    ["Midnight Ocean"]={clock=1.5,brightness=1.7,ambient={60,90,130},outAmb={70,100,140},sky={stars=6000,moon=24,sun=0,moonTex=true},atm={dens=0.5,color={20,60,140},decay={10,30,90},glare=0.6,haze=1.5}},
+    ["Vaporwave"]={clock=19.5,brightness=2.4,ambient={180,120,200},outAmb={190,130,210},sky={stars=1000,moon=14},atm={dens=0.45,color={255,100,220},decay={120,60,255},glare=2.2,haze=2.4},clouds={cover=0.55,dens=0.55,color={200,150,255}}},
+    ["Toxic"]={clock=13,brightness=2.5,ambient={140,180,80},outAmb={150,190,90},atm={dens=0.55,color={100,220,40},decay={60,150,20},glare=1.8,haze=2.6},clouds={cover=0.65,dens=0.7,color={180,255,120}}},
+    ["Solar Eclipse"]={clock=12,brightness=0.9,ambient={50,40,60},outAmb={60,50,70},sky={stars=3500,sun=22,moon=0},atm={dens=0.5,color={255,140,40},decay={30,20,40},glare=2.8,haze=1.8}},
+    ["Hellscape"]={clock=18,brightness=1.8,ambient={200,60,30},outAmb={220,70,40},sky={stars=100,sun=30,moon=0},atm={dens=0.85,color={255,30,0},decay={120,0,0},glare=3.5,haze=4},clouds={cover=0.95,dens=0.95,color={80,20,10}}},
+    ["Heaven"]={clock=12,brightness=4,ambient={240,235,210},outAmb={250,245,220},sky={sun=16,moon=0,stars=0},atm={dens=0.25,color={255,250,220},decay={255,240,200},glare=3,haze=1.5},clouds={cover=0.85,dens=0.5,color={255,255,255}}},
+    ["Storm"]={clock=15,brightness=1.4,ambient={90,90,110},outAmb={100,100,120},sky={stars=0,sun=6,moon=0},atm={dens=0.65,color={80,90,120},decay={40,50,80},glare=0.5,haze=3},clouds={cover=0.95,dens=0.95,color={60,65,80}}},
+    ["Sunrise"]={clock=6.2,brightness=2.8,ambient={220,180,130},outAmb={230,190,140},sky={sun=22,stars=0,moon=0},atm={dens=0.45,color={255,180,100},decay={255,140,80},glare=2.4,haze=2.2},clouds={cover=0.4,dens=0.4,color={255,220,180}}},
+    ["Deep Space"]={clock=0,brightness=1,ambient={30,25,50},outAmb={40,35,60},sky={stars=15000,moon=0,sun=0},atm={dens=0.08,color={15,5,40},decay={5,0,20},glare=0.2,haze=0.3}},
+    ["Lavender Dream"]={clock=18.5,brightness=2.6,ambient={180,160,220},outAmb={190,170,230},sky={stars=800,moon=16,sun=0},atm={dens=0.4,color={200,160,255},decay={160,120,220},glare=1.4,haze=1.8},clouds={cover=0.55,dens=0.5,color={220,200,255}}},
+    ["Inferno"]={clock=17.5,brightness=2.2,ambient={220,100,40},outAmb={235,110,50},sky={sun=26,moon=0,stars=0},atm={dens=0.6,color={255,90,20},decay={200,40,0},glare=3,haze=3.2},clouds={cover=0.7,dens=0.7,color={200,80,40}}},
+    ["Mint Sky"]={clock=10,brightness=3.2,ambient={180,230,210},outAmb={190,240,220},sky={sun=10},atm={dens=0.32,color={150,255,210},decay={100,220,180},glare=1.6,haze=1.6},clouds={cover=0.55,dens=0.45,color={240,255,250}}},
+}
+
+local function _vC3(t) return Color3.fromRGB(t[1], t[2], t[3]) end
+
+function _v4mpClearSky()
+    for _, child in ipairs(Lighting:GetChildren()) do
+        if child:GetAttribute("_YOUTSky") then
+            child:Destroy()
+        end
+    end
+    local terrain = workspace:FindFirstChildOfClass("Terrain")
+    if terrain then
+        for _, child in ipairs(terrain:GetChildren()) do
+            if child:GetAttribute("_YOUTSky") then
+                child:Destroy()
+            end
+        end
+    end
+end
+
+function applyCustomSky(mode)
+    local preset = SKY_PRESETS[mode]
+    if not preset then return false end
+    _v4mpClearSky()
+    if preset.kind == "off" then
+        Lighting.ClockTime = 14
+        Lighting.Brightness = 2
+        Lighting.OutdoorAmbient = Color3.fromRGB(35, 8, 12)
+        Lighting.Ambient = Color3.fromRGB(35, 8, 12)
+        Lighting.FogEnd = 100000
+        Lighting.GlobalShadows = true
+        skyTheme = "OFF"
+        return true
+    end
+    Lighting.FogStart = 0
+    Lighting.FogEnd = 100000
+    Lighting.FogColor = Color3.fromRGB(72, 72, 80)
+    Lighting.ColorShift_Top = Color3.fromRGB(0,0,0)
+    Lighting.ColorShift_Bottom = Color3.fromRGB(0,0,0)
+    Lighting.GlobalShadows = true
+    Lighting.ClockTime = preset.clock or 14
+    Lighting.Brightness = preset.brightness or 2
+    if preset.outAmb then Lighting.OutdoorAmbient = _vC3(preset.outAmb) end
+    if preset.ambient then Lighting.Ambient = _vC3(preset.ambient) end
+    if preset.sky then
+        local skyInst = Instance.new("Sky")
+        skyInst:SetAttribute("_YOUTSky", true)
+        if preset.sky.stars then skyInst.StarCount = preset.sky.stars end
+        if preset.sky.moon then skyInst.MoonAngularSize = preset.sky.moon end
+        if preset.sky.sun then skyInst.SunAngularSize = preset.sky.sun end
+        if preset.sky.moonTex then skyInst.MoonTextureId = "rbxasset://sky/moon.jpg" end
+        skyInst.Parent = Lighting
+    end
+    if preset.atm then
+        local atm = Instance.new("Atmosphere")
+        atm:SetAttribute("_YOUTSky", true)
+        atm.Density = preset.atm.dens or 0.3
+        atm.Color = _vC3(preset.atm.color)
+        atm.Decay = _vC3(preset.atm.decay)
+        atm.Glare = preset.atm.glare or 1
+        atm.Haze = preset.atm.haze or 1
+        atm.Parent = Lighting
+    end
+    local terrain = workspace:FindFirstChildOfClass("Terrain")
+    if preset.clouds and terrain then
+        local clouds = Instance.new("Clouds")
+        clouds:SetAttribute("_YOUTSky", true)
+        clouds.Cover = preset.clouds.cover or 0.5
+        clouds.Density = preset.clouds.dens or 0.5
+        clouds.Color = _vC3(preset.clouds.color)
+        clouds.Parent = terrain
+    end
+    skyTheme = mode
+    return true
+end
+
+local shinyModeEnabled = false
+local function getYOUTShinyState()
+    local state = rawget(_G, "__YOUTShiny")
+    if type(state) ~= "table" then
+        state = {shinyEnabled = false, runtimeOn = false, shinyConns = {}, shinyOriginals = {}}
+        _G.__YOUTShiny = state
+    end
+    if type(state.shinyConns) ~= "table" then state.shinyConns = {} end
+    if type(state.shinyOriginals) ~= "table" then state.shinyOriginals = {} end
+    return state
+end
+local _youtShinyState = getYOUTShinyState()
+for _, conn in ipairs(_youtShinyState.shinyConns) do pcall(function() conn:Disconnect() end) end
+for obj, saved in pairs(_youtShinyState.shinyOriginals) do
+    pcall(function()
+        obj.Material = saved.Material
+        obj.Reflectance = saved.Reflectance
+        obj.CastShadow = saved.CastShadow
+    end)
+end
+_youtShinyState.shinyConns = {}
+_youtShinyState.shinyOriginals = {}
+_youtShinyState.shinyEnabled = false
+_youtShinyState.runtimeOn = false
+for _, effectName in ipairs({"YOUTShinyBloom", "YOUTShinySunRays", "YOUTShinyColorCorrection"}) do
+    local effect = Lighting:FindFirstChild(effectName)
+    if effect then pcall(function() effect:Destroy() end) end
+end
+local function youtShinyEffect(className, name)
+    local inst = Lighting:FindFirstChild(name)
+    if inst and not inst:IsA(className) then pcall(function() inst:Destroy() end); inst = nil end
+    if not inst then
+        inst = Instance.new(className)
+        inst.Name = name
+        inst.Parent = Lighting
+    end
+    return inst
+end
+local function applyYOUTShinyEffects()
+    local bloom = youtShinyEffect("BloomEffect", "YOUTShinyBloom")
+    bloom.Intensity, bloom.Size, bloom.Threshold, bloom.Enabled = 1.6, 52, 0.75, true
+    local rays = youtShinyEffect("SunRaysEffect", "YOUTShinySunRays")
+    rays.Intensity, rays.Spread, rays.Enabled = 0.55, 1, true
+    local correction = youtShinyEffect("ColorCorrectionEffect", "YOUTShinyColorCorrection")
+    correction.Saturation, correction.Contrast, correction.Brightness, correction.Enabled = 0.9, 0.22, 0.07, true
+end
+local function startYOUTShiny()
+    local state = _youtShinyState
+    shinyModeEnabled = true
+    state.shinyEnabled = true
+    if state.runtimeOn then pcall(applyYOUTShinyEffects); return end
+    state.runtimeOn = true
+    local function shinePart(obj)
+        pcall(function()
+            if not obj:IsA("BasePart") then return end
+            state.shinyOriginals[obj] = state.shinyOriginals[obj]
+                or {Material = obj.Material, Reflectance = obj.Reflectance, CastShadow = obj.CastShadow}
+            obj.Material = Enum.Material.SmoothPlastic
+            obj.Reflectance = 0.75
+            obj.CastShadow = false
+            obj:SetAttribute("_YOUTShiny", true)
+        end)
+    end
+    for _, obj in ipairs(workspace:GetDescendants()) do shinePart(obj) end
+    for _, conn in ipairs(state.shinyConns) do pcall(function() conn:Disconnect() end) end
+    state.shinyConns = {}
+    table.insert(state.shinyConns, hubConnect(workspace.DescendantAdded, function(obj)
+        if state.shinyEnabled then shinePart(obj) end
+    end))
+    pcall(applyYOUTShinyEffects)
+end
+local function stopYOUTShiny()
+    local state = _youtShinyState
+    shinyModeEnabled = false
+    state.shinyEnabled = false
+    state.runtimeOn = false
+    for _, conn in ipairs(state.shinyConns) do pcall(function() conn:Disconnect() end) end
+    state.shinyConns = {}
+    for obj, saved in pairs(state.shinyOriginals) do
+        pcall(function()
+            obj.Material = saved.Material
+            obj.Reflectance = saved.Reflectance
+            obj.CastShadow = saved.CastShadow
+            obj:SetAttribute("_YOUTShiny", nil)
+        end)
+    end
+    state.shinyOriginals = {}
+    for _, name in ipairs({"YOUTShinyBloom", "YOUTShinySunRays", "YOUTShinyColorCorrection"}) do
+        local inst = Lighting:FindFirstChild(name)
+        if inst then pcall(function() inst:Destroy() end) end
+    end
+end
+
+function applyHideButtons(state)
+    hideButtonsEnabled = state == true
+
+    if MobilePanel then
+        MobilePanel.Enabled = not hideButtonsEnabled
+        for _, child in ipairs(MobilePanel:GetChildren()) do
+            if child:IsA("GuiObject") then child.Visible = not hideButtonsEnabled end
+        end
+    end
+end
+
+function toggleHideButtons(on)
+    applyHideButtons(on)
+    if setHideButtonsVisual then setHideButtonsVisual(on) end
+    saveAllSettings(true)
+end
+
+function paintFloatingBtn(btnFrame, active)
+    if not btnFrame then return end
+    local bg = btnFrame:FindFirstChild("BtnGrad")
+    local label = btnFrame:FindFirstChild("TextLabel")
+    local stroke = btnFrame:FindFirstChildOfClass("UIStroke")
+    local glow = btnFrame:FindFirstChild("ActiveGlow")
+    local info = TweenInfo.new(0.16, Enum.EasingStyle.Quint)
+    if active then
+        if bg then
+            local onBlue = Color3.fromRGB(29, 68, 143)
+            btnFrame.BackgroundColor3 = onBlue
+            bg.Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0.00, Color3.fromRGB(48, 96, 178)),
+                ColorSequenceKeypoint.new(0.50, onBlue),
+                ColorSequenceKeypoint.new(1.00, Color3.fromRGB(19, 48, 112)),
+            })
+        end
+        if label then TS:Create(label, info, {TextColor3 = Color3.fromRGB(255, 255, 255)}):Play() end
+        if stroke then
+            TS:Create(stroke, info, {Color = Color3.fromRGB(83, 137, 215), Thickness = 1.5, Transparency = 0.10}):Play()
+        end
+        if glow then
+            glow.BackgroundColor3 = Color3.fromRGB(88, 145, 225)
+            TS:Create(glow, info, {BackgroundTransparency = 0.45}):Play()
+        end
+    else
+        btnFrame.BackgroundColor3 = Color3.fromRGB(150, 150, 160)
+        if bg then
+            bg.Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0.00, Color3.fromRGB(245, 245, 250)),
+                ColorSequenceKeypoint.new(0.55, Color3.fromRGB(150, 150, 160)),
+                ColorSequenceKeypoint.new(1.00, Color3.fromRGB(65, 65, 75)),
+            })
+        end
+        if label then TS:Create(label, info, {TextColor3 = Color3.fromRGB(255,255,255)}):Play() end
+        if stroke then
+            TS:Create(stroke, info, {Color = Color3.fromRGB(245, 245, 250), Thickness = 1, Transparency = 0.35}):Play()
+        end
+        if glow then TS:Create(glow, info, {BackgroundTransparency = 1}):Play() end
+    end
+end
+
+function applyFloatingButtonScale()
+    for _, uiScale in ipairs(_floatingUIScales) do
+        if uiScale and uiScale.Parent then
+            uiScale.Scale = floatingButtonScale
+        end
+    end
+    if MobilePanel and getDefaultButtonPosition then
+        for _, btn in ipairs(MobilePanel:GetChildren()) do
+            if btn:IsA("TextButton") and not savedButtonPositions[btn.Name] then
+                local x, y = getDefaultButtonPosition(btn.Name)
+                btn.Position = UDim2.new(0, x, 0, y)
+            end
+        end
+    end
+end
+
+local function drag(f, dragZoneHeight, ignoreLock)
+    local dn, ds, sp, di = false, nil, nil, nil
+    local endConn = nil
+    local mover = newSmoothMover(f)
+    local zone = dragZoneHeight or 99999
+    local baseHeight = f.Size.Y.Offset
+    local function stopDrag()
+        local wasDragging = dn
+        dn = false
+        di = nil
+        if endConn then
+            endConn:Disconnect()
+            endConn = nil
+        end
+        mover.stop()
+        if wasDragging then task.defer(saveAllSettings) end
+    end
+    hubConnect(f.InputBegan, function(i)
+        if uiLocked and not ignoreLock then return end
+        if _isDraggingButton then return end
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+            local framePos = f.AbsolutePosition
+            local ratio = baseHeight > 0 and f.AbsoluteSize.Y / baseHeight or 1
+            if i.Position.Y > framePos.Y + zone * ratio then return end
+            dn = true; ds = i.Position; sp = f.Position
+            if endConn then endConn:Disconnect() end
+            endConn = hubConnect(i.Changed, function()
+                if i.UserInputState == Enum.UserInputState.End then stopDrag() end
+            end)
+        end
+    end)
+    hubConnect(f.InputEnded, function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+            stopDrag()
+        end
+    end)
+    hubConnect(UIS.InputEnded, function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+            stopDrag()
+        end
+    end)
+    hubConnect(f.InputChanged, function(i)
+        if i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch then di = i end
+    end)
+    hubConnect(UIS.InputChanged, function(i)
+        if i == di and dn then
+            if uiLocked and not ignoreLock then stopDrag(); return end
+            if _isDraggingButton then return end
+            if not ds or not sp then return end
+            local nX = sp.X.Offset + (i.Position.X - ds.X)
+            local nY = sp.Y.Offset + (i.Position.Y - ds.Y)
+            mover.move(sp.X.Scale, nX, sp.Y.Scale, nY)
+        end
+    end)
+end
+
+local _speedEngine = { started = false, conn = nil, signal = nil }
+do
+    local _ok, _sig = pcall(function() return RunService.PreSimulation end)
+    _speedEngine.signal = (_ok and _sig) or RunService.Heartbeat
+end
+
+local function _spd_isRagdollState(hum)
+    if not hum then return true end
+    local st = hum:GetState()
+    return hum.PlatformStand or st == Enum.HumanoidStateType.Physics
+        or st == Enum.HumanoidStateType.Ragdoll or st == Enum.HumanoidStateType.FallingDown
+end
+
+local function _spd_getTargetSpeed()
+    if laggerCarryToggled then return LAGGER_CARRY_SPEED end
+    if laggerToggled then return LAGGER_SPEED end
+    if autoCarryEnabled and LP:GetAttribute("Stealing") == true then return CS end
+    if speedMode then return CS end
+    return NS
+end
+
+local function _spd_resetMovement()
+    HIJACK.release()
+    HIJACK.lastStep = nil
+    lastMoveDir = _V3zero
+    _easedSpeed = nil
+    _youtEngineSpeed = 0
+    HIJACK.v = _V3new(0, HIJACK.v.Y or 0, 0)
+end
+
+local function _spd_step()
+    local character = LP.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not humanoid or not root or humanoid.Health <= 0 then _youtEngineSpeed = 0; HIJACK.release(); return end
+    if autoBatEnabled or autoLeftEnabled or autoRightEnabled or dropActive then
+        _spd_resetMovement()
+        return
+    end
+    if _spd_isRagdollState(humanoid) then
+        _spd_resetMovement()
+        return
+    end
+    local move = humanoid.MoveDirection
+    local selectedSpeed = math.clamp(tonumber(_spd_getTargetSpeed()) or 0, 0, 10000)
+    if move.Magnitude > 0.05 and selectedSpeed > 0 then
+        _applyVelocitySpeed(move, selectedSpeed, root)
+    else
+        lastMoveDir = _V3zero
+        _applyVelocitySpeed(nil, 1, root)
+    end
+end
+
+local function _spd_stop()
+    if _speedEngine.conn then
+        _speedEngine.conn:Disconnect()
+        _speedEngine.conn = nil
+    end
+    _spd_resetMovement()
+end
+
+local function _spd_start()
+    _spd_stop()
+    _speedEngine.started = true
+    _speedEngine.conn = hubConnect(_speedEngine.signal, _spd_step)
+end
+
+local function _spd_applyNow()
+    local character = LP.Character
+    local hum = character and character:FindFirstChildOfClass("Humanoid")
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not hum or not root or hum.Health <= 0 or _spd_isRagdollState(hum) then return end
+    local direction = hum.MoveDirection.Magnitude > 0.05 and hum.MoveDirection or nil
+    _applyVelocitySpeed(direction, _spd_getTargetSpeed(), root)
+end
+
+applySpeedNow = _spd_applyNow
+
+_spd_start()
+
+hubConnect(LP.CharacterAdded, function()
+    task.wait(0.5)
+    _spd_resetMovement()
+    _spd_start()
+end)
+hubConnect(LP.CharacterRemoving, function()
+    _spd_stop()
+end)
+
+local enemyPartLists = setmetatable({}, {__mode = "k"})
+
+local function trackEnemyParts(character)
+    local list = enemyPartLists[character]
+    if list then return list end
+    list = {}
+    enemyPartLists[character] = list
+    local function add(instance)
+        if instance:IsA("BasePart") then
+            list[#list + 1] = instance
+            if instance.CanCollide then instance.CanCollide = false end
+        end
+    end
+    for _, instance in ipairs(character:GetDescendants()) do add(instance) end
+    hubConnect(character.DescendantAdded, add)
+    return list
+end
+
+local function disableEnemyCollisions()
+    for _, plr in ipairs(_GetPlayersCached()) do
+        if plr ~= LP and plr.Character then
+            local list = trackEnemyParts(plr.Character)
+            local index = 1
+            while index <= #list do
+                local part = list[index]
+                if part.Parent then
+                    if part.CanCollide then part.CanCollide = false end
+                    index = index + 1
+                else
+                    table.remove(list, index)
+                end
+            end
+        end
+    end
+end
+
+local _ragdollStealConn = nil
+function setupMovementAndIndicators(char)
+    if steppedConn then steppedConn:Disconnect(); steppedConn = nil end
+    if movementLoop then movementLoop:Disconnect(); movementLoop = nil end
+
+    if _ragdollStealConn then _ragdollStealConn:Disconnect(); _ragdollStealConn = nil end
+    local humForRagdoll = char:WaitForChild("Humanoid", 5)
+    if humForRagdoll then
+        _ragdollStealConn = hubConnect(humForRagdoll.StateChanged, function(_, new)
+            if new == Enum.HumanoidStateType.Ragdoll and resetAutoStealState then
+                pcall(resetAutoStealState)
+                if updateProgressBarVisibility then updateProgressBarVisibility() end
+            end
+        end)
+    end
+
+    steppedConn = hubConnect(_speedEngine.signal, disableEnemyCollisions)
+
+    local lastDisplayedSpeed = nil
+    movementLoop = hubConnect(RunService.RenderStepped, function()
+        local char2 = LP.Character
+        if not char2 then return end
+        local hum = char2:FindFirstChildOfClass("Humanoid")
+        local hrp = char2:FindFirstChild("HumanoidRootPart")
+        if not hum or not hrp then return end
+        if not autoBatEnabled and not autoLeftEnabled and not autoRightEnabled then
+            if _isRagdollState(hum) then
+                lastMoveDir = _V3zero
+            else
+                local md = hum.MoveDirection
+                if md.Magnitude > 0 then
+                    lastMoveDir = md
+                end
+            end
+        end
+        if speedLabel then
+            local shown = _floor((_youtEngineSpeed or 0) * 10 + 0.5)
+            if shown ~= lastDisplayedSpeed then
+                lastDisplayedSpeed = shown
+                speedLabel.Text = string.format("Speed : %.1f", shown / 10)
+            end
+        end
+    end)
+    setupSpeedIndicator(char)
+    startEnemySpeed()
+end
+
+function toggleLockUI(state)
+    if state == nil then uiLocked = not uiLocked else uiLocked = state end
+    if setLockUIVisual then setLockUIVisual(uiLocked) end
+end
+
+function disableAllAimbots()
+    if autoBatEnabled then
+        disableAutoBat()
+        if autoBatSetVisual then autoBatSetVisual(false) end
+        if mobSetAutoBat then mobSetAutoBat(false) end
+    end
+end
+
+local _saveQueued = false
+local function resolveYOUTFileApi()
+    local readFn = type(readfile) == "function" and readfile or nil
+    local writeFn = type(writefile) == "function" and writefile or nil
+    return readFn, writeFn
+end
+
+local function youtFileExists(path)
+    local readFn = resolveYOUTFileApi()
+    if not readFn then return false end
+    local ok, data = pcall(readFn, path)
+    return ok and type(data) == "string"
+end
+
+function buildConfigTable()
+    local config = {
+        normalSpeed = NS, carrySpeed = CS,
+        laggerSpeed1 = LAGGER_SPEED, laggerSpeed2 = LAGGER_CARRY_SPEED,
+        stealRadius = CONFIG.STEAL_RANGE,
+        autoStealEnabled = CONFIG.AUTO_STEAL_ENABLED == true,
+        antiRagdollMode = antiRagdollMode, antiDieEnabled = antiDieEnabled,
+        medusaCounterEnabled = medusaCounterEnabled, batCounterEnabled = batCounterEnabled,
+        infJumpEnabled = infJumpEnabled, autoSwingEnabled = autoSwingEnabled, autoCarryEnabled = autoCarryEnabled,
+        laggerToggled = laggerToggled, laggerCarryToggled = laggerCarryToggled, speedMode = speedMode,
+        autoBatEnabled = autoBatEnabled, autoLeftEnabled = autoLeftEnabled, autoRightEnabled = autoRightEnabled,
+        bodyLockEnabled = bodyLockEnabled, bodyLockRange = bodyLockRange,
+        unwalkEnabled = unwalkEnabled, dropMode = dropMode, animPack = currentAnimPack,
+        aimbotSpeed = AIMBOT_SPEED,
+        fovEnabled = fovEnabled, shinyModeEnabled = shinyModeEnabled,
+        uiScale = uiScaleValue,
+        autoStealScale = autoStealScaleValue,
+        espEnabled = espEnabled,
+        espBoxEnabled = espBoxEnabled,
+        espLineEnabled = espLineEnabled,
+        hideButtons = hideButtonsEnabled,
+        antiLag = antiLagEnabled, potatoGraphics = potatoGraphicsEnabled, skyTheme = skyTheme, mobileButtonPositions = savedButtonPositions,
+        dropBrainrotKey = {kb = KB.DropBrainrot.kb and KB.DropBrainrot.kb.Name, gp = KB.DropBrainrot.gp and KB.DropBrainrot.gp.Name},
+        autoLeftKey = {kb = KB.AutoLeft.kb and KB.AutoLeft.kb.Name, gp = KB.AutoLeft.gp and KB.AutoLeft.gp.Name},
+        autoRightKey = {kb = KB.AutoRight.kb and KB.AutoRight.kb.Name, gp = KB.AutoRight.gp and KB.AutoRight.gp.Name},
+        autoBatKey = {kb = KB.AutoBat.kb and KB.AutoBat.kb.Name, gp = KB.AutoBat.gp and KB.AutoBat.gp.Name},
+        tpFloorKey = {kb = KB.TPFloor.kb and KB.TPFloor.kb.Name, gp = KB.TPFloor.gp and KB.TPFloor.gp.Name},
+        carryToggleKey = {kb = KB.CarryToggle.kb and KB.CarryToggle.kb.Name, gp = KB.CarryToggle.gp and KB.CarryToggle.gp.Name},
+        laggerModeKey = {kb = KB.LaggerMode.kb and KB.LaggerMode.kb.Name, gp = KB.LaggerMode.gp and KB.LaggerMode.gp.Name},
+        instaResetKey = {kb = KB.InstaReset.kb and KB.InstaReset.kb.Name, gp = KB.InstaReset.gp and KB.InstaReset.gp.Name},
+        toggleUIKey = {kb = KB.ToggleUI.kb and KB.ToggleUI.kb.Name, gp = KB.ToggleUI.gp and KB.ToggleUI.gp.Name},
+        instaResetPos = instaResetFloatingPos,
+        progressBarPos = savedProgressBarPos, lockUI = uiLocked,
+        uiToggleEnabled = uiToggleEnabled,
+        floatingButtonScale = floatingButtonScale,
+        bodyType = bodyTypeValue, cosmetic = cosmeticValue, outfitIndex = currentOutfitIndex, themeColor = currentColorTheme,
+    }
+    if main then
+        local basePos = mainOriginalPosition or main.Position
+        config.mainPosition = {
+            XScale = basePos.X.Scale,
+            XOffset = basePos.X.Offset,
+            YScale = basePos.Y.Scale,
+            YOffset = basePos.Y.Offset,
+        }
+    end
+    if pbFrame then
+        config.progressBarPos = {XScale = pbFrame.Position.X.Scale, XOffset = pbFrame.Position.X.Offset, YScale = pbFrame.Position.Y.Scale, YOffset = pbFrame.Position.Y.Offset}
+    end
+    if MobilePanel then
+        for _, btn in ipairs(MobilePanel:GetChildren()) do
+            if btn:IsA("TextButton") then
+                savedButtonPositions[btn.Name] = {
+                    X = btn.Position.X.Offset, Y = btn.Position.Y.Offset,
+                    XScale = btn.Position.X.Scale, YScale = btn.Position.Y.Scale,
+                }
+            end
+        end
+        config.mobileButtonPositions = savedButtonPositions
+    end
+    return config
+end
+
+local function writeSettingsNow()
+    local _, writeFn = resolveYOUTFileApi()
+    if not writeFn then return false end
+    local built, config = pcall(buildConfigTable)
+    if not built then return false end
+    config.userId = LP.UserId
+    local encodedOk, json = pcall(function() return HS:JSONEncode(config) end)
+    if not encodedOk then return false end
+    if json == _lastSavedJSON then return true end
+    local ok = pcall(function() writeFn(CONFIG_FILE, json) end)
+    if ok then _lastSavedJSON = json end
+    return ok
+end
+
+local function refreshSavedValueOutlines()
+    if not gui then return end
+    pcall(function()
+        for _, obj in ipairs(gui:GetDescendants()) do
+            if obj:IsA("TextBox") or (obj:IsA("TextLabel") and obj.Text:match("^%s*[-+]?%d[%d%.]*%s*$")) then
+                obj.TextColor3 = Color3.fromRGB(255, 255, 255)
+                obj.TextStrokeColor3 = Color3.fromRGB(85, 85, 95)
+                obj.TextStrokeTransparency = 0.05
+                local outline = obj:FindFirstChildOfClass("UIStroke")
+                if obj:IsA("TextBox") and outline then
+                    outline.Color = Color3.fromRGB(210, 210, 220)
+                    outline.Transparency = 0.15
+                    outline.Thickness = 1.4
+                end
+            end
+        end
+    end)
+end
+
+function saveAllSettings(force)
+    if _isResetting or _isLoading then return true end
+    if force then
+        local result = writeSettingsNow()
+        task.defer(refreshSavedValueOutlines)
+        return result
+    end
+    if _saveQueued then return true end
+    _saveQueued = true
+    task.delay(0.6, function()
+        _saveQueued = false
+        if not (_isResetting or _isLoading) then
+            writeSettingsNow()
+            task.defer(refreshSavedValueOutlines)
+        end
+    end)
+    return true
+end
+
+function loadAllSettings()
+    local readFn = resolveYOUTFileApi()
+    if not readFn or not youtFileExists(CONFIG_FILE) then return false end
+    local success, data = pcall(function() return HS:JSONDecode(readFn(CONFIG_FILE)) end)
+    if not success or not data then return false end
+    _isLoading = true
+    CONFIG.AUTO_STEAL_ENABLED = data.autoStealEnabled == true
+    antiRagdollMode = data.antiRagdollMode == "on" and "on" or "off"
+    antiDieEnabled = data.antiDieEnabled == true
+    medusaCounterEnabled = data.medusaCounterEnabled == true
+    batCounterEnabled = data.batCounterEnabled == true
+    infJumpEnabled = data.infJumpEnabled == true
+    autoSwingEnabled = data.autoSwingEnabled == true
+    autoCarryEnabled = data.autoCarryEnabled == true
+    laggerToggled = data.laggerToggled == true
+    laggerCarryToggled = data.laggerCarryToggled == true
+    speedMode = data.speedMode == true
+    autoBatEnabled = false
+    autoLeftEnabled = false
+    autoRightEnabled = false
+    bodyLockEnabled = data.bodyLockEnabled == true
+    unwalkEnabled = data.unwalkEnabled == true
+    dropMode = data.dropMode == 2 and 2 or 1
+    AIMBOT_SPEED = _clamp(tonumber(data.aimbotSpeed) or AIMBOT_SPEED, 8, 120)
+    bodyLockRange = _clamp(tonumber(data.bodyLockRange) or bodyLockRange, 5, 200)
+    if batAimbotSpeedBox then batAimbotSpeedBox.Text = tostring(AIMBOT_SPEED) end
+    if bodyLockRangeBox then bodyLockRangeBox.Text = tostring(bodyLockRange) end
+    NS = data.normalSpeed or NS
+    CS = data.carrySpeed or CS
+    LAGGER_SPEED = data.laggerSpeed1 or LAGGER_SPEED
+    LAGGER_CARRY_SPEED = data.laggerSpeed2 or LAGGER_CARRY_SPEED
+    CONFIG.STEAL_RANGE = data.stealRadius or CONFIG.STEAL_RANGE
+    if radInput then radInput.Text = tostring(CONFIG.STEAL_RANGE) end
+    if progressRadiusLabel then progressRadiusLabel.Text = "Radius: " .. tostring(CONFIG.STEAL_RANGE) end
+    uiLocked = data.lockUI == true
+    uiToggleEnabled = data.uiToggleEnabled ~= false
+    antiLagEnabled = data.antiLag or false
+    potatoGraphicsEnabled = data.potatoGraphics == true
+    refreshSpeedModeLabel()
+    uiScaleValue = _clamp(tonumber(data.uiScale) or 90, 50, 150)
+    autoStealScaleValue = _clamp(tonumber(data.autoStealScale) or 100, 50, 200)
+    if pbFrame and pbFrame:FindFirstChild("AutoStealUIScale") then pbFrame.AutoStealUIScale.Scale = autoStealScaleValue / 100 end
+    if mainUIScale then mainUIScale.Scale = uiScaleValue / 100 end
+    espEnabled = data.espEnabled == true
+    espBoxEnabled = data.espBoxEnabled == true
+    espLineEnabled = data.espLineEnabled == true
+    pcall(toggleESP, espEnabled)
+    pcall(toggleESPBox, espBoxEnabled)
+    hideButtonsEnabled = data.hideButtons or false
+
+    currentColorTheme = COLOR_THEMES[data.themeColor] and data.themeColor or "Silver"
+    selectedColor = COLOR_THEMES[currentColorTheme]
+    task.defer(function() updateAllUIThemeColors(selectedColor) end)
+
+    local savedSkyTheme = type(data.skyTheme) == "string" and data.skyTheme or "OFF"
+    local normalizedSkyTheme = nil
+    for _, option in ipairs(SKY_PRESETS_LIST) do
+        if option:lower() == savedSkyTheme:lower() then
+            normalizedSkyTheme = option
+            break
+        end
+    end
+    skyTheme = normalizedSkyTheme or "OFF"
+    if skyTheme ~= "OFF" then pcall(applyCustomSky, skyTheme) end
+    if skySelectorLabel then skySelectorLabel.Text = skyTheme end
+    if data.animPack and ANIM_PACKS[data.animPack] then
+        pcall(startAnimPack, data.animPack)
+    else
+        currentAnimPack = "OFF"
+        stopAnimPack()
+    end
+    local function lk(e, d)
+        if not d then return end
+        if d.kb and Enum.KeyCode[d.kb] then e.kb = Enum.KeyCode[d.kb] end
+        if d.gp and Enum.KeyCode[d.gp] then e.gp = Enum.KeyCode[d.gp] end
+    end
+    lk(KB.DropBrainrot, data.dropBrainrotKey)
+    lk(KB.AutoLeft, data.autoLeftKey)
+    lk(KB.AutoRight, data.autoRightKey)
+    lk(KB.AutoBat, data.autoBatKey)
+    lk(KB.TPFloor, data.tpFloorKey)
+    lk(KB.CarryToggle, data.carryToggleKey)
+    lk(KB.LaggerMode, data.laggerModeKey)
+    clearDuplicateKeybinds(KB.LaggerMode, "kb")
+    clearDuplicateKeybinds(KB.LaggerMode, "gp")
+    lk(KB.InstaReset, data.instaResetKey)
+    lk(KB.ToggleUI, data.toggleUIKey)
+    savedButtonPositions = {}
+    if data.mainPosition and main then
+        main.Position = UDim2.new(data.mainPosition.XScale or 0, data.mainPosition.XOffset or 20, data.mainPosition.YScale or 0, data.mainPosition.YOffset or 48)
+    end
+    if data.instaResetPos then instaResetFloatingPos = data.instaResetPos end
+    if data.progressBarPos then savedProgressBarPos = data.progressBarPos end
+    fovEnabled = data.fovEnabled == true
+    shinyModeEnabled = data.shinyModeEnabled == true
+    if autoSwingSetVisual then autoSwingSetVisual(autoSwingEnabled) end
+    if autoCarrySetVisual then autoCarrySetVisual(autoCarryEnabled) end
+    if applySpeedNow then applySpeedNow() end
+    floatingButtonScale = data.floatingButtonScale or 1
+    if type(data.bodyType) == "string" then
+        local want = data.bodyType
+        local valid = false
+        for _, m in ipairs(BODY_TYPE_ORDER) do if m == want then valid = true; break end end
+        if valid then
+            bodyTypeValue = want
+            if bodyTypeSelectorLabel then bodyTypeSelectorLabel.Text = bodyTypeValue end
+            if want ~= "OFF" then
+                task.defer(function() pcall(setBodyType, want) end)
+            end
+        end
+    end
+    if type(data.cosmetic) == "string" then
+        for _, name in ipairs(COSMETIC_ORDER) do
+            if name == data.cosmetic then
+                cosmeticValue = name
+                if cosmeticSelectorLabel then cosmeticSelectorLabel.Text = name end
+                task.defer(function()
+                    pcall(applyCosmetic)
+                    local headlessOn = cosmeticValue == "Headless" or cosmeticValue == "Both"
+                    local korbloxOn = cosmeticValue == "Korblox" or cosmeticValue == "Both"
+                    if headlessSetVisual then headlessSetVisual(headlessOn) end
+                    if korbloxSetVisual then korbloxSetVisual(korbloxOn) end
+                end)
+                break
+            end
+        end
+    end
+    if type(data.cosmetic) ~= "string" then
+        task.defer(function()
+            if headlessSetVisual then headlessSetVisual(false) end
+            if korbloxSetVisual then korbloxSetVisual(false) end
+        end)
+    end
+    if type(data.outfitIndex) == "number" then
+        currentOutfitIndex = math.clamp(math.floor(data.outfitIndex), 1, #OUTFITS)
+        task.defer(function()
+            if LP.Character then
+                pcall(function() applyOutfitByIndex(currentOutfitIndex) end)
+            end
+            if outfitSelectorLabel then
+                outfitSelectorLabel.Text = OUTFITS[currentOutfitIndex].label
+            end
+        end)
+    end
+    if dropModeBtnRef then dropModeBtnRef.Text = dropMode == 1 and "Fling" or "Jump Drop" end
+    refreshSpeedModeLabel()
+    _lastSavedJSON = HS:JSONEncode(buildConfigTable())
+    _isLoading = false
+    return true
+end
+
+function forceResetUI()
+    if normalBox then normalBox.Text = tostring(NS) end
+    if carryBox then carryBox.Text = tostring(CS) end
+    if radInput then radInput.Text = tostring(CONFIG.STEAL_RANGE) end
+    if laggerBox then laggerBox.Text = tostring(LAGGER_SPEED) end
+    if lagger2Box then lagger2Box.Text = tostring(LAGGER_CARRY_SPEED) end
+    if uiScaleBox then uiScaleBox.Text = tostring(uiScaleValue) end
+    if buttonScaleBox then buttonScaleBox.Text = tostring(_floor(floatingButtonScale * 100)) end
+    if batAimbotSpeedBox then batAimbotSpeedBox.Text = tostring(AIMBOT_SPEED) end
+    if dropModeBtnRef then dropModeBtnRef.Text = dropMode == 1 and "Fling" or "Jump Drop" end
+    if bodyLockRangeBox then bodyLockRangeBox.Text = tostring(bodyLockRange) end
+    local function safeSet(fn, val) if fn then fn(val) end end
+    safeSet(autoBatSetVisual, false)
+    safeSet(autoSwingSetVisual, false)
+    autoCarryEnabled = false
+    safeSet(autoCarrySetVisual, false)
+    safeSet(autoLeftSetVisual, false)
+    safeSet(autoRightSetVisual, false)
+    safeSet(setBatCounterVisual, false)
+    safeSet(setMedusaVisual, false)
+    safeSet(setUnwalkVisual, false)
+    safeSet(setAntiLagVisual, false)
+    safeSet(setPotatoVisual, false)
+    safeSet(setLockUIVisual, false)
+    safeSet(setInstaGrab, false)
+    safeSet(setESPVIsual, false)
+    safeSet(setESPBoxVisual, false)
+    safeSet(setESPLineVisual, false)
+    safeSet(setHideButtonsVisual, false)
+    safeSet(bodyLockSetVisual, false)
+    safeSet(setAntiDieVisual, false)
+    safeSet(setAntiRagVisual, false)
+    safeSet(setShinyVisual, false)
+    stopYOUTShiny()
+    infJumpEnabled = false
+    InfiniteJump.stop()
+    safeSet(setInfJumpVisual, false)
+    applyHideButtons(false)
+    if fovToggleSetter then fovToggleSetter(false) end
+    safeSet(mobSetAutoBat, false)
+    safeSet(mobSetAutoLeft, false)
+    safeSet(mobSetAutoRight, false)
+    safeSet(mobSetDropBR, false)
+    safeSet(mobSetTpDown, false)
+    safeSet(mobSetCarry, false)
+    safeSet(mobSetLagger1, false)
+    safeSet(mobSetLagger2, false)
+    refreshSpeedModeLabel()
+    updateProgressBarVisibility()
+    disableAntiLag()
+    if stopESPLine then stopESPLine() end
+    skyTheme = "OFF"
+    pcall(applyCustomSky, "OFF")
+    if skySelectorLabel then skySelectorLabel.Text = "OFF" end
+    if antiDieEnabled then
+        AntiDieModule.stop()
+        antiDieEnabled = false
+    end
+    for _, ref in ipairs(keyButtonRefs) do
+        local entry = ref.entry
+        local label = getKeybindDisplayName(entry)
+        ref.btn.Text = label
+    end
+    currentColorTheme = "Silver"
+    selectedColor = COLOR_THEMES["Silver"]
+    updateAllUIThemeColors(selectedColor)
+    if MobilePanel then
+        for _, btn in ipairs(MobilePanel:GetChildren()) do
+            if btn:IsA("TextButton") then
+                local label = btn:FindFirstChildOfClass("TextLabel")
+                if label then
+                    local isActive = btn.BackgroundColor3 == selectedColor
+                    if not isActive then label.TextColor3 = selectedColor end
+                end
+            end
+        end
+    end
+    saveAllSettings()
+end
+
+function resetFloatingPositions()
+    if MobilePanel then
+        savedButtonPositions = {}
+        for _, btn in ipairs(MobilePanel:GetChildren()) do
+            if btn:IsA("TextButton") and btn.Name then
+                local defX, defY = getDefaultButtonPosition(btn.Name)
+                btn.Position = UDim2.new(0, defX, 0, defY)
+            end
+        end
+    end
+    if pbFrame then
+        pbFrame.Position = UDim2.new(0.5, 0, 1, -24)
+        savedProgressBarPos = nil
+    end
+end
+
+function resetToFactoryDefaults()
+    _isResetting = true
+    local ok = pcall(function()
+        stopAutoSteal()
+        stopBatCounter()
+        stopMedusaCounter()
+        if AntiRagdoll.Enabled then stopAntiRagdoll() end
+        if antiDieEnabled then AntiDieModule.stop() end
+        stopUnwalk()
+        disableAutoBat()
+        stopBodyLock()
+        if espEnabled then toggleESP(false) end
+        if espLineEnabled and stopESPLine then stopESPLine() end
+        disableFov()
+        stopYOUTShiny()
+        InfiniteJump.stop()
+        if antiLagEnabled then disableAntiLag() end
+        if hideButtonsEnabled then applyHideButtons(false) end
+        if dropActive then stopDropBrainrot() end
+        skyTheme = "OFF"
+        pcall(applyCustomSky, "OFF")
+        if skySelectorLabel then skySelectorLabel.Text = "OFF" end
+        if antiDieEnabled then AntiDieModule.stop(); antiDieEnabled = false end
+        NS = 60; CS = 29; LAGGER_SPEED = 15; LAGGER_CARRY_SPEED = 24.5
+        CONFIG.STEAL_RANGE = 61
+        speedMode = false; laggerToggled = false; laggerCarryToggled = false
+        refreshSpeedModeLabel()
+        antiRagdollMode = "off"; antiDieEnabled = false
+        medusaCounterEnabled = false; batCounterEnabled = false
+        autoBatEnabled = false; autoLeftEnabled = false; autoRightEnabled = false
+        autoSwingEnabled = false
+        autoCarryEnabled = false
+        unwalkEnabled = false; antiLagEnabled = false; potatoGraphicsEnabled = false; disablePotatoGraphics()
+        uiLocked = false
+        infJumpEnabled = false
+        CONFIG.AUTO_STEAL_ENABLED = false
+        dropMode = 1; fovEnabled = false
+        uiScaleValue = YOUT_isPC() and YOUT_PC_UI_SCALE or 90
+        autoStealScaleValue = 100
+        if pbFrame and pbFrame:FindFirstChild("AutoStealUIScale") then pbFrame.AutoStealUIScale.Scale = 1 end
+        AIMBOT_SPEED = 58
+        if mainUIScale then mainUIScale.Scale = uiScaleValue / 100 end
+        espEnabled = false; espBoxEnabled = false; espLineEnabled = false; hideButtonsEnabled = false
+        bodyLockEnabled = false; bodyLockRange = 20
+        floatingButtonScale = 1
+        currentAnimPack = "OFF"; stopAnimPack()
+        pcall(setBodyType, "OFF")
+        if bodyTypeSelectorLabel then bodyTypeSelectorLabel.Text = "OFF" end
+        pcall(setCosmetic, "OFF")
+        currentColorTheme = "Silver"; selectedColor = COLOR_THEMES["Silver"]
+        if main then main.Position = UDim2.new(0, 20, 0, 48); mainOriginalPosition = main.Position end
+        for key, val in pairs(DEFAULT_KB) do
+            if KB[key] then KB[key].kb = val.kb; KB[key].gp = val.gp end
+        end
+        resetFloatingPositions()
+        forceResetUI()
+        updateProgressBarVisibility()
+        refreshSpeedModeLabel()
+        _lastSavedJSON = nil
+    end)
+    _isResetting = false
+        if ok then saveAllSettings(true) end
+    return ok
+end
+
+function updateProgressBarVisibility()
+    if pbFrame then pbFrame.Visible = CONFIG.AUTO_STEAL_ENABLED end
+end
+
+function getDefaultButtonPosition(btnName)
+    local BTN_W, BTN_H = 54, 46
+    local SCALE = math.max(0.75, floatingButtonScale or 1)
+    local W, H = BTN_W * SCALE, BTN_H * SCALE
+    local GAP = 10 * SCALE
+    local layout = {
+        InstaReset = {2, 0}, DropBR = {1, 0}, AutoLeft = {0, 0},
+        AutoBat = {1, 1}, AutoRight = {0, 1},
+        TpDown = {1, 2}, Carry = {0, 2},
+        Lagger1 = {1, 3}, Lagger2 = {0, 3},
+    }
+    local cell = layout[btnName] or {1, 0}
+    local col, row = cell[1], cell[2]
+    local cam = Workspace.CurrentCamera
+    local vp = (cam and cam.ViewportSize) or Vector2.new(800, 600)
+    local gridWidth = 3 * W + 2 * GAP
+    local gridHeight = 4 * H + 3 * GAP
+    local yStart = math.max(8, (vp.Y - gridHeight) * 0.5)
+    local x = vp.X - ((col + 1) * W + col * GAP + 12)
+    local y = yStart + row * (H + GAP)
+    return x, y
+end
+
+do
+
+    local state = {
+        busy = false, busyAt = 0,
+        token = 0,
+        cameraConn = nil, cameraHeld = false, cameraHeldAt = 0,
+        speed = 1000000,
+        wantAntiDie = nil,
+    }
+
+    local HOLD_TIME   = 1.5
+    local FALLBACK    = 1.2
+    local WAIT_RESPAWN = 8
+
+    local function suspendGuards()
+        if _antiDieEnabled then
+            state.wantAntiDie = true
+            pcall(function() _antiDieSetEnabled(false) end)
+        end
+        if AntiDieModule and AntiDieModule.enabled then
+            state.wantAntiDie = true
+            pcall(function() AntiDieModule.stop() end)
+        end
+    end
+
+    local function restoreGuards()
+        if state.wantAntiDie then
+            state.wantAntiDie = nil
+            pcall(function()
+                antiDieEnabled = true
+                if AntiDieModule then AntiDieModule.start() end
+                if _antiDieSetEnabled then _antiDieSetEnabled(true) end
+            end)
+        end
+    end
+
+    local function holdCamera(oldChar)
+        local cam = workspace.CurrentCamera
+        if not cam then return end
+        if state.cameraHeld and (os.clock() - (state.cameraHeldAt or 0)) < 5 then return end
+        state.cameraHeld = true
+        state.cameraHeldAt = os.clock()
+        local heldCFrame, heldFocus = cam.CFrame, cam.Focus
+
+        pcall(function()
+            cam.CameraType = Enum.CameraType.Scriptable
+            cam.CFrame = heldCFrame
+            cam.Focus = heldFocus
+        end)
+
+        state.cameraConn = hubConnect(RunService.RenderStepped, function()
+            if workspace.CurrentCamera ~= cam then return end
+            cam.CameraType = Enum.CameraType.Scriptable
+            cam.CFrame = heldCFrame
+            cam.Focus = heldFocus
+        end)
+
+        hubSpawn(function()
+            local elapsed = 0
+            while LP.Character == oldChar and elapsed < 3 do
+                elapsed = elapsed + task.wait()
+            end
+            if state.cameraConn then
+                pcall(function() state.cameraConn:Disconnect() end)
+                state.cameraConn = nil
+            end
+            state.cameraHeld = false
+            local newCam = workspace.CurrentCamera or cam
+            if newCam then
+                pcall(function()
+                    newCam.CameraType = Enum.CameraType.Custom
+                    local newChar = LP.Character
+                    local hum = newChar and newChar:FindFirstChildOfClass("Humanoid")
+                    if hum then newCam.CameraSubject = hum end
+                end)
+            end
+        end)
+    end
+
+    local function flingUp(character)
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        if not (root and root:IsA("BasePart")) then return false end
+        local hum = character:FindFirstChildOfClass("Humanoid")
+        if hum then
+            pcall(function()
+                hum:SetStateEnabled(Enum.HumanoidStateType.Dead, true)
+                hum.BreakJointsOnDeath = true
+                hum.PlatformStand = true
+                hum:ChangeState(Enum.HumanoidStateType.Freefall)
+            end)
+        end
+        local vel = Vector3.new(0, math.clamp(state.speed, 1000, 10000000), 0)
+        local function pulse()
+            if not root.Parent then return false end
+            return pcall(function()
+                root.AssemblyAngularVelocity = Vector3.zero
+                root.AssemblyLinearVelocity = vel
+            end)
+        end
+        if not pulse() then return false end
+        hubSpawn(function()
+            local elapsed = 0
+            while elapsed < HOLD_TIME do
+                elapsed = elapsed + RunService.Heartbeat:Wait()
+                if not root.Parent then return end
+                if LP.Character ~= character then return end
+                pulse()
+            end
+        end)
+        return true
+    end
+
+    local function hardKill(character)
+        local hum = character and character:FindFirstChildOfClass("Humanoid")
+        if not hum then return end
+        pcall(function()
+            hum.PlatformStand = false
+            hum:SetStateEnabled(Enum.HumanoidStateType.Dead, true)
+            hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, true)
+            hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
+            hum.BreakJointsOnDeath = true
+            if hum.MaxHealth == math.huge or hum.MaxHealth <= 0 then hum.MaxHealth = 100 end
+            hum.Health = 0
+        end)
+        pcall(function() character:BreakJoints() end)
+    end
+
+    local function doReset()
+        local character = LP.Character
+        local hum = character and character:FindFirstChildOfClass("Humanoid")
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        if not (character and hum and root and root:IsA("BasePart")) then
+            return
+        end
+        if state.busy and (os.clock() - (state.busyAt or 0)) < 5 then return end
+
+        state.busy = true
+        state.busyAt = os.clock()
+        state.token = (state.token or 0) + 1
+        local myToken = state.token
+
+        suspendGuards()
+
+        hubSpawn(function()
+            holdCamera(character)
+
+            if not flingUp(character) then
+                hardKill(character)
+            end
+
+            local elapsed = 0
+            while LP.Character == character and elapsed < FALLBACK do
+                elapsed = elapsed + task.wait()
+            end
+            if LP.Character == character then
+                local hum2 = character:FindFirstChildOfClass("Humanoid")
+                if hum2 and hum2.Health > 0 then
+                    hardKill(character)
+                end
+            end
+
+            local waited = 0
+            while LP.Character == character and waited < WAIT_RESPAWN do
+                waited = waited + task.wait()
+            end
+
+            if state.token ~= myToken then return end
+            state.busy = false
+            restoreGuards()
+        end)
+    end
+
+    hubConnect(RunService.Heartbeat, function()
+        if not state.wantAntiDie then return end
+        if state.busy and (os.clock() - (state.busyAt or 0)) < 10 then
+            if _antiDieEnabled then pcall(function() _antiDieSetEnabled(false) end) end
+            if AntiDieModule and AntiDieModule.enabled then pcall(function() AntiDieModule.stop() end) end
+            return
+        end
+        if (os.clock() - (state.busyAt or 0)) >= 10 then
+            state.busy = false
+            restoreGuards()
+        end
+    end)
+
+    hubConnect(LP.CharacterAdded, function()
+        state.cameraHeld = false
+        if state.cameraConn then
+            pcall(function() state.cameraConn:Disconnect() end)
+            state.cameraConn = nil
+        end
+    end)
+
+    local _lastRequest = 0
+    triggerInstaReset = function()
+        local now = os.clock()
+        if now - _lastRequest < 0.15 then return end
+        _lastRequest = now
+        doReset()
+    end
+end
+
+function buildGui()
+    local ROW_BG = Color3.fromRGB(12, 12, 15)
+    local ROW_BORDER = Color3.fromRGB(72, 72, 80)
+    local WHITE = Color3.fromRGB(255,255,255)
+    local INP = Color3.fromRGB(8, 8, 10)
+    local GUI_W, GUI_H = 272, 580
+
+    local GUI_NAMES = {"YOUT", "YOUT", "YOUTMobilePanel", "YOUTInstaResetButton", "YOUTESPLine"}
+
+    local _okCg, _coreGui = pcall(function() return game:GetService("CoreGui") end)
+    local _pgOld = LP:FindFirstChild("PlayerGui")
+    for _, n in ipairs(GUI_NAMES) do
+        if _okCg and _coreGui then
+            local okFind, oldCg = pcall(function() return _coreGui:FindFirstChild(n) end)
+            if okFind and oldCg then oldCg:Destroy() end
+        end
+        if _pgOld then
+            local okFind2, o = pcall(function() return _pgOld:FindFirstChild(n) end)
+            if okFind2 and o then o:Destroy() end
+        end
+    end
+
+    gui = Instance.new("ScreenGui")
+    gui.Name = "YOUT"
+    gui.ResetOnSpawn = false
+    gui.DisplayOrder = 10
+    gui.IgnoreGuiInset = true
+    local guiOk = pcall(function() gui.Parent = game:GetService("CoreGui") end)
+    if not guiOk then gui.Parent = LP:WaitForChild("PlayerGui") end
+
+    main = Instance.new("Frame", gui)
+    main.Size = UDim2.new(0, GUI_W, 0, GUI_H)
+    main.Position = UDim2.new(0, 20, 0, 48)
+    main.BackgroundColor3 = Color3.fromRGB(10, 10, 13)
+    main.BackgroundTransparency = 1
+    main.BorderSizePixel = 0
+
+    -- Fondo 3 tomado de la selección de fondos de Panchito Panchex
+    local panelBackgroundImage = Instance.new("ImageLabel")
+    panelBackgroundImage.Name = "CypherPanelBackgroundImage"
+    panelBackgroundImage.Size = UDim2.fromScale(1, 1)
+    panelBackgroundImage.Position = UDim2.fromScale(0, 0)
+    panelBackgroundImage.BackgroundTransparency = 1
+    panelBackgroundImage.Image = "rbxassetid://91411557607071"
+    panelBackgroundImage.ImageTransparency = 0
+    panelBackgroundImage.ScaleType = Enum.ScaleType.Crop
+    panelBackgroundImage.ZIndex = 1
+    panelBackgroundImage.Parent = main
+    Instance.new("UICorner", panelBackgroundImage).CornerRadius = UDim.new(0, 12)
+
+    local panelGradient = Instance.new("UIGradient", main)
+    panelGradient.Rotation = 135
+    panelGradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(24, 24, 30)),
+        ColorSequenceKeypoint.new(0.48, Color3.fromRGB(9, 9, 12)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 20, 26)),
+    })
+    main.ClipsDescendants = true
+    main.Active = true
+    Instance.new("UICorner", main).CornerRadius = UDim.new(0, 12)
+    local mainStroke = Instance.new("UIStroke", main)
+    mainStroke.Thickness = 1.2
+    mainStroke.Transparency = 0.2
+    mainStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    local mainStrokeGrad = Instance.new("UIGradient", mainStroke)
+    mainStrokeGrad.Rotation = 90
+    mainStrokeGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0.00, Color3.fromRGB(245, 245, 250)),
+        ColorSequenceKeypoint.new(0.50, Color3.fromRGB(125, 125, 135)),
+        ColorSequenceKeypoint.new(1.00, Color3.fromRGB(25, 25, 30)),
+    })
+
+    local HEADER_H = 98
+    local header = Instance.new("Frame", main)
+    header.Name = "YOUTHeader"
+    header.Size = UDim2.new(1, 0, 0, HEADER_H)
+    header.Position = UDim2.new(0, 0, 0, 0)
+    header.BackgroundTransparency = 1
+    header.BorderSizePixel = 0
+    header.ZIndex = 8
+
+    local headerImage = Instance.new("TextLabel", header)
+    headerImage.Name = "HeaderImage"
+    headerImage.Size = UDim2.new(0, 220, 0, 48)
+    headerImage.AnchorPoint = Vector2.new(0.5, 0.5)
+    headerImage.Position = UDim2.new(0.5, 0, 0.5, -13)
+    headerImage.BackgroundTransparency = 1
+    headerImage.Text = "CYPHER"
+    headerImage.TextColor3 = Color3.fromRGB(245, 245, 250)
+    headerImage.Font = Enum.Font.GothamBlack
+    headerImage.TextSize = 38
+    headerImage.TextScaled = true
+    headerImage.TextStrokeColor3 = Color3.fromRGB(35, 35, 42)
+    headerImage.TextStrokeTransparency = 0.08
+    headerImage.ZIndex = 10
+    local logoGradient = Instance.new("UIGradient", headerImage)
+    logoGradient.Rotation = 90
+    logoGradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(190, 190, 200)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(245, 245, 250)),
+    })
+
+    local duelsSubtitle = Instance.new("TextLabel", header)
+    duelsSubtitle.Name = "CypherDuelsSubtitle"
+    duelsSubtitle.Size = UDim2.new(0, 150, 0, 20)
+    duelsSubtitle.AnchorPoint = Vector2.new(0.5, 0.5)
+    duelsSubtitle.Position = UDim2.new(0.5, 0, 0.5, 22)
+    duelsSubtitle.BackgroundTransparency = 1
+    duelsSubtitle.Text = "D U E L S"
+    duelsSubtitle.TextColor3 = Color3.fromRGB(205, 205, 215)
+    duelsSubtitle.Font = Enum.Font.GothamBold
+    duelsSubtitle.TextSize = 12
+    duelsSubtitle.TextXAlignment = Enum.TextXAlignment.Center
+    duelsSubtitle.TextYAlignment = Enum.TextYAlignment.Center
+    duelsSubtitle.TextStrokeTransparency = 0.7
+    duelsSubtitle.ZIndex = 10
+
+    local titleDivider = Instance.new("Frame", header)
+    titleDivider.Name = "TitleDivider"
+    titleDivider.Size = UDim2.new(1, -24, 0, 1)
+    titleDivider.Position = UDim2.new(0, 12, 1, -1)
+    titleDivider.BackgroundColor3 = Color3.fromRGB(205, 205, 215)
+    titleDivider.BorderSizePixel = 0
+    titleDivider.ZIndex = 9
+
+    mainUIScale = Instance.new("UIScale", main)
+    mainUIScale.Scale = uiScaleValue / 100
+
+    local closeBtn = Instance.new("TextButton", main)
+    closeBtn.Size = UDim2.new(0, 32, 0, 32)
+    closeBtn.Position = UDim2.new(1, -42, 0, 8)
+    closeBtn.BackgroundColor3 = Color3.fromRGB(105, 105, 115)
+    closeBtn.BackgroundTransparency = 0
+    Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 8)
+    closeBtn.BorderSizePixel = 0
+    closeBtn.Text = "X"
+    closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    closeBtn.Font = Enum.Font.GothamBold
+    closeBtn.TextSize = 18
+    closeBtn.AutoButtonColor = false
+    closeBtn.ZIndex = 200
+
+    hubConnect(closeBtn.MouseEnter, function()
+        TS:Create(closeBtn, TweenInfo.new(0.12), {TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
+    end)
+    hubConnect(closeBtn.MouseLeave, function()
+        TS:Create(closeBtn, TweenInfo.new(0.12), {TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
+    end)
+
+    miniBtn = Instance.new("TextButton", gui)
+    miniBtn.Name = "MinimizedFrame"
+    miniBtn.Size = UDim2.new(0, 112, 0, 46)
+    miniBtn.Position = UDim2.new(0, 18, 0, 60)
+    miniBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
+    miniBtn.BackgroundTransparency = 0
+    miniBtn.BorderSizePixel = 0
+    miniBtn.Text = ""
+    miniBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    miniBtn.Font = Enum.Font.GothamBlack
+    miniBtn.TextSize = 18
+    miniBtn.AutoButtonColor = false
+    miniBtn.ZIndex = 20
+    miniBtn.Visible = false
+    Instance.new("UICorner", miniBtn).CornerRadius = UDim.new(0, 20)
+
+    local miniStroke = Instance.new("UIStroke", miniBtn)
+    miniStroke.Color = Color3.fromRGB(220, 220, 230)
+    miniStroke.Thickness = 1
+    miniStroke.Transparency = 0.2
+
+    local miniLogo = Instance.new("TextLabel", miniBtn)
+    miniLogo.Name = "MiniLogoText"
+    miniLogo.Size = UDim2.new(1, -12, 1, -6)
+    miniLogo.Position = UDim2.new(0.5, 0, 0.5, 0)
+    miniLogo.AnchorPoint = Vector2.new(0.5, 0.5)
+    miniLogo.BackgroundTransparency = 1
+    miniLogo.Text = "CYPHER"
+    miniLogo.TextColor3 = Color3.fromRGB(255, 255, 255)
+    miniLogo.Font = Enum.Font.GothamBlack
+    miniLogo.TextSize = 29
+    miniLogo.TextScaled = true
+    miniLogo.TextWrapped = false
+    miniLogo.TextXAlignment = Enum.TextXAlignment.Center
+    miniLogo.TextYAlignment = Enum.TextYAlignment.Center
+    miniLogo.TextStrokeColor3 = Color3.fromRGB(35, 35, 42)
+    miniLogo.TextStrokeTransparency = 0.22
+    miniLogo.ZIndex = 21
+
+    -- The slash in Y/OUT is the angled stroke between Y and OUT, like the reference.
+
+    local miniUIScale = Instance.new("UIScale", miniBtn)
+
+    hubConnect(miniBtn.MouseEnter, function()
+        TS:Create(miniUIScale, TweenInfo.new(0.12), {Scale = 1.05}):Play()
+    end)
+    hubConnect(miniBtn.MouseLeave, function()
+        TS:Create(miniUIScale, TweenInfo.new(0.15), {Scale = 1}):Play()
+    end)
+    hubConnect(miniBtn.InputBegan, function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            TS:Create(miniUIScale, TweenInfo.new(0.08), {Scale = 0.94}):Play()
+        end
+    end)
+    hubConnect(miniBtn.InputEnded, function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            TS:Create(miniUIScale, TweenInfo.new(0.12), {Scale = 1}):Play()
+        end
+    end)
+
+    mainOriginalPosition = main.Position
+    hubConnect(main:GetPropertyChangedSignal("Position"), function()
+        mainOriginalPosition = main.Position
+    end)
+
+    showGui = function()
+        if not main then return end
+        main.Visible = true
+        miniBtn.Visible = false
+    end
+
+    hideGui = function()
+        if not main or not main.Visible then return end
+        main.Visible = false
+        miniBtn.Visible = true
+    end
+
+    hubConnect(closeBtn.MouseButton1Click, hideGui)
+    drag(main, 98, false)
+    hubConnect(miniBtn.MouseButton1Click, showGui)
+
+    local tabContent = Instance.new("Frame", main)
+    tabContent.Size = UDim2.new(1, 0, 1, -(HEADER_H + 8))
+    tabContent.Position = UDim2.new(0, 0, 0, HEADER_H + 4)
+    tabContent.BackgroundTransparency = 1
+    tabContent.ClipsDescendants = true
+    tabContent.ZIndex = 5
+
+    local mainPage = Instance.new("ScrollingFrame", tabContent)
+    mainPage.Size = UDim2.new(1, 0, 1, 0)
+    mainPage.Position = UDim2.new(0, 0, 0, 0)
+    mainPage.BackgroundTransparency = 1
+    mainPage.BorderSizePixel = 0
+    mainPage.ClipsDescendants = true
+    mainPage.ScrollBarThickness = 0
+    mainPage.ScrollBarImageColor3 = getThemeColor()
+    mainPage.ScrollBarImageTransparency = 1
+    mainPage.CanvasSize = UDim2.new(0, 0, 0, 0)
+    mainPage.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    mainPage.ScrollingDirection = Enum.ScrollingDirection.Y
+    mainPage.ElasticBehavior = Enum.ElasticBehavior.Never
+    mainPage.ZIndex = 6
+
+    local singleLayout = Instance.new("UIListLayout", mainPage)
+    singleLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    singleLayout.Padding = UDim.new(0, 8)
+    singleLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+    local singlePadding = Instance.new("UIPadding", mainPage)
+    singlePadding.PaddingLeft = UDim.new(0, 8)
+    singlePadding.PaddingRight = UDim.new(0, 8)
+    singlePadding.PaddingTop = UDim.new(0, 6)
+    singlePadding.PaddingBottom = UDim.new(0, 20)
+
+    local pageCounters = {}
+
+    local function getNextOrder(page)
+        if not pageCounters[page] then pageCounters[page] = 0 end
+        pageCounters[page] = pageCounters[page] + 1
+        return pageCounters[page]
+    end
+
+    local function mkRow(page, h)
+        local f = Instance.new("Frame", page)
+        f.Size = UDim2.new(1, -4, 0, h or 42)
+        f.BackgroundColor3 = ROW_BG
+        f.BackgroundTransparency = 0
+        f.BorderSizePixel = 0
+        f.LayoutOrder = getNextOrder(page)
+        f.ZIndex = 7
+        Instance.new("UICorner", f).CornerRadius = UDim.new(0, 8)
+
+        local rowStroke = Instance.new("UIStroke", f)
+        rowStroke.Color = ROW_BORDER
+        rowStroke.Thickness = 1
+        rowStroke.Transparency = 1
+        rowStroke.Enabled = false
+
+        hubConnect(f.MouseEnter, function()
+            if f:GetAttribute("YOUTOn") or f:GetAttribute("YOUTKeepBackground") then return end
+            TS:Create(f, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(38, 38, 45)}):Play()
+        end)
+        hubConnect(f.MouseLeave, function()
+            if f:GetAttribute("YOUTOn") or f:GetAttribute("YOUTKeepBackground") then return end
+            TS:Create(f, TweenInfo.new(0.15), {BackgroundColor3 = ROW_BG}):Play()
+        end)
+        return f
+    end
+
+    local function mkLabel(row, txt)
+        local l = Instance.new("TextLabel", row)
+        l.Size = UDim2.new(1, -82, 1, 0)
+        l.Position = UDim2.new(0, 12, 0, 0)
+        l.BackgroundTransparency = 1
+        l.Text = txt
+        l.TextColor3 = Color3.fromRGB(240, 240, 250)
+        l.Font = Enum.Font.GothamBold
+        l.TextSize = 14
+        l.TextXAlignment = Enum.TextXAlignment.Left
+        l.TextTruncate = Enum.TextTruncate.AtEnd
+        l.TextStrokeTransparency = 1
+        l.ZIndex = 8
+        return l
+    end
+
+    local function connectTap(button, handler)
+        local pressed, startPosition = nil, nil
+        hubConnect(button.InputBegan, function(input)
+            local kind = input.UserInputType
+            if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
+                pressed, startPosition = input, input.Position
+            end
+        end)
+        hubConnect(button.InputEnded, function(input)
+            if input == pressed then
+                pressed = nil
+                if (input.Position - startPosition).Magnitude <= 6 then handler() end
+            end
+        end)
+    end
+
+    local mkKeyButton
+    local TOGGLE_KEYS = {
+        ["Auto Left"] = KB.AutoLeft,
+        ["Auto Right"] = KB.AutoRight,
+        ["Auto Bat"] = KB.AutoBat,
+        ["Drop Brainrot"] = KB.DropBrainrot,
+        ["TP Down"] = KB.TPFloor,
+        ["Insta Reset"] = KB.InstaReset,
+        ["Toggle UI"] = KB.ToggleUI,
+    }
+
+    local function paintToggleRow(row, label, on, badge)
+        row:SetAttribute("YOUTOn", on and true or false)
+        local info = TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+        TS:Create(row, info, {
+            BackgroundColor3 = on and Color3.fromRGB(185, 185, 195) or Color3.fromRGB(12, 12, 15),
+        }):Play()
+        if badge then
+            TS:Create(badge, info, {
+                BackgroundColor3 = on and Color3.fromRGB(135, 135, 145) or Color3.fromRGB(12, 12, 15),
+            }):Play()
+        end
+    end
+
+    local function styleKeyBadge(kb)
+        kb.AnchorPoint = Vector2.new(0, 0.5)
+        kb.Position = UDim2.new(0, 10, 0.5, 0)
+        kb.Size = UDim2.new(0, 36, 0, 26)
+        kb.BackgroundColor3 = Color3.fromRGB(12, 12, 15)
+        kb.BackgroundTransparency = 0
+        kb.Font = Enum.Font.GothamBold
+        local kbCorner = kb:FindFirstChildOfClass("UICorner")
+        if kbCorner then kbCorner.CornerRadius = UDim.new(0, 7) end
+        local kbStroke = kb:FindFirstChildOfClass("UIStroke")
+        if kbStroke then kbStroke.Enabled = false end
+    end
+
+    local function mkToggle(page, txt, cb)
+        local row = mkRow(page, 35)
+        local toggleLabel = mkLabel(row, txt)
+        toggleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+        toggleLabel.Position = UDim2.new(0, 0, 0, 0)
+        toggleLabel.Size = UDim2.new(1, 0, 1, 0)
+        toggleLabel.TextXAlignment = Enum.TextXAlignment.Center
+        local toggleKb = TOGGLE_KEYS[txt]
+        local badge
+        if toggleKb then
+            badge = mkKeyButton(row, toggleKb, true)
+            styleKeyBadge(badge)
+            toggleLabel.Position = UDim2.new(0, 56, 0, 0)
+            toggleLabel.Size = UDim2.new(1, -64, 1, 0)
+            toggleLabel.TextXAlignment = Enum.TextXAlignment.Left
+        end
+        local on = false
+        local function sv(s)
+            on = s and true or false
+            paintToggleRow(row, toggleLabel, on, badge)
+        end
+        local clk = Instance.new("TextButton", row)
+        clk.Size = UDim2.new(1, 0, 1, 0)
+        clk.BackgroundTransparency = 1
+        clk.Text = ""
+        clk.AutoButtonColor = false
+        clk.ZIndex = 12
+        connectTap(clk, function()
+            on = not on
+            sv(on)
+            pcall(cb, on)
+            task.defer(saveAllSettings)
+        end)
+        return sv
+    end
+
+    local function mkSelector(parent, default, onStep)
+        local container = Instance.new("Frame", parent)
+        container.Size = UDim2.new(0, 140, 0, 32)
+        container.AnchorPoint = Vector2.new(1, 0.5)
+        container.Position = UDim2.new(1, -10, 0.5, 0)
+        for _, sib in ipairs(parent:GetChildren()) do
+            if sib:IsA("TextLabel") then sib.Size = UDim2.new(0, 84, 1, 0) break end
+        end
+        container.BackgroundColor3 = INP
+        container.BackgroundTransparency = 0.08
+        container.BorderSizePixel = 0
+        container.ZIndex = 8
+        Instance.new("UICorner", container).CornerRadius = UDim.new(1, 0)
+        local containerStroke = Instance.new("UIStroke", container)
+        containerStroke.Color = ROW_BORDER
+        containerStroke.Thickness = 1
+        containerStroke.Transparency = 0.25
+
+        local label = Instance.new("TextLabel", container)
+        label.Size = UDim2.new(1, -56, 1, 0)
+        label.Position = UDim2.new(0, 28, 0, 0)
+        label.BackgroundTransparency = 1
+        label.Text = default
+        label.TextColor3 = WHITE
+        label.Font = Enum.Font.GothamBold
+        label.TextSize = 12
+        label.TextTruncate = Enum.TextTruncate.AtEnd
+        label.ZIndex = 9
+
+        local idleColor = Color3.fromRGB(72, 72, 80)
+        local function arrow(symbol, atRight, direction)
+            local btn = Instance.new("TextButton", container)
+            btn.Size = UDim2.new(0, 28, 1, 0)
+            btn.Position = atRight and UDim2.new(1, -28, 0, 0) or UDim2.new(0, 0, 0, 0)
+            btn.BackgroundTransparency = 1
+            btn.Text = symbol
+            btn.TextColor3 = idleColor
+            btn.Font = Enum.Font.GothamBlack
+            btn.TextSize = 24
+            btn.AutoButtonColor = false
+            btn.ZIndex = 10
+            hubConnect(btn.InputBegan, function(input)
+                local kind = input.UserInputType
+                if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
+                    TS:Create(btn, TweenInfo.new(0.08), {TextColor3 = WHITE}):Play()
+                    TS:Create(containerStroke, TweenInfo.new(0.08), {Color = getThemeColor(), Transparency = 0.1}):Play()
+                end
+            end)
+            hubConnect(btn.InputEnded, function()
+                TS:Create(btn, TweenInfo.new(0.2), {TextColor3 = idleColor}):Play()
+                TS:Create(containerStroke, TweenInfo.new(0.2), {Color = ROW_BORDER, Transparency = 0.25}):Play()
+            end)
+            connectTap(btn, function()
+                onStep(direction)
+                task.defer(saveAllSettings)
+            end)
+        end
+        arrow("\226\128\185", false, -1)
+        arrow("\226\128\186", true, 1)
+        return label
+    end
+
+    local function mkBox(parent, default, w, xOff, cb, reveal)
+        local tb = Instance.new("TextBox", parent)
+        local bw = w or 50
+        local xo = math.max(xOff or 56, bw + 12)
+        tb.Size = UDim2.new(0, bw, 0, 24)
+        tb.Position = UDim2.new(1, -xo, 0.5, -12)
+        tb.BackgroundColor3 = INP
+        tb.BackgroundTransparency = 0.7
+        tb.BorderSizePixel = 0
+        tb.Text = reveal and "..." or tostring(default)
+        tb.TextColor3 = WHITE
+        tb.Font = Enum.Font.GothamBold
+        tb.TextSize = 11
+        tb.ClearTextOnFocus = false
+        tb.ZIndex = 8
+        Instance.new("UICorner", tb).CornerRadius = UDim.new(0, 6)
+        local bs = Instance.new("UIStroke", tb)
+        bs.Color = Color3.fromRGB(210, 210, 220)
+        bs.Thickness = 1.2
+        bs.Transparency = 0.25
+        if reveal then
+            hubConnect(tb.InputBegan, function(input)
+                local kind = input.UserInputType
+                if (kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch) and not tb:IsFocused() then
+                    tb.Text = tostring(reveal())
+                end
+            end)
+            hubConnect(tb.InputEnded, function(input)
+                local kind = input.UserInputType
+                if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
+                    task.delay(0.15, function()
+                        if not tb:IsFocused() then tb.Text = "..." end
+                    end)
+                end
+            end)
+        end
+        hubConnect(tb.Focused, function()
+            TS:Create(bs, TweenInfo.new(0.12), {Color = getThemeColor(), Transparency = 0.45}):Play()
+        end)
+        hubConnect(tb.FocusLost, function()
+            TS:Create(bs, TweenInfo.new(0.12), {Color = ROW_BORDER, Transparency = 0.25}):Play()
+            if cb then
+                local n = tonumber(tb.Text)
+                local accepted = n and cb(n)
+                if not reveal then
+                    if n then
+                        if accepted ~= nil then tb.Text = tostring(accepted) end
+                    else
+                        tb.Text = tostring(default)
+                    end
+                end
+                task.defer(function()
+                    saveAllSettings()
+                    tb.TextColor3 = Color3.fromRGB(255, 255, 255)
+                    tb.TextStrokeColor3 = Color3.fromRGB(85, 85, 95)
+                    tb.TextStrokeTransparency = 0.05
+                    bs.Color = Color3.fromRGB(210, 210, 220)
+                    bs.Transparency = 0.15
+                    bs.Thickness = 1.4
+                    task.defer(function()
+                        tb.TextColor3 = Color3.fromRGB(255, 255, 255)
+                        tb.TextStrokeColor3 = Color3.fromRGB(85, 85, 95)
+                        tb.TextStrokeTransparency = 0.05
+                    end)
+                end)
+            end
+            if reveal then tb.Text = "..." end
+        end)
+        return tb
+    end
+
+    function mkKeyButton(parent, kbEntry, atCorner)
+        local btn = Instance.new("TextButton", parent)
+        btn.Size = UDim2.new(0, 60, 0, 20)
+        btn.AnchorPoint = Vector2.new(1, 0.5)
+        btn.Position = atCorner and UDim2.new(1, -8, 0.5, 0) or UDim2.new(1, -58, 0.5, 0)
+        btn.BackgroundColor3 = Color3.fromRGB(115, 115, 125)
+        btn.BackgroundTransparency = 0.5
+        btn.BorderSizePixel = 0
+        local function getLabel() return getKeybindDisplayName(kbEntry) end
+        btn.Text = getLabel()
+        btn.TextColor3 = WHITE
+        btn.Font = Enum.Font.GothamBold
+        btn.TextSize = 9
+        btn.ZIndex = 14
+        btn.AutoButtonColor = false
+        btn.TextScaled = true
+        local kbSize = Instance.new("UITextSizeConstraint", btn)
+        kbSize.MaxTextSize = 14
+        kbSize.MinTextSize = 8
+        local kbPad = Instance.new("UIPadding", btn)
+        kbPad.PaddingLeft = UDim.new(0, 3)
+        kbPad.PaddingRight = UDim.new(0, 3)
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+        local bs = Instance.new("UIStroke", btn)
+        bs.Color = Color3.fromRGB(210, 210, 220)
+        bs.Thickness = 1.2
+        local li = false; local lc; local pv = btn.Text; local listenStart = 0
+        hubConnect(btn.Activated, function()
+            if li then li = false; _anyKeyListening = false; if lc then lc:Disconnect(); lc = nil end; btn.Text = pv; btn.TextColor3 = WHITE; return end
+            pv = btn.Text; li = true; _anyKeyListening = true; listenStart = _tick(); btn.Text = "..."; btn.TextColor3 = WHITE
+            lc = hubConnect(UIS.InputBegan, function(inp)
+                if not li then return end
+                if inp.KeyCode == Enum.KeyCode.Escape then li = false; _anyKeyListening = false; if lc then lc:Disconnect(); lc = nil end; btn.Text = pv; btn.TextColor3 = WHITE; return end
+                local isGp = isGamepadInput(inp)
+                if isGp and _tick()-listenStart < 0.15 then return end
+                if not isBindableInput(inp) then return end
+                btn.Text = inp.KeyCode.Name; pv = inp.KeyCode.Name; btn.TextColor3 = WHITE
+                li = false; _anyKeyListening = false; if lc then lc:Disconnect(); lc = nil end
+                if isGp then
+                    kbEntry.gp = inp.KeyCode; kbEntry.kb = nil
+                    clearDuplicateKeybinds(kbEntry, "gp")
+                else
+                    kbEntry.kb = inp.KeyCode; kbEntry.gp = nil
+                    clearDuplicateKeybinds(kbEntry, "kb")
+                end
+                for _, ref in ipairs(keyButtonRefs) do
+                    ref.btn.Text = getKeybindDisplayName(ref.entry)
+                end
+                task.defer(function() saveAllSettings() end)
+            end)
+        end)
+        table.insert(keyButtonRefs, {btn = btn, entry = kbEntry})
+        return btn
+    end
+
+    do local row = mkRow(mainPage, 42); mkLabel(row, "Normal Speed"); normalBox = mkBox(row, NS, 50, 56, function(v) if v > 0 and v <= 500 then NS = v; applySpeedNow() end return NS end) end
+    do local row = mkRow(mainPage, 42); mkLabel(row, "Carry Speed"); carryBox = mkBox(row, CS, 50, 56, function(v) if v > 0 and v <= 500 then CS = v; applySpeedNow() end return CS end) end
+    do local row = mkRow(mainPage, 42); mkLabel(row, "Lagger Normal"); laggerBox = mkBox(row, LAGGER_SPEED, 50, 56, function(v) if v > 0 and v <= 500 then LAGGER_SPEED = v; applySpeedNow() end return LAGGER_SPEED end) end
+    do local row = mkRow(mainPage, 42); mkLabel(row, "Lagger Carry"); lagger2Box = mkBox(row, LAGGER_CARRY_SPEED, 50, 56, function(v) if v > 0 and v <= 500 then LAGGER_CARRY_SPEED = v; applySpeedNow() end return LAGGER_CARRY_SPEED end) end
+
+    do
+        local row = mkRow(mainPage, 35)
+        modeRowRef = row
+        modeTitleLbl = mkLabel(row, "Carry Mode")
+        modeValLbl = Instance.new("TextLabel", row)
+        modeValLbl.Size = UDim2.new(0, 116, 0, 14)
+        modeValLbl.Position = UDim2.new(0, 56, 0, 20)
+        modeValLbl.BackgroundTransparency = 1
+        modeValLbl.Text = "Normal"
+        modeValLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+        modeValLbl.Font = Enum.Font.GothamBold
+        modeValLbl.TextSize = 10
+        modeValLbl.TextXAlignment = Enum.TextXAlignment.Left
+        modeValLbl.ZIndex = 8
+        modeBadgeRef = mkKeyButton(row, KB.CarryToggle, true)
+        styleKeyBadge(modeBadgeRef)
+        local clk = Instance.new("TextButton", row)
+        clk.Size = UDim2.new(1,0,1,0)
+        clk.BackgroundTransparency = 1
+        clk.Text = ""
+        clk.AutoButtonColor = false
+        clk.ZIndex = 8
+        hubConnect(clk.MouseButton1Click, function() toggleCarryMode() end)
+    end
+
+    do
+        local row = mkRow(mainPage, 35)
+        laggerRowRef = row
+        laggerTitleLbl = mkLabel(row, "Lagger Mode")
+        laggerValLbl = Instance.new("TextLabel", row)
+        laggerValLbl.Size = UDim2.new(0, 116, 0, 14)
+        laggerValLbl.Position = UDim2.new(0, 56, 0, 20)
+        laggerValLbl.BackgroundTransparency = 1
+        laggerValLbl.Text = ""
+        laggerValLbl.TextColor3 = Color3.fromRGB(225, 225, 235)
+        laggerValLbl.Font = Enum.Font.GothamBold
+        laggerValLbl.TextSize = 10
+        laggerValLbl.TextXAlignment = Enum.TextXAlignment.Left
+        laggerValLbl.ZIndex = 8
+        laggerBadgeRef = mkKeyButton(row, KB.LaggerMode, true)
+        styleKeyBadge(laggerBadgeRef)
+        local lagClk = Instance.new("TextButton", row)
+        lagClk.Size = UDim2.new(1,0,1,0)
+        lagClk.BackgroundTransparency = 1
+        lagClk.Text = ""
+        lagClk.AutoButtonColor = false
+        lagClk.ZIndex = 8
+        hubConnect(lagClk.MouseButton1Click, function() toggleLaggerCycle() end)
+        refreshSpeedModeLabel()
+    end
+
+    autoLeftSetVisual = mkToggle(mainPage, "Auto Left", function(on)
+        autoLeftEnabled = on
+        if on then startAutoLeft() else stopAutoLeft() end
+        if mobSetAutoLeft then mobSetAutoLeft(on) end
+    end)
+    autoRightSetVisual = mkToggle(mainPage, "Auto Right", function(on)
+        autoRightEnabled = on
+        if on then startAutoRight() else stopAutoRight() end
+        if mobSetAutoRight then mobSetAutoRight(on) end
+    end)
+    setInfJumpVisual = mkToggle(mainPage, "Infinite Jump", function(on)
+        infJumpEnabled = on
+        if on then InfiniteJump.start() else InfiniteJump.stop() end
+    end)
+    setInfJumpVisual(infJumpEnabled)
+
+    setAntiRagVisual = mkToggle(mainPage, "Anti Ragdoll", function(on)
+        if on then startAntiRagdoll(); antiRagdollMode = "on" else stopAntiRagdoll(); antiRagdollMode = "off" end
+        saveAllSettings()
+    end)
+    if setAntiRagVisual then setAntiRagVisual(antiRagdollMode == "on") end
+
+    setAntiDieVisual = mkToggle(mainPage, "Anti Die", function(on)
+        antiDieEnabled = on
+        if on then AntiDieModule.start() else AntiDieModule.stop() end
+        saveAllSettings()
+    end)
+    if setAntiDieVisual then setAntiDieVisual(antiDieEnabled) end
+
+    setUnwalkVisual = mkToggle(mainPage, "Unwalk", function(on)
+        unwalkEnabled = on
+        if on then startUnwalk() else stopUnwalk() end
+    end)
+
+    autoBatSetVisual = mkToggle(mainPage, "Auto Bat", function(on)
+        if on then enableAutoBat() else disableAutoBat() end
+        if mobSetAutoBat then mobSetAutoBat(on) end
+    end)
+    do
+        local row = mkRow(mainPage, 42)
+        mkLabel(row, "Speed Aimbot")
+        batAimbotSpeedBox = mkBox(row, AIMBOT_SPEED, 50, 56, function(v)
+            AIMBOT_SPEED = _clamp(_floor(v + 0.5), 8, 120)
+            if batAimbotSpeedBox then batAimbotSpeedBox.Text = tostring(AIMBOT_SPEED) end
+            saveAllSettings()
+        end)
+    end
+    autoSwingSetVisual = mkToggle(mainPage, "Auto Swing", function(on)
+        autoSwingEnabled = on
+        saveAllSettings()
+    end)
+    if autoSwingSetVisual then autoSwingSetVisual(autoSwingEnabled) end
+
+    autoCarrySetVisual = mkToggle(mainPage, "Auto Carry Speed", function(on)
+        autoCarryEnabled = on
+        if applySpeedNow then applySpeedNow() end
+        saveAllSettings()
+    end)
+    if autoCarrySetVisual then autoCarrySetVisual(autoCarryEnabled) end
+
+    bodyLockSetVisual = mkToggle(mainPage, "Lock Enemy", function(on)
+        bodyLockEnabled = on
+        if on then
+            if _blSuppressCount == 0 then startBodyLock() end
+        else
+            stopBodyLock()
+        end
+    end)
+    do
+        local row = mkRow(mainPage, 42)
+        mkLabel(row, "Lock Enemy Range")
+        bodyLockRangeBox = mkBox(row, bodyLockRange, 50, 56, function(v)
+            if v and v > 0 then
+                bodyLockRange = _clamp(_floor(v), 5, 200)
+                if bodyLockRangeBox then bodyLockRangeBox.Text = tostring(bodyLockRange) end
+                saveAllSettings()
+            end
+        end)
+    end
+
+    setBatCounterVisual = mkToggle(mainPage, "Bat Counter", function(on)
+        batCounterEnabled = on
+        if on then startBatCounter() else stopBatCounter() end
+    end)
+    setMedusaVisual = mkToggle(mainPage, "Medusa Counter", function(on)
+        medusaCounterEnabled = on
+        if on then
+            if LP.Character then setupMedusaCounter(LP.Character) else stopMedusaCounter() end
+        else
+            stopMedusaCounter()
+        end
+        if setMedusaVisual then setMedusaVisual(on) end
+    end)
+
+    dropBrainrotSetVisual = mkToggle(mainPage, "Drop Brainrot", function(on)
+        if on then
+            executeDropWithToggle(function(v)
+                dropBrainrotSetVisual(v)
+                if mobSetDropBR then mobSetDropBR(v) end
+            end)
+        end
+    end)
+    do
+        local row = mkRow(mainPage, 42)
+        mkLabel(row, "Drop Mode")
+        dropModeBtnRef = mkSelector(row, dropMode == 1 and "Fling" or "Jump Drop", function()
+            if dropActive then stopDropBrainrot() end
+            dropMode = dropMode == 1 and 2 or 1
+            dropModeBtnRef.Text = dropMode == 1 and "Fling" or "Jump Drop"
+            saveAllSettings()
+        end)
+    end
+
+    tpDownSetVisual = mkToggle(mainPage, "TP Down", function(on)
+        if on then
+            pcall(doTpDown)
+            task.delay(0.35, function() if tpDownSetVisual then tpDownSetVisual(false) end end)
+        end
+    end)
+    instaResetSetVisual = mkToggle(mainPage, "Insta Reset", function(on)
+        if on then
+            if triggerInstaReset then pcall(triggerInstaReset) end
+            task.delay(0.35, function() if instaResetSetVisual then instaResetSetVisual(false) end end)
+        end
+    end)
+
+
+    do
+        local row = mkRow(mainPage, 42)
+        row.BackgroundColor3 = Color3.fromRGB(42, 42, 50)
+        row:SetAttribute("YOUTKeepBackground", true)
+        mkLabel(row, "Anim Pack")
+        local currentIndex = 1
+        for i, entry in ipairs(ANIM_PACK_ORDER) do
+            if entry[2] == currentAnimPack then currentIndex = i; break end
+        end
+        animSelectorLabel = mkSelector(row, ANIM_PACK_ORDER[currentIndex][2], function(direction)
+            local idx = 1
+            for i, entry in ipairs(ANIM_PACK_ORDER) do
+                if entry[2] == currentAnimPack then idx = i; break end
+            end
+            local newIdx = idx + direction
+            if newIdx < 1 then newIdx = #ANIM_PACK_ORDER end
+            if newIdx > #ANIM_PACK_ORDER then newIdx = 1 end
+            local packName = ANIM_PACK_ORDER[newIdx][2]
+            if packName == "OFF" then stopAnimPack() else startAnimPack(packName) end
+            if animSelectorLabel then animSelectorLabel.Text = packName end
+            saveAllSettings()
+        end)
+    end
+    do
+        local row = mkRow(mainPage, 42)
+        row.BackgroundColor3 = Color3.fromRGB(42, 42, 50)
+        row:SetAttribute("YOUTKeepBackground", true)
+        mkLabel(row, "Body Type")
+        bodyTypeSelectorLabel = mkSelector(row, bodyTypeValue, function(direction)
+            local idx = 1
+            for i, m in ipairs(BODY_TYPE_ORDER) do if m == bodyTypeValue then idx = i; break end end
+            local newIdx = idx + direction
+            if newIdx < 1 then newIdx = #BODY_TYPE_ORDER end
+            if newIdx > #BODY_TYPE_ORDER then newIdx = 1 end
+            pcall(setBodyType, BODY_TYPE_ORDER[newIdx])
+            if bodyTypeSelectorLabel then bodyTypeSelectorLabel.Text = BODY_TYPE_ORDER[newIdx] end
+        end)
+    end
+
+    do
+        local headlessOn = cosmeticValue == "Headless" or cosmeticValue == "Both"
+        local korbloxOn = cosmeticValue == "Korblox" or cosmeticValue == "Both"
+
+        headlessSetVisual = mkToggle(mainPage, "Headless", function(on)
+            headlessOn = on
+            local mode = headlessOn and (korbloxOn and "Both" or "Headless")
+                or (korbloxOn and "Korblox" or "OFF")
+            pcall(setCosmetic, mode)
+        end)
+        korbloxSetVisual = mkToggle(mainPage, "Korblox", function(on)
+            korbloxOn = on
+            local mode = headlessOn and (korbloxOn and "Both" or "Headless")
+                or (korbloxOn and "Korblox" or "OFF")
+            pcall(setCosmetic, mode)
+        end)
+        headlessSetVisual(headlessOn)
+        korbloxSetVisual(korbloxOn)
+    end
+
+    do
+        local row = mkRow(mainPage, 42)
+        mkLabel(row, "Skin")
+        outfitSelectorLabel = mkSelector(row, OUTFITS[currentOutfitIndex].label, function(direction)
+            local newIndex = currentOutfitIndex + direction
+            if newIndex < 1 then newIndex = #OUTFITS end
+            if newIndex > #OUTFITS then newIndex = 1 end
+            currentOutfitIndex = newIndex
+            pcall(function() applyOutfitByIndex(currentOutfitIndex) end)
+            if outfitSelectorLabel then
+                outfitSelectorLabel.Text = OUTFITS[currentOutfitIndex].label
+            end
+            saveAllSettings()
+        end)
+    end
+
+    do
+        local row = mkRow(mainPage, 35)
+        local fovLabel = mkLabel(row, "FOV")
+        fovLabel.Position = UDim2.new(0, 0, 0, 0)
+        fovLabel.Size = UDim2.new(1, 0, 1, 0)
+        fovLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+        fovLabel.TextXAlignment = Enum.TextXAlignment.Center
+        local fovOn = false
+        local function setFov(state)
+            fovOn = state == true
+            fovEnabled = fovOn
+            paintToggleRow(row, fovLabel, fovOn)
+            if fovOn then enableFov() else disableFov() end
+            saveAllSettings()
+        end
+        local fovClick = Instance.new("TextButton", row)
+        fovClick.Size = UDim2.new(1,0,1,0)
+        fovClick.BackgroundTransparency = 1
+        fovClick.Text = ""
+        fovClick.AutoButtonColor = false
+        fovClick.ZIndex = 12
+        hubConnect(fovClick.MouseButton1Click, function() setFov(not fovOn) end)
+        fovToggleSetter = setFov
+    end
+    setAntiLagVisual = mkToggle(mainPage, "Anti Lag", function(on)
+        if on then enableAntiLag() else disableAntiLag() end
+    end)
+    setPotatoVisual = mkToggle(mainPage, "Potato Graphics", function(on)
+        if on then enablePotatoGraphics() else disablePotatoGraphics() end
+        potatoGraphicsEnabled = on
+        saveAllSettings()
+    end)
+    if setPotatoVisual then setPotatoVisual(potatoGraphicsEnabled) end
+    setShinyVisual = mkToggle(mainPage, "Shiny Mode", function(on)
+        shinyModeEnabled = on == true
+        if shinyModeEnabled then startYOUTShiny() else stopYOUTShiny() end
+        saveAllSettings()
+    end)
+    do
+        local row = mkRow(mainPage, 42)
+        mkLabel(row, "Sky Theme")
+        skySelectorLabel = mkSelector(row, skyTheme, function(direction)
+            local idx = 1
+            for i, option in ipairs(SKY_PRESETS_LIST) do
+                if option == skyTheme then idx = i; break end
+            end
+            local newIdx = idx + direction
+            if newIdx < 1 then newIdx = #SKY_PRESETS_LIST end
+            if newIdx > #SKY_PRESETS_LIST then newIdx = 1 end
+            local name = SKY_PRESETS_LIST[newIdx]
+            local ok, applied = pcall(applyCustomSky, name)
+            if ok and applied then
+                skyTheme = name
+                if skySelectorLabel then skySelectorLabel.Text = name end
+            elseif skySelectorLabel then
+                skySelectorLabel.Text = skyTheme
+            end
+            saveAllSettings()
+        end)
+    end
+
+    setESPBoxVisual = mkToggle(mainPage, "ESP Box", function(on) toggleESPBox(on) end)
+    setESPLineVisual = mkToggle(mainPage, "ESP Line", function(on)
+        if on then startESPLine() else stopESPLine() end
+    end)
+
+    setLockUIVisual = mkToggle(mainPage, "Lock UI", function(on)
+        toggleLockUI(on)
+    end)
+    do
+        local row = mkRow(mainPage, 35)
+        local toggleLabel = mkLabel(row, "Toggle UI")
+        toggleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+        toggleLabel.Position = UDim2.new(0, 56, 0, 0)
+        toggleLabel.Size = UDim2.new(1, -64, 1, 0)
+        toggleLabel.TextXAlignment = Enum.TextXAlignment.Left
+        local badge = mkKeyButton(row, KB.ToggleUI, true)
+        styleKeyBadge(badge)
+    end
+    do
+        local row = mkRow(mainPage, 42)
+        mkLabel(row, "UI Scale")
+        uiScaleBox = mkBox(row, uiScaleValue, 50, 56, function(v)
+            local n = _clamp(_floor(v + 0.5), 50, 150)
+            uiScaleValue = n
+            if mainUIScale then mainUIScale.Scale = n / 100 end
+            if uiScaleBox then uiScaleBox.Text = tostring(n) end
+        end)
+    end
+    do
+        local row = mkRow(mainPage, 42)
+        mkLabel(row, "Auto Steal Scale")
+        autoStealScaleBox = mkBox(row, autoStealScaleValue, 50, 56, function(v)
+            local n = _clamp(_floor(v + 0.5), 50, 200)
+            autoStealScaleValue = n
+            if pbFrame then
+                local scale = pbFrame:FindFirstChild("AutoStealUIScale")
+                if scale then scale.Scale = n / 100 end
+            end
+            if autoStealScaleBox then autoStealScaleBox.Text = tostring(n) end
+        end)
+    end
+    do
+        local row = mkRow(mainPage, 42)
+        mkLabel(row, "Button Scale")
+        buttonScaleBox = mkBox(row, _floor(floatingButtonScale * 100), 50, 56, function(v)
+            local val = _clamp(_floor(v + 0.5), 50, 200)
+            floatingButtonScale = val / 100
+            if buttonScaleBox then buttonScaleBox.Text = tostring(val) end
+            applyFloatingButtonScale()
+        end)
+    end
+    setHideButtonsVisual = mkToggle(mainPage, "Hide Button", function(on)
+        toggleHideButtons(on)
+    end)
+
+    setInstaGrab = mkToggle(mainPage, "Auto Steal", function(on)
+        CONFIG.AUTO_STEAL_ENABLED = on
+        if on then pcall(startAutoSteal) else stopAutoSteal() end
+        updateProgressBarVisibility()
+    end)
+    do
+        local row = mkRow(mainPage, 42)
+        mkLabel(row, "Steal Radius")
+        radInput = mkBox(row, CONFIG.STEAL_RANGE, 50, 56, function(v)
+            if v and v >= 5 and v <= 300 then
+                CONFIG.STEAL_RANGE = _floor(v+0.5)
+                Steal.StealRadius = CONFIG.STEAL_RANGE
+                radInput.Text = tostring(CONFIG.STEAL_RANGE)
+                if progressRadiusLabel then progressRadiusLabel.Text = "Radius: " .. tostring(CONFIG.STEAL_RANGE) end
+                saveAllSettings()
+            end
+        end)
+    end
+
+    do
+        local row = mkRow(mainPage, 44)
+        row.Size = UDim2.new(1, 0, 0, 44)
+
+        -- Boton para guardar toda la configuracion, colocado sobre RESET POSITIONS
+        local saveConfigButton = Instance.new("TextButton", row)
+        saveConfigButton.Name = "SaveAllConfigurationButton"
+        saveConfigButton.Size = UDim2.new(1, -12, 0.8, 0)
+        saveConfigButton.Position = UDim2.new(0, 6, 0.1, 0)
+        saveConfigButton.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
+        saveConfigButton.BackgroundTransparency = 0.08
+        saveConfigButton.BorderSizePixel = 0
+        saveConfigButton.AutoButtonColor = true
+        saveConfigButton.Text = "SAVE CONFIG"
+        saveConfigButton.TextColor3 = Color3.fromRGB(245, 245, 250)
+        saveConfigButton.Font = Enum.Font.GothamBold
+        saveConfigButton.TextSize = 13
+        saveConfigButton.ZIndex = 8
+        Instance.new("UICorner", saveConfigButton).CornerRadius = UDim.new(0, 10)
+        local saveConfigStroke = Instance.new("UIStroke", saveConfigButton)
+        saveConfigStroke.Color = Color3.fromRGB(145, 145, 160)
+        saveConfigStroke.Transparency = 0.25
+        saveConfigStroke.Thickness = 1
+        saveConfigButton.MouseButton1Click:Connect(function()
+            local saved = false
+            if saveAllSettings then
+                local ok, result = pcall(function() return saveAllSettings(true) end)
+                saved = ok and result == true
+            end
+            saveConfigButton.Text = saved and "CONFIG SAVED!" or "SAVE FAILED"
+            saveConfigButton.TextColor3 = saved and Color3.fromRGB(190, 255, 205) or Color3.fromRGB(255, 175, 175)
+            task.delay(1.5, function()
+                if saveConfigButton and saveConfigButton.Parent then
+                    saveConfigButton.Text = "SAVE CONFIG"
+                    saveConfigButton.TextColor3 = Color3.fromRGB(245, 245, 250)
+                end
+            end)
+        end)
+    end
+
+    do
+        local row = mkRow(mainPage, 44)
+        row.Size = UDim2.new(1, 0, 0, 44)
+        local resetPosBtn = Instance.new("TextButton", row)
+        resetPosBtn.Size = UDim2.new(1, -12, 0.8, 0)
+        resetPosBtn.Position = UDim2.new(0, 6, 0.1, 0)
+        resetPosBtn.BackgroundColor3 = Color3.fromRGB(205, 205, 215)
+        resetPosBtn.BorderSizePixel = 0
+        resetPosBtn.Text = "RESET POSITIONS"
+        resetPosBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        resetPosBtn.Font = Enum.Font.GothamBold
+        resetPosBtn.TextSize = 13
+        resetPosBtn.AutoButtonColor = false
+        resetPosBtn.ZIndex = 8
+        Instance.new("UICorner", resetPosBtn).CornerRadius = UDim.new(0, 10)
+        local resetStroke = Instance.new("UIStroke", resetPosBtn)
+        resetStroke.Color = getThemeColor()
+        resetStroke.Thickness = 1.5
+        resetStroke.Transparency = 0.4
+        hubConnect(resetPosBtn.MouseEnter, function()
+            TS:Create(resetPosBtn, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(220, 220, 230)}):Play()
+            TS:Create(resetPosBtn, TweenInfo.new(0.15), {TextColor3 = Color3.fromRGB(255,255,255)}):Play()
+        end)
+        hubConnect(resetPosBtn.MouseLeave, function()
+            TS:Create(resetPosBtn, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(205, 205, 215)}):Play()
+            TS:Create(resetPosBtn, TweenInfo.new(0.15), {TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
+        end)
+        local resetDebounce = false
+        hubConnect(resetPosBtn.MouseButton1Click, function()
+            if resetDebounce then return end
+            resetDebounce = true
+            resetFloatingPositions()
+            resetPosBtn.Text = "RESET"
+            task.delay(1.2, function()
+                if resetPosBtn and resetPosBtn.Parent then
+                    resetPosBtn.Text = "RESET POSITIONS"
+                    resetDebounce = false
+                end
+            end)
+        end)
+    end
+    do
+        local row = mkRow(mainPage, 44)
+        row.Size = UDim2.new(1, 0, 0, 44)
+        local delBtn = Instance.new("TextButton", row)
+        delBtn.Size = UDim2.new(1, -12, 0.8, 0)
+        delBtn.Position = UDim2.new(0, 6, 0.1, 0)
+        delBtn.BackgroundColor3 = Color3.fromRGB(12, 12, 15)
+        delBtn.BorderSizePixel = 0
+        delBtn.Text = "RESET ALL SETTINGS"
+        delBtn.TextColor3 = Color3.fromRGB(225, 225, 235)
+        delBtn.Font = Enum.Font.GothamBold
+        delBtn.TextSize = 13
+        delBtn.AutoButtonColor = false
+        delBtn.ZIndex = 8
+        Instance.new("UICorner", delBtn).CornerRadius = UDim.new(0, 10)
+        local delStroke = Instance.new("UIStroke", delBtn)
+        delStroke.Color = Color3.fromRGB(150, 150, 160)
+        delStroke.Thickness = 1.5
+        delStroke.Transparency = 0.4
+        hubConnect(delBtn.MouseEnter, function()
+            TS:Create(delBtn, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(105, 105, 115)}):Play()
+            TS:Create(delBtn, TweenInfo.new(0.15), {TextColor3 = Color3.fromRGB(255,255,255)}):Play()
+        end)
+        hubConnect(delBtn.MouseLeave, function()
+            TS:Create(delBtn, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(12, 12, 15)}):Play()
+            TS:Create(delBtn, TweenInfo.new(0.15), {TextColor3 = Color3.fromRGB(225, 225, 235)}):Play()
+        end)
+        local deleteState = 0
+        local originalDeleteText = "RESET ALL SETTINGS"
+        local delDebounce = false
+        hubConnect(delBtn.MouseButton1Click, function()
+            if delDebounce then return end
+            if deleteState == 0 then
+                deleteState = 1
+                delBtn.Text = "CONFIRM?"
+                delBtn.BackgroundColor3 = Color3.fromRGB(85, 85, 95)
+                delBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+                task.delay(2, function()
+                    if delBtn and delBtn.Parent and deleteState == 1 then
+                        deleteState = 0
+                        delBtn.Text = originalDeleteText
+                        delBtn.BackgroundColor3 = Color3.fromRGB(12, 12, 15)
+                        delBtn.TextColor3 = Color3.fromRGB(225, 225, 235)
+                    end
+                end)
+            elseif deleteState == 1 then
+                delDebounce = true
+                local invoked, success = pcall(resetToFactoryDefaults)
+                success = invoked and success
+                delBtn.Text = success and "SETTINGS RESET" or "ERROR"
+                delBtn.BackgroundColor3 = Color3.fromRGB(12, 12, 15)
+                delBtn.TextColor3 = Color3.fromRGB(225, 225, 235)
+                deleteState = 0
+                task.delay(1.5, function()
+                    if delBtn and delBtn.Parent then
+                        delBtn.Text = originalDeleteText
+                        delBtn.BackgroundColor3 = Color3.fromRGB(12, 12, 15)
+                        delBtn.TextColor3 = Color3.fromRGB(225, 225, 235)
+                        delDebounce = false
+                    end
+                end)
+            end
+        end)
+    end
+
+    pbFrame = Instance.new("Frame", gui)
+    pbFrame.Name = "YOUTAutoGrabBar"
+    pbFrame.Size = UDim2.new(0, 275, 0, 52)
+    local autoStealUIScale = Instance.new("UIScale", pbFrame)
+    autoStealUIScale.Name = "AutoStealUIScale"
+    autoStealUIScale.Scale = autoStealScaleValue / 100
+    pbFrame.AnchorPoint = Vector2.new(0.5, 1)
+    pbFrame.Position = UDim2.new(0.5, 0, 1, -24)
+    pbFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    pbFrame.BorderSizePixel = 0
+    pbFrame.Active = true
+    pbFrame.Visible = CONFIG.AUTO_STEAL_ENABLED
+    pbFrame.ZIndex = 500
+    pbFrame.ClipsDescendants = false
+    Instance.new("UICorner", pbFrame).CornerRadius = UDim.new(0, 10)
+    local pbBorder = Instance.new("UIStroke", pbFrame)
+    pbBorder.Color = Color3.fromRGB(0, 0, 0)
+    pbBorder.Thickness = 2
+    pbBorder.Transparency = 0
+
+    if savedProgressBarPos then
+        pbFrame.Position = UDim2.new(
+            savedProgressBarPos.XScale or 0.5,
+            savedProgressBarPos.XOffset or 0,
+            savedProgressBarPos.YScale or 1,
+            savedProgressBarPos.YOffset or -24
+        )
+    end
+
+    local pctMiniLbl = Instance.new("TextLabel", pbFrame)
+    pctMiniLbl.Name = "StealPercent"
+    pctMiniLbl.Size = UDim2.new(0, 70, 0, 14)
+    pctMiniLbl.Position = UDim2.new(0, 12, 0, 9)
+    pctMiniLbl.BackgroundTransparency = 1
+    pctMiniLbl.Text = "0%"
+    pctMiniLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+    pctMiniLbl.Font = Enum.Font.GothamBlack
+    pctMiniLbl.TextSize = 11
+    pctMiniLbl.TextXAlignment = Enum.TextXAlignment.Left
+    pctMiniLbl.ZIndex = 504
+    progressPct = pctMiniLbl
+
+    progressRadiusLabel = Instance.new("TextLabel", pbFrame)
+    progressRadiusLabel.Name = "StealModeInfo"
+    progressRadiusLabel.Size = UDim2.new(0, 120, 0, 14)
+    progressRadiusLabel.Position = UDim2.new(1, -132, 0, 9)
+    progressRadiusLabel.BackgroundTransparency = 1
+    progressRadiusLabel.Text = "Radius: " .. tostring(CONFIG.STEAL_RANGE)
+    progressRadiusLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    progressRadiusLabel.Font = Enum.Font.GothamBlack
+    progressRadiusLabel.TextSize = 11
+    progressRadiusLabel.TextXAlignment = Enum.TextXAlignment.Right
+    progressRadiusLabel.ZIndex = 504
+
+    local track = Instance.new("Frame", pbFrame)
+    track.Name = "StealBarTrack"
+    track.Size = UDim2.new(1, -24, 0, 10)
+    track.Position = UDim2.new(0, 12, 1, -18)
+    track.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    track.BorderSizePixel = 0
+    track.ClipsDescendants = true
+    track.ZIndex = 501
+    Instance.new("UICorner", track).CornerRadius = UDim.new(1, 0)
+
+    progressFill = Instance.new("Frame", track)
+    progressFill.Name = "ProgressFill"
+    progressFill.Size = UDim2.new(0, 0, 1, 0)
+    progressFill.BackgroundColor3 = Color3.fromRGB(100, 100, 110)
+    progressFill.BorderSizePixel = 0
+    progressFill.ZIndex = 502
+    Instance.new("UICorner", progressFill).CornerRadius = UDim.new(1, 0)
+
+    local function applyValueTextOutline(obj)
+        if obj:IsA("TextBox") then
+            obj.TextColor3 = Color3.fromRGB(255, 255, 255)
+            obj.TextStrokeColor3 = Color3.fromRGB(85, 85, 95)
+            obj.TextStrokeTransparency = 0.1
+        elseif obj:IsA("TextLabel") and obj.Text:match("^%s*[-+]?%d[%d%.]*%s*$") then
+            obj.TextColor3 = Color3.fromRGB(255, 255, 255)
+            obj.TextStrokeColor3 = Color3.fromRGB(85, 85, 95)
+            obj.TextStrokeTransparency = 0.1
+        end
+    end
+    for _, obj in ipairs(gui:GetDescendants()) do
+        applyValueTextOutline(obj)
+        if obj:IsA("TextBox") or obj:IsA("TextLabel") then
+            hubConnect(obj:GetPropertyChangedSignal("Text"), function()
+                applyValueTextOutline(obj)
+            end)
+        end
+    end
+    hubConnect(gui.DescendantAdded, function(obj)
+        applyValueTextOutline(obj)
+        if obj:IsA("TextBox") or obj:IsA("TextLabel") then
+            hubConnect(obj:GetPropertyChangedSignal("Text"), function()
+                applyValueTextOutline(obj)
+            end)
+        end
+    end)
+
+    drag(pbFrame)
+end
+
+function createMobilePanel()
+    local panel = Instance.new("ScreenGui")
+    panel.Name = "YOUTMobilePanel"
+    panel.ResetOnSpawn = false
+    panel.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    panel.DisplayOrder = 1000
+    local okPanel = pcall(function() panel.Parent = game:GetService("CoreGui") end)
+    if not okPanel then panel.Parent = LP:WaitForChild("PlayerGui") end
+
+    local BTN_W, BTN_H = 54, 46
+    local buttons = {}
+    local buttonNames = {"DropBR", "AutoLeft", "AutoBat", "AutoRight", "TpDown", "Carry", "Lagger1", "Lagger2", "InstaReset"}
+    local buttonTexts = {"DROP\nBR", "AUTO\nLEFT", "BAT\nAIMBOT", "AUTO\nRIGHT", "TP\nDOWN", "CARRY\nSPD", "LAGGER\nNORMAL", "LAGGER\nCARRY", "INSTA\nRESET"}
+
+    local function createButton(name, text, isToggle, callback)
+        local btn = Instance.new("TextButton", panel)
+        btn.Name = name
+        btn.Size = UDim2.new(0, BTN_W, 0, BTN_H)
+        btn.BackgroundColor3 = Color3.fromRGB(12, 12, 15)
+        btn.BorderSizePixel = 0
+        btn.Text = ""
+        btn.AutoButtonColor = false
+        btn.Active = true
+        btn.Selectable = true
+        btn.ClipsDescendants = true
+        btn.ZIndex = 10
+
+        local savedPos = savedButtonPositions[name]
+        if savedPos then
+            btn.Position = UDim2.new(savedPos.XScale or 0, savedPos.X or 0, savedPos.YScale or 0, savedPos.Y or 0)
+        else
+            local defX, defY = getDefaultButtonPosition(name)
+            btn.Position = UDim2.new(0, defX, 0, defY)
+        end
+
+        btn.BackgroundColor3 = Color3.fromRGB(150, 150, 160)
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 14)
+
+        local bgGrad = Instance.new("UIGradient", btn)
+        bgGrad.Name = "BtnGrad"
+        bgGrad.Rotation = 135
+        bgGrad.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0.00, Color3.fromRGB(245, 245, 250)),
+            ColorSequenceKeypoint.new(0.55, Color3.fromRGB(150, 150, 160)),
+            ColorSequenceKeypoint.new(1.00, Color3.fromRGB(65, 65, 75)),
+        })
+
+        local stroke = Instance.new("UIStroke", btn)
+        stroke.Color = Color3.fromRGB(235, 235, 245)
+        stroke.Thickness = 1.5
+        stroke.Transparency = 0.35
+        stroke.Name = "NormalStroke"
+
+        local glow = Instance.new("Frame", btn)
+        glow.Name = "ActiveGlow"
+        glow.Size = UDim2.new(1, 0, 0, 3)
+        glow.Position = UDim2.new(0, 0, 1, -3)
+        glow.BackgroundColor3 = Color3.fromRGB(210, 210, 220)
+        glow.BackgroundTransparency = 1
+        glow.BorderSizePixel = 0
+        glow.ZIndex = 11
+        glow.Visible = false
+        Instance.new("UICorner", glow).CornerRadius = UDim.new(1, 0)
+
+        local label = Instance.new("TextLabel", btn)
+        label.Name = "TextLabel"
+        label.Size = UDim2.new(1, 0, 1, 0)
+        label.BackgroundTransparency = 1
+        label.Text = text
+        label.TextColor3 = Color3.fromRGB(255,255,255)
+        label.Font = Enum.Font.GothamBlack
+        label.TextSize = 11
+        label.TextWrapped = true
+        label.ZIndex = 12
+
+        local uiScale = Instance.new("UIScale", btn)
+        uiScale.Scale = floatingButtonScale
+        table.insert(_floatingUIScales, uiScale)
+
+        local active = false
+        local function setActive(state)
+            active = state
+            btn:SetAttribute("MobActive", state and true or false)
+            paintFloatingBtn(btn, state)
+        end
+        setActive(false)
+
+        local dragging, hasMoved, dragStart, startPos, activeInput = false, false, nil, nil, nil
+        local movedDistance, suppressActivationUntil = 0, -1
+        local mover = newSmoothMover(btn)
+
+        local function onInputBegan(input)
+            local inputType = input.UserInputType
+            if inputType == Enum.UserInputType.MouseButton1 or inputType == Enum.UserInputType.Touch then
+                dragging = true
+                hasMoved = false
+                movedDistance = 0
+                activeInput = input
+                dragStart = input.Position
+                startPos = btn.Position
+                _isDraggingButton = true
+            end
+        end
+
+        local function onInputChanged(input)
+            if not dragging or not activeInput then return end
+            local isMouseMove = activeInput.UserInputType == Enum.UserInputType.MouseButton1
+                and input.UserInputType == Enum.UserInputType.MouseMovement
+            local isTouchMove = activeInput.UserInputType == Enum.UserInputType.Touch and input == activeInput
+            if not isMouseMove and not isTouchMove then return end
+            local delta = input.Position - dragStart
+            movedDistance = delta.Magnitude
+            if movedDistance >= 12 then
+                hasMoved = true
+                suppressActivationUntil = os.clock() + 0.25
+                if not uiLocked then
+                    mover.move(0, startPos.X.Offset + delta.X, 0, startPos.Y.Offset + delta.Y)
+                end
+            end
+        end
+
+        local function finishInput(input)
+            if not dragging or not activeInput then return end
+            local isMouseEnd = activeInput.UserInputType == Enum.UserInputType.MouseButton1
+                and input.UserInputType == Enum.UserInputType.MouseButton1
+            local isTouchEnd = activeInput.UserInputType == Enum.UserInputType.Touch and input == activeInput
+            if not isMouseEnd and not isTouchEnd then return end
+            mover.stop()
+            if movedDistance >= 12 and not uiLocked and hasMoved then
+                savedButtonPositions[name] = {
+                    X = btn.Position.X.Offset, Y = btn.Position.Y.Offset,
+                    XScale = btn.Position.X.Scale, YScale = btn.Position.Y.Scale,
+                }
+                task.defer(function()
+                    pcall(function() saveAllSettings(true) end)
+                end)
+            end
+            dragging = false
+            hasMoved = false
+            movedDistance = 0
+            dragStart = nil
+            startPos = nil
+            activeInput = nil
+            _isDraggingButton = false
+        end
+
+        hubConnect(btn.InputBegan, function(input)
+            onInputBegan(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                TS:Create(uiScale, TweenInfo.new(0.08), {Scale = floatingButtonScale * 0.93}):Play()
+            end
+        end)
+        hubConnect(UIS.InputChanged, onInputChanged)
+        hubConnect(UIS.InputEnded, function(input)
+            finishInput(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                TS:Create(uiScale, TweenInfo.new(0.12), {Scale = floatingButtonScale}):Play()
+            end
+        end)
+        hubConnect(btn.MouseEnter, function()
+            if active then return end
+            local hoverStroke = btn:FindFirstChildOfClass("UIStroke")
+            if hoverStroke then TS:Create(hoverStroke, TweenInfo.new(0.12), {Transparency = 0.1, Color = Color3.fromRGB(220, 220, 230)}):Play() end
+        end)
+        hubConnect(btn.MouseLeave, function()
+            if active then return end
+            local hoverStroke = btn:FindFirstChildOfClass("UIStroke")
+            if hoverStroke then TS:Create(hoverStroke, TweenInfo.new(0.15), {Transparency = 0.45, Color = Color3.fromRGB(245, 245, 250)}):Play() end
+        end)
+        hubConnect(btn.Activated, function()
+            if os.clock() < suppressActivationUntil then return end
+            if callback then
+                if isToggle then callback(setActive) else callback(setActive, active) end
+            end
+        end)
+
+        buttons[name] = {btn = btn, setActive = setActive, label = label}
+        return setActive
+    end
+
+    for i, name in ipairs(buttonNames) do
+        local text = buttonTexts[i]
+        local callback
+        if name == "DropBR" then
+            callback = function(setActive)
+                if autoBatEnabled then return end
+                setActive(true)
+                executeDropWithToggle(function(v)
+                    if dropBrainrotSetVisual then dropBrainrotSetVisual(v) end
+                end)
+                task.delay(0.3, function() setActive(false) end)
+            end
+        elseif name == "AutoLeft" then
+            callback = function(setActive)
+                autoLeftEnabled = not autoLeftEnabled
+                setActive(autoLeftEnabled)
+                if autoLeftEnabled then startAutoLeft() else stopAutoLeft() end
+                if autoLeftSetVisual then autoLeftSetVisual(autoLeftEnabled) end
+            end
+        elseif name == "AutoBat" then
+            callback = function(setActive)
+                if not autoBatEnabled then enableAutoBat() else disableAutoBat() end
+                setActive(autoBatEnabled)
+            end
+        elseif name == "AutoRight" then
+            callback = function(setActive)
+                autoRightEnabled = not autoRightEnabled
+                setActive(autoRightEnabled)
+                if autoRightEnabled then startAutoRight() else stopAutoRight() end
+                if autoRightSetVisual then autoRightSetVisual(autoRightEnabled) end
+            end
+        elseif name == "TpDown" then
+            callback = function(setActive)
+                doTpDown()
+                setActive(true)
+                task.delay(0.2, function() setActive(false) end)
+            end
+        elseif name == "Carry" then
+            callback = function() toggleCarryMode() end
+        elseif name == "Lagger1" then
+            callback = function() setLaggerNormalMode(not laggerToggled) end
+        elseif name == "Lagger2" then
+            callback = function() setLaggerCarryMode(not laggerCarryToggled) end
+        elseif name == "InstaReset" then
+            callback = function(setActive)
+                setActive(true)
+                if triggerInstaReset then triggerInstaReset() end
+                task.delay(0.2, function() setActive(false) end)
+            end
+        end
+        local setActive = createButton(name, text, true, callback)
+        if name == "AutoBat" then mobSetAutoBat = setActive end
+        if name == "AutoLeft" then mobSetAutoLeft = setActive end
+        if name == "AutoRight" then mobSetAutoRight = setActive end
+        if name == "DropBR" then mobSetDropBR = setActive end
+        if name == "TpDown" then mobSetTpDown = setActive end
+        if name == "Carry" then mobSetCarry = setActive end
+        if name == "Lagger1" then mobSetLagger1 = setActive end
+        if name == "Lagger2" then mobSetLagger2 = setActive end
+    end
+
+    if buttons.AutoBat and buttons.AutoBat.setActive then buttons.AutoBat.setActive(autoBatEnabled) end
+    if buttons.AutoLeft and buttons.AutoLeft.setActive then buttons.AutoLeft.setActive(autoLeftEnabled) end
+    if buttons.AutoRight and buttons.AutoRight.setActive then buttons.AutoRight.setActive(autoRightEnabled) end
+    if buttons.Carry and buttons.Carry.setActive then buttons.Carry.setActive(speedMode) end
+    if buttons.Lagger1 and buttons.Lagger1.setActive then buttons.Lagger1.setActive(laggerToggled) end
+    if buttons.Lagger2 and buttons.Lagger2.setActive then buttons.Lagger2.setActive(laggerCarryToggled) end
+
+    return panel
+end
+
+function updateUIFromLoaded()
+    task.wait()
+    if normalBox then normalBox.Text = tostring(NS) end
+    if carryBox then carryBox.Text = tostring(CS) end
+    if radInput then radInput.Text = tostring(CONFIG.STEAL_RANGE) end
+    if laggerBox then laggerBox.Text = tostring(LAGGER_SPEED) end
+    if lagger2Box then lagger2Box.Text = tostring(LAGGER_CARRY_SPEED) end
+    if uiScaleBox then uiScaleBox.Text = tostring(uiScaleValue) end
+    if buttonScaleBox then buttonScaleBox.Text = tostring(_floor(floatingButtonScale * 100)) end
+    if batAimbotSpeedBox then batAimbotSpeedBox.Text = tostring(AIMBOT_SPEED) end
+    if dropModeBtnRef then dropModeBtnRef.Text = dropMode == 1 and "Fling" or "Jump Drop" end
+    if bodyLockRangeBox then bodyLockRangeBox.Text = tostring(bodyLockRange) end
+    refreshSpeedModeLabel()
+
+    for _, ref in ipairs(keyButtonRefs) do
+        local entry = ref.entry
+        local label = getKeybindDisplayName(entry)
+        ref.btn.Text = label
+    end
+
+    if savedProgressBarPos and pbFrame then
+        local xs, xo = savedProgressBarPos.XScale or 0.5, savedProgressBarPos.XOffset or -120
+        local ys, yo = savedProgressBarPos.YScale or 1, savedProgressBarPos.YOffset or -32
+        if xs == 0.5 and xo == -120 and ys == 1 and yo == -32 then
+            xo, yo = 0, -24
+        end
+        pbFrame.Position = UDim2.new(xs, xo, ys, yo)
+    end
+
+    applyFloatingButtonScale()
+
+    if uiLocked and setLockUIVisual then setLockUIVisual(true) end
+
+    if infJumpEnabled then InfiniteJump.start() else InfiniteJump.stop() end
+    if setInfJumpVisual then setInfJumpVisual(infJumpEnabled) end
+
+    if antiRagdollMode == "on" then
+        if setAntiRagVisual then setAntiRagVisual(true) end
+        startAntiRagdoll()
+    else
+        if setAntiRagVisual then setAntiRagVisual(false) end
+    end
+
+    if antiDieEnabled then
+        if setAntiDieVisual then setAntiDieVisual(true) end
+        AntiDieModule.start()
+    else
+        if setAntiDieVisual then setAntiDieVisual(false) end
+    end
+
+    if CONFIG.AUTO_STEAL_ENABLED and setInstaGrab then setInstaGrab(true); pcall(startAutoSteal) end
+
+    if medusaCounterEnabled then
+        if setMedusaVisual then setMedusaVisual(true) end
+        if LP.Character then setupMedusaCounter(LP.Character) end
+    else
+        if setMedusaVisual then setMedusaVisual(false) end
+        stopMedusaCounter()
+    end
+
+    if batCounterEnabled and setBatCounterVisual then
+        setBatCounterVisual(true)
+        startBatCounter()
+    end
+    if unwalkEnabled and setUnwalkVisual then
+        setUnwalkVisual(true)
+        hubSpawn(function() task.wait(0.5); startUnwalk() end)
+    end
+    if potatoGraphicsEnabled then
+        enablePotatoGraphics()
+    else
+        disablePotatoGraphics()
+    end
+    if setPotatoVisual then setPotatoVisual(potatoGraphicsEnabled) end
+    if antiLagEnabled then
+        if setAntiLagVisual then setAntiLagVisual(true) end
+        enableAntiLag()
+    else
+        if setAntiLagVisual then setAntiLagVisual(false) end
+        disableAntiLag()
+    end
+    if espEnabled then
+        toggleESP(true)
+        if setESPVIsual then setESPVIsual(true) end
+    else
+        toggleESP(false)
+        if setESPVIsual then setESPVIsual(false) end
+    end
+    if espBoxEnabled then
+        if setESPBoxVisual then setESPBoxVisual(true) end
+        startESPBox()
+    else
+        if setESPBoxVisual then setESPBoxVisual(false) end
+        stopESPBox()
+    end
+    if espLineEnabled then
+        if setESPLineVisual then setESPLineVisual(true) end
+        startESPLine()
+    else
+        if setESPLineVisual then setESPLineVisual(false) end
+        stopESPLine()
+    end
+    if shinyModeEnabled then
+        startYOUTShiny()
+    else
+        stopYOUTShiny()
+    end
+    if setShinyVisual then setShinyVisual(shinyModeEnabled) end
+    if fovToggleSetter then
+        fovToggleSetter(fovEnabled)
+    elseif fovEnabled then
+        enableFov()
+    else
+        disableFov()
+    end
+
+    if mobSetAutoBat then mobSetAutoBat(autoBatEnabled) end
+    if mobSetAutoLeft then mobSetAutoLeft(autoLeftEnabled) end
+    if mobSetAutoRight then mobSetAutoRight(autoRightEnabled) end
+    if mobSetCarry then mobSetCarry(speedMode) end
+    if mobSetLagger1 then mobSetLagger1(laggerToggled) end
+    if mobSetLagger2 then mobSetLagger2(laggerCarryToggled) end
+
+    if bodyLockEnabled and bodyLockSetVisual then
+        if _blSuppressCount == 0 then
+            bodyLockSetVisual(true)
+            startBodyLock()
+        else
+            bodyLockSetVisual(false)
+        end
+    end
+
+    updateProgressBarVisibility()
+    startEnemySpeed()
+
+    toggleLockUI(uiLocked)
+    pcall(applyCosmetic)
+
+end
+
+local function initializeYOUTUI()
+local function _bootSection(_, fn)
+    return (pcall(fn))
+end
+
+_bootSection("buildGui", function()
+    buildGui()
+end)
+
+if gui and main then
+    _bootSection("loadAllSettings", function()
+        if loadAllSettings() then
+            updateUIFromLoaded()
+        end
+    end)
+    _bootSection("pcUIScale", function() YOUT_applyPCScale() end)
+
+    _bootSection("createMobilePanel", function()
+        MobilePanel = createMobilePanel()
+    end)
+
+
+    if hideButtonsEnabled then
+        _bootSection("applyHideButtons", function()
+            applyHideButtons(true)
+            if setHideButtonsVisual then setHideButtonsVisual(true) end
+        end)
+    end
+
+    if LP.Character then
+        hubSpawn(function()
+            task.wait(0.1)
+            if waitForCharReady(LP.Character, 5) then
+                pcall(function() setupMovementAndIndicators(LP.Character) end)
+                pcall(applyCosmetic, LP.Character)
+                if currentAnimPack ~= "OFF" then
+                    pcall(function() startAnimPack(currentAnimPack) end)
+                end
+            end
+        end)
+    end
+end
+
+if LP and LP.CharacterAdded then
+    pcall(function()
+        local _respawnQueue = 0
+        hubConnect(LP.CharacterAdded, function(char)
+            pcall(function()
+                _respawnQueue = _respawnQueue + 1
+                local myId = _respawnQueue
+
+                if stealConnection then stealConnection:Disconnect(); stealConnection = nil end
+                resetAutoStealState()
+                if updateProgressBarVisibility then updateProgressBarVisibility() end
+                if stopAutoLeft then stopAutoLeft() end
+                if stopAutoRight then stopAutoRight() end
+                if pauseBatCounter then pauseBatCounter() end
+                if stopMedusaCounter then stopMedusaCounter() end
+                if stopUnwalk then stopUnwalk() end
+                if stopDropBrainrot then stopDropBrainrot() end
+                if autoBatEnabled and disableAutoBat then disableAutoBat() end
+                if bodyLockEnabled and stopBodyLock then stopBodyLock() end
+
+                local deadline = _tick() + 5
+                while (not char.Parent) or (not char:FindFirstChild("HumanoidRootPart")) or (not char:FindFirstChildOfClass("Humanoid")) do
+                    if _tick() > deadline then return end
+                    if myId ~= _respawnQueue then return end
+                    task.wait(0.05)
+                end
+
+                if setupMovementAndIndicators then setupMovementAndIndicators(char) end
+                if antiRagdollMode == "on" then startAntiRagdoll() end
+                if CONFIG.AUTO_STEAL_ENABLED then pcall(startAutoSteal) end
+                if bodyLockEnabled and _blSuppressCount == 0 then startBodyLock() end
+
+                if medusaCounterEnabled then
+                    setupMedusaCounter(char)
+                    if setMedusaVisual then setMedusaVisual(true) end
+                else
+                    stopMedusaCounter()
+                    if setMedusaVisual then setMedusaVisual(false) end
+                end
+
+                if batCounterEnabled then startBatCounter() end
+                if unwalkEnabled then startUnwalk() end
+                if currentAnimPack ~= "OFF" then task.wait(0.3); startAnimPack(currentAnimPack) end
+
+                updateProgressBarVisibility()
+                refreshSpeedModeLabel()
+                task.delay(0.5, function() pcall(applyCosmetic, char) end)
+
+            end)
         end)
     end)
 end
-local function _4ktAutoGrabStart()
-    if _4ktAutoGrabBusy then return end
-    _4ktAutoGrabWanted = true
-    _4ktAutoGrabBusy = true
-    if not _4ktAutoGrabLoaded then
-        local compiler = loadstring or load
-        if not compiler then
-            warn("Auto Grab: loadstring no disponible")
-            _4ktAutoGrabBusy = false
-            return
-        end
-        local ok, chunk = pcall(compiler, _G.__K4TAutoGrabSource)
-        if not ok or type(chunk) ~= "function" then
-            warn("Auto Grab: no se pudo preparar el script")
-            _4ktAutoGrabBusy = false
-            return
-        end
-        local ran = pcall(chunk)
-        if not ran then
-            warn("Auto Grab: error al iniciar")
-            _4ktAutoGrabBusy = false
-            return
-        end
-        _4ktAutoGrabLoaded = true
-        task.wait(0.1)
+
+local lastLaggerToggle = 0
+local LAGGER_COOLDOWN = 0.3
+
+hubConnect(UIS.InputBegan, function(input, gpe)
+    if _anyKeyListening then return end
+    if input.UserInputType == Enum.UserInputType.Keyboard then
+        if gpe or UIS:GetFocusedTextBox() then return end
+    elseif not isGamepadInput(input) then
+        return
     end
-    _4ktAutoGrabToggleButton("OFF")
-    _4ktAutoGrabBindManualButton()
-    _4ktAutoGrabBusy = false
-end
-local function _4ktAutoGrabStop()
-    _4ktAutoGrabWanted = false
-    if _4ktAutoGrabManualButtonConn then
-        pcall(function() _4ktAutoGrabManualButtonConn:Disconnect() end)
-        _4ktAutoGrabManualButtonConn = nil
+    if not isBindableInput(input) then return end
+
+    local kc = input.KeyCode
+    if kbMatch(KB.ToggleUI, kc) then
+        if main and main.Visible then
+            if hideGui then hideGui() end
+        else
+            if showGui then showGui() end
+        end
+        return
     end
-    _4ktAutoGrabToggleButton("ON")
-    task.wait(0.05)
-    local bar = _4ktAutoGrabBar()
-    if bar then bar:Destroy() end
-    _4ktAutoGrabLoaded = false
-end
-_4ktAutoGrabWatchConn = c.Heartbeat:Connect(function()
-    if not _4ktAutoGrabWanted or _4ktAutoGrabBusy then return end
-    -- Mantener el toggle principal en ON hasta que el usuario lo apague.
-    if E["Auto Grab"] ~= true then
-        E["Auto Grab"] = true
-        pcall(mi)
-        if U["Auto Grab"] then pcall(U["Auto Grab"]) end
+    if not kc then return end
+
+    if kbMatch(KB.LaggerMode, kc) then
+        if _tick() - lastLaggerToggle >= LAGGER_COOLDOWN then
+            lastLaggerToggle = _tick()
+            toggleLaggerCycle()
+        end
+        return
     end
-    local bar = _4ktAutoGrabBar()
-    local button = _4ktAutoGrabFindToggle()
-    if not bar or not button then
-        _4ktAutoGrabLoaded = false
-        task.defer(_4ktAutoGrabStart)
-    elseif button.Text == "OFF" then
-        _4ktAutoGrabBindManualButton()
-        _4ktAutoGrabToggleButton("OFF")
+    if kbMatch(KB.CarryToggle, kc) then toggleCarryMode(); return end
+    if kbMatch(KB.DropBrainrot, kc) then
+        if not dropActive then
+            if dropBrainrotSetVisual then dropBrainrotSetVisual(true) end
+            executeDropWithToggle(dropBrainrotSetVisual)
+        end
+        return
+    end
+    if kbMatch(KB.TPFloor, kc) then
+        doTpDown()
+        if tpDownSetVisual then
+            tpDownSetVisual(true)
+            task.delay(0.35, function() if tpDownSetVisual then tpDownSetVisual(false) end end)
+        end
+        return
+    end
+    if kbMatch(KB.InstaReset, kc) then
+        if triggerInstaReset then triggerInstaReset() end
+        if instaResetSetVisual then
+            instaResetSetVisual(true)
+            task.delay(0.35, function() if instaResetSetVisual then instaResetSetVisual(false) end end)
+        end
+        return
+    end
+    if kbMatch(KB.AutoLeft, kc) then
+        autoLeftEnabled = not autoLeftEnabled
+        if autoLeftEnabled then startAutoLeft() else stopAutoLeft() end
+        if autoLeftSetVisual then autoLeftSetVisual(autoLeftEnabled) end
+        if mobSetAutoLeft then mobSetAutoLeft(autoLeftEnabled) end
+        saveAllSettings()
+        return
+    end
+    if kbMatch(KB.AutoRight, kc) then
+        autoRightEnabled = not autoRightEnabled
+        if autoRightEnabled then startAutoRight() else stopAutoRight() end
+        if autoRightSetVisual then autoRightSetVisual(autoRightEnabled) end
+        if mobSetAutoRight then mobSetAutoRight(autoRightEnabled) end
+        saveAllSettings()
+        return
+    end
+    if kbMatch(KB.AutoBat, kc) then
+        if not autoBatEnabled then
+            enableAutoBat()
+            if autoBatSetVisual then autoBatSetVisual(true) end
+            if mobSetAutoBat then mobSetAutoBat(true) end
+        else
+            disableAutoBat()
+            if autoBatSetVisual then autoBatSetVisual(false) end
+            if mobSetAutoBat then mobSetAutoBat(false) end
+        end
+        saveAllSettings()
+        return
     end
 end)
-_G.__K4TTrackConn(_4ktAutoGrabWatchConn)
-_G.__K4TAutoGrabStart = _4ktAutoGrabStart
-_G.__K4TAutoGrabStop = _4ktAutoGrabStop
 
-                                            i = T.Combat;
-                                            Hi(i, "Auto Grab", "Auto Grab", E["Auto Grab"] == true, 2, false, function(b)
-                                                E["Auto Grab"] = b == true;
-                                                if E["Auto Grab"] then
-                                                    _G.__K4TAutoGrabStart();
-                                                else
-                                                    _G.__K4TAutoGrabStop();
-                                                end
-                                                pcall(mi);
-                                            end);
-                                            if E["Auto Grab"] == true then
-                                                _4ktAutoGrabWanted = true;
-                                                task.defer(function()
-                                                    task.wait(0.5);
-                                                    if E["Auto Grab"] == true then
-                                                        _G.__K4TAutoGrabStart();
-                                                    end
-                                                end);
-                                            end
-                                            Ki(i, "BAT CONTROLS", 0); local _4ktAimbotDot; local _4ktAimbotSet,_4ktAimbotRow = Hi(i, "Bat Aimbot", "Aimbot", E.Aimbot, 1, false, function(b)
-                                                Y("Aimbot", b);
-                                                if _4ktAimbotDot then _4ktAimbotDot.BackgroundColor3 = b and Color3.fromRGB(164, 164, 164) or Color3.fromRGB(82, 82, 82); end
-                                            end);
-                                            _4ktAimbotRow.ClipsDescendants = false;
-                                            _4ktAimbotDot = Instance.new("Frame"); _4ktAimbotDot.Name = "AimbotStatusDot"; _4ktAimbotDot.Size = UDim2.fromOffset(12,12); _4ktAimbotDot.Position = UDim2.new(1,-154,0.5,-6); _4ktAimbotDot.BackgroundColor3 = E.Aimbot and Color3.fromRGB(164, 164, 164) or Color3.fromRGB(82, 82, 82); _4ktAimbotDot.BorderSizePixel = 0; _4ktAimbotDot.ZIndex = 20; _4ktAimbotDot.Parent = _4ktAimbotRow; o(_4ktAimbotDot,999); e(_4ktAimbotDot,Color3.fromRGB(255, 255, 255),1);
-                                            local _4ktAimbotModeButton = l(Instance.new("TextButton")); _4ktAimbotModeButton.Name = "AimbotModeButton"; _4ktAimbotModeButton.Size = UDim2.fromOffset(70,22); _4ktAimbotModeButton.Position = UDim2.new(1,-136,0.5,-11); _4ktAimbotModeButton.BackgroundColor3 = L.accentDim; _4ktAimbotModeButton.BorderSizePixel = 0; _4ktAimbotModeButton.AutoButtonColor = false; _4ktAimbotModeButton.TextColor3 = L.text; _4ktAimbotModeButton.TextSize = 9; _4ktAimbotModeButton.Font = Enum.Font.GothamBold; _4ktAimbotModeButton.ZIndex = 20; _4ktAimbotModeButton.Parent = _4ktAimbotRow; o(_4ktAimbotModeButton,6); e(_4ktAimbotModeButton,L.divider,1);
-                                            local _4ktAimbotBaseHeight = _4ktAimbotRow.Size.Y.Offset;
-                                            local _4ktAimbotMenu = Instance.new("Frame"); _4ktAimbotMenu.Name = "AimbotModeCompartment"; _4ktAimbotMenu.Size = UDim2.new(1,0,0,98); _4ktAimbotMenu.Position = UDim2.new(0,0,0,0); _4ktAimbotMenu.LayoutOrder = 1; _4ktAimbotMenu.BackgroundColor3 = L.bg; _4ktAimbotMenu.BackgroundTransparency = 0; _4ktAimbotMenu.BorderSizePixel = 0; _4ktAimbotMenu.Visible = false; _4ktAimbotMenu.ZIndex = 100; _4ktAimbotMenu.Parent = i; o(_4ktAimbotMenu,9); e(_4ktAimbotMenu,Color3.fromRGB(145, 145, 145),1);
-                                            local function _4ktSetAimbotMenuOpen(open)
-                                                _4ktAimbotMenu.Visible = open == true;
-                                                _4ktAimbotRow.Size = UDim2.new(1,0,0,_4ktAimbotBaseHeight);
-                                            end
-                                            local function _4ktSetAimbotMode(mode)
-                                                _G.__K4TAimbotMode = mode == "Normal" and "V1" or "V2"; pcall(function() if typeof(writefile) == "function" then writefile(_4ktBatConfigFile, game:GetService("HttpService"):JSONEncode({mode=_G.__K4TAimbotMode, speed=_G.__4KTAimbotSpeed or 55})); end end); pcall(mi);
-                                                _4ktAimbotModeButton.Text = ((_G.__K4TAimbotMode == "V1") and "Normal" or "Bypass") .. "  ▼";
-                                                for _,_4ktButton in ipairs({_4ktAimbotMenu:FindFirstChild("AimbotOptionNormal"),_4ktAimbotMenu:FindFirstChild("AimbotOptionBypass")}) do
-                                                    if _4ktButton then
-                                                        _4ktButton.BackgroundColor3 = (_4ktButton.Text == ((_G.__K4TAimbotMode == "V1") and "Normal" or "Bypass")) and Color3.fromRGB(62, 62, 62) or L.row;
-                                                        _4ktButton.TextColor3 = (_4ktButton.Text == _G.__K4TAimbotMode) and Color3.fromRGB(255, 255, 255) or L.text;
-                                                    end
-                                                end
-                                                _4ktSetAimbotMenuOpen(false);
-                                                if E.Aimbot and W.Aimbot then pcall(W.Aimbot,false); pcall(W.Aimbot,true); end
-                                                pcall(mi);
-                                            end
-                                            for _4ktIndex,_4ktMode in ipairs({"Normal","Bypass"}) do
-                                                local _4ktOption = l(Instance.new("TextButton")); _4ktOption.Name = "AimbotOption" .. _4ktMode; _4ktOption.Size = UDim2.new(0.5,-10,0,46); _4ktOption.Position = UDim2.new((_4ktIndex-1)*0.5,(_4ktIndex==1 and 6 or 4),0,5); _4ktOption.BackgroundColor3 = (_4ktMode == (((_G.__K4TAimbotMode or "V1") == "V1") and "Normal" or "Bypass")) and Color3.fromRGB(62, 62, 62) or Color3.fromRGB(19, 19, 19); _4ktOption.BorderSizePixel = 0; _4ktOption.AutoButtonColor = false; _4ktOption.Text = _4ktMode; _4ktOption.TextColor3 = L.text; _4ktOption.TextSize = 14; _4ktOption.Font = Enum.Font.GothamBlack; _4ktOption.ZIndex = 101; _4ktOption.Parent = _4ktAimbotMenu; o(_4ktOption,7); e(_4ktOption,(_4ktMode == (_G.__K4TAimbotMode or "V1")) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(145, 145, 145),1.2); _4ktOption.MouseButton1Click:Connect(function() _4ktSetAimbotMode(_4ktMode); end); end
-                                            local _4ktSpeedRow = Instance.new("Frame"); _4ktSpeedRow.Name = "AimbotSpeedSelector"; _4ktSpeedRow.Size = UDim2.new(1,-12,0,34); _4ktSpeedRow.Position = UDim2.new(0,6,0,59); _4ktSpeedRow.BackgroundColor3 = Color3.fromRGB(19, 19, 19); _4ktSpeedRow.BorderSizePixel = 0; _4ktSpeedRow.ZIndex = 101; _4ktSpeedRow.Parent = _4ktAimbotMenu; o(_4ktSpeedRow,7); e(_4ktSpeedRow,L.divider,1);
-                                            local _4ktSpeedLabel = l(Instance.new("TextLabel")); _4ktSpeedLabel.Size = UDim2.new(1,-92,1,0); _4ktSpeedLabel.Position = UDim2.new(0,10,0,0); _4ktSpeedLabel.BackgroundTransparency = 1; _4ktSpeedLabel.Text = "AIMBOT SPEED"; _4ktSpeedLabel.TextColor3 = L.text; _4ktSpeedLabel.TextSize = 9; _4ktSpeedLabel.Font = Enum.Font.GothamBold; _4ktSpeedLabel.TextXAlignment = Enum.TextXAlignment.Left; _4ktSpeedLabel.Parent = _4ktSpeedRow;
-                                            local _4ktSpeedBox = l(Instance.new("TextBox")); _4ktSpeedBox.Name = "AimbotSpeedInput"; _4ktSpeedBox.Size = UDim2.fromOffset(64,24); _4ktSpeedBox.Position = UDim2.new(1,-62,0.5,-12); _4ktSpeedBox.BackgroundColor3 = L.bgDark; _4ktSpeedBox.BorderSizePixel = 0; _4ktSpeedBox.ClearTextOnFocus = false; _4ktSpeedBox.Text = tostring(_G.__4KTAimbotSpeed); _4ktSpeedBox.TextColor3 = L.text; _4ktSpeedBox.TextSize = 10; _4ktSpeedBox.Font = Enum.Font.GothamBold; _4ktSpeedBox.TextXAlignment = Enum.TextXAlignment.Center; _4ktSpeedBox.ZIndex = 102; _4ktSpeedBox.Parent = _4ktSpeedRow; o(_4ktSpeedBox,5); e(_4ktSpeedBox,L.divider,1); _4ktSpeedBox.FocusLost:Connect(function() local _4ktNewSpeed = tonumber(_4ktSpeedBox.Text); if not _4ktNewSpeed then _4ktSpeedBox.Text = tostring(_G.__4KTAimbotSpeed); return; end; _G.__4KTAimbotSpeed = math.clamp(math.floor(_4ktNewSpeed + 0.5),1,200); pcall(function() if typeof(writefile) == "function" then writefile(_4ktBatConfigFile, game:GetService("HttpService"):JSONEncode({mode=_G.__K4TAimbotMode or "V1", speed=_G.__4KTAimbotSpeed})); end end); _4ktSpeedBox.Text = tostring(_G.__4KTAimbotSpeed); pcall(mi); end);
-                                            _4ktAimbotModeButton.Text = (((_G.__K4TAimbotMode or "V1") == "V1") and "Normal" or "Bypass") .. "  ▼";
-                                            _4ktAimbotModeButton.MouseButton1Click:Connect(function() _4ktSetAimbotMenuOpen(not _4ktAimbotMenu.Visible); end);
-                                            Hi(i, "Anti Bat", "Anti Bat", E["Anti Bat"], 3, false, function(b) Y("Anti Bat", b); end); Hi(i, "Ragdoll Counter", "Ragdoll Counter", E["Ragdoll Counter"], 4, false, function(b) Y("Ragdoll Counter", b); end); Ki(i, "RAGDOLL", 5); Hi(i, "Anti Ragdoll", "Anti Ragdoll", E["Anti Ragdoll"], 6, false, function(b) Y("Anti Ragdoll", b); end); Hi(i, "Medusa Counter", "Medusa Counter", E["Medusa Counter"], 7, false, function(b) Y("Medusa Counter", b); end); Hi(i, "Anti Die", "Anti Die", E["Anti Die"], 8, false, function(b) Y("Anti Die", b); end); Ki(i, "TP BAT", 9); local b, b = Hi(i, "TP Bat", "TP Bat", E["TP Bat"], 10, false, function(F) Y("TP Bat", F); end); b.ClipsDescendants = true; local F = l(Instance.new("TextButton")); F.Name = "TPBatConfigToggle"; F.Size = UDim2.new(0, 64, 0, 22); F.Position = UDim2.new(1, -132, 0, 7); F.BackgroundColor3 = L.accentDim; F.BackgroundTransparency = 0.2; F.BorderSizePixel = 0; F.Text = ""; F.AutoButtonColor = false; F.ZIndex = 12; F.Parent = b; o(F, 6); e(F, Color3.fromRGB(75, 75, 75), 1); local I = l(Instance.new("TextLabel")); I.Size = UDim2.new(0, 30, 1, 0); I.Position = UDim2.new(0, 5, 0, 0); I.BackgroundTransparency = 1; I.Text = "GUI"; I.TextColor3 = L.text; I.TextSize = 8; I.Font = Enum.Font.GothamBold; I.TextXAlignment = Enum.TextXAlignment.Left; I.ZIndex = 13; I.Parent = F; local z = Instance.new("Frame"); z.Size = UDim2.new(0, 24, 0, 12); z.Position = UDim2.new(1,- 29, 0.5,- 6); z.BackgroundColor3 = Color3.fromRGB(31, 31, 31); z.BorderSizePixel = 0; z.ZIndex = 13; z.Parent = F; o(z, 20); local S = Instance.new("Frame"); S.Size = UDim2.new(0, 8, 0, 8); S.Position = UDim2.new(0, 2, 0.5,- 4); S.BackgroundColor3 = Color3.fromRGB(164, 164, 164); S.BorderSizePixel = 0; S.ZIndex = 14; S.Parent = z; o(S, 20); local g = Instance.new("Frame"); g.Name = "TPBatConfigPanel"; g.Size = UDim2.new(1,- 16, 0, 78); g.Position = UDim2.new(0, 8, 0, 54); g.BackgroundColor3 = L.bgDark; g.BackgroundTransparency = 0.16; g.BorderSizePixel = 0; g.Visible = false; g.ZIndex = 8; g.Parent = b; o(g, 8); e(g, L.divider, 1); local function n(r, Qi) local Ai = l(Instance.new("TextLabel")); Ai.Size = UDim2.new(1,- 100, 0, 34); Ai.Position = UDim2.new(0, 10, 0, Qi); Ai.BackgroundTransparency = 1; Ai.Text = r; Ai.TextColor3 = L.textMuted; Ai.TextSize = 9; Ai.Font = Enum.Font.GothamBold; Ai.TextXAlignment = Enum.TextXAlignment.Left; Ai.ZIndex = 9; Ai.Parent = g; return Ai; end; n("DISTANCIA TP (STUDS)", 2); n("VERSION TP BAT", 40); local r = l(Instance.new("TextBox")); r.Size = UDim2.new(0, 72, 0, 26); r.Position = UDim2.new(1,- 66, 0, 6); r.BackgroundColor3 = L.row; r.BorderSizePixel = 0; r.ClearTextOnFocus = false; r.Text = tostring(_G.__tpBatV2Distance or 8); r.TextColor3 = L.text; r.TextSize = 10; r.Font = Enum.Font.GothamBold; r.TextXAlignment = Enum.TextXAlignment.Center; r.ZIndex = 10; r.Parent = g; o(r, 5); e(r, Color3.fromRGB(83, 83, 83), 1); local Qi = l(Instance.new("TextButton")); Qi.Size = UDim2.new(0, 72, 0, 26); Qi.Position = UDim2.new(1,- 66, 0, 44); Qi.BackgroundColor3 = L.accentDim; Qi.BorderSizePixel = 0; Qi.TextColor3 = L.text; Qi.TextSize = 10; Qi.Font = Enum.Font.GothamBold; Qi.ZIndex = 10; Qi.Parent = g; Qi.Visible = true; o(Qi, 5); e(Qi, Color3.fromRGB(83, 83, 83), 1); local function Ai() _G.__batVersion = tonumber(_G.__batVersion) == 2 and 2 or 1; Qi.Text = "V" .. tostring(_G.__batVersion or 1); Qi.BackgroundColor3 = L.accentDim; r.TextEditable = true; r.Text = tostring(_G.__tpBatV2Distance or 8); r.BackgroundTransparency = 0; r.TextColor3 = L.text; end; _G.__K4TRefreshVisibleTPBatConfig = Ai; Ai(); local bi = false; local function Vi(Fi) bi = Fi == true; g.Visible = bi; b.Size = UDim2.new(1, 0, 0, bi and(140) or Q.toggleH); F.BackgroundColor3 = bi and L.accent or L.accentDim; z.BackgroundColor3 = bi and L.accent or(Color3.fromRGB(31, 31, 31)); S.BackgroundColor3 = bi and(Color3.fromRGB(248, 248, 248)) or(Color3.fromRGB(164, 164, 164)); S.Position = bi and(UDim2.new(1,- 10, 0.5,- 4)) or(UDim2.new(0, 2, 0.5,- 4)); end; F.MouseButton1Click:Connect(function() Vi(not bi); end); r.FocusLost:Connect(function() _G.K4TAutoBat.SetV2Distance(r.Text); end); Qi.MouseButton1Click:Connect(function() _G.K4TAutoBat.SetVersion(_G.__batVersion == 1 and 2 or 1); Ai(); end); local b = T.Visual;  Hi(b, "anti lag", "Anti Lag", E["Anti Lag"],- 1, false, function(F) Y("Anti Lag", F); end); Hi(b, "ESP Players", "ESP Players", E["ESP Players"], 1, false, function(F) Y("ESP Players", F); end); Hi(b, "ESP Line", "Player Tracers", E["Player Tracers"], 1.1, false, function(F) Y("Player Tracers", F); end); Hi(b, "Optimizer", "Optimizer", E.Optimizer, 3, false, function(F) Y("Optimizer", F); end); Hi(b, "Stretch Rez", "Stretchz Res", E["Stretchz Res"], 4, false, function(F) Y("Stretchz Res", F); end); 
-local K4TBackgroundPickerRow = Instance.new("Frame");
-K4TBackgroundPickerRow.Name = "BackgroundImageSelector";
-K4TBackgroundPickerRow.Size = UDim2.new(1, 0, 0, 110);
-K4TBackgroundPickerRow.BackgroundColor3 = L.row;
-K4TBackgroundPickerRow.BackgroundTransparency = 0.38;
-K4TBackgroundPickerRow.BorderSizePixel = 0;
-K4TBackgroundPickerRow.LayoutOrder = -1;
-K4TBackgroundPickerRow.Parent = b;
-o(K4TBackgroundPickerRow, 8);
-e(K4TBackgroundPickerRow, L.divider, 1);
-local K4TBackgroundPreview = Instance.new("ImageLabel");
-K4TBackgroundPreview.Name = "BackgroundImagePreview";
-K4TBackgroundPreview.Size = UDim2.new(1, -16, 0, 60);
-K4TBackgroundPreview.Position = UDim2.new(0, 8, 0, 7);
-K4TBackgroundPreview.BackgroundTransparency = 1;
-K4TBackgroundPreview.ScaleType = Enum.ScaleType.Crop;
-K4TBackgroundPreview.ImageTransparency = 0;
-K4TBackgroundPreview.Visible = true;
-K4TBackgroundPreview.Parent = K4TBackgroundPickerRow;
-o(K4TBackgroundPreview, 6);
-local K4TBackgroundBadge = l(Instance.new("TextLabel"));
-K4TBackgroundBadge.Name = "BackgroundPreviewBadge";
-K4TBackgroundBadge.Size = UDim2.new(0, 94, 0, 16);
-K4TBackgroundBadge.Position = UDim2.new(0, 12, 0, 10);
-K4TBackgroundBadge.BackgroundColor3 = L.bgDark;
-K4TBackgroundBadge.BackgroundTransparency = 0.14;
-K4TBackgroundBadge.BorderSizePixel = 0;
-K4TBackgroundBadge.Text = "VISTA PREVIA";
-K4TBackgroundBadge.TextColor3 = L.accent;
-K4TBackgroundBadge.TextSize = 8;
-K4TBackgroundBadge.Font = Enum.Font.GothamBold;
-K4TBackgroundBadge.TextXAlignment = Enum.TextXAlignment.Center;
-K4TBackgroundBadge.ZIndex = 8;
-K4TBackgroundBadge.Parent = K4TBackgroundPickerRow;
-o(K4TBackgroundBadge, 5);
+pcall(function()
+    hubConnect(Players.PlayerRemoving, function(plr)
+        if plr == LP then pcall(saveAllSettings, true) end
+    end)
+end)
+end
 
-local K4TBackgroundCount = l(Instance.new("TextLabel"));
-K4TBackgroundCount.Name = "BackgroundImageCount";
-K4TBackgroundCount.Size = UDim2.new(1, -96, 0, 24);
-K4TBackgroundCount.Position = UDim2.new(0, 48, 0, 78);
-K4TBackgroundCount.BackgroundTransparency = 1;
-K4TBackgroundCount.TextColor3 = L.text;
-K4TBackgroundCount.TextSize = A and 8 or 10;
-K4TBackgroundCount.Font = Enum.Font.GothamBold;
-K4TBackgroundCount.TextXAlignment = Enum.TextXAlignment.Center;
-K4TBackgroundCount.Parent = K4TBackgroundPickerRow;
-local function K4TBackgroundNavButton(name, text, position)
-    local button = l(Instance.new("TextButton"));
-    button.Name = name;
-    button.Size = UDim2.fromOffset(36, 24);
-    button.Position = position;
-    button.BackgroundColor3 = L.accentDim;
-    button.BackgroundTransparency = 0.08;
-    button.BorderSizePixel = 0;
-    button.Text = text;
-    button.TextColor3 = L.text;
-    button.TextSize = 16;
-    button.Font = Enum.Font.GothamBlack;
-    button.AutoButtonColor = false;
-    button.Parent = K4TBackgroundPickerRow;
-    o(button, 6);
-    e(button, L.divider, 1);
-    return button;
-end;
-local K4TBackgroundPrevious = K4TBackgroundNavButton("PreviousBackground", "<", UDim2.new(0, 8, 0, 78));
-local K4TBackgroundNext = K4TBackgroundNavButton("NextBackground", ">", UDim2.new(1, -44, 0, 78));
-local K4TBackgroundIndex = math.floor(tonumber(_G._K4THub_UI_BgIndex) or 1);
-local function K4TRefreshExternalButtonBackgrounds(image)
-    if not V or not image then return; end
-    for _, button in ipairs(V:GetDescendants()) do
-        if button:IsA("TextButton") and not button:IsDescendantOf(C) then
-            button.ClipsDescendants = true;
-            local overlay = button:FindFirstChild("K4TMenuBackground");
-            if not overlay then
-                overlay = Instance.new("ImageLabel");
-                overlay.Name = "K4TMenuBackground";
-                overlay.Size = UDim2.fromScale(1, 1);
-                overlay.Position = UDim2.fromScale(0, 0);
-                overlay.BackgroundColor3 = Color3.fromRGB(16, 16, 16);
-                overlay.BackgroundTransparency = 0.18;
-                overlay.BorderSizePixel = 0;
-                overlay.ImageTransparency = 0.12;
-                overlay.ScaleType = Enum.ScaleType.Crop;
-                overlay.ZIndex = math.max(1, (button.ZIndex or 1) - 2);
-                overlay.Parent = button;
-            end
-            overlay.Image = image;
-            overlay.Visible = true;
-            -- Keep the floating button name above the image layer.
-            local textLayer = button:FindFirstChild("K4TMenuButtonText");
-            if not textLayer then
-                textLayer = Instance.new("TextLabel");
-                textLayer.Name = "K4TMenuButtonText";
-                textLayer.Size = UDim2.fromScale(1, 1);
-                textLayer.Position = UDim2.fromScale(0, 0);
-                textLayer.BackgroundTransparency = 1;
-                textLayer.TextScaled = button.TextScaled;
-                textLayer.TextWrapped = true;
-                textLayer.Font = button.Font;
-                textLayer.TextSize = button.TextSize;
-                textLayer.TextColor3 = button.TextColor3;
-                textLayer.TextStrokeColor3 = Color3.fromRGB(0, 0, 0);
-                textLayer.TextStrokeTransparency = 0.15;
-                textLayer.TextXAlignment = button.TextXAlignment;
-                textLayer.TextYAlignment = button.TextYAlignment;
-                textLayer.ZIndex = (button.ZIndex or 1) + 2;
-                textLayer.Parent = button;
-                button.TextTransparency = 1;
-                button:GetPropertyChangedSignal("Text"):Connect(function()
-                    if textLayer and textLayer.Parent then textLayer.Text = button.Text; end
-                end);
-            end
-            textLayer.Text = button.Text;
-            textLayer.TextColor3 = button.TextColor3;
-            textLayer.TextSize = button.TextSize;
-            textLayer.Visible = true;
-        end
+local _youtUIStarted = false
+local function startYOUTUI()
+    if _youtUIStarted then return end
+    _youtUIStarted = true
+    if not pcall(initializeYOUTUI) then
+        _youtUIStarted = false
     end
 end
-_G.__K4TRefreshExternalButtonBackgrounds = K4TRefreshExternalButtonBackgrounds;
-local function K4TApplyBackgroundIndex(index)
-    local imageIds = _G.__K4TBackgroundImageIds;
-    if type(imageIds) ~= "table" or #imageIds == 0 then return; end;
-    K4TBackgroundIndex = ((math.floor(index) - 1) % #imageIds) + 1;
-    _G._K4THub_UI_BgIndex = K4TBackgroundIndex;
-    local image = imageIds[K4TBackgroundIndex];
-    K4TBackgroundPreview.Image = image;
-    K4TBackgroundPreview.ScaleType = Enum.ScaleType.Crop;
-    K4TBackgroundPreview.ImageColor3 = Color3.new(1, 1, 1);
-    K4TBackgroundPreview.ImageTransparency = 0;
-    K4TBackgroundPreview.Visible = true;
-    K4TBackgroundCount.Text = tostring(K4TBackgroundIndex) .. " / " .. tostring(#imageIds);
-    local panelImage = _G.__K4TBackgroundImageLabel;
-    if panelImage and panelImage.Parent then
-        panelImage.Size = UDim2.fromScale(1, 1);
-        panelImage.Position = UDim2.fromScale(0, 0);
-        panelImage.ScaleType = Enum.ScaleType.Crop;
-        panelImage.ImageColor3 = Color3.new(1, 1, 1);
-        panelImage.Image = image;
-        panelImage.ImageTransparency = 0;
-        panelImage.Visible = true;
-    end;
-    K4TRefreshExternalButtonBackgrounds(image);
-    pcall(mi);
-end;
-K4TBackgroundPrevious.MouseButton1Click:Connect(function() K4TApplyBackgroundIndex(K4TBackgroundIndex - 1); end);
-K4TBackgroundNext.MouseButton1Click:Connect(function() K4TApplyBackgroundIndex(K4TBackgroundIndex + 1); end);
-K4TApplyBackgroundIndex(K4TBackgroundIndex);
-K4TRefreshExternalButtonBackgrounds((_G.__K4TBackgroundImageIds or {})[K4TBackgroundIndex]);
-Ki(b, "FOV", 5); Hi(b, "Custom FOV", "Custom FOV", E["Custom FOV"], 6, false, function(F) Y("Custom FOV", F); end); hi(b, "FOV", N.FOV, 7, function(F) N.FOV = math.clamp(math.floor(F), 30, 120); Y("Custom FOV", true); if W["Custom FOV"] then pcall(W["Custom FOV"], true); end; F = workspace.CurrentCamera; if F then F.FieldOfView = N.FOV; end; mi(); end); Ki(b, "SKY", 8); hi, i = Hi(b, "COLOR DEL CIELO", "Sky Changer", E["Sky Changer"], 9, false, function(F) Y("Sky Changer", F); end); Ei(i, string.upper(f or "blue"), function() f = ({blue="galaxy", galaxy="sunset", sunset="emerald", emerald="crimson", crimson="night", night="day", day="blue"})[f] or "blue"; _G.__K4TSkyChangerMode = f; if E["Sky Changer"] then J(f); end; mi(); return string.upper(f); end); n = {add = function(F, N, I) local P = {}; P.update, P.row = Hi(b, F, N, E[N], I, false, function(F) Y(N, F); end); P.refresh = function() P.update(E[N] == true); end; U[N] = P.refresh; P.refresh(); end}; n.add("Headless", "Headless Visual", 12); n.add("Korblox", "Korblox Visual", 13); Ki(b, "GUI", 14); Hi(b, "Quick Buttons", "Show Buttons", E["Show Buttons"], 16, false, function(F) Y("Show Buttons", F); end); do local F, N = si(b, "Buttons Size", nil, 16.5, function() end, false), l(Instance.new("TextBox")); N.Name = "ButtonsSizeInput"; N.Size = UDim2.fromOffset(64, 26); N.AnchorPoint = Vector2.new(1, 0.5); N.Position = UDim2.new(1,- 10, 0.5, 0); N.BackgroundColor3 = L.accentDim; N.BorderSizePixel = 0; N.TextColor3 = L.text; N.Font = Enum.Font.GothamBold; N.TextSize = 12; N.Text = tostring(_G.__K4TButtonsSize or 1); N.PlaceholderText = "0.5 - 2"; N.ClearTextOnFocus = false; N.ZIndex = 8; N.Parent = F; o(N, 5); N.FocusLost:Connect(function() N.Text = tostring(_G.__K4TSetButtonsSize (N.Text)); end); end; si(b, "RESET BUTTONS POSITIONS", "RESET", 17, function() _G.__K4TResetButtonPositions (); if _G.K4TLagger and _G.K4TLagger.ResetPosition then _G.K4TLagger.ResetPosition(); end; if _G.K4TBypass and _G.K4TBypass.ResetPosition then _G.K4TBypass.ResetPosition(); end; end, true); Hi(b, "Lock Buttons", "Lock Buttons", E["Lock Buttons"], 18, false, function(F) Y("Lock Buttons", F); end); si(b, "Hide GUI Key", "Toggle UI", 19, function() C.Visible = false; end); n = T.Visual; Ki(n, "ANIMATION", 1.5); local b = _G.__K4TAnimationPreset; if not b or not H[b] then b = ci or h[1]; end; si = Instance.new("Frame"); si.Size = UDim2.new(1, 0, 0, 42); si.BackgroundColor3 = L.row; si.BackgroundTransparency = 0.5; si.BorderSizePixel = 0; si.LayoutOrder = 1.5; si.Parent = n; o(si, 10); e(si, L.divider, 1); i = l(Instance.new("TextButton")); i.Size = UDim2.new(0, 42, 1,- 8); i.Position = UDim2.new(0, 4, 0, 4); i.BackgroundColor3 = L.accentDim; i.BackgroundTransparency = 0.2; i.BorderSizePixel = 0; i.Text = "<"; i.TextColor3 = L.text; i.TextSize = 18; i.Font = Enum.Font.GothamBlack; i.Parent = si; o(i, 7); local F = l(Instance.new("TextLabel")); F.Size = UDim2.new(1,- 100, 1, 0); F.Position = UDim2.new(0, 50, 0, 0); F.BackgroundTransparency = 1; F.TextColor3 = L.text; F.TextSize = 10; F.TextWrapped = true; F.Font = Enum.Font.GothamBold; F.Parent = si; local N = l(Instance.new("TextButton")); N.Size = UDim2.new(0, 42, 1,- 8); N.Position = UDim2.new(1,- 46, 0, 4); N.BackgroundColor3 = L.accentDim; N.BackgroundTransparency = 0.2; N.BorderSizePixel = 0; N.Text = ">"; N.TextColor3 = L.text; N.TextSize = 18; N.Font = Enum.Font.GothamBlack; N.Parent = si; o(N, 7); local function I() F.Text = tostring(b); end; local function F(P) local k = 1; for x, z in ipairs(h) do if z == b then k = x; break; end; end; k += P; b = h[if(if k < 1 then #h else k) > #h then 1 else if k < 1 then #h else k]; I(); _G.__K4TAnimationPreset = b; if E.Animaciones then W.Animaciones(true); else Y("Animaciones", true); end; pcall(mi); end; i.MouseButton1Click:Connect(function() F(- 1); end); N.MouseButton1Click:Connect(function() F(1); end); I(); local function h(F) if type(F) == "number" then return "rbxassetid://" .. tostring(F); end; if type(F) == "string" and(string.match(F, "^%d+$")) then return "rbxassetid://" .. F; end; return F; end; local F = _G.__K4TOriginalAnimations; if type(F) ~= "table" then F = setmetatable({}, {__mode = "k"}); _G.__K4TOriginalAnimations = F; end; local function I(P, k, x) x = x or {}; if next(x) == nil then for z, S in pairs(k) do if S then x[z] = S.AnimationId; end; end; end; local z = P:FindFirstChildOfClass("Humanoid"); local P, S = pcall(function() return z and(z:GetAppliedDescription()); end); if P and S then local function P(z, g) local J = tonumber(S[g]); if J and J > 0 and k[z] then x[z] = "rbxassetid://" .. tostring(J); end; end; P("idle1", "IdleAnimation"); P("idle2", "IdleAnimation"); P("walk", "WalkAnimation"); P("run", "RunAnimation"); P("jump", "JumpAnimation"); P("fall", "FallAnimation"); P("climb", "ClimbAnimation"); P("swim", "SwimAnimation"); P("swimidle", "SwimAnimation"); end; return x; end; local function P(k, x) local z = m.Character; local S = z and(z:FindFirstChild("Animate") or(z:WaitForChild("Animate", 3))); if not S then return false; end; local g = {idle1 = S:FindFirstChild("idle") and(S.idle:FindFirstChild("Animation1")), idle2 = S:FindFirstChild("idle") and(S.idle:FindFirstChild("Animation2")), walk = S:FindFirstChild("walk") and(S.walk:FindFirstChild("WalkAnim")), run = S:FindFirstChild("run") and(S.run:FindFirstChild("RunAnim")), jump = S:FindFirstChild("jump") and(S.jump:FindFirstChild("JumpAnim")), fall = S:FindFirstChild("fall") and(S.fall:FindFirstChild("FallAnim")), climb = S:FindFirstChild("climb") and(S.climb:FindFirstChild("ClimbAnim")), swim = S:FindFirstChild("swim") and(S.swim:FindFirstChild("Swim")), swimidle = S:FindFirstChild("swimidle") and(S.swimidle:FindFirstChild("SwimIdle"))}; if x then S = F[z]; if not S then return false; end; for J, f in pairs(S) do if g[J] then g[J].AnimationId = f; end; end; else local S = H[k]; if not S then return false; end; F[z] = I(z, g, F[z]); local H = S.Idle or {}; local F = {idle1 = S.Animation1 or H[1], idle2 = S.Animation2 or H[2], walk = S.WalkAnim, run = S.RunAnim, jump = S.JumpAnim, fall = S.FallAnim, climb = S.ClimbAnim, swim = S.Swim, swimidle = S.SwimIdle}; for H, I in pairs(F) do if g[H] and I then g[H].AnimationId = h(I); end; end; end; x = z:FindFirstChildOfClass("Humanoid"); if x then for h, h in ipairs(x:GetPlayingAnimationTracks()) do pcall(function() h:Stop(0); end); end; end; return true; end; function W.Animaciones(h) E["Harder Hit Anim"] = false; if h then _G.__K4TAnimationPreset = b; pcall(P, b, false); else pcall(P, nil, true); end; if U["Harder Hit Anim"] then pcall(U["Harder Hit Anim"]); end; end; local h, H = Hi(n, "Animation", "Animation", E.Animaciones, 1.6, false, function(b) Y("Animaciones", b); end); H.Name = "AnimationsMasterToggle"; H.Visible = true; H.ZIndex = 8; local b = Ei(H, E.Animaciones and "ON" or "OFF", function() Y("Animaciones", not E.Animaciones); return E.Animaciones and "ON" or "OFF"; end); local function H() h(E.Animaciones == true); b.Text = E.Animaciones and "ON" or "OFF"; end; U.Animaciones = H; H(); _G.__K4TTrackConn (m.CharacterAdded:Connect(function() if not E.Animaciones or not _G.__K4TAnimationPreset then return; end; task.wait(0.75); pcall(P, _G.__K4TAnimationPreset, false); end)); if E.Animaciones and _G.__K4TAnimationPreset then task.defer(function() task.wait(0.5); pcall(P, _G.__K4TAnimationPreset, false); end); end; N = l(Instance.new("TextLabel")); N.Size = UDim2.new(1,- 8, 0, 30); N.BackgroundTransparency = 1; N.LayoutOrder = 1.7; N.Text = "Usa < y > para aplicar y guardar automaticamente. El toggle permite activar o desactivar."; N.TextColor3 = L.textDim; N.TextSize = 10; N.Font = Enum.Font.Gotham; N.TextWrapped = true; N.TextXAlignment = Enum.TextXAlignment.Left; N.Parent = n; local HEARTLESS_MUSIC_LIBRARY={
-    {artist="LAJA",songs={
-        {name="LAJA - SETEADORA",url="https://file.garden/anQAxCXXiQfEPX90/LAJA-SETEADORA(Video%20Oficial)%20Shot.Bycheckthefootage%20%23spanishdrill%20-%20LAJA.mp3"},
-        {name="LAJA - GRRRMOSTWANTED",url="https://file.garden/anQAxCXXiQfEPX90/LAJA-GRRRMOSTWANTED(Video%20Oficial)Shot.By@checkthefootage%20%23spanishdrill.mp3"},
-        {name="LAJA - AVENTADOR",url="https://file.garden/anQAxCXXiQfEPX90/LAJA-AVENTADOR(Video%20Oficial)Shot.By@checkthefootage%23spanishdrill.mp3"},
-        {name="LAJA X POPERULIN - SHOW ME",url="https://file.garden/anQAxCXXiQfEPX90/LAJA%20X%20POPERULIN-SHOW%20ME(Video%20Oficial)Shot.By%20@checkthefootage%20%23spanishdrill.mp3"},
-        {name="LAJA X POPERULIN - LOV SHOOTOUT",url="https://file.garden/anQAxCXXiQfEPX90/LAJA%20X%20POPERULIN%20-%20LOV%20SHOOTOUT%20(Video%20Oficial)%20Shot.By%20@checkthefootage%20%23spanishdrill.mp3"},
-        {name="LAJA x HUAN62 - OTRA AMIGA",url="https://file.garden/anQAxCXXiQfEPX90/LAJA%20x%20HUAN62%20-%20OTRA%20AMIGA%20(Video%20Oficial)%20Shot.by@checkthefootage%20%23spanishdrill.mp3"},
-        {name="LAJA x HADES66 X YAMA - CUANTO GRAMO",url="https://file.garden/anQAxCXXiQfEPX90/LAJA%20x%20HADES66%20X%20YAMA%20-%20CUANTO%20GRAMO%20(VIDEO%20OFICIAL).mp3"},
-        {name="LAJA - STAY ALIVE",url="https://file.garden/anQAxCXXiQfEPX90/LAJA%20-%20STAY%20ALIVE%20(Video%20Oficial)%20Shot.by%20@checkthefootage%20%23spanishdrill.mp3"},
-        {name="LAJA - NADIE TA FRIO",url="https://file.garden/anQAxCXXiQfEPX90/LAJA%20-%20NADIE%20TA%20FRIO%20(Video%20Oficial)%20Shot.By@checkthefootage%20%23spanishdrill.mp3"},
-        {name="LAJA - MALDITO ANIMAL",url="https://file.garden/anQAxCXXiQfEPX90/LAJA%20-%20MALDITO%20ANIMAL%20(Video%20Oficial)%20Shot.by%20@checkthefootage%20%23spanishdrill.mp3"},
-        {name="LAJA - 7ELEVEN",url="https://file.garden/anQAxCXXiQfEPX90/LAJA%20-%207ELEVEN%20(Video%20Oficial)%20Shot.by%20@checkthefootage%20%23spanishdrill.mp3"},
-    }},
-    {artist="El Americano 4KT",songs={
-        {name="YO NO TENIA NA",url="https://file.garden/anQAxCXXiQfEPX90/YO%20NO%20TENIA%20NA%20%20-%20El%20Americano%204KT%20(Video%20Oficial).mp3"},
-        {name="MAMAXITA",url="https://file.garden/anQAxCXXiQfEPX90/MAMAXITA%20%20-%20EL%20AMERICANO%204KT%20(Video%20Oficial).mp3"},
-        {name="The Flow's Son Black X Kobby FREE",url="https://file.garden/anQAxCXXiQfEPX90/El%20Americano%204KT%20X%20Kobby%20FREE%20-%20The%20Flow's%20Son%20Black.mp3"},
-        {name="The Flow's Son Black",url="https://file.garden/anQAxCXXiQfEPX90/El%20Americano%204KT%20-%20The%20Flow's%20Son%20Black%20(LetraLyrics)%20Ronaldo%20es%20cabra%2C%20Messi%20es%20winner%20cap.mp3"},
-        {name="COMO ASI",url="https://file.garden/anQAxCXXiQfEPX90/EL%20AMERICANO%204KT%20-%20COMO%20ASI%20(video%20oficial).mp3"},
-    }},
-    {artist="LIL NAAY",songs={
-        {name="BABY SUPREME",url="https://file.garden/anQAxCXXiQfEPX90/LIL%20NAAY%20-%20BABY%20SUPREME.mp3"},
-        {name="PRENDE",url="https://file.garden/anQAxCXXiQfEPX90/LIL%20NAAY%20-%20PRENDE%20VIDEO%20OFFICIAL.mp3"},
-        {name="PERRA",url="https://file.garden/anQAxCXXiQfEPX90/LIL%20NAAY%20-%20PERRA%20(%20VIDEO%20OFFICIAL%20).mp3"},
-        {name="PERFECT",url="https://file.garden/anQAxCXXiQfEPX90/LIL%20NAAY%20-%20PERFECT.mp3"},
-    }},
-    {artist="HUAN 62",songs={{name="CHIQUITA",url="https://file.garden/anQAxCXXiQfEPX90/CHIQUITA%20-%20HUAN%2062%20-%20(V%C3%ADdeo%20Oficial).mp3"}}},
-    {artist="XXXTENTACION",songs={{name="Hope",url="https://file.garden/anQAxCXXiQfEPX90/XXXTENTACION%20-%20Hope%20%20Lyrics.mp3"}}},
-    {artist="Artista Desconocido",songs={{name="Desconocido - Beretta",url="https://file.garden/anQAxCXXiQfEPX90/Beretta%20-%20video%20oficial.mp3"}}},
-}
-local _4ktMusicRows={{}}; local _4ktActiveMusicRow=nil; local _4ktMusicSound=nil; local _4ktMusicGeneration=0; local _4ktMusicFileExists=function(path) if typeof(isfile)~="function" then return false end; local ok,res=pcall(isfile,path); return ok and res==true end; local _4ktValidAudio=function(data) if type(data)~="string" or #data<2048 then return false end; local h=data:sub(1,256):lower(); return not(h:find("<html",1,true) or h:find("<!doctype",1,true) or h:find("access denied",1,true) or h:find("not found",1,true) or h:find("error",1,true)) end; local _4ktDownloadAudio=function(url,path) if typeof(writefile)~="function" then return false end; local req=request or http_request or(syn and syn.request) or(fluxus and fluxus.request); local data; if req then local ok,res=pcall(function() return req({Url=url,Method="GET"}) end); if ok and type(res)=="table" and tonumber(res.StatusCode or 0)>=200 and tonumber(res.StatusCode or 0)<300 then data=res.Body end end; if not data then local ok,res=pcall(function() return game:HttpGet(url,true) end); if ok then data=res end end; if not _4ktValidAudio(data) then return false end; return pcall(writefile,path,data) end; local _4ktStopMusic=function() _4ktMusicGeneration+=1; local _4ktOldSound=_4ktMusicSound; _4ktMusicSound=nil; if _4ktOldSound then pcall(function() _4ktOldSound:Stop(); _4ktOldSound:Destroy() end) end; if _4ktActiveMusicRow and _4ktActiveMusicRow.paint then pcall(_4ktActiveMusicRow.paint,false) end; _4ktActiveMusicRow=nil end; local _4ktMusicAsset=function(path) local f=typeof(getcustomasset)=="function" and getcustomasset or(typeof(getsynasset)=="function" and getsynasset); if not f then return nil end; local ok,res=pcall(f,path); return ok and type(res)=="string" and res or nil end; local _4ktMusicPage=T.Animations; local _4ktMusicOrder=0; local function _4ktAddMusicRow(song,order) local row=Instance.new("Frame"); row.Name="Music_"..tostring(order); row.Size=UDim2.new(1,0,0,40); row.BackgroundColor3=L.row; row.BackgroundTransparency=0.18; row.BorderSizePixel=0; row.LayoutOrder=order; row.Parent=_4ktMusicPage; o(row,8); e(row,L.divider,1); local label=l(Instance.new("TextLabel")); label.Size=UDim2.new(1,-62,1,0); label.Position=UDim2.new(0,10,0,0); label.BackgroundTransparency=1; label.Text=song.name; label.TextColor3=L.text; label.TextSize=9; label.Font=Enum.Font.GothamBold; label.TextXAlignment=Enum.TextXAlignment.Left; label.TextTruncate=Enum.TextTruncate.AtEnd; label.Parent=row; local btn=l(Instance.new("TextButton")); btn.Name="MusicToggle"; btn.Size=UDim2.fromOffset(60,24); btn.Position=UDim2.new(1,-68,0.5,-12); btn.BackgroundColor3=L.accentDim; btn.BorderSizePixel=0; btn.Text="OFF"; btn.TextColor3=L.text; btn.TextSize=8; btn.Font=Enum.Font.GothamBlack; btn.TextXAlignment=Enum.TextXAlignment.Center; btn.Parent=row; o(btn,5); e(btn,L.divider,1); local state={{active=false}}; local function paint(on) state.active=on; row.BackgroundTransparency=on and 0.02 or 0.18; btn.Text=on and "■  STOP" or "▶  PLAY"; btn.BackgroundColor3=on and Color3.fromRGB(62, 62, 62) or L.accentDim; btn.Text=on and "ON" or "OFF" end; local function play() _4ktStopMusic(); local _4ktRequestGeneration=_4ktMusicGeneration; _4ktActiveMusicRow={paint=paint}; paint(true); local path="4KT_DUELS_Music_"..tostring(order)..".mp3"; if not _4ktMusicFileExists(path) then local ok=_4ktDownloadAudio(song.url,path); if _4ktRequestGeneration~=_4ktMusicGeneration then paint(false); return end; if not ok then warn("4KT MUSIC: no se pudo descargar "..tostring(song.name)); _4ktStopMusic(); return end end; if _4ktRequestGeneration~=_4ktMusicGeneration then paint(false); return end; local asset=_4ktMusicAsset(path); if not asset then warn("4KT MUSIC: getcustomasset no disponible"); _4ktStopMusic(); return end; if _4ktRequestGeneration~=_4ktMusicGeneration then paint(false); return end; local _4ktNewSound=Instance.new("Sound"); _4ktNewSound.Name="4KTDuelsMusicPlayer"; _4ktNewSound.SoundId=asset; _4ktNewSound.Volume=0.85; _4ktNewSound.Looped=true; _4ktNewSound.Parent=game:GetService("SoundService"); _4ktMusicSound=_4ktNewSound; task.spawn(function() local deadline=os.clock()+8; while _4ktRequestGeneration==_4ktMusicGeneration and _4ktMusicSound==_4ktNewSound and _4ktNewSound.Parent and not _4ktNewSound.IsLoaded and os.clock()<deadline do task.wait(0.1) end; if _4ktRequestGeneration==_4ktMusicGeneration and _4ktMusicSound==_4ktNewSound and _4ktNewSound.Parent then pcall(function() _4ktNewSound:Play() end) end end); pcall(function() if typeof(writefile)=="function" then writefile("4KT_DUELS_Music_Config.json",game:GetService("HttpService"):JSONEncode({track=order,name=song.name})) end end) end; btn.MouseButton1Click:Connect(function() if _4ktActiveMusicRow and _4ktActiveMusicRow.paint==paint then _4ktStopMusic(); paint(false) else play() end end); table.insert(_4ktMusicRows,row) end; for _,group in ipairs(HEARTLESS_MUSIC_LIBRARY) do _4ktMusicOrder+=1; Ki(_4ktMusicPage,string.upper(group.artist),_4ktMusicOrder); for _,song in ipairs(group.songs) do _4ktMusicOrder+=1; _4ktAddMusicRow(song,_4ktMusicOrder) end end; local h, H, b = T.Keybinds, {}, 0; local function F(N, I, P, k)
-    if H[I] then return H[I]; end;
-    b += 1;
-    P = Instance.new("Frame");
-    P.Name = "Keybind_" .. string.gsub(I, "[^%w_]", "_");
-    P.Size = UDim2.new(1, 0, 0, A and 56 or 42);
-    P.BackgroundColor3 = L.row;
-    P.BackgroundTransparency = 0.5;
-    P.BorderSizePixel = 0;
-    P.LayoutOrder = b;
-    P.Parent = k or h;
-    o(P, 10);
-    e(P, L.divider, 1);
-    local label = l(Instance.new("TextLabel"));
-    label.BackgroundTransparency = 1;
-    label.Text = N;
-    label.TextColor3 = L.text;
-    label.TextSize = Q.textSize;
-    label.Font = Enum.Font.GothamBold;
-    label.TextXAlignment = Enum.TextXAlignment.Left;
-    label.TextTruncate = Enum.TextTruncate.AtEnd;
-    label.Parent = P;
-    local bindButton = l(Instance.new("TextButton"));
-    bindButton.Name = "BindButton";
-    bindButton.BackgroundColor3 = L.accent;
-    bindButton.BackgroundTransparency = 0.06;
-    bindButton.BorderSizePixel = 0;
-    bindButton.TextColor3 = L.bgDark;
-    bindButton.TextSize = A and 9 or 10;
-    bindButton.Font = Enum.Font.GothamBold;
-    bindButton.AutoButtonColor = false;
-    bindButton.Parent = P;
-    o(bindButton, 7);
-    e(bindButton, L.textDim, 1);
-    if A then
-        label.Size = UDim2.new(1, -24, 0, 18);
-        label.Position = UDim2.new(0, 12, 0, 4);
-        bindButton.Size = UDim2.new(1, -24, 0, 24);
-        bindButton.Position = UDim2.new(0, 12, 0, 27);
-        bindButton.TextTruncate = Enum.TextTruncate.AtEnd;
-    else
-        label.Size = UDim2.new(1, -132, 1, 0);
-        label.Position = UDim2.new(0, 12, 0, 0);
-        bindButton.Size = UDim2.fromOffset(98, 28);
-        bindButton.Position = UDim2.new(1, -106, 0.5, -14);
-    end;
-    local function updateBinding()
-        local key = q[I];
-        bindButton.Text = key and(D(key)) or "BIND";
-        bindButton.BackgroundColor3 = L.accent;
-        bindButton.TextColor3 = L.bgDark;
-    end;
-    bindButton.MouseButton1Click:Connect(function() u(bindButton, I); end);
-    table.insert(w, bindButton);
-    local previous = U[I];
-    U[I] = function()
-        if previous then pcall(previous); end;
-        updateBinding();
-    end;
-    H[I] = P;
-    updateBinding();
-    return P;
-end;
-Ki(h, "KEYBINDS",- 100); i = {{"Bat Aimbot", "Aimbot"}, {"TP Bat", "TP Bat"}, {"Anti Bat", "Anti Bat"}, {"Drop Brainrot", "Drop", true}, {"TP Down", "TP Down", true}, {"Insta Reset", "Insta Reset", true}, {"Toggle UI", "Toggle UI"}}; for h, h in ipairs(i) do F(h[1], h[2], h[3] == true); end; local h, H, b = "Movement", {Movement = "Speed", Combat = "Combat", Visual = "Visual", Animations = "Musics", Keybinds = "Keybinds"}, {"Movement", "Combat", "Visual", "Animations", "Keybinds"}; for F, N in ipairs(b) do local b = l(Instance.new("TextButton")); b.Name = N .. "Button"; b.Size = UDim2.new(0.2, -5, 0, Q.categoryH); b.BackgroundColor3 = Color3.fromRGB(22, 22, 22); b.BackgroundTransparency = N == h and 0.2 or 0.3; b.BorderSizePixel = 0; b.Text = H[N] or(string.upper(N)); b.TextColor3 = L.text; b.TextSize = 10; b.Font = Enum.Font.GothamBold; b.LayoutOrder = F; b.Parent = K; o(b, 6); local K4TTabFloatScale = Instance.new("UIScale", b); K4TTabFloatScale.Name = "TabFloatAnimationScale"; K4TTabFloatScale.Scale = 1; Ei = Instance.new("Frame"); Ei.Name = "Indicator"; Ei.Size = UDim2.new(0, 18, 0, 2); Ei.Position = UDim2.new(0.5,- 9, 1,- 2); Ei.BackgroundColor3 = Color3.fromRGB(189, 189, 189); Ei.BackgroundTransparency = N == h and 0.3 or 1; Ei.BorderSizePixel = 0; Ei.Parent = b; b.MouseButton1Click:Connect(function() if h == N then return; end; h = N; K4TTabFloatScale.Scale = 0.9; Z(K4TTabFloatScale, {Scale = 1}, 0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out); for Q, H in pairs(T) do local F = Q == N; H.Visible = F; if F then H = p[Q]; local pageRef = T[Q]; if H and pageRef then H.Scale = 0.975; pageRef.Position = UDim2.fromOffset(18, 0); Z(H, {Scale = 1}, 0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out); Z(pageRef, {Position = UDim2.fromOffset(0, 0)}, 0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.Out); end; end; end; for Q, H in ipairs(K:GetChildren()) do if H:IsA("TextButton") then Q = H.Name == N .. "Button"; Z(H, {TextColor3 = L.text, BackgroundTransparency = Q and 0.16 or 0.3}, 0.18); local F = H:FindFirstChild("Indicator"); if F then Z(F, {BackgroundTransparency = Q and 0.15 or 1, Size = UDim2.new(0, Q and 28 or 12, 0, 2), Position = UDim2.new(0.5, Q and- 14 or- 6, 1,- 2)}, 0.2); end; end; end; end); b.MouseEnter:Connect(function() if h ~= N then Z(b, {TextColor3 = L.text, BackgroundTransparency = 0.25}); end; end); b.MouseLeave:Connect(function() if h ~= N then Z(b, {TextColor3 = L.text, BackgroundTransparency = 0.3}); end; end); end; ii = function() for Q, Q in ipairs(K:GetChildren()) do if Q:IsA("TextButton") then Q.TextColor3 = L.text; end; end; end; ii(); local K = Instance.new("TextButton"); l(K); K.Name = "K4TRestoreButton"; K.Size = UDim2.new(0, 120, 0, 30); i = _G._K4THub_UI_ModernMiniPos; K.Position = i and(UDim2.fromOffset(i.x or 6, i.y or 54)) or(UDim2.new(0, 6, 0, 54)); K.BackgroundColor3 = L.bgDark; K.BorderSizePixel = 0; K.Text = "CYPHER DUELS"; K.TextColor3 = L.text; K.TextSize = 11; K.Font = Enum.Font.GothamBlack; K.Visible = not C.Visible; K.ZIndex = 900; K.Parent = V; o(K, 8); e(K, Color3.fromRGB(45, 45, 45), 1.2); a(K, K); s.MouseButton1Click:Connect(function() if _G.__setPanelVisible then _G.__setPanelVisible (false); else C.Visible = false; end; end); K.MouseButton1Click:Connect(function() if _G.__setPanelVisible then _G.__setPanelVisible (true); else C.Visible = true; end; end); C:GetPropertyChangedSignal("Visible"):Connect(function() _G.__K4TPanelVisible = C.Visible; E["Toggle UI"] = C.Visible; K.Visible = not C.Visible; mi(); end); local function i() local Q = workspace.CurrentCamera; if not Q then return; end; local h = Q.ViewportSize; if h.X <= 0 or h.Y <= 0 then return; end; local H, s = math.max(1, h.X - 12), math.max(1, h.Y - (A and 16 or 60)); if A then C.Size = UDim2.new(0, math.min(H, math.floor(h.X * 0.40)), 0, math.min(s, math.max(200, math.floor(h.Y - 16)))); else C.Size = UDim2.new(0, math.min(400, H), 0, math.min(560, s)); end; Q = {C, K}; for K, K in ipairs(Q) do H = K.Position; v(K, H.X.Scale, H.X.Offset, H.Y.Scale, H.Y.Offset); end; end; i(); local K; local function Q() if K then K:Disconnect(); K = nil; end; local h = workspace.CurrentCamera; if h then K = _G.__K4TTrackConn (h:GetPropertyChangedSignal("ViewportSize"):Connect(function() task.defer(i); end)); end; task.defer(i); end; _G.__K4TTrackConn (workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(Q)); Q(); end)();
-                                            _G.__K4TRegisterThemeRoot (V);
-                                            task.spawn(function() local K = Instance.new("Frame"); K.Size = UDim2.new(1, 0, 1, 0); K.BackgroundColor3 = Color3.fromRGB(0, 0, 0); K.BackgroundTransparency = 1; K.BorderSizePixel = 0; K.ZIndex = 10000; K.Parent = V; X:Create(K, TweenInfo.new(0.08, Enum.EasingStyle.Quad), {BackgroundTransparency = 0.45}):Play(); task.wait(0.12); X:Create(K, TweenInfo.new(0.25, Enum.EasingStyle.Quad), {BackgroundTransparency = 1}):Play(); task.wait(0.3); pcall(function() K:Destroy(); end); end);
-                                            (function() local function K(X) if not X then return "..."; end; return D(X); end; _G.__K4TTrackConn (R.InputBegan:Connect(function(X, i) if B and j then local Q, h = j, X.UserInputType == Enum.UserInputType.Touch or X.UserInputType == Enum.UserInputType.MouseButton1; if t(X) or h or(Ri(X)) then if h or X.KeyCode == Enum.KeyCode.Escape or G(X) and Q ~= "Toggle UI" then q[Q] = nil; local h = (B.Size.X.Offset == 42 or(B:GetAttribute("MiniUIBind"))) and "-" or "BIND"; B.Text = h; elseif Ri(X) then local h = Xi(X); q[Q] = h; B.Text = d[h] or h; else q[Q] = X.KeyCode; B.Text = K(X.KeyCode); end; B.BackgroundColor3 = Color3.fromRGB(227, 227, 227); B.TextColor3 = Color3.fromRGB(124, 124, 124); B, j = nil, nil; mi(); if Q and U[Q] then U[Q](); end; local h = y[Q]; if h and h.bindCircle then local A = q[Q]; h.bindCircle.Text = A and(K(A)) or "-"; end; return; end; end; if R:GetFocusedTextBox() then return; end; local K = q["Carry Speed"]; local Q, h = K ~= nil and(t(X) and X.KeyCode == K or Ri(X) and Xi(X) == K), q.SelectNormalMode; if h ~= nil and(t(X) and X.KeyCode == h or Ri(X) and Xi(X) == h) then if FeatureToggles.SelectNormalMode then FeatureToggles.SelectNormalMode(); end; pcall(function() if _G.__refreshSpeedBoost then _G.__refreshSpeedBoost (); end; end); pcall(function() if _G.__refreshSpeedBillboards then _G.__refreshSpeedBillboards (); end; end); mi(); return; end; if Q then if FeatureToggles["Carry Speed"] then FeatureToggles["Carry Speed"](); else h = not E["Carry Speed"]; E["Carry Speed"] = h; O = h; if W["Carry Speed"] then W["Carry Speed"](h); end; if U["Carry Speed"] then U["Carry Speed"](); end; mi(); end; return; end; K = q.Drop; if K ~= nil and(t(X) and X.KeyCode == K or Ri(X) and Xi(X) == K) then if FeatureToggles.Drop then FeatureToggles.Drop("keybind"); end; return; end; if i and not M[X.UserInputType] then return; end; if t(X) then for A, H in pairs(q) do if X.KeyCode == H then if FeatureToggles[A] then if A == "Drop" then FeatureToggles[A]("keybind"); else FeatureToggles[A](); end; else Q = not E[A]; E[A] = Q; mi(); if W[A] then W[A](Q); end; if U[A] then U[A](); end; end; end; end; end; if Ri(X) then Q = Xi(X); for A, H in pairs(q) do if H == Q then if FeatureToggles[A] then if A == "Drop" then FeatureToggles[A]("keybind"); else FeatureToggles[A](); end; else h = not E[A]; E[A] = h; mi(); if W[A] then W[A](h); end; if U[A] then U[A](); end; end; end; end; end; if not i and not R:GetFocusedTextBox() then if Ri(X) then if Xi(X) == q.BypassAuto then if FeatureToggles.BypassAuto then FeatureToggles.BypassAuto(); end; return; end; else K = q.BypassAuto; if K and X.KeyCode == K then if FeatureToggles.BypassAuto then FeatureToggles.BypassAuto(); end; return; end; end; end; end)); end)();
-                                            (function() local K = _G.__K4TInfJumpState or {}; _G.__K4TInfJumpState = K; K.conn = K.conn or nil; K.lastJumpTime = K.lastJumpTime or 0; K.manualLock = false; local function X() return false; end; local function i() if(_G.__K4TInfJumpMode or "hold") ~= "manual" or K.manualLock then return; end; K.manualLock = true; local Q = m.Character; local h, A = Q and(Q:FindFirstChildOfClass("Humanoid")), Q and(Q:FindFirstChild("HumanoidRootPart")); if not h or not A then K.manualLock = false; return; end; h = tick(); if h - K.lastJumpTime < 0.08 then K.manualLock = false; return; end; K.lastJumpTime = h; A.Velocity = Vector3.new(A.Velocity.X, 55, A.Velocity.Z); task.delay(0.14, function() K.manualLock = false; end); end; _G.__K4TTrackConn (R.InputBegan:Connect(function(Q, h) if h then return; end; if Q.KeyCode == Enum.KeyCode.Space or Q.KeyCode == Enum.KeyCode.ButtonA then if(_G.__K4TInfJumpMode or "hold") == "manual" then i(); return; end; if not X() then K.lastJumpTime = tick() - 0.08; end; end; end)); function startInfJump() if K.conn then K.conn:Disconnect(); K.conn = nil; end; K.conn = c.Heartbeat:Connect(function() if not E["Inf Jump"] or(_G.__K4TInfJumpMode or "hold") ~= "hold" then return; end; if X() then return; end; pcall(function() local X = m.Character; if not X then return; end; local c = X:FindFirstChildOfClass("Humanoid"); if not c then return; end; local i = X:FindFirstChild("HumanoidRootPart"); if not i then return; end; X = tick(); if(R:IsKeyDown(Enum.KeyCode.Space) or(R:IsKeyDown(Enum.KeyCode.ButtonA)) or c.Jump == true) and X - K.lastJumpTime >= 0.08 then K.lastJumpTime = X; local R = i.Velocity; i.Velocity = Vector3.new(R.X, 55, R.Z); end; end); end); end; function stopInfJump() if K.conn then K.conn:Disconnect(); K.conn = nil; end; end; _G.__K4TTrackStopper (stopInfJump); W["Inf Jump"] = function(K) if K and(_G.__K4TInfJumpMode or "hold") == "hold" then startInfJump(); else stopInfJump(); end; end; if E["Inf Jump"] and(_G.__K4TInfJumpMode or "hold") == "hold" then startInfJump(); end; _G.__K4TTrackConn (m.CharacterAdded:Connect(function() if E["Inf Jump"] and(_G.__K4TInfJumpMode or "hold") == "hold" then task.wait(0.5); stopInfJump(); startInfJump(); end; end)); end)();
-                                            V.Enabled = true;
-                                            task.defer(function() local K = {"FPS Boost", "Anti Lag", "Optimizer"}; for R, R in ipairs(K) do if E[R] and W[R] then pcall(function() W[R](true); end); end; end; end);
-                                        end
+
+task.defer(function()
+    startYOUTUI()
+end)
