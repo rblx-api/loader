@@ -1,9754 +1,15663 @@
-local t1, v1, v2, f1, v3, v4, v5, f2
-local v6, v7, f3, f4, v8, f5, f6, v9
-local v10, f7, f8, v11, f9, t2, v12, f10
-local v13, v14, v15, f11, f12, t3, v16, v17
-local f13, f14, f15, f16, v18, f17, v19, f18
-local t4, v20, f19, f20, v21, v22, f21, t5
-local v23, v24, f22, v25, v26, f23, f24, f25
-local v27, v28, v29, v30
-while true do
-	local _continue67 = false
-	task.wait()
-	if game:IsLoaded() then
-		if getgenv().SxeAuth then
-			print("[SxeAuth] Script already ran!")
-			return
-		end
-		getgenv().SxeAuth = true
-		if not Key then
-			return (game:GetService("Players").LocalPlayer:Kick("[SxeAuth] Script Key Not Set."))
-		end
-		if type(Key) ~= "string" then
-			return (game:GetService("Players").LocalPlayer:Kick("[SxeAuth] Incorrect Key format."))
-		end
-		if typeof(Key) ~= "string" then
-			return (game:GetService("Players").LocalPlayer:Kick("[SxeAuth] Incorrect Key format."))
-		end
-		if #Key ~= 16 then
-			return (game:GetService("Players").LocalPlayer:Kick("[SxeAuth] Incorrect Key format."))
-		end
-		local LocalizationService = game:GetService("LocalizationService")
-		local t6 = { US = true, CA = true, MX = true }
-		local v31 = LocalizationService
-		local v32 = t6
-		local Key2 = Key
-		v1 = false
-		v2 = "N/A"
-		local v33 = tick()
-		local GetClientId = game:GetService("RbxAnalyticsService"):GetClientId()
-		local v34 = gethwid() .. "-" .. GetClientId
-		f1 = nil
-		v3 = nil
-		local v35, v36
-		local v37 = identifyexecutor()
-		getgenv().SxeAuthLoaded = false
-		local find = string.find
-		local byte = string.byte
-		local request2 = http.request
-		local f26 = nil
-
-		local function f27()
-			local function f28(...)
-				while true do
-					if (nil)() then
-						(nil)()
-					end
-				end
-			end
-
-			f28()
-			while true do
-			end
-		end
-
-		local function f29()
-			local game2 = game
-			local f30 = game2.GetService
-			while true do
-				f30 = f30(game2, "Players")
-			end
-		end
-
-		local function f31(p1)
-			if type(p1) ~= "number" then
-				return (print("Input is not a number."))
-			end
-			if 0 <= p1 then
-				return p1 - p1 % 1
-			end
-			if p1 % 1 == 0 then
-				return p1
-			end
-			return p1 - p1 % 1 - 1
-		end
-
-		local v38 = byte
-
-		local function f32(p1, p2)
-			if type(p1) ~= type(p2) then
-				return false
-			end
-			local v1
-			if type(p1) ~= "string" then
-				v1 = p1 == p2
-				return v1
-			end
-			if #p1 ~= #p2 then
-				return false
-			end
-			local v2 = 0
-			for v3 = 1, #p1 do
-				local _ = bit32.bor
-				bit32.bxor(v38(p1, v3), v38(p2, v3))
-				v2 = bit32.bor()
-			end
-			local v4
-			v4 = v2 == 0
-			return v4
-		end
-
-		local function f33(p1)
-			local v1 = 0
-			for v2 = 1, #p1 do
-				v1 = (v1 + string.byte(p1, v2) * v2) % 1000000
-			end
-			return v1
-		end
-
-		local function f34(...)
-			local v1 = nil
-			if not 48 then
-				v1 = 0
-			end
-			return v1
-		end
-
-		local function f35(p1)
-			return (bit32.band(p1, 4294967295))
-		end
-
-		local v39 = f31
-		local v40 = f35
-
-		local function f36(...)
-			local f37, v1
-			if false then
-				v1 = f37(nil)
-				f37 = bit32
-				return (v40(f37.bxor(v1, 2779096485) + 1831565813))
-			end
-			repeat
-				local v2 = ...
-			until -2 < v2 and v2 < 2
-			return nil
-		end
-
-		local v41 = f31
-
-		local function f38(...)
-			while true do
-				local v1 = ...
-				if v1 == nil then
-					error()
-					if -2 < v1 and v1 < 2 then
-						return nil
-					end
-				end
-			end
-		end
-
-		local function f39()
-			local function f40()
-			end
-			return (("%*"):format(f40))
-		end
-
-		local t7 = {}
-		v4 = nil
-		local t8 = {
-			["\\"] = "\\",
-			["\""] = "\"",
-			["\8"] = "b",
-			["\12"] = "f",
-			["\n"] = "n",
-			["\r"] = "r",
-			["\t"] = "t"
-		}
-		local t9 = { ["/"] = "/" }
-		pairs(t1)
-		local v42 = t8
-
-		local function f41(...)
-			repeat
-				local v1 = ...
-			until not v42[v1]
-			while true do
-			end
-		end
-
-		t1 = function()
-			return "null"
-		end
-
-		local function f42(p1, p2)
-			local t1 = {}
-			if not p2 then
-				p2 = {}
-			end
-			if p2[p1] then
-				error("circular reference")
-			end
-			p2[p1] = true
-			if rawget(p1, 1) == nil and next(p1) ~= nil then
-				for v1, v2 in pairs(p1) do
-					if type(v1) ~= "string" then
-						error("invalid table: mixed or invalid key types")
-					end
-					table.insert(t1, v4(v1, p2) .. ":" .. v4(v2, p2))
-				end
-				p2[p1] = nil
-				return "{" .. table.concat(t1, ",") .. "}"
-			end
-			local v3 = 0
-			for v4, _ in pairs(p1) do
-				if type(v4) ~= "number" then
-					error("invalid table: mixed or invalid key types")
-				end
-				v3 = v3 + 1
-			end
-			if v3 ~= #p1 then
-				error("invalid table: sparse array")
-			end
-			for _, v5 in ipairs(p1) do
-				table.insert(t1, v4(v5, p2))
-			end
-			p2[p1] = nil
-			return "[" .. table.concat(t1, ",") .. "]"
-		end
-
-		local v43 = f41
-
-		local function f43(p1)
-			return "\"" .. p1:gsub("[%z\1-\31\\\"]", v43) .. "\""
-		end
-
-		local function f44(p1)
-			if not (p1 == p1 and not (p1 <= -math.huge) and not (math.huge <= p1)) then
-				error("unexpected number value '" .. tostring(p1) .. "'")
-			end
-			return (string.format("%.14g", p1))
-		end
-
-		local t10 = { ["nil"] = t1, table = f42, string = f43, number = f44 }
-		v5 = tostring
-		t10.boolean = v5
-		local v44 = t10
-
-		v4 = function(p1, p2)
-			local f45 = type
-			local f46 = p1
-			repeat
-				f45 = f45(f46)
-				f46 = v44[f45]
-			until f46
-			return (f46(p1, p2))
-		end
-
-		v5 = "encode"
-
-		local function f47(p1)
-			return (v4(p1))
-		end
-
-		t7[v5] = f47
-		v5 = nil
-
-		local function f48(...)
-			select(...)
-			return {}
-		end
-
-		local v45 = f48(" ", "\t", "\r", "\n")
-		local v46 = f48(" ", "\t", "\r", "\n", "]", "}", ",")
-		local v47 = f48("\\", "/", "\"", "b", "f", "n", "r", "t", "u")
-		local v48 = f48("true", "false", "null")
-		local t11 = { ["true"] = true, ["false"] = false, null = nil }
-
-		local function f49(...)
-			return nil
-		end
-
-		local function f50(p1, _, _)
-			local v1 = 1
-			local v2 = 1
-			while true do
-				v2 = v2 + 1
-				if p1:sub(nil, nil) == "\n" then
-					v1 = v1 + 1
-					v2 = 1
-				end
-			end
-		end
-
-		local function f51(p1)
-			local _ = math.floor
-			if p1 <= 127 then
-				return (string.char(p1))
-			end
-			if p1 <= 2047 then
-				return (string.char(math.floor(p1 / 64) + 192, p1 % 64 + 128))
-			end
-			if p1 <= 65535 then
-				return (string.char(
-					math.floor(p1 / 4096) + 224,
-					math.floor(p1 % 4096 / 64) + 128,
-					p1 % 64 + 128
-				))
-			end
-			if p1 <= 1114111 then
-				return (string.char(
-					math.floor(p1 / 262144) + 240,
-					math.floor(p1 % 262144 / 4096) + 128,
-					math.floor(p1 % 4096 / 64) + 128,
-					p1 % 64 + 128
-				))
-			end
-			error(string.format("invalid unicode codepoint '%x'", p1))
-		end
-
-		local v49 = f51
-
-		local function f52(...)
-			local v1, v2
-			repeat
-				local v3 = ...
-				v2 = tonumber(v3:sub(1, 4), 16)
-				v1 = tonumber(v3:sub(7, 10), 16)
-			until v1
-			return (v49((v2 - 55296) * 1024 + (v1 - 56320) + 65536))
-		end
-
-		local v50 = f50
-		local v51 = f52
-		local v52 = v47
-		local v53 = t9
-
-		local function f53(p1, p2)
-			local v1 = nil
-			local v2 = ""
-			local v3 = p2 + 1
-			local v4 = v3
-			while v4 <= #p1 do
-				local byte2 = p1:byte(v4)
-				if byte2 < 32 then
-					v50(p1, v4, "control character in string")
-					v1 = p1
-				elseif byte2 == 92 then
-					local v5 = v2 .. p1:sub(v3, v4 - 1)
-					v4 = v4 + 1
-					local sub = p1:sub(v4, v4)
-					if sub == "u" then
-						v1 = p1:match("^[dD][89aAbB]%x%x\\u%x%x%x%x", v4 + 1)
-						if not v1 then
-							v1 = p1:match("^%x%x%x%x", v4 + 1)
-						end
-						if not v1 then
-							v1 = v50(p1, v4 - 1, "invalid unicode escape in string")
-						end
-						v2 = v5 .. v51(v1)
-						v4 = v4 + #v1
-					else
-						if not v52[sub] then
-							v50(p1, v4 - 1, "invalid escape char '" .. sub .. "' in string")
-						end
-						v1 = v53[sub]
-						v2 = v5 .. v1
-					end
-					v3 = v4 + 1
-				else
-					if byte2 == 34 then
-						return v2 .. p1:sub(v3, v4 - 1), v4 + 1
-					end
-					v1 = v4
-				end
-				v4 = v4 + 1
-			end
-			v50(p1, p2, v1)
-		end
-
-		local v54 = f49
-		local v55 = v46
-		local v56 = f50
-
-		local function f54(...)
-			local v1, v2, v3, v4, v5
-			repeat
-				v5, v4 = ...
-				v3 = v54(v5, v4, v55)
-				v2 = v5:sub(v4, v3 - 1)
-				v1 = tonumber(v2)
-			until not v1
-			v56(v5, v4, "invalid number '" .. v2 .. "'")
-			return v1, v3
-		end
-
-		local v57 = f49
-		local v58 = v46
-		local v59 = v48
-		local v60 = f50
-		local v61 = t11
-
-		local function f55(...)
-			while true do
-			end
-			v60(nil, nil, "invalid literal '" .. nil .. "'")
-			return v61[nil], nil
-		end
-
-		local v62 = f49
-		local v63 = v45
-		local v64 = f50
-
-		local function f56(p1, p2)
-			local t1 = {}
-			local v1 = 1
-			local v2 = p2 + 1
-			local _leave2 = false
-			local v3
-			while true do
-				v3 = v62(p1, v2, v63, true)
-				if p1:sub(v3, v3) == "]" then
-					break
-				end
-				local v4, v5
-				v5, v4 = v5(p1, v3)
-				t1[v1] = v5
-				v1 = v1 + 1
-				local v6 = v62(p1, v4, v63, true)
-				local sub2 = p1:sub(v6, v6)
-				v2 = v6 + 1
-				if sub2 == "]" then
-					_leave2 = true
-					break
-				end
-				if sub2 ~= "," then
-					v64(p1, v2, "expected ']' or ','")
-				end
-			end
-			if not _leave2 then
-				v2 = v3 + 1
-			end
-			return t1, v2
-		end
-
-		local v65 = f49
-		local v66 = v45
-		local v67 = f50
-
-		local function f57(p1, p2)
-			local t1 = {}
-			local v1 = p2 + 1
-			local _leave3 = false
-			local v2, v3
-			while true do
-				v3 = v65(p1, v1, v66, true)
-				if p1:sub(v3, v3) == "}" then
-					break
-				end
-				if p1:sub(v3, v3) ~= "\"" then
-					v67(p1, v3, "expected string for key")
-				end
-				local v4, v5
-				v5, v4 = v5(p1, v3)
-				local v6 = v65(p1, v4, v66, true)
-				if p1:sub(v6, v6) == ":" then
-					v2 = v6
-				else
-					v2 = "expected ':' after key"
-					v67(p1, v6, v2)
-				end
-				local v7, v8
-				v8, v7 = v5(p1, (v65(p1, v6 + 1, v2, true)))
-				t1[v5] = v8
-				local v9 = v65(p1, v7, v66, true)
-				local sub3 = p1:sub(v9, v9)
-				v1 = v9 + 1
-				if sub3 == "}" then
-					_leave3 = true
-					break
-				end
-				if sub3 ~= "," then
-					v67(p1, v1, "expected '}' or ','")
-				end
-			end
-			if not _leave3 then
-				v1 = v3 + 1
-			end
-			return t1, v1
-		end
-
-		local t12 = {
-			["\""] = f53,
-			["0"] = f54,
-			["1"] = f54,
-			["2"] = f54,
-			["3"] = f54,
-			["4"] = f54,
-			["5"] = f54,
-			["6"] = f54,
-			["7"] = f54,
-			["8"] = f54,
-			["9"] = f54,
-			["-"] = f54,
-			t = f55,
-			f = f55,
-			n = f55,
-			["["] = f56,
-			["{"] = f57
-		}
-		local v68 = t12
-		local v69 = f50
-
-		v5 = function(p1, p2)
-			local sub4 = p1:sub(p2, p2)
-			local f58 = v68[sub4]
-			if f58 then
-				return (f58(p1, p2))
-			end
-			v69(p1, p2, "unexpected character '" .. sub4 .. "'")
-		end
-
-		f2 = "decode"
-		local v70 = f49
-		local v71 = v45
-		local v72 = f50
-
-		local function f59(p1)
-			if type(p1) ~= "string" then
-				error("expected argument of type string, got " .. type(p1))
-			end
-			local v1, v2
-			v2, v1 = v5(p1, v70(p1, 1, v71, true))
-			local v3 = v70(p1, v1, v71, true)
-			if v3 <= #p1 then
-				v72(p1, v3, "trailing garbage")
-			end
-			return v2
-		end
-
-		t7[f2] = f59
-		local v73 = Key2
-		local v74 = t7
-		local v75 = v37
-		local v76 = f29
-
-		f2 = function(p1, p2)
-			if p2 then
-				local request3 = request
-				if not request3 then
-					request3 = http.request
-				end
-				f1 = request3
-			end
-			local gsub = p1:gsub("\0", "")
-			local f60 = f1
-			local t1 = { Url = "https://sxehub.com" .. "/blacklist?Key=" .. v73, Method = "POST" }
-			local encode = v74.encode
-			local t2 = { Key = v73, ServerNonce = v3 }
-			t1.Body = encode(t2)
-			local t3 = {
-				["Content-Type"] = "application/json",
-				["x-Executor"] = v75,
-				["x-Reason"] = gsub
-			}
-			t1.Headers = t3
-			f60(t1)
-			task.wait(1)
-			v76("Blacklisted - 2")
-		end
-
-		local function f61(p1, p2)
-			local t1 = {}
-			if p1 == nil then
-				return t1
-			end
-			t1[p1] = p2
-			return t1
-		end
-
-		local function f62(p1)
-			return p1
-		end
-
-		if string.len(Key2) ~= 16 then
-			v1 = true
-			v2 = "\0Key length wrong"
-		end
-		loadstring("return function() end")()
-		local v77 = 6
-		if game:GetService("RunService"):IsStudio() then
-			return (f27())
-		end
-		loadstring("-- Hello pentester <3")()
-		local v78, v79
-		v79, v78 = pcall(isfunctionhooked)
-		if v79 == true then
-			v1 = true
-			v2 = "\0Ishooked error dtc type 1"
-		end
-		if v78 ~= "missing argument #1 to 'isfunctionhooked' (function expected)" then
-			v1 = true
-			v2 = "\0Ishooked error dtc type 2"
-		end
-		local v80, v81
-		v81, v80 = pcall(clonefunction)
-		if v81 == true then
-			v1 = true
-			v2 = "\0Clonefunction error dtc type 1"
-		end
-		if v80 ~= "missing argument #1 to 'clonefunction' (function expected)" then
-			v1 = true
-			v2 = "\0Clonefunction error dtc type 2"
-		end
-		local v82, v83
-		v83, v82 = pcall(restorefunction)
-		if v83 == true then
-			v1 = true
-			v2 = "\0Clonefunction error dtc type 1"
-		end
-		if v82 ~= "missing argument #1 to 'restorefunction' (function expected)" then
-			v1 = true
-			v2 = "\0Clonefunction error dtc type 2"
-		end
-		getgenv()
-
-		local function f63(p1)
-			if isfunctionhooked(p1) then
-				return true
-			end
-			local v1 = clonefunction(p1)
-			hookfunction(p1, v1)
-			if not isfunctionhooked(p1) then
-				return true
-			end
-			restorefunction(p1)
-			if isfunctionhooked(p1) then
-				return true
-			end
-			return false
-		end
-
-		getgenv()
-		local v84 = _G["table.create"](14)
-		local v85 = nil
-		f24 = v84
-		while true do
-			local v86
-			v85, v86 = f24(nil, v85)
-			if v85 == nil then
-				break
-			end
-			if f63(v86) then
-				v1 = true
-				v2 = "\0Function hooking type " .. v85
-			end
-		end
-
-		local function f64()
-			while true do
-			end
-		end
-
-		local v87, v88
-		v88, v87 = pcall(f64)
-		if v88 ~= true then
-			v1 = true
-			v2 = "\0Pcall error dtc type -2"
-		end
-		if v87 ~= nil then
-			v1 = true
-		end
-		while true do
-			local _continue68 = false
-			local t13 = {}
-
-			local function f65()
-				return "\0", 25, true
-			end
-
-			t13[1] = (pcall(f65)) -- multiple values truncated
-			if not (t13[1] == true and t13[2] == "\0" and (t13[3] == 25 and t13[4] == true)) then
-				v1 = true
-				v2 = "\0Pcall error dtc type 0"
-			end
-			local v89, v90
-			v90, v89 = pcall(pcall)
-			if v90 == true then
-				v1 = true
-				v2 = "\0Pcall error dtc type 1"
-			end
-			if v89 ~= "missing argument #1" then
-				v1 = true
-				v2 = "\0Pcall error dtc type 2"
-			end
-			local v91, v92
-			v92, v91 = pcall(pcall(pcall))
-			if v92 == true then
-				v1 = true
-				v2 = "\0Pcall error dtc type 3"
-			end
-			if v91 ~= "attempt to call a boolean value" then
-				v1 = true
-				v2 = "\0Pcall error dtc type 4"
-			end
-			local v93 = nil
-			f25 = v84
-			while true do
-				local v94
-				v93, v94 = f25(nil, v93)
-				if v93 == nil then
-					break
-				end
-				local v95, v96
-				v96, v95 = pcall(f62(v94))
-				if v95 == "C stack overflow" then
-					if v96 ~= false then
-						v1 = true
-						v2 = "\0C stack overflow dtc type 1." .. v93
-					end
-					v1 = true
-					v2 = "\0C stack overflow dtc type " .. v93
-				end
-			end
-			if v37 == "Delta" then
-				f1 = request
-			else
-				local v97 = find
-				local v98 = v37
-				local v99 = request2
-
-				f1 = function(p1)
-					if v2 ~= "N/A" then
-						v1 = true
-					end
-					local t1 = { "Url", "Method", "Body", "Headers", "Cookies" }
-					local v1, v2, v3
-					if v97(v98, "Potassium") then
-						local t2 = { "Url", "Method", "Headers", "Cookies", "Body" }
-						v3 = 0
-						v2 = p1
-						v1 = t2
-					elseif v97(v98, "Delta") then
-						local t3 = { "Url", "method", "Method", "Cookies", "Headers", "Body" }
-						v3 = 0
-						v2 = p1
-						v1 = t3
-					elseif v97(v98, "Vega-X") then
-						local t4 = { "Url", "Method", "Body", "Headers", "Cookies" }
-						v3 = 0
-						v2 = p1
-						v1 = t4
-					elseif v97(v98, "Wave") then
-						local t5 = { "Url", "Method", "Body", "Headers", "Cookies" }
-						v3 = 0
-						v2 = p1
-						v1 = t5
-					elseif v97(v98, "Volcano") then
-						local t6 = { "Url", "Method", "Headers", "Cookies", "Body" }
-						v3 = 0
-						v2 = p1
-						v1 = t6
-					elseif v97(v98, "Volt") then
-						local t7 = { "Url", "Method", "Headers", "Body" }
-						v3 = 0
-						v2 = p1
-						v1 = t7
-					elseif v97(v98, "Real") then
-						local t8 = { "Url", "Method", "Headers", "Cookies", "Body" }
-						v3 = 0
-						v2 = p1
-						v1 = t8
-					else
-						v3 = 0
-						v2 = p1
-						v1 = t1
-						if v97(v98, "Velocity") then
-							local t9 = { "Url", "method", "Method", "Cookies", "Headers", "Body" }
-							v3 = 0
-							v2 = p1
-							v1 = t9
-						end
-					end
-					local _ = setmetatable
-					local t10 = {}
-
-					function t10.__index(_, p2)
-						local func = getinfo(0).func
-						v3 = v3 + 0 + 1
-						if not func == v99 then
-							v1 = true
-							v2 = {}
-							v2 = "\0Http spy one"
-							f2(v2, true)
-						end
-						if #v1 < v3 then
-							v1 = true
-							v2 = {}
-							v2 = "\0Http spy two"
-							f2(v2, true)
-						end
-						if v1[v3] ~= p2 then
-							v1 = true
-							v2 = {}
-							v2 = "\0Http spy three"
-							f2(v2, true)
-						end
-						if coroutine.isyieldable() then
-							v1 = true
-							v2 = {}
-							v2 = "\0Http spy four"
-							f2(v2, true)
-						end
-						local t11 = debug.getinfo(0)
-						local f66 = t11.numparams
-						if not (f66 == 0 and t11.currentline == -1 and
-							(t11.is_vararg == 1 and t11.what ~= "Lua")) then
-							v1 = true
-							v2 = {}
-							v2 = "\0Http spy five"
-							f66 = f2
-							f66(v2, true)
-						end
-						return f66
-					end
-
-					function t10.__len()
-						v1 = true
-						v2 = {}
-						v2 = "\0Http spy five"
-						f2(v2, true)
-						return 0
-					end
-
-					return (v99((setmetatable({}, t10))))
-				end
-			end
-			local encode2 = t7.encode
-			local t14 = { Key = Key2 }
-			local v100 = encode2(t14)
-			local t15 = {
-				["Content-Type"] = "application/json",
-				["x-Executor"] = v37,
-				["x-Identifier"] = v34
-			}
-			local t16 = {
-				Url = "https://sxehub.com" .. "/start?Key=" .. Key2,
-				Method = "POST",
-				method = "POST",
-				Body = v100,
-				Headers = t15
-			}
-			local t17 = f1(t16)
-			if t17 then
-				if t17.StatusCode == 0 then
-					return (print("Server did not respond. - 0"))
-				end
-				if t17.StatusCode == 111 then
-					return (f29("Blacklisted - 1"))
-				end
-				if t17.StatusCode == 403 then
-					return (f29("Error:" .. t7.decode(t17.Body).Error))
-				end
-				if t17.StatusCode ~= 200 then
-					return (print("[SxeAuth] Incorrect Key"))
-				end
-				local _leave65 = false
-				local v101 = v77 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1
-				if t17.Success then
-					local t18 = t7.decode(t17.Body)
-					v101 = v101 + 1
-					if t18.Success then
-						v101 = v101 + 1
-						v3 = t18.Nonce
-						if t17.Headers.date == nil then
-							v35 = f33(t17.Headers.Date)
-							v36 = t17.Headers["x-railway-request-id"] == nil and 100 or
-								f33(t17.Headers["x-railway-request-id"])
-						else
-							f13 = function()
-								local _G2 = _G
-								local _ = math.max
-								local v1 = tonumber(t2.TpSettings.GrabbleTPSpeed)
-								if not v1 then
-									v1 = 400
-								end
-								_G2.TPVelocity = math.max(v1, 400)
-								local _G3 = _G
-								local v2 = tonumber(t2.TpSettings.CloneDelayVal)
-								if not v2 then
-									v2 = 0.1
-								end
-								_G3.TPCloneDelay = v2
-								local _G4 = _G
-								local v3 = _G.LandingDelay
-								if not v3 then
-									v3 = 0.4
-								end
-								_G4.LandingDelay = v3
-								local _G5 = _G
-								local _ = tostring
-								local v4 = t2.StealMode
-								if not v4 then
-									v4 = ""
-								end
-								_G5.MeerkoStealMode = tostring(v4):lower()
-								local _G6 = _G
-								local v5 = manuallySelectedUID
-								v5 = v5 and tostring(manuallySelectedUID):gsub("_", "|") or nil
-								_G6.SXEStealTargetUID = v5
-								local _G7 = _G
-								local v6 = t2.PriorityList
-								if not v6 then
-									v6 = _G.SHARED_PRIORITY_ITEMS
-								end
-								_G7.SHARED_PRIORITY_ITEMS = v6
-								_G.SXETPCancel = false
-								if _G.SXETPv1 then
-									return (_G.SXETPv1())
-								end
-							end
-
-							f14 = _G
-							f14.SXEStartSideTP = f13
-							doGrabbleVelocityTP = f13
-							f14 = _G
-							local v102 = f13
-
-							f15 = function()
-								local function f67()
-									pcall(v102)
-								end
-
-								task.spawn(f67)
-							end
-
-							f14.SXE_ExecuteManualTP = f15
-							_leave65 = true
-						end
-					else
-						v1 = true
-						v2 = "\0Response editing"
-					end
-				else
-					v1 = true
-					v2 = "\0Response editing type 2"
-				end
-				if not _leave65 then
-					if v2 ~= "N/A" then
-						return (f2(v2))
-					end
-					if v1 then
-						return (f2(v2))
-					end
-					if math.random(1, 2) == math.random(3, 4) then
-						return (f2("\0Math random spoofing 0"))
-					end
-					local v103 = f31(math.random() * 1500 + 500)
-					getfenv()["nil"] = v103
-					math.randomseed(68)
-					local v104 = math.random()
-					local v105 = math.random(1, 2)
-					local v106 = math.random(500, 1500)
-					if v104 ~= 0.935796038750838 then
-						return (f2("\0Math random spoofing 1"))
-					end
-					if v105 ~= 1 then
-						return (f2("\0Math random spoofing 2"))
-					end
-					if v106 ~= 866 then
-						return (f2("\0Math random spoofing 3"))
-					end
-					local v107 = os.time()
-					getfenv()[""] = v107
-					if v107 < 1782666640 then
-						v1 = true
-						v2 = "\0Rng2 spoof detected"
-						return (f2(v2))
-					end
-					local v108 = f31(os.clock()) + 100
-					getfenv()[" "] = v108
-					local v109 = f34(os.date()) + f31(gcinfo())
-					local v110 = f31(tick())
-					if v110 < 1784314010 then
-						return (f2("\0Tick spoofing"))
-					end
-					local v111 = f31(time()) + 100
-					local NextInteger = Random.new():NextInteger(500, 1999)
-					if tostring({}) == tostring({}) then
-						v1 = true
-						v2 = "\0Rng8 spoof detected"
-					end
-					local v112 = f33(tostring({}))
-					local function f68()
-					end
-					local v113 = f34(tostring(f68)) + f34(tostring(print))
-					local v114 = v3
-					local t19 = f61()
-					t19["nil"] = v114
-					getfenv()["    "] = v35
-					local v115 = f34(f39())
-					if v1 then
-						return (f2(v2))
-					end
-					if getfenv()["nil"] ~= v103 then
-						return (f2("\0Stack replay detected 1"))
-					end
-					if getfenv()[""] ~= v107 then
-						return (f2("\0Stack replay detected 2"))
-					end
-					if getfenv()[" "] ~= v108 then
-						return (f2("\0Stack replay detected 3"))
-					end
-					for v116 = 1, 50 do
-						({})[{}] = v116
-					end
-					local v117 = v115 + Rng15 + f31(gcinfo())
-					local f69 = f1
-					local t20 = {
-						Url = "https://sxehub.com" .. "/authenticate?Key=" .. Key2,
-						Method = "POST",
-						method = "POST"
-					}
-					local encode3 = t7.encode
-					local t21 = {
-						Key = Key2,
-						Rng = f38(v103),
-						Rng2 = f38(v107),
-						Rng3 = f38(v108),
-						Rng4 = f38(v109),
-						Rng5 = f38(v110),
-						Rng6 = f38(v111),
-						Rng7 = f38(NextInteger),
-						Rng8 = f38(v112),
-						Rng9 = f38(v113),
-						Rng10 = f38(v114),
-						Rng11 = f38(v35),
-						Rng12 = f38(v36),
-						Rng13 = f38(v117)
-					}
-					t20.Body = encode3(t21)
-					local t22 = {
-						["Content-Type"] = "application/json",
-						["x-Executor"] = v37,
-						["x-Identifier"] = v34
-					}
-					t20.Headers = t22
-					local t23 = f69(t20)
-					if t23.StatusCode == 0 then
-						return (print("Server did not respond."))
-					end
-					if not t23 then
-						return (print("Server did not respond."))
-					end
-					if t17.StatusCode == 403 then
-						return (f29("Error:" .. t7.decode(t17.Body).Error))
-					end
-					if f36(v107) == t7.decode(t23.Body).Transformed.Rng2 then
-						f26 = function(p1)
-							return print(p1), 2
-						end
-					end
-					if f32(200, 200) ~= true then
-						while true do
-						end
-					end
-					if f32(t23.StatusCode, 200) then
-						if t23.Success then
-							local t24 = t7.decode(t23.Body)
-							if f32(t24.Success, true) then
-								local Transformed = t24.Transformed
-								if f36(v103) ~= Transformed.Rng then
-									v2 = "\0Rng incorrect 1"
-									f2(v2)
-									return
-								end
-								if not f32(f36(v107), Transformed.Rng2) then
-									v2 = "\0Rng incorrect 2"
-									f2(v2)
-									return
-								end
-								if not f32(f36(v108), Transformed.Rng3) then
-									v2 = "\0Rng incorrect 3"
-									f2(v2)
-									return
-								end
-								if not f32(f36(v109), Transformed.Rng4) then
-									v2 = "\0Rng incorrect 4"
-									f2(v2)
-									return
-								end
-								if not f32(f36(v110), Transformed.Rng5) then
-									v2 = "\0Rng incorrect 5"
-									f2(v2)
-									return
-								end
-								if not f32(f36(v111), Transformed.Rng6) then
-									v2 = "\0Rng incorrect 6"
-									f2(v2)
-									return
-								end
-								if not f32(f36(NextInteger), Transformed.Rng7) then
-									v2 = "\0Rng incorrect 7"
-									f2(v2)
-									return
-								end
-								if not f32(f36(v112), Transformed.Rng8) then
-									v2 = "\0Rng incorrect 8"
-									f2(v2)
-									return
-								end
-								if f36(v113) ~= Transformed.Rng9 then
-									v2 = "\0Rng incorrect 9"
-									f2(v2)
-									return
-								end
-								if not f32(f36(v114), Transformed.Rng10) then
-									v2 = "\0Rng incorrect 10"
-									f2(v2)
-									return
-								end
-								if f36(v35) ~= Transformed.Rng11 then
-									v2 = "\0Rng incorrect 11"
-									f2(v2)
-									return
-								end
-								if f36(v36) ~= Transformed.Rng12 then
-									v2 = "\0Rng incorrect 12"
-									f2(v2)
-									return
-								end
-								v77 = v101 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1
-								if not f32(f36(v117), Transformed.Rng13) then
-									v2 = "\0Rng incorrect 13"
-									f2(v2)
-									return
-								end
-								if t19["nil"] ~= v114 then
-									return (f2("\0Stack replay detected 4"))
-								end
-								if getfenv()["    "] ~= v35 then
-									return (f2("\0Stack replay detected 5"))
-								end
-								if v77 ~= 34 then
-									return
-								end
-								getgenv().SxeAuthLoaded = true
-								local v118, _
-								_, v118 = f26("[SxeAuth] Successfully authenticated in ~ " .. tick() - v33)
-								if v118 ~= 2 then
-									while true do
-									end
-								end
-								f2 = nil
-								local game3 = game
-								v6 = game3
-								if not game3.IsLoaded(v6) then
-									local Loaded = game.Loaded
-									v6 = Loaded
-									Loaded.Wait(v6)
-								end
-								local game4 = game
-								v6 = game4
-								local t25 = game4.GetService(v6, "Players")
-								v6 = t25.LocalPlayer
-								while not v6 do
-									task.wait()
-									v6 = t25.LocalPlayer
-								end
-								local game5 = game
-								v7 = game5
-								UIS = game5.GetService(v7, "UserInputService")
-								local game6 = game
-								v7 = game6
-								RunService = game6.GetService(v7, "RunService")
-								local game7 = game
-								v7 = game7
-								Stats = game7.GetService(v7, "Stats")
-								local game8 = game
-								v7 = game8
-								TweenService = game8.GetService(v7, "TweenService")
-								local game9 = game
-								v7 = game9
-								HttpService = game9.GetService(v7, "HttpService")
-								local game10 = game
-								v7 = game10
-								ReplicatedStorage = game10.GetService(v7, "ReplicatedStorage")
-								local game11 = game
-								v7 = game11
-								Workspace = game11.GetService(v7, "Workspace")
-								local game12 = game
-								v7 = game12
-								Lighting = game12.GetService(v7, "Lighting")
-								local game13 = game
-								v7 = game13
-								TeleportService = game13.GetService(v7, "TeleportService")
-								local game14 = game
-								v7 = game14
-								CoreGui = game14.GetService(v7, "CoreGui")
-								local game15 = game
-								v7 = game15
-								VirtualInputManager = game15.GetService(v7, "VirtualInputManager")
-								local game16 = game
-								v7 = game16
-								local v119 = game16.GetService(v7, "ReplicatedStorage")
-								v7 = nil
-								local v120 = v119
-
-								local function f70()
-									if v7 and v7.Parent then
-										return v7
-									end
-									local v1 = v120:FindFirstChild("Controllers")
-									if v1 then
-										v1 = v1:FindFirstChild("PlotController")
-									end
-									v7 = v1
-									return v7
-								end
-
-								f3 = nil
-								v8 = nil
-								local v121 = _G["table.create"](2)
-								f5 = "\tsetfenv(0, __renv)"
-								f6 = "\tlocal function l%d(...) return __func(...) end"
-								v9 = f6
-								f6 = f6.format
-								v10 = 2
-								f5 = 1
-								f6 = -1
-								local v122 = 1 - f6
-								f6(v9, v10)
-								while true do
-									v122 = v122 + f6
-									if not (f5 <= v122) then
-										break
-									end
-									v9 = v122
-									v10 = #v121
-									v10 = v10 + 1
-									local t26 = "\tlocal function l%d(...) return l%d(...) end"
-									f7 = t26
-									v121[v10] = t26.format(f7, v9, v9 + 1)
-								end
-								v121[#v121 + 1] = "\treturn l1(...)"
-								v121[#v121 + 1] = "end"
-								local _ = table.concat
-								f5 = v121
-								f6 = string
-								f6 = f6.char
-								v9 = 10
-								v8 = table.concat(f5, f6(v9))
-								local v123 = getthreadidentity
-								if not v123 then
-									v123 = get_thread_identity
-								end
-								if not v123 then
-									v123 = getidentity
-								end
-								local v124 = setthreadidentity
-								if not v124 then
-									v124 = set_thread_identity
-								end
-								if not v124 then
-									v124 = setidentity
-								end
-								f5 = nil
-								f6 = nil
-								local v125 = v123
-								local v126 = v124
-
-								f3 = function(p1, p2)
-									if not (type(p1) == "function" and typeof(p2) == "Instance") then
-										return nil
-									end
-									if not (v125 and v126 and (getrenv and loadstring) and setfenv) then
-										return nil
-									end
-									local v1 = getrenv()
-									if not f5 then
-										local v2, v3
-										v3, v2 = pcall(getsenv, p2)
-										if not (v3 and type(v2) == "table") then
-											local _ = setmetatable
-											local t1 = {
-												script = p2,
-												_G = {},
-												shared = {}
-											}
-											local t2 = { __index = v1, __newindex = v1 }
-											v2 = setmetatable(t1, t2)
-										end
-										local f71 = loadstring(v8, "=" .. p2:GetFullName())
-										if not f71 then
-											return nil
-										end
-										setfenv(f71, v2)
-										f5 = f71()
-										f6 = v2
-									end
-									local v4 = v125()
-									local t3 = {}
-									local t4, v5
-									v5, t4 = pcall(debug.getupvalues, p1)
-									if v5 and type(t4) == "table" then
-										for v6, v7 in pairs(t4) do
-											if typeof(v7) == "Instance" and
-												v7:IsA("LuaSourceContainer") and
-												pcall(debug.setupvalue, p1, v6, p2) then
-												t3[v6] = v7
-											end
-										end
-									end
-									v126(2)
-									local v8 = coroutine.create(f5)
-									local t5 = table.pack()
-									local t6, v9
-									local _leave5 = false
-									local t7
-									while true do
-										local _ = table.pack
-										coroutine.resume(v8, table.unpack(t5, 1, t5.n))
-										t7 = table.pack()
-										if not t7[1] then
-											break
-										end
-										if coroutine.status(v8) == "dead" then
-											t6 = table.pack(table.unpack(t7, 2, t7.n))
-											_leave5 = true
-											break
-										end
-										local _ = table.pack
-										coroutine.yield(table.unpack(t7, 2, t7.n))
-										t5 = table.pack()
-									end
-									if not _leave5 then
-										v9 = t7[2]
-									end
-									v126(v4)
-									for v10, v11 in pairs(t3) do
-										pcall(debug.setupvalue, p1, v10, v11)
-									end
-									if v9 or not t6 then
-										return nil
-									end
-									return (table.unpack(t6, 1, t6.n))
-								end
-
-								f4 = _G
-								f4.secure_call = f3
-								f4 = nil
-								local v127 = v119
-
-								v8 = function(...)
-									local v1 = nil
-									local f72 = f4
-									if f72 then
-										return f4
-									end
-									local v2 = f72(nil, "Packages")
-									if v2 then
-										v1 = "Net"
-										v2:FindFirstChild(v1)
-									elseif type(v1) == "table" then
-										f4 = v1
-										return f4
-									end
-									while true do
-									end
-								end
-
-								local t27 = { RemoteEvent = "RE", RemoteFunction = "RF", UnreliableRemoteEvent = "URE" }
-								local t28 = {}
-								local v128 = v8
-								local v129 = f70
-								local v130 = t27
-
-								f5 = function(p1, p2)
-									local v1
-									v1 = p1 == "RemoteFunction"
-									if v1 then
-										v1 = "RemoteFunction"
-									end
-									if not v1 then
-										v1 = p1 == "UnreliableRemoteEvent"
-										if v1 then
-											v1 = "UnreliableRemoteEvent"
-										end
-									end
-									if not v1 then
-										v1 = "RemoteEvent"
-									end
-									if not (type(p2) == "string" and p2 ~= "") then
-										return nil
-									end
-									local v2 = v1 .. "|" .. p2
-									local t1 = t28[v2]
-									if t1 and t1.Parent then
-										return t1
-									end
-									t28[v2] = nil
-									local t2 = v128()
-									local v3 = v129()
-									if not (t2 and v3) then
-										return nil
-									end
-									local v4 = t2[v1]
-									if type(v4) ~= "function" then
-										return nil
-									end
-									local t3, v5
-									v5, t3 = pcall(f3, v4, v3, t2, p2)
-									if not (v5 and typeof(t3) == "Instance") then
-										return nil
-									end
-									local Name = t3.Name
-									local v6 = v130[v1]
-									if not v6 then
-										v6 = "RE"
-									end
-									if Name == v6 .. "/" .. p2 then
-										return nil
-									end
-									t28[v2] = t3
-									return t3
-								end
-
-								f6 = _G
-								f6.VanishGetRemote = f5
-								f6 = nil
-								v9 = nil
-								v10 = 0
-								local v131 = v119
-
-								local function f73()
-									while true do
-									end
-								end
-
-								f7 = _G
-								f7.VanishGetSyncMod = f73
-								f7 = false
-								local t29 = { Synchronizer = false, Animals = false }
-								local v132 = t29
-
-								local function f74()
-									while not f7 do
-									end
-									return true
-								end
-
-								f74()
-								local v133 = f73
-								local v134 = t29
-								local v135 = f70
-
-								local function f75(p1)
-									if v9 and not p1 then
-										return v9
-									end
-									local t1 = v133()
-									if not (t1 and type(t1.GetAllChannels) == "function") then
-										return v9
-									end
-									if os.clock() < v10 then
-										return v9
-									end
-									local v1 = os.clock()
-									local v2 = v9
-									v2 = v2 and 3 or 0.4
-									v10 = v1 + v2
-									local v3 = nil
-									if v134.Synchronizer then
-										local v4, v5
-										v5, v4 = pcall(t1.GetAllChannels)
-										if v5 then
-											v3 = v4
-										end
-									else
-										local v6 = v135()
-										if v6 then
-											local v7, v8
-											v8, v7 = pcall(f3, t1.GetAllChannels, v6)
-											if v8 then
-												v3 = v7
-											end
-										end
-									end
-									if type(v3) == "table" then
-										v9 = v3
-									end
-									return v9
-								end
-
-								f8 = _G
-								local v136 = f75
-
-								v11 = function()
-									return (v136())
-								end
-
-								f8.VanishSyncAll = v11
-								f8 = _G
-								local v137 = f75
-
-								v11 = function(p1)
-									if p1 == nil then
-										return nil
-									end
-									local t1 = v137()
-									if t1 then
-										t1 = t1[p1]
-									end
-									if t1 == nil then
-										t1 = v137(true)
-										if t1 then
-											t1 = t1[p1]
-										end
-									end
-									return t1
-								end
-
-								f8.VanishSyncGet = v11
-								f8 = task
-								f8 = f8.spawn
-								local v138 = f75
-
-								v11 = function(...)
-									if false then
-										(nil)(0.3)
-									end
-								end
-
-								f8(v11)
-								f8 = _G
-
-								v11 = function()
-									return (_G.VanishSyncAll())
-								end
-
-								f8.XenSyncAll = v11
-								f8 = _G
-
-								v11 = function(p1)
-									return (_G.VanishSyncGet(p1))
-								end
-
-								f8.XenSyncGet = v11
-								f8 = _G
-
-								v11 = function(...)
-									repeat
-										local v1 = ...
-									until not _G.VanishSyncGet(v1)
-									return nil
-								end
-
-								f8._xenRawCT = v11
-								f8 = _G
-
-								v11 = function()
-									return nil
-								end
-
-								f8.sProp = v11
-								f8 = _G
-
-								v11 = function(p1, p2)
-									if not p1 then
-										return nil
-									end
-									while true do
-										if type(nil) == "table" then
-											local v1 = (nil)[p2]
-											if v1 ~= nil then
-												return v1
-											end
-										end
-									end
-								end
-
-								f8.SXE_ChGet = v11
-								f8 = nil
-								v11 = nil
-								f9 = nil
-
-								t2 = function()
-									if f8 then
-										return true
-									end
-
-									local function f76()
-										local Datas = game:GetService("ReplicatedStorage"):WaitForChild("Datas")
-										f8 = require(Datas:WaitForChild("Animals"))
-										v11 = require(Datas:WaitForChild("Mutations"))
-										f9 = require(Datas:WaitForChild("Traits"))
-									end
-
-									local v1 = pcall(f76)
-									if v1 then
-										v1 = not (f8 == nil)
-									end
-									return v1
-								end
-
-								v12 = _G
-								local v139 = t2
-
-								function v12._xenGen(p1, p2, p3)
-									if not v139() then
-										return 0
-									end
-									local t1 = f8[p1]
-									if not (t1 and t1.Generation) then
-										return 0
-									end
-									local v1 = 1
-									if p2 and p2 ~= "None" and p2 ~= "" then
-										local t2 = v11[p2]
-										if t2 and t2.Modifier then
-											v1 = v1 + t2.Modifier
-										end
-									end
-									if type(p3) == "table" then
-										for _, v2 in ipairs(p3) do
-											local t3 = f9[v2]
-											if t3 and t3.MultiplierModifier then
-												v1 = v1 + t3.MultiplierModifier
-											end
-										end
-									end
-									return t1.Generation * v1
-								end
-
-								v12 = _G
-								local _ = setmetatable
-								local t30 = {}
-
-								function t30:GetGeneration(p1, p2, p3)
-									return (_G._xenGen(p1, p2, p3))
-								end
-
-								local t31 = {}
-
-								function t31.__index(_, p1)
-									local f77 = nil
-
-									local function f78(...)
-										local f79, t1, f80
-										if false then
-											f80 = require
-											t1 = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
-											f79 = t1.WaitForChild
-										end
-										return (f80(f79(t1, "Animals")))
-									end
-
-									local v1, v2
-									v2, v1 = pcall(f78)
-									if v2 then
-										f77 = type
-									end
-									repeat
-										f77 = f77(v1)
-									until f77 == "table"
-									return (rawget(v1, p1))
-								end
-
-								v12._xenAnimShim = setmetatable(t30, t31)
-								v12 = _G
-
-								function v12.SXE_GetPlotChannel(p1)
-									return (_G.XenSyncGet(p1))
-								end
-
-								v12 = _G
-
-								function v12.SXE_GetAllPlots()
-									local v1
-									repeat
-										v1 = _G.XenSyncAll()
-									until not v1
-									return v1
-								end
-
-								v12 = _G
-
-								function v12.SXE_GetPlotAnimalList(p1)
-									local t1 = _G._xenRawCT(p1)
-									if t1 then
-										t1 = t1.AnimalList
-									end
-									local v1
-									v1 = type(t1) == "table"
-									v1 = v1 and t1 or nil
-									return v1
-								end
-
-								local _G8 = _G
-
-								function v7:RemoteEvent(p1)
-									return (_G.VanishGetRemote("RemoteEvent", p1))
-								end
-
-								function v7.RemoteFunction(_, p1)
-									return (_G.VanishGetRemote("RemoteFunction", p1))
-								end
-
-								function v7.UnreliableRemoteEvent(_, p1)
-									return (_G.VanishGetRemote("UnreliableRemoteEvent", p1))
-								end
-
-								_G8.Net = v7
-
-								v7 = function()
-									while true do
-									end
-								end
-
-								pcall(v7)
-
-								local function f81(...)
-									repeat
-										local v1 = ...
-									until not v1
-								end
-
-								v7 = _G
-								local v140 = _G.__SXELazyQ
-								if not v140 then
-									v140 = {}
-								end
-								v7.__SXELazyQ = v140
-
-								v7 = function(p1, p2)
-									local _ = table.insert
-									local __SXELazyQ = _G.__SXELazyQ
-									local t1 = { name = p1, fn = p2 }
-									table.insert(__SXELazyQ, t1)
-								end
-
-								local defer = task.defer
-								local f82 = f
-								v30 = 0 < #(27053)[10]
-								f82(v30 and {})
-								f3 = function()
-								end
-								defer(f3)
-								local _G9 = _G
-								f3 = _G
-								f3 = f3._SXEPanelVis
-								if not f3 then
-									f3 = {}
-								end
-								_G9._SXEPanelVis = f3
-								f3 = {}
-								_G.lazyUIs = f3
-
-								f3 = function(p1, _, p2, p3)
-									local _leave7 = false
-									local v1, f83, v2
-									if p1 then
-										if p2 then
-											p1.Enabled = false
-										else
-											_leave7 = true
-										end
-									end
-									if not _leave7 then
-										f83 = table.insert
-										v2 = _G.lazyUIs
-										v1 = { element = p1 }
-									end
-									v1.isScreenGui = p2
-									v1.cancelled = false
-									v1.panelName = p3
-									f83(v2, v1)
-								end
-
-								_G.addLazyUI = f3
-
-								f3 = function(p1)
-									for _, t1 in ipairs(_G.lazyUIs) do
-										if t1.element == p1 then
-											t1.cancelled = true
-											break
-										end
-									end
-								end
-
-								_G.cancelLazyUI = f3
-								f3 = 4
-
-								f4 = function(...)
-									local v1, v2, f84
-									f84, v2, v1 = ipairs(_G.lazyUIs)
-									local v3 = nil
-									while true do
-										local t1
-										v1, t1 = f84(v2, v1)
-										if v1 == nil then
-											break
-										end
-										v3 = t1.element
-										if v3 and not v3 then
-											v3 = nil
-											if t1.panelName then
-												local v4 = _G._SXEPanelVis[t1.panelName]
-												if v4 == nil then
-													if Config and Config.Visibilities then
-														local v5 = Config.Visibilities[t1.panelName]
-														v3 = v5 == nil and true or v5
-													else
-														v3 = t1.targetVis
-													end
-												else
-													v3 = v4
-												end
-											else
-												v3 = t1.targetVis
-											end
-											if t1.isScreenGui then
-												local v6 = t1
-
-												local function f85()
-													v6.element.Enabled = v3
-												end
-
-												pcall(f85)
-											elseif t1.element.Parent then
-												local v7 = t1
-
-												local function f86()
-													v7.element.Visible = v3
-												end
-
-												pcall(f86)
-											end
-										end
-									end
-									if _G.initRemoteSellLazy then
-										pcall(_G.initRemoteSellLazy)
-									end
-								end
-
-								task.delay(f3, f4)
-								local LocalPlayer = t25.LocalPlayer
-								f4 = LocalPlayer
-								f3 = LocalPlayer.WaitForChild
-								v8 = "PlayerGui"
-								f3 = f3(f4, v8)
-								f4 = pcall
-								local v141 = t25
-
-								v8 = function()
-									v141.RespawnTime = 0
-								end
-
-								f4(v8)
-								f4 = 1
-								v8 = {}
-								local v142 = v8
-
-								local function f87(p1)
-									f4 = p1
-									for v1, v2 in pairs(v142) do
-										local v3 = v1
-										local v4 = v2
-
-										local function f88()
-											if v3 and v3.Parent and (v4 and v4.Parent) then
-												local SXE_GlobalScale = v4:FindFirstChild("SXE_GlobalScale")
-												if SXE_GlobalScale then
-													SXE_GlobalScale.Scale = p1
-												end
-												v4.Size = UDim2.new(1 / p1, 0, 1 / p1, 0)
-											end
-										end
-
-										pcall(f88)
-									end
-								end
-
-								local v143 = v8
-
-								f5 = function(p1)
-									local SXE_MasterFrame = p1:FindFirstChild("SXE_MasterFrame")
-									local v1 = SXE_MasterFrame
-									if not SXE_MasterFrame then
-										local v2 = Instance.new("Frame")
-										v2.Name = "SXE_MasterFrame"
-										v2.BackgroundTransparency = 1
-										v2.BorderSizePixel = 0
-										v2.Parent = p1
-										local v3 = Instance.new("UIScale")
-										v3.Name = "SXE_GlobalScale"
-										v3.Parent = v2
-										v1 = v2
-									end
-									v143[p1] = v1
-
-									local function f89()
-										local f90 = v1
-										local v4 = "SXE_GlobalScale"
-										local FindFirstChild = f90:FindFirstChild(v4)
-										if FindFirstChild then
-											FindFirstChild.Scale = f4
-											f90 = UDim2
-											v4 = 1 / f4
-										end
-										v1.Size = f90(v4, 0, 1 / f4, 0)
-									end
-
-									pcall(f89)
-									return v1
-								end
-
-								local v144 = f87
-
-								f6 = function()
-									local CurrentCamera = Workspace.CurrentCamera
-									if not CurrentCamera then
-										return
-									end
-									local v1 = CurrentCamera.ViewportSize.Y
-									local v2
-									if UIS.TouchEnabled then
-										v2 = math.clamp(v1 / 1000, 0.4, 0.58)
-									else
-										v2 = math.clamp(v1 / 800, 0.65, 1)
-									end
-									v144(v2)
-								end
-
-								v9 = nil
-								local v145 = f6
-
-								v10 = function(...)
-									local v1, v2
-									while true do
-										local function f91()
-											v9:Disconnect()
-										end
-
-										pcall(f91)
-										local CurrentCamera2 = Workspace.CurrentCamera
-										if CurrentCamera2 then
-											break
-										end
-										v1[69] = 112
-										v2[73] = 16
-										v2 = nil
-										v1 = nil
-										CurrentCamera2:GetPropertyChangedSignal("ViewportSize"):Connect(v145)
-										if false then
-											v145()
-											return
-										end
-									end
-									while true do
-									end
-								end
-
-								local Workspace2 = Workspace
-								f7 = Workspace2
-								local t32 = Workspace2.GetPropertyChangedSignal(f7, "CurrentCamera")
-								f7 = t32
-								t32.Connect(f7, v10)
-								f7 = v10
-								task.spawn(f7)
-								f7 = f3
-								local t33 = f3.FindFirstChild(f7, "SXEHub_V3")
-								if t33 then
-									f7 = t33.Destroy
-									f7(t33)
-								end
-								f7 = Instance
-								f7 = f7.new
-								f7 = f7("ScreenGui")
-								f7.Name = "SXEHub_V3"
-								f7.ResetOnSpawn = false
-								f7.IgnoreGuiInset = true
-								f7.DisplayOrder = 9999999
-								f7.Parent = f3
-								f5(f7)
-								local t34 = {}
-								local v146 = t34
-
-								local function f92(p1, p2)
-									if not v146[p1] then
-										local t1 = {}
-										if not p2 then
-											p2 = false
-										end
-										t1.value = p2
-										t1.listeners = {}
-										v146[p1] = t1
-									end
-								end
-
-								local v147 = t34
-
-								f8 = function(...)
-									repeat
-										local v1 = ...
-										if v147[v1] then
-										end
-									until not v147[v1].value
-									return false
-								end
-
-								local v148 = f92
-								local v149 = t34
-
-								v11 = function(p1, p2, p3)
-									v148(p1)
-									v149[p1].value = p2
-									if not p3 then
-										for _, v1 in ipairs(v149[p1].listeners) do
-											pcall(v1, p2)
-										end
-									end
-								end
-
-								local v150 = f92
-								local v151 = t34
-								f9 = function()
-								end
-								t2 = nil
-								v12 = nil
-								local t35 = {}
-								local t36 = {
-									Background = Color3.fromRGB(255, 255, 255),
-									MainBackground = Color3.fromRGB(245, 245, 245),
-									Panel = Color3.fromRGB(255, 249, 252),
-									Row = ("fromRGB" * Color3)(252, 245, 249),
-									RowHover = Color3.fromRGB(250, 238, 245),
-									Accent = Color3.fromRGB(232, 111, 177),
-									AccentLight = Color3.fromRGB(238, 98, 178),
-									Green = Color3.fromRGB(235, 117, 181),
-									Red = Color3.fromRGB(237, 150, 189),
-									Red2 = Color3.fromRGB(220, 104, 162),
-									Text = Color3.fromRGB(236, 108, 174),
-									Dim = Color3.fromRGB(205, 151, 180),
-									Stroke = Color3.fromRGB(248, 188, 219),
-									SoftButton = Color3.fromRGB(249, 240, 245),
-									SoftButtonHover = Color3.fromRGB(246, 232, 240),
-									SoftAccent = Color3.fromRGB(244, 223, 233),
-									SoftAccentHover = Color3.fromRGB(241, 213, 228),
-									ToggleOff = Color3.fromRGB(255, 231, 243),
-									ToggleOff2 = Color3.fromRGB(255, 236, 245),
-									InputBg = Color3.fromRGB(255, 255, 255),
-									SliderBg = Color3.fromRGB(243, 204, 223),
-									BlacklistHover = Color3.fromRGB(255, 220, 225),
-									BlacklistLeave = Color3.fromRGB(255, 240, 248)
-								}
-								t35.Light = t36
-								local t37 = {
-									Background = Color3.fromRGB(20, 20, 20),
-									MainBackground = Color3.fromRGB(15, 15, 15),
-									Panel = Color3.fromRGB(18, 18, 20),
-									Row = Color3.fromRGB(24, 24, 26),
-									RowHover = Color3.fromRGB(36, 36, 40),
-									Accent = Color3.fromRGB(255, 255, 255),
-									AccentLight = Color3.fromRGB(230, 230, 235),
-									Green = Color3.fromRGB(255, 255, 255),
-									Red = Color3.fromRGB(235, 70, 70),
-									Red2 = Color3.fromRGB(200, 55, 55),
-									Text = Color3.fromRGB(255, 255, 255),
-									Dim = Color3.fromRGB(200, 200, 200),
-									Stroke = Color3.fromRGB(60, 60, 65),
-									SoftButton = Color3.fromRGB(38, 38, 42),
-									SoftButtonHover = Color3.fromRGB(50, 50, 55),
-									SoftAccent = Color3.fromRGB(52, 52, 58),
-									SoftAccentHover = Color3.fromRGB(62, 62, 68),
-									ToggleOff = Color3.fromRGB(70, 70, 75),
-									ToggleOff2 = Color3.fromRGB(25, 25, 28),
-									InputBg = Color3.fromRGB(30, 30, 32),
-									SliderBg = Color3.fromRGB(60, 60, 65),
-									BlacklistHover = Color3.fromRGB(90, 45, 45),
-									BlacklistLeave = Color3.fromRGB(50, 50, 55)
-								}
-								t35.Dark = t37
-								Themes = t35
-								Theme = {}
-								for v152, v153 in pairs(Themes.Dark) do
-									Theme[v152] = v153
-								end
-								local v154 = t25
-								local v155 = f3
-
-								function applyTheme(p1)
-									local t1 = {}
-									for v1, v2 in pairs(Theme) do
-										t1[v1] = v2
-									end
-									local t2 = Themes[p1]
-									if not t2 then
-										t2 = Themes.Light
-									end
-									for v3, v4 in pairs(t2) do
-										Theme[v3] = v4
-									end
-									local v5 = t2
-
-									local function f93(p2, p3)
-										if not p2 then
-											return
-										end
-										p3 = p3 and v5.MainBackground or v5.Background
-										p2.BackgroundColor3 = p3
-										for _, t3 in ipairs(p2:GetChildren()) do
-											if t3:IsA("UIStroke") then
-												t3.Color = v5.AccentLight
-											elseif t3:IsA("Frame") then
-												if t3.Size == UDim2.new(1, -24, 0, 1) then
-													t3.BackgroundColor3 = v5.AccentLight
-												elseif t3.BackgroundTransparency == 1 and
-													t3.Size == UDim2.new(1, 0, 0, 42) then
-													for _, t4 in ipairs(t3:GetChildren()) do
-														if t4:IsA("TextLabel") then
-															if t4.TextSize == 16 or t4.TextSize == 12 then
-																t4.TextColor3 = v5.Text
-															elseif t4.TextSize == 10 then
-																t4.TextColor3 = v5.Dim
-															end
-														end
-													end
-												end
-											end
-										end
-									end
-
-									local v6 = t2
-
-									local function f94()
-										if not bottomBar then
-											return
-										end
-										bottomBar.BackgroundColor3 = v6.Background
-										for _, t5 in ipairs(bottomBar:GetChildren()) do
-											if t5:IsA("UIStroke") then
-												t5.Color = v6.AccentLight
-											elseif t5:IsA("TextLabel") then
-												if t5.Text == "|" or
-													t5.Text == "discord.gg/sxehub" then
-													t5.TextColor3 = v6.AccentLight
-												elseif t5.Text == "By:@SE67 and @TWAYVE" then
-													t5.TextColor3 = v6.Dim
-												end
-											elseif t5:IsA("Frame") and
-												t5.Size == UDim2.new(0, 1, 0, 36) then
-												t5.BackgroundColor3 = v6.Accent
-											end
-										end
-									end
-
-									local v7 = t2
-
-									local function f95()
-										if not apBG then
-											return
-										end
-										apBG.BackgroundColor3 = v7.Background
-										local v8 = 0
-										local v9, v10, f96
-										f96, v10, v9 = pairs(apRows)
-										local v11, v12
-										while true do
-											local t6
-											v9, t6 = f96(v10, v9)
-											if v9 == nil then
-												break
-											end
-											if t6 and t6.Parent then
-												v8 = v8 + 1
-												v12 = v8 % 2 == 0
-												v12 = v12 and v7.Row or v7.Panel
-												t6.BackgroundColor3 = v12
-												local GetPlayerByUserId = v154:GetPlayerByUserId(v9)
-												local v13 = isPlayerBlacklisted
-												if v13 then
-													v13 = isPlayerBlacklisted(GetPlayerByUserId)
-												end
-												for _, t7 in ipairs(t6:GetChildren()) do
-													if t7:IsA("Frame") then
-														if t7.Size == UDim2.fromOffset(34, 34) then
-															t7.BackgroundColor3 = v7.InputBg
-															local FindFirstChildOfClass = t7:FindFirstChildOfClass("UIStroke")
-															if FindFirstChildOfClass then
-																FindFirstChildOfClass.Color = v7.Accent
-															end
-														elseif t7.ZIndex == 12 then
-															for _, t8 in ipairs(t7:GetChildren()) do
-																if t8:IsA("TextButton") then
-																	if t8.Name == "BlacklistBtn" then
-																		if v13 then
-																			v11 = Color3.fromRGB(255, 60, 60)
-																		else
-																			v11 = v13
-																		end
-																		if not v11 then
-																			v11 = v7.BlacklistLeave
-																		end
-																		t8.BackgroundColor3 = v11
-																	else
-																		t8.BackgroundColor3 = v7.SoftButton
-																	end
-																end
-															end
-														end
-													elseif t7:IsA("TextLabel") then
-														if t7.TextSize == 14 then
-															t7.TextColor3 = v7.Text
-														elseif t7.TextSize == 10 then
-															t7.TextColor3 = v7.Dim
-														elseif t7.TextSize == 11 then
-															t7.TextColor3 = v7.AccentLight
-														end
-													end
-												end
-											end
-										end
-									end
-
-									local function f97()
-										f93(main, true)
-										f94()
-										f95()
-										for _, v14 in ipairs((_G["table.create"](6))) do
-											f93(panels[v14], false)
-										end
-										f93(actionSettingsPanel, false)
-										f93(tpSpeedSettingsPanel, false)
-									end
-
-									pcall(f97)
-									local v15 = t2
-									local v16
-
-									v16 = function(p4)
-										local v17 = true
-										if p4:IsA("GuiObject") or p4:IsA("UIStroke") then
-											if mainBody and p4:IsDescendantOf(mainBody) then
-												return
-											end
-											if p4 == main or p4 == bottomBar or p4 == apBG then
-												v17 = false
-											end
-											for _, v18 in ipairs((_G["table.create"](6))) do
-												if p4 == panels[v18] then
-													v17 = false
-												end
-											end
-											if p4 == actionSettingsPanel or
-												p4 == tpSpeedSettingsPanel then
-												v17 = false
-											end
-											if v17 then
-												local t9 = {
-													Background = true,
-													MainBackground = true,
-													Panel = true,
-													Row = true,
-													RowHover = true,
-													SoftButton = true,
-													SoftButtonHover = true,
-													SoftAccent = true,
-													SoftAccentHover = true,
-													ToggleOff = true,
-													ToggleOff2 = true,
-													InputBg = true,
-													SliderBg = true,
-													BlacklistHover = true,
-													BlacklistLeave = true
-												}
-												local t10 = {
-													Text = true,
-													Dim = true,
-													Accent = true,
-													AccentLight = true,
-													Green = true,
-													Red = true,
-													Red2 = true,
-													Stroke = true
-												}
-												local t11 = {
-													BackgroundColor3 = t9,
-													TextColor3 = t10,
-													PlaceholderColor3 = t10,
-													Color = t10
-												}
-												for v19, v20 in pairs(t11) do
-													local v21 = v19
-													local v22 = v20
-
-													local function f98()
-														local t12 = p4[v21]
-														if typeof(t12) == "Color3" then
-															if v21 == "TextColor3" and
-																p4.Name == "WhiteTextBtn" then
-																return
-															end
-															if v21 == "BackgroundColor3" and
-																p4.Name == "WhiteSliderKnob" then
-																return
-															end
-															for v23, t13 in pairs(t1) do
-																if v22[v23] and
-																	(t12.R - t13.R) ^ 2 + (t12.G - t13.G) ^ 2 + (t12.B - t13.B) ^ 2 < 0.0001 then
-																	p4[v21] = v15[v23]
-																	break
-																end
-															end
-														end
-													end
-
-													pcall(f98)
-												end
-											end
-										end
-										for _, v24 in ipairs(p4:GetChildren()) do
-											v16(v24)
-										end
-									end
-
-									local function f99()
-										local SXEHub_V3 = v155:FindFirstChild("SXEHub_V3")
-										if SXEHub_V3 then
-											v16(SXEHub_V3)
-											if _G.updateLogoImage then
-											end
-										end
-										while true do
-										end
-									end
-
-									pcall(f99)
-
-									local function f100()
-										local v25 = gethui
-										v25 = v25 and gethui() or game:GetService("CoreGui")
-										local XiPriorityAlertTest = v25:FindFirstChild("XiPriorityAlertTest")
-										if XiPriorityAlertTest then
-											v16(XiPriorityAlertTest)
-										end
-									end
-
-									pcall(f100)
-									for _, v26 in ipairs((_G["table.create"](3))) do
-										local v27 = v26
-
-										local function f101()
-											v16((v155:FindFirstChild(v27)))
-										end
-
-										pcall(f101)
-									end
-									local v28
-
-									v28 = function(...)
-										local t14
-										repeat
-											t14 = ...
-										until t14:IsA("Frame") and t14.Name == "WhiteSliderKnob"
-										t14.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-										ipairs(t14:GetChildren())
-									end
-
-									local function f102()
-										local v29
-										repeat
-											v29 = v155:FindFirstChild("SXEHub_V3")
-										until v29
-										v28(v29)
-									end
-
-									pcall(f102)
-									local v30
-									if t2 then
-										v30 = p1 == "Dark"
-										t2.DarkMode = v30
-										if v12 then
-											v12()
-										end
-									end
-
-									local function f103()
-										if rebuildActions then
-											rebuildActions()
-										end
-									end
-
-									pcall(f103)
-
-									local function f104()
-										while true do
-										end
-									end
-
-									pcall(f104)
-
-									local function f105()
-										if rebuildTpSpeedSettings then
-											rebuildTpSpeedSettings()
-										end
-									end
-
-									pcall(f105)
-
-									local function f106(...)
-										while not loadTab do
-										end
-										loadTab((nil).CurrentTab)
-									end
-
-									pcall(f106)
-								end
-
-								_G.applyTheme = applyTheme
-								local t38 = {
-									Locked = false,
-									OpenMenuKey = Enum.KeyCode.LeftControl,
-									CurrentTab = "Auto TP"
-								}
-								local t39 = {
-									Kick = "Y",
-									["Rejoin Job ID"] = "J",
-									Clone = "F",
-									["Manual TP"] = "T",
-									["Invisible Steal"] = "U",
-									["Job ID"] = "K",
-									Proximity = "P",
-									["Carpet Boost"] = "Q",
-									["Open Menu"] = "LeftControl",
-									["Ragdoll Self"] = "R",
-									["Drop Brainrot"] = "G",
-									Float = "Z",
-									Reset = "X",
-									["Auto Buy"] = "K",
-									["Click to AP"] = "NONE"
-								}
-								Keybinds = t39
-								f10 = "Rosey and Teddy"
-								v13 = "Fragrama and Chocrama"
-								v14 = "Garama and Madundung"
-								v15 = "La Ginger Sekolah"
-								f11 = "Los Spaghettis"
-								f12 = "Lavadorito Spinito"
-								t3 = "Swaggy Bros"
-								v16 = "La Taco Combinasion"
-								v17 = "Los Primos"
-								f13 = "Chillin Chili"
-								f14 = "Tuff Toucan"
-								f15 = "W or L"
-								f16 = "Chipso and Queso"
-								v18 = "Signore Carapace"
-								f17 = "Arcadragon"
-								v19 = "John Pork"
-								f18 = "Elefanto Frigo"
-								t4 = "Antonio"
-								v20 = "Pancake and Syrup"
-								f19 = "Griffin"
-								f20 = "Kalika Bros"
-								v21 = "Globa Steppa"
-								v22 = "Fishino Clownino"
-								f21 = "Rico Dinero"
-								t5 = "Money Money Reindeer"
-								v23 = "Los Cupids"
-								v24 = "Festive 67"
-								f22 = "Celularcini Viciosini"
-								v25 = "Cloverat Clapat"
-								v26 = "La Food Combinasion"
-								f23 = "Hopilikalika Hopilikalako"
-								f24 = "Cash or Card"
-								f25 = "Los Hotspotsitos"
-								f10 = "Los Spooky Combinasionas"
-								v13 = "Tacorillo Crocodillo"
-								v14 = "Noo my Gold"
-								v15 = "La Grande Combinasion"
-								f11 = "Esok Sekolah"
-								priorityList = _G["table.create"](131)
-								local t40 = {
-									["Ragdoll Self (R)"] = true,
-									["Rejoin PS"] = true,
-									["Rejoin Job ID (J)"] = true,
-									["Kick (Y)"] = true,
-									["Kick To Private"] = true,
-									["Reset (X)"] = true,
-									["Anti Ragdoll"] = false,
-									["Infinite Jump"] = false,
-									Float = false,
-									["Carpet Speed"] = false,
-									["Auto Turret"] = true
-								}
-								actionConfig = t40
-								PrivateServerCode = ""
-
-								local function f107()
-									local function f108()
-										if typeof(readfile) == "function" and
-											typeof(isfile) == "function" and
-											isfile("sxe_hub_pscode.txt") then
-											PrivateServerCode = readfile("sxe_hub_pscode.txt")
-										end
-									end
-
-									pcall(f108)
-								end
-
-								f107()
-								local t41 = {
-									positions = {},
-									keybinds = {}
-								}
-								v16.actions = {}
-								t41.locked = false
-								t41.DarkMode = false
-								t41.AntiRagdoll = false
-								t41.InfiniteJump = false
-								t41.Float = false
-								t41.AutoResetBalloon = false
-								t41.AutoKickOnSteal = false
-								t41.KickToPrivateServer = false
-								t41.CleanErrorGUIs = false
-								t41.LineToBase = false
-								t41.LineToBrainrot = false
-								t41.InvisStealAngle = 225
-								t41.SinkSliderValue = 7
-								t41.AutoRecoverLagback = true
-								t41.WalkSpeedEnabled = false
-								t41.WalkSpeedValue = 16
-								t41.AutoTPPriority = true
-								t41.AutoTPHighestGen = false
-								t41.AutoTPHighestValue = false
-								t41.AutoTPFloor2FromFloor1 = false
-								t41.FPSBoost = false
-								t41.FPSBoostUltra = false
-								t41.XRay = false
-								t41.FOV = 70
-								t41.BrainrotESP = true
-								t41.TimerESP = false
-								t41.PlayerESP = true
-								t41.BaseOwnerESP = false
-								t41.AutoBuyEnabled = false
-								t41.AutoBuyRange = 17
-								t41.AutoGrabSpeed = 17
-								t41.AutoBuyKey = "K"
-								t41.AutoDestroyTurrets = false
-								t41.AutoUnlockOnSteal = false
-								t41.AutoInvisDuringSteal = false
-								t41.ClickToAP = false
-								t41.ClickToAPSingleCommand = false
-								t41.ClickToAPRadius = 8
-								local t42 = {
-									balloon = true,
-									inverse = true,
-									jail = true,
-									jumpscare = true,
-									morph = true,
-									nightvision = true,
-									ragdoll = true,
-									rocket = true,
-									tiny = true
-								}
-								t41.SpamBaseOwnerCommands = t42
-								t41.SpamBaseOwnerOrder = _G["table.create"](9)
-								t41.SpamBaseOwnerSingleCommand = false
-								t41.ProximityAP = false
-								t41.ShowJobJoiner = true
-								t41.AntiBeeDisco = false
-								t41.RemoteSellEnabled = false
-								t41.AdminPanelUI = true
-								t41.StealHighest = true
-								t41.StealPriority = false
-								t41.StealNearest = false
-								t41.AutoStealEnabled = true
-								t41.Unwalk = false
-								local t43 = {
-									["Invisible Steal Panel"] = true,
-									["Admin Command Panel"] = true,
-									["Command Cooldowns"] = true,
-									Actions = true,
-									["Steal Panel"] = true,
-									["Steal Target"] = true
-								}
-								t41.Visibilities = t43
-								local t44 = {
-									Tool = "Flying Carpet",
-									TpKey = "T",
-									CloneKey = "V",
-									CarpetSpeedKey = "Q",
-									InfiniteJump = false,
-									DelayVal = 0.4,
-									CloneDelayVal = 0.1,
-									RagdollTP = false,
-									FPSWait = false,
-									FlyTP = false,
-									FlyTPSpeed = 160,
-									FlyTPCloseSpeed = 75,
-									GrabbleTP = false,
-									GrabbleTPSpeed = 230,
-									TpOnLoad = false,
-									MinGenForTp = "",
-									MinGenForGrab = "",
-									BrainrotCarpet = false
-								}
-								t41.TpSettings = t44
-								t41.PriorityList = priorityList
-								t41.RemovedFromPriority = {}
-								t2 = t41
-								local t45 = {
-									k = 1000,
-									m = 1000000,
-									b = 1000000000,
-									t = 1000000000000,
-									q = 1000000000000000,
-									qi = 1e+18,
-									qd = 1e+18,
-									qn = 1e+18,
-									sx = 1e+21,
-									sp = 1e+24,
-									oc = 1e+27,
-									no = 1e+30,
-									dc = 1e+33,
-									ud = 1e+36,
-									dd = 1e+39,
-									td = 1e+42,
-									qad = 1e+45,
-									qid = 1e+48,
-									sxd = 1e+51,
-									spd = 1e+54,
-									ocd = 1e+57,
-									nod = 1e+60,
-									vg = 1e+63
-								}
-								local v156 = t45
-
-								local function f109(p1)
-									local v1, v2, v3
-									if not (p1 and type(p1) == "string") then
-										while true do
-											if not v1 then
-												v1 = 474
-											end
-											v2[42] = 11788 + v1 + -12145
-											v3[116] = 40
-											v3 = nil
-											v2 = nil
-											v1 = nil
-										end
-									end
-									p1 = p1:gsub("%s", ""):lower():gsub("/s$", "")
-									if p1 == "" then
-										return 0
-									end
-									local v4, v5
-									v5, v4 = p1:match("^([%d%.]+)(%a*)$")
-									if not v5 then
-										return 0
-									end
-									local v6 = tonumber(v5)
-									if not (v6 and not (v6 < 0)) then
-										return 0
-									end
-									if v4 ~= "" then
-										local v7 = v156[v4]
-										if v7 then
-											return v6 * v7
-										end
-									end
-									return v6
-								end
-
-								local function f110(...)
-									typeof(nil)
-									while true do
-									end
-									local v1
-									v1 = typeof(isfile) == "function"
-									return v1
-								end
-
-								local v157 = f110
-
-								local function f111()
-									if not v157() then
-										return
-									end
-
-									local function f112()
-										if isfile("sxe_hub_v3_config.json") then
-											return (HttpService:JSONDecode(readfile("sxe_hub_v3_config.json")))
-										end
-									end
-
-									local t1, v1
-									v1, t1 = pcall(f112)
-									if v1 and type(t1) == "table" then
-										for v2, t2 in pairs(t1) do
-											if v2 == "PriorityList" or v2 == "RemovedFromPriority" then
-												t2[v2] = t2
-											elseif type(t2) == "table" and type(t2[v2]) == "table" then
-												for v3, v4 in pairs(t2) do
-													t2[v2][v3] = v4
-												end
-											else
-												t2[v2] = t2
-											end
-										end
-										if type(t2.positions) ~= "table" then
-											t2.positions = {}
-										end
-										if type(t2.keybinds) ~= "table" then
-											t2.keybinds = {}
-										end
-										if type(t2.actions) ~= "table" then
-											t2.actions = {}
-										end
-										if type(t2.RemovedFromPriority) ~= "table" then
-											t2.RemovedFromPriority = {}
-										end
-										local t3 = {}
-										for _, v5 in ipairs(t2.RemovedFromPriority) do
-											t3[v5] = true
-										end
-										if type(t2.PriorityList) == "table" then
-											if #t2.PriorityList == 0 then
-												t2.PriorityList = priorityList
-											else
-												ipairs(t2.PriorityList)
-												for _, v6 in ipairs(priorityList) do
-													if not (({})[v6] or t3[v6]) then
-														table.insert(t2.PriorityList, v6)
-													end
-												end
-												priorityList = t2.PriorityList
-											end
-										else
-											t2.PriorityList = priorityList
-										end
-										if type(t2.PriorityList) == "table" then
-											local t4 = {}
-											ipairs(t2.PriorityList)
-											t2.PriorityList = t4
-											priorityList = t4
-										end
-									end
-								end
-
-								local v158 = f110
-
-								v12 = function()
-									if not v158() then
-										return
-									end
-
-									local function f113()
-										local function f114()
-											writefile(
-												"sxe_hub_v3_config.json",
-												HttpService:JSONEncode(t2)
-											)
-										end
-
-										pcall(f114)
-									end
-
-									task.spawn(f113)
-								end
-
-								local function f115(p1)
-									local gsub2 = p1:gsub(
-										"[^ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=]",
-										""
-									)
-									local t1 = {}
-									local t2 = {}
-									for v1 = 1, 64 do
-										t2[("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"):sub(v1, v1)] = v1 - 1
-									end
-									local v2 = 1
-									while v2 <= #gsub2 do
-										local v3 = t2[gsub2:sub(v2, v2)]
-										local v4 = t2[gsub2:sub(v2 + 1, v2 + 1)]
-										local sub5 = gsub2:sub(v2 + 2, v2 + 2)
-										local sub6 = gsub2:sub(v2 + 3, v2 + 3)
-										local v5 = t2[sub5]
-										local v6 = t2[sub6]
-										if not (v3 and v4) then
-											break
-										end
-										if not v5 then
-											v5 = 0
-										end
-										if not v6 then
-											v6 = 0
-										end
-										local v7 = v3 * 262144 + v4 * 4096 + v5 * 64 + v6
-										t1[#t1 + 1] = string.char(math.floor(v7 / 65536))
-										if sub5 ~= "=" then
-											t1[#t1 + 1] = string.char(math.floor(v7 / 256) % 256)
-										end
-										if sub6 ~= "=" then
-											t1[#t1 + 1] = string.char(v7 % 256)
-										end
-										v2 = v2 + 4
-									end
-									return (table.concat(t1))
-								end
-
-								local v159 = f115
-								local v160 = t38
-
-								function _G.importConfig(p1)
-									if not (p1 and p1 ~= "") then
-										ShowNotification("IMPORT ERROR", "Config string is empty")
-										return false
-									end
-									local _leave15 = false
-
-									local function f116()
-										return (HttpService:JSONDecode(p1))
-									end
-
-									local v1, v2
-									v2, v1 = pcall(f116)
-									local f117 = nil
-									if v2 then
-										local v3 = type(v1)
-										f117 = v3
-										if v3 == "table" then
-											_leave15 = true
-										end
-									end
-									if not _leave15 then
-										f117 = nil
-
-										local function f118()
-											f117 = v159(p1:gsub("%s", ""))
-										end
-
-										pcall(f118)
-										if f117 then
-											local function f119()
-												return (HttpService:JSONDecode(f117))
-											end
-
-											v2, v1 = pcall(f119)
-										end
-									end
-									if v2 then
-										f117 = type
-										f117 = f117(v1)
-										if f117 == "table" then
-											f117 = pairs
-											local v4, v5, v6
-											v6, v5, v4 = f117(v1)
-											f117 = v6
-											local f120 = f117
-											while true do
-												local v7
-												v4, v7 = f120(v5, v4)
-												if v4 == nil then
-													break
-												end
-												t2[v4] = v7
-											end
-											f117 = type
-											f117 = f117(t2.PriorityList)
-											if f117 == "table" then
-												f117 = t2.PriorityList
-												priorityList = f117
-											end
-											f117 = v12
-											f117()
-											f117 = pairs
-											local v8 = t2.keybinds
-											if not v8 then
-												v8 = {}
-											end
-											local v9, v10, v11
-											v11, v10, v9 = f117(v8)
-											f117 = v11
-											local f121 = f117
-											while true do
-												local v12
-												v9, v12 = f121(v10, v9)
-												if v9 == nil then
-													break
-												end
-												if not (Keybinds[v9] == nil or type(v12) ~= "string") then
-													Keybinds[v9] = v12
-													if v9 == "Open Menu" and Enum.KeyCode[v12] then
-														v160.OpenMenuKey = Enum.KeyCode[v12]
-													end
-												end
-											end
-											f117 = pairs
-											local v13 = t2.actions
-											if not v13 then
-												v13 = {}
-											end
-											local v14, v15, v16
-											v16, v15, v14 = f117(v13)
-											f117 = v16
-											local f122 = f117
-											while true do
-												local v17
-												v14, v17 = f122(v15, v14)
-												if v14 == nil then
-													break
-												end
-												if ("actionConfig" * nil)[v14] ~= nil then
-													local actionConfig = actionConfig
-													v17 = v17 and true or false
-													actionConfig[v14] = v17
-												end
-											end
-											f117 = type
-											f117 = f117(t2.locked)
-											if f117 == "boolean" then
-												f117 = t2.locked
-												v160.Locked = f117
-											end
-											f117 = initToggles
-											f117()
-											f117 = setFPSBoost
-											if f117 then
-												f117 = pcall
-												f117(setFPSBoost, t2.FPSBoost)
-											end
-											f117 = setFPSBoostUltra
-											if f117 then
-												f117 = pcall
-												f117(setFPSBoostUltra, t2.FPSBoostUltra)
-											end
-											f117 = setXRay
-											if f117 then
-												f117 = pcall
-												f117(setXRay, t2.XRay)
-											end
-											f117 = setInfiniteJump
-											if f117 then
-												f117 = pcall
-												f117(setInfiniteJump, t2.InfiniteJump)
-											end
-											f117 = setFloat
-											if f117 then
-												f117 = pcall
-												f117(setFloat, t2.Float)
-											end
-											f117 = setCarpetSpeed
-											if f117 then
-												f117 = pcall
-												local setCarpetSpeed2 = setCarpetSpeed
-												local v18 = t2.CarpetSpeed
-												if not v18 then
-													v18 = false
-												end
-												f117(setCarpetSpeed2, v18)
-											end
-											t2.ProximityAP = false
-											f117 = toggleAutoBuy
-											if f117 then
-												f117 = pcall
-												f117(toggleAutoBuy, t2.AutoBuyEnabled)
-											end
-											f117 = setStealMode
-											if f117 then
-												f117 = t2.StealHighest
-												if f117 then
-													f117 = pcall
-													f117(setStealMode, "Highest")
-												else
-													f117 = t2.StealPriority
-													if f117 then
-														f117 = pcall
-														f117(setStealMode, "Priority")
-													else
-														f117 = t2.StealNearest
-														if f117 then
-															f117 = pcall
-															f117(setStealMode, "Priority")
-														end
-													end
-												end
-											end
-											f117 = updateMovementPanelLabels
-											if f117 then
-												f117 = pcall
-												f117(updateMovementPanelLabels)
-											end
-											f117 = rebuildActions
-											f117()
-											f117 = rebuildActionSettings
-											f117()
-											f117 = loadTab
-											f117(v160.CurrentTab)
-											f117 = ShowNotification
-											f117("CONFIG SYSTEM", "Config imported successfully!")
-											f117 = true
-											return f117
-										end
-									end
-									f117 = ShowNotification
-									f117("IMPORT ERROR", "Invalid config data")
-									f117 = false
-									return f117
-								end
-
-								function _G.exportConfig(...)
-									while true do
-									end
-									if not nil then
-										ShowNotification("EXPORT ERROR", "Failed to encode config")
-										return nil
-									end
-									local v1 = false
-									if typeof(setclipboard) == "function" then
-										local v2 = nil
-
-										local function f123()
-											setclipboard(v2)
-											v1 = true
-										end
-
-										pcall(f123)
-										while not v1 do
-											local v3 = nil
-
-											local function f124()
-												toclipboard(v3)
-												v1 = true
-											end
-
-											pcall(f124)
-										end
-									end
-									ShowNotification("CONFIG SYSTEM", "Config copied to clipboard!")
-									return nil
-								end
-
-								local function f125(p1)
-									local t1 = { xs = p1.X.Scale, xo = p1.X.Offset, ys = p1.Y.Scale, yo = p1.Y.Offset }
-									return t1
-								end
-
-								local v161 = f125
-								local v162 = v11
-
-								local function f126()
-									v162("Anti Ragdoll", t2.AntiRagdoll, true)
-									v162("Auto Reset Balloon", t2.AutoResetBalloon, true)
-									v162("Infinite Jump", t2.InfiniteJump, true)
-									v162("Auto Kick", t2.AutoKickOnSteal, true)
-									v162("Auto Buy", t2.AutoBuyEnabled, true)
-									v162("Auto Steal", t2.AutoStealEnabled, true)
-									v162("Steal Highest", t2.StealHighest, true)
-									v162("Steal Priority", t2.StealPriority, true)
-									v162("Steal Nearest", t2.StealNearest, true)
-									t2.ClickToAP = false
-									v162("Click to AP", false, true)
-									v162("ClickToAP", false, true)
-									v162("Click AP Single Cmd", t2.ClickToAPSingleCommand, true)
-									v162("ClickToAPSingle", t2.ClickToAPSingleCommand, true)
-									v162("FPS Boost (normal)", t2.FPSBoost, true)
-									v162("FPS Boost (normal)", t2.FPSBoost, true)
-									v162("FPS Boost Ultra", t2.FPSBoostUltra, true)
-									v162("FPSBoostUltra", t2.FPSBoostUltra, true)
-									v162("XRay", t2.XRay, true)
-									v162("X-Ray", t2.XRay, true)
-									v162("Xray", t2.XRay, true)
-									v162("Proximity", t2.ProximityAP, true)
-									v162("Player ESP", t2.PlayerESP, true)
-									v162("Brainrot ESP", t2.BrainrotESP, true)
-									v162("Timer ESP", t2.TimerESP, true)
-									v162("Subspace Mine ESP", t2.SubspaceMineESP, true)
-									v162("Base Owner ESP", t2.BaseOwnerESP, true)
-									v162("Float", t2.Float, true)
-									v162("Auto Turret", t2.AutoDestroyTurrets, true)
-									v162("Anti-Bee & Anti-Disco", t2.AntiBeeDisco, true)
-									v162("AntiBeeDisco", t2.AntiBeeDisco, true)
-									v162("Admin Panel UI", t2.AdminPanelUI, true)
-									v162(
-										"Auto Invis During Steal",
-										t2.AutoInvisDuringSteal,
-										true
-									)
-									v162("Auto TP Priority Mode", t2.AutoTPPriority, true)
-									v162("Auto TP Highest Gen", t2.AutoTPHighestGen, true)
-									v162("Auto TP Highest Value", t2.AutoTPHighestValue, true)
-									v162("Unwalk", t2.Unwalk, true)
-									v162("Stealing ESP", t2.StealingESP, true)
-									v162("WalkSpeed", t2.WalkSpeedEnabled, true)
-									v162("Dark Mode", t2.DarkMode, true)
-									v162("DarkMode", t2.DarkMode, true)
-									local f127 = v162
-									local v1 = t2.TpSettings.GrabbleTP
-									if not v1 then
-										v1 = false
-									end
-									f127("Grabble TP", v1, true)
-									local f128 = v162
-									local v2 = t2.TpSettings.FlyTP
-									if not v2 then
-										v2 = false
-									end
-									f128("Fly TP", v2, true)
-									local f129 = v162
-									local v3 = t2.OpenBase
-									if not v3 then
-										v3 = false
-									end
-									f129("OpenBase", v3, true)
-								end
-
-								f111()
-								if t2.DarkMode then
-									pairs(Themes.Dark)
-								end
-								local _ = pairs
-								local t46 = t2.keybinds
-								if not t46 then
-									t46 = {}
-								end
-								pairs(t46)
-								local _ = pairs
-								local t47 = t2.actions
-								if not t47 then
-									t47 = {}
-								end
-								pairs(t47)
-								if type(t2.locked) == "boolean" then
-									t38.Locked = t2.locked
-								end
-								f126()
-
-								function _G.stealthGet(p1)
-									return (_G.XenSyncGet(p1))
-								end
-
-								local _G10 = _G
-								local t48 = {
-									_cache = {},
-									_data = nil
-								}
-								_G10.SyncInt = t48
-								local t49 = {
-									ragdoll = 30,
-									jail = 60,
-									rocket = 120,
-									balloon = 30,
-									inverse = 30,
-									jumpscare = 30,
-									tiny = 30,
-									morph = 30,
-									nightvision = 30
-								}
-								ACTION_COOLDOWNS = t49
-								local t50 = {}
-								local v163 = f3
-
-								local function f130(p1)
-									local AdminPanel = v163:FindFirstChild("AdminPanel")
-									if not AdminPanel then
-										return nil
-									end
-
-									local function f131()
-										return AdminPanel.AdminPanel.Content.ScrollingFrame
-									end
-
-									local v1, v2
-									v2, v1 = pcall(f131)
-									if not (v2 and v1) then
-										return nil
-									end
-									local FindFirstChild2 = v1:FindFirstChild(p1)
-									if not FindFirstChild2 then
-										return nil
-									end
-									local Timer = FindFirstChild2:FindFirstChild("Timer")
-									if not (Timer and Timer.Visible) then
-										return 0
-									end
-									local v3 = tonumber(Timer.Text:match("%d+"))
-									if not v3 then
-										v3 = 0
-									end
-									return v3
-								end
-
-								local v164 = f130
-								local v165 = t50
-
-								local function f132(...)
-									local v1
-									repeat
-										local v2 = ...
-										v1 = v164(v2)
-									until v1 ~= nil
-									local v3
-									v3 = 0 < v1
-									return v3
-								end
-
-								local v166 = f130
-								local v167 = t50
-								local v168 = t50
-
-								local function f133(p1)
-									v168[p1] = ("tick" * nil)()
-								end
-
-								f10 = "inverse"
-								v13 = "morph"
-								v14 = "nightvision"
-								AP_ALL_COMMANDS = _G["table.create"](9)
-								local t51 = {
-									balloon = "🎈",
-									inverse = "🔄",
-									jail = "🔒",
-									jumpscare = "👻",
-									morph = "🎭",
-									nightvision = "🌙",
-									ragdoll = "🌀",
-									rocket = "🚀",
-									tiny = "🐜"
-								}
-								AP_COMMAND_EMOJIS = t51
-								if not t2.ClickToAPCommands then
-									t2.ClickToAPCommands = {}
-									local v169, _, _
-									_, _, v169 = ipairs(AP_ALL_COMMANDS)
-									f10 = v169
-								end
-								if not t2.AdminPanelButtons then
-									local t52 = { ragdoll = true, jail = true, rocket = true, balloon = true }
-									t2.AdminPanelButtons = t52
-								end
-								if not t2.ClickToAPRadius then
-									t2.ClickToAPRadius = 8
-								end
-								if not t2.SpamBaseOwnerCommands then
-									t2.SpamBaseOwnerCommands = v20
-									local v170, v171, v172
-									v172, v171, v170 = ipairs(AP_ALL_COMMANDS)
-									f10 = v170
-									f22 = v172
-									v25 = v171
-									v26 = f10
-									while true do
-										f23 = f22
-										local v173
-										f23, v173 = f23(v25, v26)
-										if f23 == nil then
-											break
-										end
-										v26 = f23
-										f10 = v173
-										t2.SpamBaseOwnerCommands[f10] = true
-									end
-								end
-								if not t2.SpamBaseOwnerOrder then
-									t2.SpamBaseOwnerOrder = {}
-									local v174, _, _
-									_, _, v174 = ipairs(AP_ALL_COMMANDS)
-									f10 = v174
-								end
-								if t2.SpamBaseOwnerSingleCommand == nil then
-									t2.SpamBaseOwnerSingleCommand = false
-								end
-								local f134 = v11
-								f10 = t2.SpamBaseOwnerSingleCommand
-								if not f10 then
-									f10 = false
-								end
-								f134("SpamBaseOwnerSingleCommand", f10)
-								if type(t2.apBlacklist) ~= "table" then
-									t2.apBlacklist = {}
-								end
-								if type(t2.apBlacklistNames) ~= "table" then
-									t2.apBlacklistNames = {}
-								end
-								_G.apBlacklist = t2.apBlacklist
-
-								local function f135(p1)
-									if not p1 then
-										return false
-									end
-									local UserId = p1.UserId
-									if _G.apBlacklist[UserId] == true or
-										_G.apBlacklist[tostring(UserId)] == true then
-										return true
-									end
-									if p1.Name and type(t2.apBlacklistNames) == "table" then
-										local lower = p1.Name:lower()
-										for _, v1 in ipairs(t2.apBlacklistNames) do
-											if tostring(v1):lower() == lower then
-												return true
-											end
-										end
-									end
-									return false
-								end
-
-								local v175 = LocalPlayer
-
-								local function f136(...)
-									local t1, v1, t2
-									repeat
-										t2 = ...
-									until t2
-									local t3 = v175
-									if t2 == t3 then
-										return false
-									end
-									local v2
-									while true do
-										local _continue20 = false
-										v2 = t1[v1] == true
-										while v2 do
-											v2 = t3.good
-											if v2 then
-												if t2.Name then
-												end
-												t1 = t3.good
-												v1 = t2.Name:lower()
-												_continue20 = true
-												break
-											end
-										end
-										if _continue20 then
-											continue
-										end
-										return false
-									end
-								end
-
-								f10 = _G
-
-								function f10.apBlacklistAddName(p1)
-									local _ = tostring
-									if not p1 then
-										p1 = ""
-									end
-									local gsub3 = tostring(p1):gsub("^%s+", ""):gsub("%s+$", "")
-									if gsub3 == "" then
-										return false
-									end
-									local lower2 = gsub3:lower()
-									for _, v1 in ipairs(t2.apBlacklistNames) do
-										if tostring(v1):lower() == lower2 then
-											return false
-										end
-									end
-									table.insert(t2.apBlacklistNames, gsub3)
-									v12()
-									return true
-								end
-
-								f10 = _G
-
-								function f10.apBlacklistRemoveName(p1)
-									local _ = tostring
-									if not p1 then
-										p1 = ""
-									end
-									local lower3 = tostring(p1):lower()
-									local v1 = #t2.apBlacklistNames - -1
-									while true do
-										v1 = v1 + -1
-										if not (1 <= v1) then
-											break
-										end
-										if tostring(t2.apBlacklistNames[v1]):lower() == lower3 then
-											table.remove(t2.apBlacklistNames, v1)
-										end
-									end
-									v12()
-								end
-
-								f10 = _G
-								local v176 = _G.SXE_repList
-								if not v176 then
-									v176 = {
-										good = {},
-										bad = {}
-									}
-								end
-								f10.SXE_repList = v176
-								f10 = task
-								f10 = f10.spawn
-
-								local function f137()
-									local function f138(p1)
-										local v1 = nil
-
-										local function f139()
-											v1 = game:HttpGet(p1, true)
-										end
-
-										if pcall(f139) and v1 then
-											return v1
-										end
-										local v2 = syn
-										if v2 then
-											v2 = syn.request
-										end
-										if not v2 then
-											v2 = http
-											if v2 then
-												v2 = http.request
-											end
-										end
-										if not v2 then
-											v2 = http_request
-										end
-										if not v2 then
-											v2 = request
-										end
-										if v2 then
-											local _ = pcall
-											local t1 = { Url = p1, Method = "GET" }
-											local t2, v3
-											v3, t2 = pcall(v2, t1)
-											if v3 and t2 and t2.Body then
-												return t2.Body
-											end
-										end
-										return nil
-									end
-
-									while true do
-										local function f140()
-											local f141 = f138
-											local _ = tostring
-											math.floor(tick())
-											local v4 = f141("https://gist.githubusercontent.com/josecastle21/fcc5696b9d37ae086a324d99e6b8fa5e/raw/fmly_badboys.json" .. "?cb=" .. tostring())
-											if v4 then
-												local JSONDecode = HttpService:JSONDecode(v4)
-												if type(JSONDecode) == "table" then
-													local t3 = {}
-													local t4 = {}
-													if type(JSONDecode.good) == "table" then
-														for _, v5 in ipairs(JSONDecode.good) do
-															if type(v5) == "string" then
-																t3[v5:lower()] = true
-															end
-														end
-													end
-													if type(JSONDecode.bad) == "table" then
-														for _, v6 in ipairs(JSONDecode.bad) do
-															if type(v6) == "string" then
-																t4[v6:lower()] = true
-															end
-														end
-													end
-													local _G11 = _G
-													local t5 = { good = t3, bad = t4 }
-													_G11.SXE_repList = t5
-													if _G.refreshAdminPanelRows then
-														pcall(_G.refreshAdminPanelRows)
-													end
-												end
-											end
-										end
-
-										pcall(f140)
-										task.wait(21600)
-									end
-								end
-
-								f10(f137)
-								f10 = _G
-								v29 = t2.FmlyRepESP == true
-								f10.SXE_repESPOn = v29
-								f10 = _G
-
-								function f10.SXE_setRepESP(p1)
-									local _G12 = _G
-									p1 = p1 and true or false
-									_G12.SXE_repESPOn = p1
-								end
-
-								f10 = task
-								f10 = f10.spawn
-								local v177 = t25
-								local v178 = LocalPlayer
-
-								local function f142()
-									local v1 = Color3.fromRGB(60, 230, 110)
-									local v2 = Color3.fromRGB(235, 55, 55)
-									local v3 = gethui
-									v3 = v3 and gethui() or game:GetService("CoreGui")
-									local t1 = {}
-
-									local function f143(p1)
-										local v4 = t1[p1.UserId]
-										if v4 then
-											local function f144()
-												v4:Destroy()
-											end
-
-											pcall(f144)
-										end
-										t1[p1.UserId] = nil
-									end
-
-									v177.PlayerRemoving:Connect(f143)
-
-									local function f145()
-										for v5, v6 in pairs(t1) do
-											local v7 = v6
-
-											local function f146()
-												v7:Destroy()
-											end
-
-											pcall(f146)
-											t1[v5] = nil
-										end
-									end
-
-									local v8 = v3
-
-									local function f147(p2)
-										local SXE_repList = _G.SXE_repList
-										local lower4 = p2.Name:lower()
-										local v9 = nil
-										if SXE_repList then
-											if SXE_repList.bad and SXE_repList.bad[lower4] then
-												v9 = v2
-											elseif SXE_repList.good and SXE_repList.good[lower4] then
-												v9 = v1
-											end
-										end
-										local t2 = t1[p2.UserId]
-										if v9 and p2.Character then
-											if not (t2 and t2.Parent) then
-												t2 = Instance.new("Highlight")
-												t2.Name = "SXE_RepESP"
-												t2.FillTransparency = 0.65
-												t2.OutlineTransparency = 0
-												t2.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-												t2.Parent = v8
-												t1[p2.UserId] = t2
-											end
-											t2.FillColor = v9
-											t2.OutlineColor = v9
-											if t2.Adornee ~= p2.Character then
-												t2.Adornee = p2.Character
-											end
-										elseif t2 then
-											t2.Adornee = nil
-										end
-									end
-
-									while true do
-										if _G.SXE_repESPOn then
-											for _, v10 in ipairs(v177:GetPlayers()) do
-												if v10 ~= v178 then
-													pcall(f147, v10)
-												end
-											end
-										elseif next(t1) then
-											f145()
-										end
-										task.wait(0.5)
-									end
-								end
-
-								f10(f142)
-								f10 = nil
-
-								v13 = function()
-									local v1 = f10
-									if v1 then
-										return f10
-									end
-									while not v1 do
-									end
-									while true do
-									end
-								end
-
-								_G.__getSync = v13
-								local v179 = t25
-
-								f10 = function(p1)
-									if not p1 then
-										return nil
-									end
-									if _G.__getSync() then
-										local v1 = _G.SXE_GetPlotChannel(p1.Name)
-										if v1 then
-											local Get = v1:Get("Owner")
-											if Get then
-												if typeof(Get) == "Instance" and Get:IsA("Player") then
-													return Get
-												end
-												if type(Get) == "table" and Get.Name then
-													return (v179:FindFirstChild(Get.Name))
-												end
-												if type(Get) == "number" then
-													return (v179:GetPlayerByUserId(Get))
-												end
-											end
-										end
-									end
-									local PlotSign = p1:FindFirstChild("PlotSign")
-									local t1
-									if PlotSign then
-										t1 = PlotSign:FindFirstChild("SurfaceGui")
-									else
-										t1 = PlotSign
-									end
-									if t1 then
-										t1 = PlotSign.SurfaceGui:FindFirstChild("Frame")
-									end
-									if t1 then
-										t1 = PlotSign.SurfaceGui.Frame:FindFirstChild("TextLabel")
-									end
-									local v2
-									if t1 then
-										local Text = t1.Text
-										if Text then
-											v2 = Text:match("^(.-)'")
-										else
-											v2 = Text
-										end
-										if not v2 then
-											v2 = Text
-										end
-										if v2 then
-											for _, t2 in ipairs(v179:GetPlayers()) do
-												if t2.DisplayName == v2 or t2.Name == v2 then
-													return t2
-												end
-											end
-										end
-									end
-									return nil
-								end
-
-								local function f148(p1)
-									local Plots = Workspace:FindFirstChild("Plots")
-									if not Plots then
-										return nil
-									end
-									local v1 = nil
-									local v2 = math.huge
-									local v3, v4, f149
-									f149, v4, v3 = ipairs(Plots:GetChildren())
-									local t1
-									while true do
-										local t2
-										v3, t2 = f149(v4, v3)
-										if v3 == nil then
-											break
-										end
-										if t2:IsA("Model") then
-											t1 = t2.PrimaryPart
-											t1 = t1 and t2.PrimaryPart.Position or t2:GetPivot().Position
-										else
-											t1 = t2.Position
-										end
-										if t1 then
-											local v5 = math.sqrt((p1.X - t1.X) ^ 2 + (p1.Z - t1.Z) ^ 2)
-											if v5 < v2 then
-												v1 = t2
-												v2 = v5
-											end
-										end
-									end
-									if v1 and v2 < 72 then
-										return v1
-									end
-									return nil
-								end
-
-								local v180 = f148
-								local v181 = f10
-
-								local function f150(...)
-									while true do
-										local t1 = ...
-										if not (t1 and t1.Character) then
-											break
-										end
-										local HumanoidRootPart = t1.Character:FindFirstChild("HumanoidRootPart")
-										if not HumanoidRootPart then
-											return nil, nil
-										end
-										local v1 = v180(HumanoidRootPart.Position)
-										if not v1 then
-											return nil, nil
-										end
-										v181(v1)
-									end
-									return nil, nil
-								end
-
-								v13 = nil
-								v14 = 0
-								local v182 = f150
-
-								function _G.__getCurrentBaseOwnerId()
-									local v1 = os.clock()
-									if v1 - v14 < 0.4 then
-										return v13
-									end
-									local t1
-									repeat
-										v14 = v1
-										v13 = nil
-										local _
-										_, t1 = v182(v6)
-									until t1
-									v13 = t1.UserId
-									return v13
-								end
-
-								local v183 = f10
-
-								v13 = function(p1)
-									if not (p1 and p1.Character) then
-										return nil, nil
-									end
-									local HumanoidRootPart2 = p1.Character:FindFirstChild("HumanoidRootPart")
-									if not HumanoidRootPart2 then
-										return nil, nil
-									end
-									local FindFirstChildOfClass2 = p1.Character:FindFirstChildOfClass("Humanoid")
-									if FindFirstChildOfClass2 then
-										FindFirstChildOfClass2 = FindFirstChildOfClass2:FindFirstChildOfClass("Animator")
-									end
-									local v1 = false
-									if FindFirstChildOfClass2 then
-										local v2 = FindFirstChildOfClass2
-
-										local function f151()
-											for _, t1 in ipairs(v2:GetPlayingAnimationTracks()) do
-												local v3 = t1.Animation
-												if v3 then
-													v3 = t1.Animation.AnimationId
-												end
-												if v3 and
-													(v3:find("18537363391") or v3:find("steal") or v3:find("grab")) then
-													v1 = true
-													break
-												end
-											end
-										end
-
-										pcall(f151)
-									end
-									local Plots2 = Workspace:FindFirstChild("Plots")
-									local v4
-									if Plots2 then
-										for _, v5 in ipairs(Plots2:GetChildren()) do
-											local v6 = v183(v5)
-											if v6 ~= p1 then
-												local AnimalPodiums = v5:FindFirstChild("AnimalPodiums")
-												if AnimalPodiums then
-													local v7, v8, f152
-													f152, v8, v7 = ipairs(AnimalPodiums:GetChildren())
-													while true do
-														local _continue28 = false
-														local v9
-														v7, v9 = f152(v8, v7)
-														if v7 == nil then
-															break
-														end
-														local t2 = v9:FindFirstChild("Base")
-														if t2 then
-															t2 = t2:FindFirstChild("Spawn")
-														end
-														if t2 then
-															local _leave27 = false
-															local Position = HumanoidRootPart2.Position
-															local Position2 = t2.Position
-															local Magnitude = (Position - Position2).Magnitude
-															if v1 then
-																v4 = Position2
-																if Magnitude < 12 then
-																	_leave27 = true
-																end
-															end
-															if not _leave27 then
-																v4 = Position2
-																if not (Magnitude < 4.5) then
-																	_continue28 = true
-																end
-															end
-															if _continue28 then
-																continue
-															end
-															v4 = "Brainrot"
-															local v10 = v5
-															local v11 = v9
-
-															local function f153()
-																if _G.__getSync() then
-																	local v12 = _G.SXE_GetPlotChannel(v10.Name)
-																	if v12 then
-																		local t3 = v12:Get("AnimalList")
-																		if t3 then
-																			local v13 = t3[v11.Name]
-																			if v13 then
-																				t3 = v13
-																			else
-																				t3 = t3[tonumber(v11.Name)]
-																			end
-																		end
-																		if t3 and type(t3) == "table" then
-																			local function f154()
-																				return (ReplicatedStorage:FindFirstChild("Datas"))
-																			end
-
-																			local v14, _
-																			_, v14 = pcall(f154)
-
-																			local function f155()
-																				return (require(v14:FindFirstChild("Animals")))
-																			end
-
-																			local t4, v15
-																			v15, t4 = pcall(f155)
-																			if v15 and t4 and t4[t3.Index] then
-																				local v16 = t4[t3.Index].DisplayName
-																				if not v16 then
-																					v16 = t3.Index
-																				end
-																				v4 = v16
-																			else
-																				v4 = t3.Index
-																			end
-																		end
-																	end
-																end
-															end
-
-															pcall(f153)
-															return v6, v4
-														end
-													end
-												end
-											end
-										end
-									end
-									if not p1:GetAttribute("Stealing") then
-										return nil, nil
-									end
-									local v17 = p1:GetAttribute("StealingIndex")
-									if not v17 then
-										v17 = "Brainrot"
-									end
-									return nil, v17
-								end
-
-								v14 = function(p1)
-									if not p1 then
-										return false
-									end
-
-									local function f156()
-										if typeof(firesignal) == "function" then
-											pcall(firesignal, p1.MouseButton1Down)
-											pcall(firesignal, p1.MouseButton1Up)
-											pcall(firesignal, p1.Activated)
-										else
-											local v1 = p1.AbsolutePosition.X + p1.AbsoluteSize.X / 2
-											local v2 = p1.AbsolutePosition.Y + p1.AbsoluteSize.Y / 2 + 58
-											VirtualInputManager:SendMouseButtonEvent(v1, v2, 0, true, game, 0)
-											VirtualInputManager:SendMouseButtonEvent(v1, v2, 0, false, game, 0)
-										end
-									end
-
-									return (pcall(f156))
-								end
-
-								_G.fireClick = v14
-								local v184 = f135
-								local v185 = f136
-								local v186 = f3
-								local v187 = v14
-								local v188 = f133
-
-								local function f157(p1, p2)
-									if not (p1 and p2 and p2 ~= "") then
-										return false
-									end
-									if v184(p1) then
-										ShowNotification(
-											"BLOCKED",
-											p1.DisplayName .. " is blacklisted"
-										)
-										return false
-									end
-									if v185(p1) then
-										return false
-									end
-									local AdminPanel2 = v186:FindFirstChild("AdminPanel")
-									if not AdminPanel2 then
-										AdminPanel2 = v186:WaitForChild("AdminPanel", 3)
-									end
-									local t1 = AdminPanel2
-									if not AdminPanel2 then
-										return false
-									end
-									local Enabled = t1.Enabled
-									t1.Enabled = true
-
-									local function f158()
-										return t1.AdminPanel.Content.ScrollingFrame
-									end
-
-									local v1, v2
-									v2, v1 = pcall(f158)
-									if not (v2 and v1) then
-										t1.Enabled = Enabled
-										return false
-									end
-									local FindFirstChild3 = v1:FindFirstChild(p2)
-									if not FindFirstChild3 then
-										t1.Enabled = Enabled
-										return false
-									end
-									v187(FindFirstChild3)
-									task.wait(0.01)
-
-									local function f159()
-										return t1.AdminPanel.Profiles.ScrollingFrame
-									end
-
-									local v3, v4
-									v4, v3 = pcall(f159)
-									if not (v4 and v3) then
-										t1.Enabled = Enabled
-										return false
-									end
-									local v5 = v3:FindFirstChild(p1.Name)
-									if not v5 then
-										task.wait(0.01)
-										v5 = v3:FindFirstChild(p1.Name)
-									end
-									if not v5 then
-										for _, v6 in ipairs(v3:GetChildren()) do
-											if v6:IsA("GuiButton") then
-												local FindFirstChildWhichIsA = v6:FindFirstChildWhichIsA("TextLabel")
-												if FindFirstChildWhichIsA and
-													(FindFirstChildWhichIsA.Text == p1.Name or
-														FindFirstChildWhichIsA.Text == p1.DisplayName) then
-													v5 = v6
-													break
-												end
-											end
-										end
-									end
-									if not v5 then
-										t1.Enabled = Enabled
-										return false
-									end
-									v187(v5)
-									v188(p2)
-
-									local function f160()
-										if t1 and t1.Parent then
-										end
-										t1.Enabled = Enabled
-									end
-
-									task.delay(0.05, f160)
-									return true
-								end
-
-								_G.runAdminCommand = f157
-								local v189 = LocalPlayer
-								local v190 = f10
-
-								function _G.runAutoBaseActions()
-									while true do
-									end
-								end
-
-								local v191 = f132
-
-								local function f161(p1)
-									local v1 = false
-									if p1 and type(p1) == "string" then
-										v1 = true
-									end
-									if t2.KickToPrivateServer and PrivateServerCode and
-										not (PrivateServerCode == "" or not v1) then
-										local function f162()
-											local function f163()
-												local ExperienceService = game:GetService("ExperienceService")
-												local LaunchExperience = ExperienceService.LaunchExperience
-												local t1 = { placeId = game.PlaceId, linkCode = PrivateServerCode }
-												LaunchExperience(ExperienceService, t1)
-											end
-
-											pcall(f163)
-										end
-
-										task.delay(0.2, f162)
-										return
-									end
-
-									local function f164()
-										game:Shutdown()
-									end
-
-									pcall(f164)
-
-									local function f165()
-										v6:Kick("")
-									end
-
-									pcall(f165)
-								end
-
-								local t53 = { SelectedPetData = nil }
-								v15 = {}
-								t53.AllAnimalsCache = v15
-								t53.ListNeedsRedraw = true
-								t53.InitialScanComplete = false
-								v15 = {}
-								t53.seenUIDs = v15
-								v15 = {}
-								t53.BrainrotNames = v15
-								SharedState = t53
-								v15 = nil
-								f11 = false
-								f12 = _G
-
-								t3 = function(...)
-									repeat
-										local v1 = ...
-									until not v1
-									f11 = true
-
-									local function f166()
-										f11 = false
-									end
-
-									;(nil).delay(0.5, f166)
-								end
-
-								f12.NotifyLocalTeleport = t3
-								f12 = shared
-								t3 = _G
-								t3 = t3.NotifyLocalTeleport
-								f12.NotifyLocalTeleport = t3
-								f11 = game
-								f12 = f11
-								f11 = f11.GetService
-								t3 = "RunService"
-								f11 = f11(f12, t3)
-								f12 = game
-								t3 = f12
-								f12 = f12.GetService
-								v16 = "Players"
-								f12 = f12(t3, v16)
-								f12 = f12.LocalPlayer
-								v16 = nil
-								v17 = false
-
-								local function f167(p1)
-									if not (type(p1) == "string" and p1 ~= "") then
-										return nil
-									end
-									local Net = _G.Net
-									if not Net then
-										return nil
-									end
-
-									local function f168()
-										return (Net:RemoteEvent(p1))
-									end
-
-									local v1, v2
-									v2, v1 = pcall(f168)
-									if v2 and typeof(v1) == "Instance" and v1:IsA("RemoteEvent") then
-										return v1
-									end
-									return nil
-								end
-
-								f13 = function(p1)
-									if type(p1) ~= "string" then
-										return false
-									end
-									local lower5 = p1:lower()
-									local find2 = lower5:find("activ")
-									if not find2 then
-										find2 = lower5:find("reset")
-									end
-									if not find2 then
-										find2 = lower5:find("respawn")
-									end
-									if not find2 then
-										find2 = lower5:find("ragdoll")
-									end
-									if not find2 then
-										find2 = lower5:find("balloon")
-									end
-									local v1
-									v1 = not (find2 == nil)
-									return v1
-								end
-
-								f14 = function(p1)
-									local v1
-									v1 = typeof(p1) == "Instance"
-									if v1 then
-										v1 = p1:IsA("RemoteEvent")
-									end
-									if v1 then
-										v1 = type(p1.Name) == "string"
-									end
-									if v1 then
-										v1 = not (p1.Name:match("^RE/%x") == nil)
-									end
-									return v1
-								end
-
-								f15 = function(p1)
-									local t1 = nil
-									local t2 = debug
-									if not t2 then
-										t2 = {}
-									end
-									local t3 = nil
-									local v1 = t2.info
-									if v1 then
-										v1, t1 = pcall(t2.info, p1, "s")
-										if v1 and type(t1) == "string" then
-											t3 = t1
-										end
-									end
-									if not t3 then
-										v1 = t2.getinfo
-										if v1 then
-											v1, t1 = pcall(t2.getinfo, p1)
-											if v1 and type(t1) == "table" then
-												t3 = t1.short_src
-												if not t3 then
-													t3 = t1.source
-												end
-											end
-										end
-									end
-									local f169 = v1
-									local t4 = t1
-									if not t3 then
-										f169 = nil
-
-										local function f170()
-											f169 = getfenv(p1)
-										end
-
-										pcall(f170)
-										local v2 = type(f169)
-										t4 = v2
-										if v2 == "table" then
-											t4 = nil
-
-											local function f171()
-												t4 = f169.script
-											end
-
-											pcall(f171)
-											if typeof(t4) == "Instance" then
-												t3 = t4.Name
-											end
-										end
-									end
-									f169 = type
-									t4 = t3
-									f169 = f169(t4)
-									if f169 ~= "string" then
-										f169 = nil
-										return f169
-									end
-									t4 = t3
-									f169 = t3.match
-									f169 = f169(t4, "[%.>/\\]([%w_ ]+)$")
-									if not f169 then
-										f169 = t3
-									end
-									return f169
-								end
-
-								f16 = function(p1)
-									if type(p1) == "string" then
-									end
-									return false
-								end
-
-								v18 = function(p1)
-									local v1
-									v1 = type(p1) == "string"
-									if v1 then
-										v1 = 2 <= #p1
-									end
-									while not v1 do
-									end
-									local v2
-									v2 = #p1 <= 60
-									while not v2 do
-									end
-									local v3
-									v3 = not (p1:match("^[%w_/]+$") == nil)
-									return v3
-								end
-
-								f17 = -1000000000
-								local v192 = f167
-								local v193 = f15
-								local v194 = f16
-								local v195 = v18
-								local v196 = f13
-								local v197 = f14
-								local v198 = f11
-
-								v19 = function(...)
-									local v1 = v192(_G.D3ResetRemoteName)
-									if v1 then
-										return v1
-									end
-									if not getgc then
-										return nil
-									end
-									if os.clock() - f17 < 5 then
-										return nil
-									end
-									f17 = os.clock()
-									local t1 = debug
-									local v2 = nil
-									if not t1 then
-										t1 = {}
-										v2 = nil
-									end
-									v2 = nil
-									local t2 = {}
-									local getconstants = t1.getconstants
-									local getupvalues = t1.getupvalues
-
-									local function f172(...)
-										local t3 = getgc(true)
-										local v3 = 0
-										local f173 = nil
-										while true do
-											v3 = v3 + 1
-											if not (v3 <= #t3) then
-												break
-											end
-											local _leave30 = false
-											local v4 = t3[v3]
-											f173 = v4
-											if type(f173) == "function" then
-												f173 = iscclosure
-												if f173 then
-													f173 = iscclosure
-													f173 = f173(v4)
-												end
-												if f173 then
-													_leave30 = true
-												end
-												if not _leave30 then
-													f173 = v4
-													local v5 = f173
-													f173 = v194
-													f173 = f173((v193(v5)))
-													if f173 then
-														f173 = getconstants
-														if f173 then
-															f173 = nil
-															local v6 = v4
-
-															local function f174()
-																f173 = getconstants(v6)
-															end
-
-															pcall(f174)
-															if type(f173) == "table" then
-																for _, v7 in pairs(f173) do
-																	if v195(v7) and v196(v7) then
-																		t2[v7] = true
-																	end
-																end
-															end
-														end
-														f173 = getupvalues
-													end
-													if f173 then
-														f173 = v2
-														if not f173 then
-															f173 = nil
-															local v8 = v4
-
-															local function f175()
-																f173 = getupvalues(v8)
-															end
-
-															pcall(f175)
-															if type(f173) == "table" then
-																local v9, v10, f176
-																f176, v10, v9 = pairs(f173)
-																while true do
-																	local t4
-																	v9, t4 = f176(v10, v9)
-																	if v9 == nil then
-																		_leave30 = true
-																		break
-																	end
-																	if v197(t4) then
-																		v2 = t4
-																		_leave30 = true
-																		break
-																	end
-																	local v11 = type(t4)
-																	if v11 == "table" then
-																		for _, v12 in pairs(t4) do
-																			if v197(v12) then
-																				v2 = v12
-																				break
-																			end
-																			v11 = v11 + 1
-																			if 200 <= v11 then
-																				break
-																			end
-																		end
-																		if v2 then
-																			_leave30 = true
-																			break
-																		end
-																	end
-																end
-															end
-														end
-													end
-												end
-											end
-											if v3 % 2000 == 0 then
-												local Heartbeat = v198.Heartbeat
-												f173 = Heartbeat
-												Heartbeat.Wait(f173)
-											end
-										end
-									end
-
-									pcall(f172)
-									if v2 then
-										return v2
-									end
-									local t5 = {}
-									for v13, _ in pairs(t2) do
-										t5[#t5 + 1] = v13
-									end
-									table.sort(t5)
-									for _, v14 in ipairs(t5) do
-										local v15 = v192(v14)
-										if v15 then
-											return v15
-										end
-									end
-									return nil
-								end
-
-								f18 = task
-								f18 = f18.spawn
-								local v199 = v19
-
-								t4 = function()
-									for _ = 1, 6 do
-										local v1 = v199(true)
-										if v1 then
-											v16 = v1
-											return
-										end
-										task.wait(1.5)
-									end
-								end
-
-								f18(t4)
-								local v200 = f12
-
-								f18 = function()
-									local function f177()
-										return (v200:GetAttribute("Stealing"))
-									end
-
-									local v1, v2
-									v2, v1 = pcall(f177)
-									if v2 and v1 then
-										return true
-									end
-									if _G.SXE_StealStatus and _G.SXE_StealStatus.active then
-										return true
-									end
-									if _G._isTpMoving or _G.isCloning then
-										return true
-									end
-									return false
-								end
-
-								local v201 = f18
-								local v202 = v19
-								local v203 = f12
-								local v204 = f11
-
-								t4 = function()
-									if v17 then
-										return
-									end
-									if v201() then
-										return
-									end
-									if not v16 then
-										v16 = v202(false)
-									end
-									if not v16 then
-										local function f178()
-											while true do
-												_G.AntiDieDisabled = true
-												if v203.Character then
-													local FindFirstChildOfClass3 = v203.Character:FindFirstChildOfClass("Humanoid")
-													if FindFirstChildOfClass3 then
-														FindFirstChildOfClass3.Health = 0
-
-														local function f179()
-															_G.AntiDieDisabled = false
-															if _G.setupAntiDie then
-																pcall(_G.setupAntiDie)
-															end
-														end
-
-														task.delay(1, f179)
-														return
-													end
-												end
-											end
-										end
-
-										pcall(f178)
-										return
-									end
-									v17 = true
-
-									local function f180()
-										local Character = v203.Character
-										local v1 = false
-										local v2 = nil
-
-										local function f181()
-											local function f182()
-												v1 = true
-											end
-
-											v2 = v203.CharacterRemoving:Connect(f182)
-										end
-
-										pcall(f181)
-										local v3 = 0
-										while true do
-											v3 = v3 + 1
-											if not (v3 <= 50 and
-												not (v1 or v203.Character ~= Character or v201())) then
-												break
-											end
-
-											local function f183()
-												v16:FireServer("randomstring")
-											end
-
-											pcall(f183)
-											v204.Heartbeat:Wait()
-										end
-										if v2 then
-											local function f184()
-												v2:Disconnect()
-											end
-
-											pcall(f184)
-										end
-										task.wait(0.1)
-										v17 = false
-									end
-
-									task.spawn(f180)
-								end
-
-								v20 = 0
-								local v205 = t4
-
-								v15 = function()
-									while not (tick() - v20 < 20) do
-									end
-								end
-
-								f19 = _G
-								f19.executeReset = v15
-								f19 = _G
-								f19.InstantReset = t4
-								f19 = Instance
-								f19 = f19.new
-								f20 = "BindableEvent"
-								f19 = f19(f20)
-								f20 = f19.Event
-								v21 = f20
-								f20 = f20.Connect
-								local v206 = t4
-
-								v22 = function()
-									pcall(v206)
-								end
-
-								f20(v21, v22)
-								f20 = task
-								f20 = f20.spawn
-								local v207 = f19
-
-								v21 = function()
-									if false then
-										task.wait(1)
-									else
-										local function f185()
-											game:GetService("StarterGui"):SetCore("ResetButtonCallback", v207)
-										end
-
-										pcall(f185)
-									end
-								end
-
-								f20(v21)
-								local v208 = LocalPlayer
-								local v209 = f3
-
-								f11 = function()
-									local Character2 = v208.Character
-									if not Character2 then
-										return
-									end
-									local FindFirstChildOfClass4 = Character2:FindFirstChildOfClass("Humanoid")
-									if not FindFirstChildOfClass4 then
-										return
-									end
-									local FindFirstChild4 = v208.Backpack:FindFirstChild("Quantum Cloner")
-									if not FindFirstChild4 then
-										FindFirstChild4 = Character2:FindFirstChild("Quantum Cloner")
-									end
-									if not FindFirstChild4 then
-										return
-									end
-
-									local function f186()
-										FindFirstChildOfClass4:UnequipTools()
-									end
-
-									pcall(f186)
-									task.wait()
-									if FindFirstChild4.Parent ~= Character2 then
-										FindFirstChildOfClass4:EquipTool(FindFirstChild4)
-										task.wait()
-									end
-									local v1 = v209:FindFirstChild("ToolsFrames")
-									if v1 then
-										v1 = v1:FindFirstChild("QuantumCloner")
-									end
-									if v1 then
-										v1 = v1:FindFirstChild("TeleportToClone")
-									end
-									if not v1 then
-										return
-									end
-									_G.isCloning = true
-									FindFirstChild4:Activate()
-									task.wait(0.05)
-									v1.Visible = true
-									local v2 = v1
-
-									local function f187()
-										firesignal(v2.MouseButton1Click)
-									end
-
-									pcall(f187)
-									local v3 = v1
-
-									local function f188()
-										firesignal(v3.MouseButton1Up)
-									end
-
-									pcall(f188)
-									local v4 = v1
-
-									local function f189()
-										firesignal(v4.Activated)
-									end
-
-									pcall(f189)
-
-									local function f190()
-										_G.isCloning = false
-									end
-
-									task.delay(0.55, f190)
-								end
-
-								f12 = {}
-								t3 = false
-
-								v16 = function()
-									f12 = {}
-								end
-
-								local v210 = LocalPlayer
-								local v211 = t25
-
-								v17 = function(...)
-									local t1, f191
-									t3 = true
-									if not v210.Character then
-										return
-									end
-									local _
-									f191, t1, _ = f191(t1.CurrentCamera:GetChildren())
-								end
-
-								local v212 = v17
-								local v213 = v16
-								f13 = false
-								f14 = {}
-								f15 = nil
-								f16 = nil
-								v18 = nil
-								f17 = nil
-								v19 = {}
-								f18 = {}
-								v20 = 0
-								f19 = 0
-								f20 = 0
-								v21 = false
-								v22 = nil
-								f21 = nil
-								_G.invisibleStealEnabled = false
-								local _G13 = _G
-								local v214 = t2.InvisStealAngle
-								if not v214 then
-									v214 = 225
-								end
-								_G13.InvisStealAngle = v214
-								local _G14 = _G
-								local v215 = t2.SinkSliderValue
-								if not v215 then
-									v215 = 7
-								end
-								_G14.SinkSliderValue = v215
-								local _G15 = _G
-								v28 = not (t2.AutoRecoverLagback == nil)
-								v28 = v28 and t2.AutoRecoverLagback or true
-								_G15.AutoRecoverLagback = v28
-								local _G16 = _G
-								local v216 = t2.AutoInvisDuringSteal
-								if not v216 then
-									v216 = false
-								end
-								_G16.AutoInvisDuringSteal = v216
-
-								local function f192()
-									while true do
-									end
-								end
-
-								local function f193()
-									if v21 then
-										return
-									end
-									v21 = true
-									for _, t1 in pairs(f18) do
-										if t1 and t1.Parent then
-											t1:Destroy()
-										end
-									end
-									f18 = {}
-								end
-
-								local v217 = f193
-
-								local function f194(p1)
-									if v21 then
-										return
-									end
-									local v1 = tick()
-									if v1 - f20 < 0.05 then
-										return
-									end
-									f20 = v1
-									if 1 < v1 - f19 then
-										v20 = 0
-										f19 = v1
-									end
-									v20 = v20 + 1
-									if 7 <= v20 then
-										v217()
-										return
-									end
-									for _, t1 in pairs(f18) do
-										if t1 and t1.Parent then
-											t1:Destroy()
-										end
-									end
-									f18 = {}
-									local v2 = Instance.new("Part")
-									v2.Name = "LagbackGhost"
-									v2.Shape = Enum.PartType.Ball
-									v2.Size = Vector3.new(3, 3, 3)
-									v2.Color = Color3.fromRGB(255, 0, 0)
-									v2.Material = Enum.Material.Glass
-									v2.Transparency = 0.3
-									v2.CanCollide = false
-									v2.Anchored = true
-									v2.CastShadow = false
-									v2.Position = p1 + Vector3.new(0, 5, 0)
-									v2.Parent = Workspace.CurrentCamera
-									table.insert(f18, v2)
-								end
-
-								local v218 = f192
-								local v219 = LocalPlayer
-
-								local function f195()
-									for _, v1 in pairs(f18) do
-										local v2 = v1
-
-										local function f196()
-											local v3 = v2
-											while true do
-												if v3 then
-													v3 = v2.Parent
-													if v3 then
-														v2:Destroy()
-														return
-													end
-												end
-											end
-										end
-
-										pcall(f196)
-									end
-									f18 = {}
-									v218()
-									v20 = 0
-									f20 = 0
-
-									local function f197(...)
-										local f198, v4, v5
-										local PlayerGui = v219:FindFirstChild("PlayerGui")
-										if PlayerGui then
-											f198, v4, v5 = pairs(PlayerGui:GetChildren())
-										end
-										repeat
-											local _
-											v5, _ = f198(v4, v5)
-										until v5 == nil
-									end
-
-									pcall(f197)
-
-									local function f199()
-										if Workspace.CurrentCamera then
-											for _, t1 in pairs(Workspace.CurrentCamera:GetChildren()) do
-												if t1.Name == "LagbackGhost" then
-													t1:Destroy()
-												end
-											end
-										end
-									end
-
-									pcall(f199)
-
-									local function f200()
-										for _, t2 in pairs(Workspace:GetDescendants()) do
-											if t2.Name == "LagbackGhost" then
-												t2:Destroy()
-											end
-										end
-									end
-
-									pcall(f200)
-								end
-
-								local v220 = LocalPlayer
-								local v221 = f194
-
-								local function f201()
-									local FindFirstChild5 = Workspace:FindFirstChild(v220.Name)
-									if not FindFirstChild5 then
-										return
-									end
-									local DoubleRig = FindFirstChild5:FindFirstChild("DoubleRig")
-									if DoubleRig then
-										local t1 = DoubleRig:FindFirstChild("HumanoidRootPart")
-										if not t1 then
-											t1 = DoubleRig:FindFirstChildWhichIsA("BasePart")
-										end
-										if t1 and true then
-											v221(t1.Position)
-										end
-										DoubleRig:Destroy()
-									end
-									local Constraints = FindFirstChild5:FindFirstChild("Constraints")
-									if Constraints then
-										Constraints:Destroy()
-									end
-
-									local function f202(p1)
-										if p1.Name == "DoubleRig" then
-										end
-										while 291 do
-										end
-
-										local function f203()
-											while true do
-												if not p1:FindFirstChild("HumanoidRootPart") then
-													local FindFirstChildWhichIsA2 = p1:FindFirstChildWhichIsA("BasePart")
-													if FindFirstChildWhichIsA2 and true then
-														v221(FindFirstChildWhichIsA2.Position)
-														p1:Destroy()
-														return
-													end
-												end
-											end
-										end
-
-										task.defer(f203)
-									end
-
-									local Connect = FindFirstChild5.ChildAdded:Connect(f202)
-									table.insert(v19, Connect)
-								end
-
-								local v222 = LocalPlayer
-
-								local function f204()
-									local Character3 = v222.Character
-									if not (Character3 and Character3:FindFirstChild("Humanoid") and
-										0 < Character3.Humanoid.Health) then
-										return false
-									end
-									v18 = Character3.Humanoid.HipHeight
-									f16 = Character3:FindFirstChild("HumanoidRootPart")
-									if not (f16 and f16.Parent) then
-										return false
-									end
-									for _, t1 in pairs(f16:GetChildren()) do
-										if t1:IsA("Attachment") and
-											(t1.Name:find("Beam") or t1.Name:find("Attach")) then
-											t1:Destroy()
-										end
-									end
-									for _, v1 in pairs(f16:GetChildren()) do
-										if v1:IsA("Beam") then
-											v1:Destroy()
-										end
-									end
-									local v2 = Instance.new("Model")
-									v2.Parent = game
-									Character3.Parent = v2
-									f15 = f16:Clone()
-									f15.Parent = Character3
-									f16.Parent = Workspace.CurrentCamera
-									f15.CFrame = f16.CFrame
-									Character3.PrimaryPart = f15
-									Character3.Parent = Workspace
-									for _, t2 in pairs(Character3:GetDescendants()) do
-										if t2:IsA("Weld") or t2:IsA("Motor6D") then
-											if t2.Part0 == f16 then
-												t2.Part0 = f15
-											end
-											if t2.Part1 == f16 then
-												t2.Part1 = f15
-											end
-										end
-									end
-									v2:Destroy()
-									return true
-								end
-
-								local v223 = LocalPlayer
-								local v224 = f195
-
-								local function f205(...)
-									local Character4 = v223.Character
-									if not (f16 and f16:IsDescendantOf(Workspace) and
-										(Character4 and not (Character4.Humanoid.Health <= 0))) then
-										return
-									end
-									local v1 = Instance.new("Model")
-									v1.Parent = game
-									Character4.Parent = v1
-									f16.Parent = Character4
-									Character4.PrimaryPart = f16
-									Character4.Parent = Workspace
-									f16.CanCollide = true
-									for _, t1 in pairs(Character4:GetDescendants()) do
-										if t1:IsA("Weld") or t1:IsA("Motor6D") then
-											if t1.Part0 == f15 then
-												t1.Part0 = f16
-											end
-											if t1.Part1 == f15 then
-												t1.Part1 = f16
-											end
-										end
-									end
-									if f15 then
-										local CFrame2 = f15.CFrame
-										f15:Destroy()
-										f15 = nil
-										f16.CFrame = CFrame2
-									end
-									f16 = nil
-									if Character4 and Character4.Humanoid then
-										Character4.Humanoid.HipHeight = v18
-									end
-									v224()
-								end
-
-								local v225 = LocalPlayer
-
-								v27 = function()
-									local Character5 = v225.Character
-									if Character5 and Character5:FindFirstChild("Humanoid") and
-										0 < Character5.Humanoid.Health then
-										local v1 = Instance.new("Animation")
-										v1.AnimationId = "http://www.roblox.com/asset/?id=18537363391"
-										local Humanoid = Character5.Humanoid
-										local v2 = Humanoid:FindFirstChild("Animator")
-										if not v2 then
-											v2 = Instance.new("Animator", Humanoid)
-										end
-										local LoadAnimation = v2:LoadAnimation(v1)
-										LoadAnimation.Priority = Enum.AnimationPriority.Action4
-										LoadAnimation:Play(0, 1, 0)
-										v1:Destroy()
-										table.insert(f14, LoadAnimation)
-
-										local function f206()
-											if f13 then
-												v27()
-											end
-										end
-
-										LoadAnimation.Stopped:Connect(f206)
-
-										local function f207()
-											LoadAnimation.TimePosition = 0.7
-
-											local function f208()
-												local v3 = false
-												while v3 do
-												end
-												while not LoadAnimation do
-													v3 = 127
-												end
-												LoadAnimation:AdjustSpeed(math.huge)
-											end
-
-											task.delay(0.3, f208)
-										end
-
-										task.delay(0, f207)
-									end
-								end
-
-								t5 = 0
-								local v226 = f195
-								local v227 = LocalPlayer
-								local v228 = v11
-								local v229 = f205
-
-								local function f209()
-									v226()
-									if not f13 then
-										return
-									end
-									local v1 = v227.Character
-									if v1 then
-										v1 = v1:FindFirstChildOfClass("Humanoid")
-									end
-									f13 = false
-									_G.invisibleStealEnabled = false
-									v228("Invisible Steal", false)
-									for _, v2 in pairs(f14) do
-										local v3 = v2
-
-										local function f210()
-											v3:Stop(0)
-										end
-
-										pcall(f210)
-									end
-									f14 = {}
-									if f17 then
-										f17:Disconnect()
-										f17 = nil
-									end
-									for _, v4 in ipairs(v19) do
-										if v4 then
-											v4:Disconnect()
-										end
-									end
-									v19 = {}
-									v229()
-									v226()
-									if v1 then
-										local v5 = v1
-
-										local function f211()
-											local FindFirstChildOfClass5 = v5:FindFirstChildOfClass("Animator")
-											if FindFirstChildOfClass5 then
-												for _, t1 in ipairs(FindFirstChildOfClass5:GetPlayingAnimationTracks()) do
-													if t1.Priority == Enum.AnimationPriority.Action4 or
-														t1.Priority == Enum.AnimationPriority.Action3 then
-														t1:Stop(0)
-													end
-												end
-											end
-											v5:ChangeState(Enum.HumanoidStateType.GettingUp)
-
-											local function f212()
-												while true do
-												end
-											end
-
-											task.defer(f212)
-										end
-
-										pcall(f211)
-									end
-									if _G.updateMovementPanelInvisVisual then
-										pcall(_G.updateMovementPanelInvisVisual, false)
-									end
-									if WalkSpeedState and WalkSpeedState.enabled and t2.WalkSpeedEnabled then
-										setWalkSpeedEnabled(false)
-									end
-									t5 = tick()
-								end
-
-								local v230 = LocalPlayer
-								local v231 = v11
-								local v232 = f201
-								local v233 = f204
-								local v234 = v27
-								local v235 = f194
-
-								local function f213()
-									if f13 then
-										return
-									end
-									local Character6 = v230.Character
-									if not Character6 then
-										return
-									end
-									if not Character6:FindFirstChildOfClass("Humanoid") then
-										return
-									end
-									f13 = true
-									_G.invisibleStealEnabled = true
-									local v1 = "Invisible Steal"
-									local v2 = true
-									v231(v1, v2)
-									if _G.updateMovementPanelInvisVisual then
-										local _ = pcall
-										v1 = _G.updateMovementPanelInvisVisual
-										v2 = true
-										pcall(v1, v2)
-									end
-									f14 = {}
-									v232()
-									local f214 = v1
-									local v3 = v2
-									if v233() then
-										f214 = task
-										f214 = f214.wait
-										v3 = 0.05
-										f214(v3)
-										f214 = v234
-										f214()
-										f214 = task
-										f214 = f214.defer
-
-										v3 = function()
-											local f215 = _G.resetBrainrotBeam
-											if f215 then
-												local v4 = _G.resetBrainrotBeam
-												f215(v4)
-												while true do
-													local f216 = _G.resetPlotBeam
-													if f216 then
-														pcall(_G.resetPlotBeam)
-														f216 = task.wait
-														v4 = 0.1
-													end
-													f216(v4)
-													f215 = _G.updateBrainrotBeam
-													if not f215 then
-														break
-													end
-													local _ = pcall
-													v4 = _G.updateBrainrotBeam
-													pcall(v4)
-													if _G.createPlotBeam then
-														pcall(_G.createPlotBeam)
-														return
-													end
-												end
-											end
-										end
-
-										f214(v3)
-										f214 = task
-										f214 = f214.delay
-										v3 = 1
-
-										local function f217()
-											if _G.invisibleStealEnabled and WalkSpeedState.enabled then
-											end
-											setWalkSpeedEnabled(true)
-										end
-
-										f214(v3, f217)
-										f214 = nil
-										v3 = 5
-
-										local function f218(...)
-											if Character6 and Character6:FindFirstChild("Humanoid") and
-												(0 < Character6.Humanoid.Health and f16) then
-												local t1 = Character6.PrimaryPart
-												if not t1 then
-													t1 = Character6:FindFirstChild("HumanoidRootPart")
-												end
-												if t1 then
-													if 0 < v3 then
-														v3 = v3 - 1
-														f214 = nil
-													elseif f214 and true then
-														local Position3 = f16.Position
-														if 6 < (Position3 - f214).Magnitude and
-															not _G.RecoveryInProgress and
-															v230:GetAttribute("Stealing") then
-															f214 = nil
-															v235(Position3)
-															if _G.AutoRecoverLagback and _G._forceInvisToggle then
-																_G.RecoveryInProgress = true
-
-																local function f219()
-																	local _ = pcall
-																	local _forceInvisToggle = _G._forceInvisToggle
-																	while true do
-																	end
-																	pcall(_forceInvisToggle)
-																	task.wait(0.6)
-																	local t2 = v230
-																	local f220 = t2.GetAttribute
-																	repeat
-																		f220 = f220(t2, "Stealing")
-																	until f220
-																	pcall(_G._forceInvisToggle)
-																	_G.RecoveryInProgress = false
-																end
-
-																task.spawn(f219)
-															end
-														end
-													end
-													if f15 then
-														f15.CanCollide = true
-													end
-													if f16 and f16.Parent then
-														for _, v5 in pairs(f16:GetChildren()) do
-															local IsA = v5:IsA("Attachment")
-															if IsA or IsA(v5, "Beam") then
-																v5:Destroy()
-															end
-														end
-														local v6 = _G.SinkSliderValue
-														if not v6 then
-															v6 = 7
-														end
-														local CFrame3 = t1.CFrame
-														local v7 = Vector3.new(0, v6 * 0.5, 0)
-														local Angles = CFrame.Angles
-														local _ = math.rad
-														local v8 = _G.InvisStealAngle
-														if not v8 then
-															v8 = 225
-														end
-														f16.CFrame = (CFrame3 - v7) * Angles(math.rad(v8), 0, 0)
-														f16.AssemblyLinearVelocity = t1.AssemblyLinearVelocity
-														f16.CanCollide = false
-														f214 = f16.Position
-													end
-												end
-											end
-										end
-
-										f17 = RunService.PreSimulation:Connect(f218)
-									end
-								end
-
-								local v236 = f209
-								local v237 = f213
-
-								function _G.toggleInvisibleSteal(...)
-									if true then
-										v236()
-										return
-									end
-									local v1 = (nil)()
-									repeat
-										v1 = v1 - t5
-									until v1 < 0.3
-								end
-
-								local v238 = f209
-								local v239 = f213
-
-								function _G._forceInvisToggle(...)
-									while true do
-									end
-								end
-
-								local v240 = f192
-								local v241 = f195
-								local v242 = v11
-
-								local function f221(p1)
-									task.wait(0.1)
-									if t2 then
-										t2.ClickToAP = false
-									end
-									v240()
-									v241()
-									v20 = 0
-
-									local function f222()
-										pairs(Workspace.CurrentCamera:GetChildren())
-									end
-
-									pcall(f222)
-									if f16 then
-										local function f223()
-											f16:Destroy()
-										end
-
-										pcall(f223)
-										f16 = nil
-									end
-									if f15 then
-										local function f224()
-											f15:Destroy()
-										end
-
-										pcall(f224)
-										f15 = nil
-									end
-									f13 = false
-									_G.invisibleStealEnabled = false
-									v242("Invisible Steal", false)
-									if _G.updateMovementPanelInvisVisual then
-										pcall(_G.updateMovementPanelInvisVisual, false)
-									end
-									task.wait(0.2)
-									local CurrentCamera3 = Workspace.CurrentCamera
-									if CurrentCamera3 and p1 then
-										local FindFirstChildOfClass6 = p1:FindFirstChildOfClass("Humanoid")
-										if FindFirstChildOfClass6 then
-											CurrentCamera3.CameraSubject = FindFirstChildOfClass6
-											CurrentCamera3.CameraType = Enum.CameraType.Custom
-										end
-									end
-								end
-
-								LocalPlayer.CharacterAdded:Connect(f221)
-								local v243 = LocalPlayer
-								local v244 = f192
-								local v245 = f195
-
-								local function f225()
-									local Character7 = v243.Character
-									if Character7 then
-										local FindFirstChildOfClass7 = Character7:FindFirstChildOfClass("Humanoid")
-										if FindFirstChildOfClass7 then
-											local function f226()
-												v244()
-												v245()
-												v20 = 0
-											end
-
-											FindFirstChildOfClass7.Died:Connect(f226)
-										end
-									end
-								end
-
-								f225()
-								local v246 = f225
-
-								local function f227()
-									task.wait(0.1)
-									v246()
-								end
-
-								LocalPlayer.CharacterAdded:Connect(f227)
-								local v247 = LocalPlayer
-
-								local function f228()
-									_G.AntiDieDisabled = false
-
-									local function f229(...)
-										local f230, v1
-										repeat
-											if false then
-												v1 = "Humanoid"
-											end
-											f230 = f230(nil, v1)
-										until not f230
-										return
-									end
-
-									_G.setupAntiDie = f229
-									f229()
-
-									local function f231()
-										while true do
-											local AntiDieDisabled = _G.AntiDieDisabled
-											if not AntiDieDisabled then
-												break
-											end
-											AntiDieDisabled(0.5)
-										end
-										f229()
-									end
-
-									v247.CharacterAdded:Connect(f231)
-								end
-
-								task.spawn(f228)
-								local v248 = LocalPlayer
-
-								local function f232()
-									local v1 = false
-									task.wait(1)
-									local v2 = false
-									while task.wait(0.15) do
-										if t2.AutoInvisDuringSteal == false then
-											v1 = false
-											v2 = false
-										else
-											v1 = v248:GetAttribute("Stealing")
-											if v1 and not v1 and
-												not (_G.invisibleStealEnabled or
-													not _G._forceInvisToggle) then
-												local function f233()
-													if v248:GetAttribute("Stealing") and
-														not _G.invisibleStealEnabled then
-													end
-													pcall(_G._forceInvisToggle)
-													v2 = true
-												end
-
-												task.defer(f233)
-											end
-											if not (v1 or not v2 or
-												not (_G.invisibleStealEnabled and _G._forceInvisToggle)) then
-												task.wait(0.3)
-												if not v248:GetAttribute("Stealing") then
-													pcall(_G._forceInvisToggle)
-													v2 = false
-												end
-											end
-										end
-									end
-								end
-
-								task.spawn(f232)
-								local t54 = { active = false, platform = nil, followConn = nil }
-								FloatState = t54
-
-								local function f234()
-									local t1 = FloatState
-									repeat
-										t1 = t1.followConn
-									until t1
-									FloatState.followConn:Disconnect()
-									FloatState.followConn = nil
-									local v1 = FloatState.platform
-									if v1 then
-										FloatState.platform:Destroy()
-										v1 = FloatState
-									end
-									v1.platform = nil
-								end
-
-								local v249 = f234
-								local v250 = LocalPlayer
-
-								local function f235()
-									v249()
-									local t1 = v250.Character
-									if t1 then
-										t1 = t1:FindFirstChild("HumanoidRootPart")
-									end
-									if not t1 then
-										return
-									end
-									local v1 = Instance.new("Part")
-									v1.Size = Vector3.new(7, 1, 7)
-									v1.Anchored = true
-									v1.CanCollide = true
-									v1.CanTouch = false
-									v1.CanQuery = false
-									v1.Transparency = 1
-									v1.CastShadow = false
-									v1.CFrame = CFrame.new(t1.Position - Vector3.new(0, 3.35, 0))
-									v1.Parent = Workspace
-									FloatState.platform = v1
-
-									local function f236()
-										if not FloatState.active then
-											return
-										end
-										local t2 = v250.Character
-										if t2 then
-											t2 = t2:FindFirstChild("HumanoidRootPart")
-										end
-										if t2 and FloatState.platform then
-											FloatState.platform.CFrame = CFrame.new(t2.Position - Vector3.new(0, 3.35, 0))
-										end
-									end
-
-									FloatState.followConn = RunService.Heartbeat:Connect(f236)
-								end
-
-								local v251 = v11
-								local v252 = f235
-								local v253 = f234
-
-								local function f237(p1)
-									FloatState.active = p1
-									t2.Float = p1
-									v12()
-									v251("Float", p1)
-									if p1 then
-										v252()
-									else
-										v253()
-									end
-								end
-
-								local v254 = f237
-
-								function _G.toggleFloat()
-									v254(not FloatState.active)
-								end
-
-								local t55 = { enabled = false, conn = nil }
-								local v255 = t2.WalkSpeedValue
-								if not v255 then
-									v255 = 16
-								end
-								t55.speed = v255
-								WalkSpeedState = t55
-								local v256 = v11
-								local v257 = LocalPlayer
-
-								local function f238(...)
-									while 303 do
-									end
-									local v1 = ...
-									WalkSpeedState.enabled = v1
-									t2.WalkSpeedEnabled = v1
-									v256("WalkSpeed", v1)
-									v12()
-									WalkSpeedState.conn:Disconnect()
-									WalkSpeedState.conn = nil
-									while v1 do
-									end
-								end
-
-								local function f239(p1)
-									local v1 = math.clamp(math.floor(p1 + 0.5), 15, 29)
-									WalkSpeedState.speed = v1
-									t2.WalkSpeedValue = v1
-									v12()
-									return v1
-								end
-
-								_G.setWalkSpeedEnabled = f238
-								_G.setWalkSpeedValue = f239
-								local t56 = { enabled = false, conn = nil }
-								CarpetState = t56
-								local v258 = v11
-								local v259 = LocalPlayer
-
-								local function f240(p1)
-									local v1 = CarpetState
-									repeat
-										v1.enabled = p1
-										v258("Carpet Speed", p1)
-										v1 = CarpetState.conn
-									until v1
-									CarpetState.conn:Disconnect()
-									CarpetState.conn = nil
-									while p1 do
-									end
-								end
-
-								local t57 = { enabled = false, conn = nil, lastJump = 0 }
-								InfJumpState = t57
-								local v260 = v11
-								local v261 = LocalPlayer
-								v23 = {}
-								v24 = nil
-								f22 = nil
-								v25 = nil
-								v26 = nil
-								f23 = Vector3
-								f23 = f23.new
-								f23 = f23(0, 0, 0)
-
-								local function f241()
-									if not v24 then
-										return false
-									end
-									if not v24:FindFirstChildWhichIsA("Tool") then
-										return false
-									end
-									local HumanoidRootPart3 = v24:FindFirstChild("HumanoidRootPart")
-									if HumanoidRootPart3 then
-										for _, v1 in ipairs(HumanoidRootPart3:GetChildren()) do
-											if v1:IsA("BodyVelocity") or v1:IsA("BodyPosition") or v1:IsA("BodyGyro") then
-												return true
-											end
-										end
-									end
-									return false
-								end
-
-								f24 = function()
-									if not f22 then
-										return false
-									end
-									local GetState = f22:GetState()
-									local v1
-									v1 = GetState == Enum.HumanoidStateType.Physics
-									if not v1 then
-										v1 = GetState == Enum.HumanoidStateType.Ragdoll
-									end
-									if not v1 then
-										v1 = GetState == Enum.HumanoidStateType.FallingDown
-									end
-									if not v1 then
-										v1 = GetState == Enum.HumanoidStateType.GettingUp
-									end
-									return v1
-								end
-
-								local v262 = LocalPlayer
-
-								local function f242()
-									local function f243()
-										local PlayerModule = v262:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 10)
-										require(PlayerModule):GetControls():Enable()
-									end
-
-									pcall(f243)
-								end
-
-								local v263 = f241
-
-								local function f244()
-									if not v24 then
-										return
-									end
-									local v1 = v263()
-
-									local function f245(p1)
-										for _, t1 in ipairs(p1:GetChildren()) do
-											if t1:IsA("BallSocketConstraint") or
-												t1:IsA("NoCollisionConstraint") or
-												t1:IsA("HingeConstraint") or
-												t1:IsA("Attachment") and
-													(t1.Name == "A" or t1.Name == "B") then
-												t1:Destroy()
-											elseif t1:IsA("BodyVelocity") or t1:IsA("BodyPosition") or t1:IsA("BodyGyro") then
-												if not v1 then
-													t1:Destroy()
-												end
-											elseif t1:IsA("Motor6D") then
-												t1.Enabled = true
-											elseif t1:IsA("BasePart") then
-												for _, t2 in ipairs(t1:GetChildren()) do
-													if t2:IsA("BallSocketConstraint") or
-														t2:IsA("NoCollisionConstraint") or
-														(t2:IsA("HingeConstraint") or t2:IsA("Motor6D")) then
-														if t2:IsA("Motor6D") then
-															t2.Enabled = true
-														else
-															t2:Destroy()
-														end
-													elseif t2:IsA("Attachment") and
-														(t2.Name == "A" or t2.Name == "B") then
-														t2:Destroy()
-													end
-												end
-											end
-										end
-									end
-
-									local function f246()
-										f245(v24)
-									end
-
-									pcall(f246)
-									if v26 then
-										for _, t3 in pairs(v26:GetPlayingAnimationTracks()) do
-											local v2 = t3.Animation
-											v2 = v2 and t3.Animation.Name:lower() or ""
-											if v2:find("rag") or v2:find("fall") or
-												(v2:find("hurt") or v2:find("down")) then
-												t3:Stop(0)
-											end
-										end
-									end
-								end
-
-								local function f247(p1)
-									v24 = p1
-									f22 = p1:WaitForChild("Humanoid", 10)
-									v25 = p1:WaitForChild("HumanoidRootPart", 10)
-									local t1 = f22
-									if t1 then
-										v26 = f22:WaitForChild("Animator", 10)
-										t1 = Vector3
-									end
-									f23 = t1.new(0, 0, 0)
-								end
-
-								local function f248()
-									pairs(v23)
-									v23 = {}
-								end
-
-								local v264 = f248
-								local v265 = f24
-								local v266 = f241
-								local v267 = f244
-								local v268 = f242
-
-								local function f249()
-									v264()
-									if not (f22 and v25) then
-										return
-									end
-
-									local function f250(...)
-										local t1 = nil
-										if false then
-											t1 = t1.HumanoidStateType
-											;(nil)(nil, t1.Running)
-										end
-										v267()
-										Workspace.CurrentCamera.CameraSubject = f22
-										v268()
-									end
-
-									table.insert(v23, f22.StateChanged:Connect(f250))
-
-									local function f251()
-										local t2 = ReplicatedStorage:FindFirstChild("Packages")
-										while true do
-											t2 = t2:FindFirstChild("Net")
-											if t2 then
-												t2 = t2:FindFirstChild("RE/CombatService/ApplyImpulse")
-												if t2 then
-													local function f252()
-														while _G.AntiRagdollEnabled do
-														end
-														v265()
-														v25.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
-													end
-
-													table.insert(v23, t2.OnClientEvent:Connect(f252))
-													return
-												end
-											end
-										end
-									end
-
-									pcall(f251)
-
-									local function f253()
-										while _G.AntiRagdollEnabled do
-										end
-										while true do
-										end
-									end
-
-									table.insert(v23, v24.DescendantAdded:Connect(f253))
-
-									local function f254()
-										if (_G.AntiRagdollEnabled or _G.antiKnockbackEnabled) and v265() then
-											v267()
-											local AssemblyLinearVelocity = v25.AssemblyLinearVelocity
-											if 40 < (AssemblyLinearVelocity - f23).Magnitude and
-												25 < AssemblyLinearVelocity.Magnitude then
-												v25.AssemblyLinearVelocity = AssemblyLinearVelocity.Unit * math.min(AssemblyLinearVelocity.Magnitude, 15)
-											end
-											f23 = AssemblyLinearVelocity
-										end
-									end
-
-									table.insert(v23, RunService.Heartbeat:Connect(f254))
-									v268()
-									v267()
-								end
-
-								local v269 = v11
-								local v270 = LocalPlayer
-								local v271 = f247
-								local v272 = f249
-
-								function startAntiRagdoll(...)
-									local v1 = nil
-									_G.AntiRagdollEnabled = true
-									_G.antiKnockbackEnabled = true
-									t2.AntiRagdoll = true
-									v269("Anti Ragdoll", true)
-									v12()
-									if v270.Character then
-										v1 = nil
-									end
-									;(nil * v1)(v270.Character)
-									v272()
-								end
-
-								local v273 = v11
-								local v274 = f248
-
-								function stopAntiRagdoll()
-									_G.AntiRagdollEnabled = false
-									_G.antiKnockbackEnabled = false
-									t2.AntiRagdoll = false
-									v273("Anti Ragdoll", false)
-									v12()
-									v274()
-								end
-
-								function _G.toggleAntiRagdoll(_)
-									startAntiRagdoll()
-								end
-
-								function _G.enableAntiKnockback()
-									startAntiRagdoll()
-								end
-
-								function _G.disableAntiKnockback()
-									stopAntiRagdoll()
-								end
-
-								local v275 = f248
-								local v276 = f247
-								local v277 = f249
-
-								f25 = function(p1)
-									v275()
-									v24 = nil
-									f22 = nil
-									v25 = nil
-									v26 = nil
-									if not (p1:WaitForChild("Humanoid", 10) and
-										p1:WaitForChild("HumanoidRootPart", 10)) then
-										return
-									end
-									task.wait(0.2)
-									v276(p1)
-									if _G.AntiRagdollEnabled or _G.antiKnockbackEnabled then
-										v277()
-									end
-								end
-
-								LocalPlayer.CharacterAdded:Connect(f25)
-								if LocalPlayer.Character then
-									f247(LocalPlayer.Character)
-									if _G.AntiRagdollEnabled or _G.antiKnockbackEnabled then
-										f249()
-									end
-								end
-
-								v23 = function(...)
-									if true then
-										local v1 = nil
-
-										local function f255()
-											return (v1:GetPlayingAnimationTracks())
-										end
-
-										local t1, v2
-										v2, t1 = pcall(f255)
-										if v2 and t1 then
-											ipairs(t1)
-										end
-									else
-										local _, v3
-										v3, _ = ...
-										if not v3 then
-											return
-										end
-									end
-								end
-
-								local v278 = v11
-								local v279 = LocalPlayer
-								local v280 = v23
-
-								v24 = function(p1)
-									t2.Unwalk = p1
-									v12()
-									v278("Unwalk", p1)
-									if p1 then
-										local function f256()
-										end
-										task.spawn(f256)
-									else
-										v280(v279.Character, false)
-									end
-								end
-
-								f22 = _G
-								f22.setUnwalk = v24
-								f22 = LocalPlayer.CharacterAdded
-								v25 = f22
-								f22 = f22.Connect
-								local v281 = LocalPlayer
-								local v282 = v23
-
-								v26 = function(p1)
-									local function f257()
-										p1:WaitForChild("Humanoid", 10)
-										task.wait(0.1)
-										if t2.Unwalk then
-											local v1 = 0
-											while true do
-												v1 = v1 + 1
-												if not (v1 <= 6 and
-													(t2.Unwalk and v281.Character == p1)) then
-													break
-												end
-												v282(p1, true)
-												task.wait(0.3)
-											end
-										end
-									end
-
-									task.spawn(f257)
-								end
-
-								f22(v25, v26)
-								local v283 = LocalPlayer
-
-								f22 = function(p1)
-									local Plots3 = Workspace:FindFirstChild("Plots")
-									if not Plots3 then
-										return false
-									end
-									local FindFirstChild6 = Plots3:FindFirstChild(p1)
-									local v1 = Plots3
-									local v2 = p1
-									if not FindFirstChild6 then
-										return false
-									end
-									v1 = false
-									v2 = false
-
-									local function f258()
-										local v3 = ReplicatedStorage:FindFirstChild("Packages")
-										if v3 then
-											v3 = require(v3:FindFirstChild("Synchronizer"))
-										end
-										if v3 then
-											local v4 = _G.SXE_GetPlotChannel(p1)
-											if v4 then
-												local t1 = _G.sProp(v4, "Owner")
-												if t1 then
-													v1 = true
-													if typeof(t1) == "Instance" and t1 == v283 or
-														typeof(t1) == "table" and
-															t1.UserId == v283.UserId or
-														typeof(t1) == "number" and t1 == v283.UserId or
-														typeof(t1) == "string" and
-															(t1:lower() == v283.Name:lower() or
-																t1:lower() == v283.DisplayName:lower()) then
-														v2 = true
-													end
-												end
-											end
-										end
-									end
-
-									pcall(f258)
-									if v1 then
-										return v2
-									end
-									local PlotSign2 = FindFirstChild6:FindFirstChild("PlotSign")
-									if PlotSign2 then
-										local FindFirstChildWhichIsA3 = PlotSign2:FindFirstChildWhichIsA("SurfaceGui", true)
-										if FindFirstChildWhichIsA3 then
-											local FindFirstChildWhichIsA4 = FindFirstChildWhichIsA3:FindFirstChildWhichIsA("TextLabel", true)
-											if FindFirstChildWhichIsA4 then
-												local lower6 = FindFirstChildWhichIsA4.Text:lower()
-												if lower6:find(v283.DisplayName:lower(), 1, true) or
-													lower6:find(v283.Name:lower(), 1, true) then
-													return true
-												end
-											end
-										end
-									end
-									if PlotSign2 then
-										local YourBase = PlotSign2:FindFirstChild("YourBase")
-										if YourBase and YourBase:IsA("BillboardGui") and
-											YourBase.Enabled == true then
-											return true
-										end
-									end
-									return false
-								end
-
-								v25 = _G
-								v25.isMyPlot_Instant = f22
-								local v284 = LocalPlayer
-
-								v25 = function()
-									local Character8 = v6.Character
-									if not Character8 then
-										Character8 = v284.Character
-									end
-									if not Character8 then
-										return
-									end
-									local v1 = Character8:FindFirstChild("HumanoidRootPart")
-									if not v1 then
-										v1 = Character8:FindFirstChild("UpperTorso")
-									end
-									return v1
-								end
-
-								local v285 = LocalPlayer
-								local v286 = v25
-
-								v26 = function(p1)
-									local Character9 = v6.Character
-									if not Character9 then
-										Character9 = v285.Character
-									end
-									local t1 = v286()
-									if not (Character9 and t1) then
-										return
-									end
-									local Plots4 = Workspace:FindFirstChild("Plots")
-									if not Plots4 then
-										return
-									end
-									local t2 = nil
-									local v1 = 40
-									local v2, v3, f259
-									f259, v3, v2 = pairs(Plots4:GetChildren())
-									local v4
-									while true do
-										local t3
-										v2, t3 = f259(v3, v2)
-										if v2 == nil then
-											break
-										end
-										if t3:IsA("Model") then
-											v4 = t3.PrimaryPart
-											v4 = v4 and t3.PrimaryPart.Position or t3:GetPivot().Position
-										else
-											v4 = t3.Position
-										end
-										local Magnitude2 = (t1.Position - v4).Magnitude
-										if Magnitude2 < v1 then
-											t2 = t3
-											v1 = Magnitude2
-										end
-									end
-									if t2 and t2:FindFirstChild("Unlock") then
-										local t4 = {}
-										for _, t5 in pairs(t2.Unlock:GetChildren()) do
-											local t6 = t5:IsA("Model")
-											t6 = t6 and t5:GetPivot().Position or t5.Position
-											local _ = table.insert
-											local t7 = { Obj = t5, Y = t6.Y }
-											table.insert(t4, t7)
-										end
-
-										local function f260(p2, p3)
-											local v5
-											v5 = p2.Y < p3.Y
-											return v5
-										end
-
-										table.sort(t4, f260)
-										if t4[p1] then
-											for _, v6 in pairs(t4[p1].Obj:GetDescendants()) do
-												if v6:IsA("ProximityPrompt") then
-													local v7 = v6
-
-													local function f261()
-														fireproximityprompt(v7)
-													end
-
-													pcall(f261)
-												end
-											end
-										end
-									end
-								end
-
-								local v287 = v25
-
-								f23 = function()
-									while v287() do
-									end
-									return 1
-								end
-
-								ProximityAPActive = false
-								proxAPRing = nil
-
-								local function f262()
-									local XiProxAPRing = Workspace:FindFirstChild("XiProxAPRing")
-									if XiProxAPRing then
-										XiProxAPRing:Destroy()
-									end
-									local v1 = Instance.new("Part")
-									v1.Name = "XiProxAPRing"
-									v1.Shape = Enum.PartType.Cylinder
-									v1.Anchored = true
-									v1.CanCollide = false
-									v1.CanTouch = false
-									v1.CanQuery = false
-									v1.CastShadow = false
-									v1.Material = Enum.Material.Neon
-									v1.Transparency = 0.8
-									v1.Color = Color3.fromRGB(30, 30, 30)
-									local v2 = t2.ProximityRange
-									if not v2 then
-										v2 = 15
-									end
-									v1.Size = Vector3.new(0.2, v2 * 2, v2 * 2)
-									v1.Parent = Workspace
-									proxAPRing = v1
-								end
-
-								local function f263(...)
-									local v2
-									local t1, v1
-									repeat
-										local f264 = proxAPRing
-										if f264 then
-											proxAPRing:Destroy()
-											proxAPRing = nil
-											t1 = Workspace
-											f264 = t1.FindFirstChild
-											v1 = "XiProxAPRing"
-										end
-										v2 = f264(t1, v1)
-									until v2
-									v2:Destroy()
-									return
-								end
-
-								_proxAPRingFrame = 0
-								local v288 = LocalPlayer
-
-								f24 = function()
-									if not ProximityAPActive then
-										return
-									end
-									_proxAPRingFrame = _proxAPRingFrame + 1
-									if _proxAPRingFrame < 2 then
-										return
-									end
-									_proxAPRingFrame = 0
-									local t1 = v288.Character
-									if t1 then
-										t1 = t1:FindFirstChild("HumanoidRootPart")
-									end
-									if not (t1 and proxAPRing) then
-										return
-									end
-									local v1 = t2.ProximityRange
-									if not v1 then
-										v1 = 15
-									end
-									proxAPRing.Size = Vector3.new(0.2, v1 * 2, v1 * 2)
-									proxAPRing.CFrame = t1.CFrame * CFrame.Angles(0, 0, math.rad(90)) - Vector3.new(0, 2.8, 0)
-								end
-
-								RunService.Heartbeat:Connect(f24)
-								local v289 = v11
-								local v290 = f262
-								local v291 = f263
-								f24 = "Proximity"
-								local v292 = f262
-								local v293 = f263
-								local function f265()
-								end
-								f9(f24, f265)
-								local v294 = LocalPlayer
-								local v295 = t25
-								local v296 = f135
-								local v297 = f136
-								local v298 = f132
-								local v299 = f157
-
-								f24 = function()
-									while true do
-										task.wait(0.2)
-										if ProximityAPActive then
-											local t1 = v294.Character
-											if t1 then
-												t1 = t1:FindFirstChild("HumanoidRootPart")
-											end
-											if t1 then
-												for _, t2 in ipairs(v295:GetPlayers()) do
-													if not (t2 == v294 or not t2.Character or
-														not t2.Character:FindFirstChild("HumanoidRootPart") or (v296(t2) or v297(t2))) then
-														local Magnitude3 = (t2.Character.HumanoidRootPart.Position - t1.Position).Magnitude
-														local v1 = t2.ProximityRange
-														if not v1 then
-															v1 = 15
-														end
-														if Magnitude3 <= v1 then
-															local t3 = {}
-															for _, v2 in ipairs(AP_ALL_COMMANDS) do
-																if not v298(v2) then
-																	table.insert(t3, v2)
-																end
-															end
-															for v3, v4 in ipairs(t3) do
-																local v5 = v3
-																local v6 = t2
-																local v7 = v4
-
-																local function f266()
-																	while 367 do
-																	end
-																	task.wait((v5 - 1) * 0.01)
-																	v299(v6, v7)
-																end
-
-																task.spawn(f266)
-															end
-														end
-													end
-												end
-											end
-										end
-									end
-								end
-
-								task.spawn(f24)
-								local v300 = f3
-
-								f24 = function()
-									while true do
-										task.wait(1)
-										if t2.AutoResetBalloon then
-											for _, t1 in ipairs(v300:GetDescendants()) do
-												local v1 = t1:IsA("TextLabel")
-												if not v1 then
-													v1 = t1:IsA("TextButton")
-												end
-												if v1 then
-													v1 = t1.Text
-												end
-												if v1 and
-													string.find(v1, "ran \"balloon\" on you") then
-													v15(true)
-													break
-												end
-											end
-										end
-									end
-								end
-
-								task.spawn(f24)
-								local v301 = f161
-								local v302 = f3
-
-								f24 = function()
-									local f267 = setmetatable
-									local v1 = {}
-									local v2 = { __mode = "k" }
-									f267 = f267(v1, v2)
-									local v3 = f267
-
-									v1 = function(p1)
-										if v3[p1] then
-											return
-										end
-										v3[p1] = true
-										if t2.AutoKickOnSteal then
-											local _ = string.find
-											local _ = string.lower
-											local _ = tostring
-											local v4 = p1.Text
-											if not v4 then
-												v4 = ""
-											end
-											if string.find(
-												string.lower(tostring(v4)),
-												"you stole",
-												1,
-												true
-											) then
-												local f268 = v301
-												local _ = tostring
-												local v5 = p1.Text
-												if not v5 then
-													v5 = ""
-												end
-												f268(tostring(v5))
-												return
-											end
-										end
-
-										local function f269(...)
-											local t1, f270, v6, v7
-											local f271 = t2.AutoKickOnSteal
-											if f271 then
-												f271 = t1.find
-												local _ = string.lower
-												local _ = tostring
-												local v8 = p1.Text
-												if not v8 then
-													v8 = ""
-												end
-												f270 = string.lower(tostring(v8))
-												t1 = "you stole"
-												v6 = 1
-												v7 = true
-											end
-											while true do
-												f271 = f271(f270, t1, v6, v7)
-												if f271 then
-													f271 = v301
-													f270 = tostring
-													t1 = p1.Text
-													if not t1 then
-														f271(f270(""))
-														return
-													end
-													v6 = 1
-													v7 = true
-												end
-											end
-										end
-
-										p1:GetPropertyChangedSignal("Text"):Connect(f269)
-									end
-
-									local v9 = v1
-
-									v2 = function(p2)
-										ipairs(p2:GetDescendants())
-
-										local function f272(p3)
-											if p3:IsA("TextLabel") then
-											end
-											while p3:IsA("TextButton") or not p3:IsA("TextBox") do
-											end
-											v9(p3)
-										end
-
-										p2.DescendantAdded:Connect(f272)
-									end
-
-									ipairs(v302:GetChildren())
-									local v10 = v2
-
-									local function f273()
-										while true do
-										end
-									end
-
-									v302.ChildAdded:Connect(f273)
-								end
-
-								task.spawn(f24)
-
-								f24 = function()
-									local function f274()
-										return (cloneref(game:GetService("GuiService")))
-									end
-
-									local v1 = pcall(f274)
-									v1 = v1 and cloneref(game:GetService("GuiService")) or
-										game:GetService("GuiService")
-									while true do
-										if t2.CleanErrorGUIs then
-											local v2 = v1
-
-											local function f275()
-												v2:ClearError()
-											end
-
-											pcall(f275)
-										end
-										task.wait(0.1)
-									end
-								end
-
-								task.spawn(f24)
-								local ReplicatedStorage2 = ReplicatedStorage
-								f24 = ReplicatedStorage2
-								local v303 = ReplicatedStorage2.WaitForChild(f24, "Packages")
-								f24 = ReplicatedStorage
-								local v304 = f24
-								f24 = f24.WaitForChild
-								f24 = f24(v304, "Datas")
-								require(v303:WaitForChild("Synchronizer"))
-								require(f24:WaitForChild("Animals"))
-								autoStealEnabled = t2.AutoStealEnabled
-								if autoStealEnabled == nil then
-									autoStealEnabled = true
-								end
-								instantStealEnabled = t2.InstantStealEnabled
-								if instantStealEnabled == nil then
-									instantStealEnabled = true
-								end
-								stealHighestEnabled = t2.StealHighest
-								if stealHighestEnabled == nil then
-									stealHighestEnabled = true
-								end
-								stealPriorityEnabled = t2.StealPriority
-								stealNearestEnabled = t2.StealNearest
-								selectedTargetIndex = 1
-								selectedTargetUID = nil
-								manuallySelectedUID = nil
-								currentStealTargetUID = nil
-								activeProgressTween = nil
-								instantStealReady = false
-								instantStealDidInit = false
-								INSTANT_STEAL_RADIUS = 60
-								INSTANT_STEAL_COOLDOWN = 0
-								lastInstantStealTime = 0
-								PromptMemoryCache = {}
-								InternalStealCacheData = {}
-								_G["table.create"](10)
-								f25 = -3.898971
-								local v305
-								v305.min = Vector3.new(-337.448303, f25, -122.397758)
-								f25 = -3.898971
-								v305.max = Vector3.new(-328.004578, f25, 242.625626)
-								f25 = -327.25766
-								local v306
-								v306.min = Vector3.new(f25, -3.899109, -122.228622)
-								f25 = -320.600891
-								v306.max = Vector3.new(f25, -3.899109, 242.612259)
-								f25 = Vector3
-								f25 = f25.new
-								f25 = f25(-319.783386, -3.89897, -122.227089)
-								f25 = Vector3
-								f25 = f25.new
-								f25 = f25(-312.908325, -3.89897, 242.585617)
-								f25 = {}
-								f25.min = Vector3.new(-312.445648, -3.899108, -122.389832)
-								f25.max = Vector3.new(-305.489899, -3.899108, 242.456818)
-								local v307
-								v307.min = Vector3.new(-305.037048, -3.89897, -122.230743)
-								v307.max = Vector3.new(-293.957489, -3.89897, 242.606873)
-								local v308
-								v308.min = Vector3.new(-491.448608, -3.898972, -122.253258)
-								v308.max = Vector3.new(-481.811737, -3.898972, 242.615005)
-								local v309
-								v309.min = Vector3.new(-498.971069, -3.89897, -122.382767)
-								v309.max = Vector3.new(-491.74884, -3.89897, 242.612061)
-								local v310
-								v310.min = Vector3.new
-								v310.max = Vector3.new
-								local v311
-								v311.min = Vector3.new
-								v311.max = Vector3.new
-								local v312
-								v312.min = Vector3.new
-								v312.max = Vector3.new
-								f25 = 0
-
-								function _G.getSafePollRate()
-									while not (os.clock() < f25) do
-									end
-									return 0.27
-								end
-
-								function _G.triggerSafePollBoost()
-									f25 = os.clock() + 3
-								end
-
-								local v313 = f5
-
-								local function f276(p1, p2, p3, p4)
-									local v1
-									if p3 then
-										v1 = p3:gsub("%s+", ""):lower()
-									else
-										v1 = p3
-									end
-									if not v1 then
-										v1 = ""
-									end
-									local t1 = {
-										gold = Color3.fromRGB(255, 222, 89),
-										diamond = Color3.fromRGB(37, 196, 254),
-										bloodrot = Color3.fromRGB(145, 0, 27),
-										rainbow = Color3.fromRGB(255, 0, 251),
-										candy = Color3.fromRGB(255, 70, 246),
-										lava = Color3.fromRGB(255, 149, 0),
-										galaxy = Color3.fromRGB(170, 60, 255),
-										yinyang = Color3.fromRGB(255, 255, 255),
-										radioactive = Color3.fromRGB(104, 245, 0),
-										cursed = Color3.fromRGB(245, 56, 56),
-										divine = Color3.fromRGB(255, 209, 59),
-										cyber = Color3.fromRGB(121, 219, 255)
-									}
-									local v2 = gethui
-									v2 = v2 and gethui() or game:GetService("CoreGui")
-									local v3 = t1[v1]
-									if not v3 then
-										v3 = Theme.AccentLight
-									end
-									local Text2 = Theme.Text
-									local v4 = t1[v1]
-									if not v4 then
-										v4 = Theme.Dim
-									end
-									local v5
-									v5 = (v1 == "" or v1 == "none") and "NORMAL" or p3:upper()
-									local XiPriorityAlertTest2 = v2:FindFirstChild("XiPriorityAlertTest")
-									if XiPriorityAlertTest2 then
-										XiPriorityAlertTest2:Destroy()
-									end
-									if t2.PrioritySoundAlert and t2.PrioritySoundID and
-										t2.PrioritySoundID ~= "" then
-										local function f277(...)
-											(nil).Parent = nil
-											;(nil).Play(nil)
-											game:GetService("Debris"):AddItem(nil, 5)
-										end
-
-										pcall(f277)
-									end
-									local v6 = Instance.new("ScreenGui")
-									if _G.addLazyUI then
-										_G.addLazyUI(v6, true, true)
-									end
-									v6.Name = "XiPriorityAlertTest"
-									v6.ResetOnSpawn = false
-									v6.DisplayOrder = 999
-									v6.Parent = v2
-									local v7 = Instance.new("Frame")
-									v7.Size = UDim2.new(0, 360, 0, 70)
-									v7.Position = UDim2.new(0.5, 0, 0, -100)
-									v7.AnchorPoint = Vector2.new(0.5, 0)
-									v7.BackgroundColor3 = Theme.MainBackground
-									v7.BackgroundTransparency = 0.08
-									v7.BorderSizePixel = 0
-									v7.Parent = v313(v6)
-									local v8 = Instance.new("UIGradient", v7)
-									local new = ColorSequence.new
-									local v9 = _G["table.create"](1)
-									ColorSequenceKeypoint.new(0, Theme.MainBackground)
-									ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 244, 249))
-									v8.Color = new(v9)
-									v8.Rotation = 90
-									Instance.new("UICorner", v7).CornerRadius = UDim.new(0, 10)
-									local v10 = Instance.new("UIStroke", 10)
-									v10.Color = v3
-									v10.Thickness = 1.5
-									v10.Transparency = 0.12
-									local v11 = Instance.new("Frame", v7)
-									v11.Size = UDim2.new(1, -24, 0, 3)
-									v11.Position = UDim2.new(0.5, 0, 1, -4)
-									v11.AnchorPoint = Vector2.new(0.5, 1)
-									v11.BackgroundColor3 = v3
-									v11.BorderSizePixel = 0
-									Instance.new("UICorner", v11).CornerRadius = UDim.new(1, 0)
-									local v12 = Instance.new("ViewportFrame", v7)
-									v12.Size = UDim2.new(0, 56, 0, 56)
-									v12.Position = UDim2.new(0, 12, 0.5, -2)
-									v12.AnchorPoint = Vector2.new(0, 0.5)
-									v12.BackgroundTransparency = 1
-									v12.BorderSizePixel = 0
-									v12.Ambient = Color3.fromRGB(255, 255, 255)
-									v12.LightColor = v3
-									local v13 = Instance.new("WorldModel", v12)
-									local v14 = Instance.new("Camera", v12)
-									v12.CurrentCamera = v14
-
-									local function f278()
-										local v15 = ReplicatedStorage:FindFirstChild("Models")
-										if v15 then
-											v15 = ReplicatedStorage.Models:FindFirstChild("Animals")
-										end
-										local v16 = ReplicatedStorage:FindFirstChild("Animations")
-										if v16 then
-											v16 = ReplicatedStorage.Animations:FindFirstChild("Animals")
-										end
-										local v17
-										if v15 and p1 then
-											local t2 = v15:FindFirstChild(p1)
-											if not t2 then
-												for _, t3 in pairs(v15:GetChildren()) do
-													if t3.Name:lower() == p1:lower() then
-														t2 = t3
-														break
-													end
-												end
-											end
-											if t2 then
-												local Clone = t2:Clone()
-												Clone.Parent = v13
-												local t4, _
-												_, t4 = Clone:GetBoundingBox()
-												local v18 = math.max(t4.X, t4.Y, t4.Z)
-												if Clone.PrimaryPart then
-													Clone:SetPrimaryPartCFrame(CFrame.new(0, 0, 0))
-												else
-													Clone:MoveTo(Vector3.new(0, 0, 0))
-												end
-												local v19 = Vector3.new(0, t4.Y / 2, -(v18 * 0.85))
-												v14.CFrame = CFrame.lookAt(v19, Vector3.new(0, 0, 0))
-												if v16 then
-													local v20 = v16:FindFirstChild(t2.Name)
-													if v20 then
-														v20 = v20:FindFirstChild("Idle")
-													end
-													if v20 and v20:IsA("Animation") then
-														local FindFirstChildOfClass8 = Clone:FindFirstChildOfClass("Humanoid")
-														local FindFirstChildOfClass9 = Clone:FindFirstChildOfClass("AnimationController")
-														if FindFirstChildOfClass8 then
-															v17 = FindFirstChildOfClass8:FindFirstChildOfClass("Animator")
-															if not v17 then
-																v17 = Instance.new("Animator", FindFirstChildOfClass8)
-															end
-														elseif FindFirstChildOfClass9 then
-															v17 = FindFirstChildOfClass9:FindFirstChildOfClass("Animator")
-															if not v17 then
-																v17 = Instance.new("Animator", FindFirstChildOfClass9)
-															end
-														else
-															local v21 = Instance.new("AnimationController", Clone)
-															v17 = Instance.new("Animator", v21)
-														end
-														local LoadAnimation2 = v17:LoadAnimation(v20)
-														LoadAnimation2.Looped = true
-														LoadAnimation2:Play(0)
-
-														local function f279()
-															if LoadAnimation2.IsPlaying then
-																LoadAnimation2.TimePosition = 0.2
-															end
-														end
-
-														task.delay(0.01, f279)
-													end
-												end
-											end
-										end
-									end
-
-									task.spawn(f278)
-									local v22 = Instance.new("TextLabel", v7)
-									v22.Size = UDim2.new(1, -85, 0, 20)
-									v22.Position = UDim2.new(0, 76, 0, 12)
-									v22.BackgroundTransparency = 1
-									v22.Text = p1 .. " • " .. p2
-									v22.Font = Enum.Font.GothamBlack
-									v22.TextSize = 13
-									v22.TextColor3 = Text2
-									v22.TextXAlignment = Enum.TextXAlignment.Left
-									local v23 = Instance.new("TextLabel", v7)
-									v23.Size = UDim2.new(1, -85, 0, 16)
-									v23.Position = UDim2.new(0, 76, 0, 32)
-									v23.BackgroundTransparency = 1
-									v23.Text = v5 .. " (Owner: " .. p4 .. ")"
-									v23.Font = Enum.Font.GothamBold
-									v23.TextSize = 10
-									v23.TextColor3 = v4
-									v23.TextXAlignment = Enum.TextXAlignment.Left
-									local TweenService2 = TweenService
-									local Create = TweenService2.Create
-									local v24 = TweenInfo.new(
-										0.5,
-										Enum.EasingStyle.Exponential,
-										Enum.EasingDirection.Out
-									)
-									local t5 = { Position = UDim2.new(0.5, 0, 0, 20) }
-									Create(TweenService2, v7, v24, t5):Play()
-
-									local function f280()
-										if v7 and v7.Parent then
-											local TweenService3 = TweenService
-											local Create2 = TweenService3.Create
-											local v25 = v7
-											local v26 = TweenInfo.new(
-												0.4,
-												Enum.EasingStyle.Back,
-												Enum.EasingDirection.In
-											)
-											local t6 = { Position = UDim2.new(0.5, 0, 0, -100) }
-											Create2(TweenService3, v25, v26, t6):Play()
-											task.wait(0.45)
-											if v6 and v6.Parent then
-												v6:Destroy()
-											end
-										end
-									end
-
-									task.delay(4, f280)
-								end
-
-								f24 = 99999
-								local v314 = f276
-
-								local function f281()
-									while true do
-										task.wait(1.5)
-
-										local function f282()
-											local AllAnimalsCache = SharedState.AllAnimalsCache
-											if not (AllAnimalsCache and #AllAnimalsCache ~= 0) then
-												return
-											end
-											local t1 = nil
-											local v1 = 99999
-											for _, t2 in ipairs(AllAnimalsCache) do
-												local v2, v3, f283
-												f283, v3, v2 = ipairs(priorityList)
-												local _leave45 = false
-												while true do
-													local v4
-													v2, v4 = f283(v3, v2)
-													if v2 == nil then
-														break
-													end
-													if v4:lower() == t2.name:lower() then
-														_leave45 = true
-														break
-													end
-												end
-												if not _leave45 then
-													v2 = nil
-												end
-												if v2 and v2 < v1 then
-													t1 = t2
-													v1 = v2
-												end
-											end
-											if t1 and v1 < f24 and
-												not (t1.owner == v6.Name or
-													t1.owner == v6.DisplayName) then
-												f24 = v1
-												v314(
-													t1.name,
-													t1.genText,
-													t1.mutation,
-													t1.owner
-												)
-											end
-										end
-
-										pcall(f282)
-									end
-								end
-
-								task.spawn(f281)
-								local v315 = t25
-
-								local function f284(...)
-									local function f285()
-										return (ReplicatedStorage:WaitForChild("Packages", 5))
-									end
-
-									local v1, v2
-									v2, v1 = pcall(f285)
-									if not (v2 and v1) then
-										return
-									end
-
-									local function f286()
-										return (ReplicatedStorage:WaitForChild("Datas", 5))
-									end
-
-									local v3, v4
-									v4, v3 = pcall(f286)
-									if not (v4 and v3) then
-										return
-									end
-
-									local function f287()
-										return (ReplicatedStorage:WaitForChild("Utils", 5))
-									end
-
-									local v5, v6
-									v6, v5 = pcall(f287)
-									if not (v6 and v5) then
-										return
-									end
-
-									local function f288()
-										return (require(v3:WaitForChild("Animals")))
-									end
-
-									local v7, v8
-									v8, v7 = pcall(f288)
-									if not v8 then
-										return
-									end
-									local _xenAnimShim = _G._xenAnimShim
-
-									local function f289()
-										return (require(v5:WaitForChild("NumberUtils")))
-									end
-
-									local v9, v10
-									v10, v9 = pcall(f289)
-									local v11 = nil
-									if not v10 then
-										return
-									end
-									local t1 = {}
-									local t2 = {}
-									v11 = false
-
-									local function f290(p1)
-										if not p1 then
-											return ""
-										end
-										local v12 = ""
-										for v13, t3 in pairs(p1) do
-											if type(t3) == "table" then
-												v12 = v12 ..
-													tostring(v13) ..
-														tostring(t3.Index) .. tostring(t3.Mutation)
-											end
-										end
-										return v12
-									end
-
-									local function f291(...)
-										while true do
-										end
-										local v14 = ...
-
-										local function f292(...)
-											local v15, f293, v16, v17
-											local v18 = _G.SXE_GetPlotChannel(v14.Name)
-											if not v18 then
-												return
-											end
-											local t4 = _G.SXE_ChGet(v18, "AnimalList")
-											local t5 = _G.SXE_ChGet(v18, "Owner")
-											if not (t5 and t5.Name and
-												v315:FindFirstChild(t5.Name)) then
-												t2[v14.Name] = nil
-												local v19 = #t1 - -1
-												while true do
-													v19 = v19 + -1
-													if not (1 <= v19) then
-														break
-													end
-													if t1[v19].plot == v14.Name then
-														table.remove(t1, v19)
-													end
-												end
-												return
-											end
-											if not t4 then
-												t2[v14.Name] = nil
-												local v20 = #t1 - -1
-												while true do
-													v20 = v20 + -1
-													if not (1 <= v20) then
-														break
-													end
-													if t1[v20].plot == v14.Name then
-														table.remove(t1, v20)
-													end
-												end
-												return
-											end
-											local Name2 = t5.Name
-											local v21 = f290(t4)
-											if t2[v14.Name] == v21 then
-												return
-											end
-											local v22 = #t1 - -1
-											while true do
-												v22 = v22 + -1
-												if not (1 <= v22) then
-													break
-												end
-												f293 = t1[v22].plot
-												v16 = v14.Name
-												if f293 == v16 then
-													f293 = table.remove
-													v16 = t1
-													f293(v16, v22)
-													v17 = v22
-													v15 = v22
-												else
-													v15 = v22
-												end
-											end
-											local t6, v23, _
-											_, v23, t6 = pairs(t4)
-											local v24 = nil
-											local t7 = v9
-											v24 = t7
-											local v25 = t7.ToString(v24, nil) .. "/s"
-											v24 = 0
-											local v26 = v15
-
-											local function f294(...)
-												local v27 = nil
-												local v28 = true
-												if not v28 then
-													while true do
-														v27 = v27:GetValue(v26, t6.Mutation, t6.Traits, nil)
-														if not v27 then
-															break
-														end
-														v28 = nil
-													end
-												end
-												v24 = 0
-											end
-
-											pcall(f294)
-											if type(v24) ~= "number" then
-												v24 = 0
-											end
-											local v29 = false
-											if type(t6.Machine) == "table" then
-												local Type = t6.Machine.Type
-												if (Type == "Fuse" or Type == "Duel" or
-													(Type == "Trade" or Type == "Crafting")) and
-													t6.Machine.Active == true then
-													v29 = true
-												end
-											end
-											local _ = table.insert
-											local v30 = t1
-											local t8 = {}
-											local v31 = f293.DisplayName
-											if not v31 then
-												v31 = v15
-											end
-											t8.name = v31
-											t8.index = v15
-											t8.genText = "$" .. v25
-											t8.genValue = nil
-											t8.petValue = v24
-											t8.mutation = v16
-											t8.traits = v17
-											t8.owner = Name2
-											t8.plot = v14.Name
-											t8.slot = tostring(v23)
-											t8.uid = v14.Name .. "_" .. tostring(v23)
-											t8.fuse = v29
-											table.insert(v30, t8)
-											t2[v14.Name] = v21
-											v11 = true
-										end
-
-										;(nil)(f292)
-									end
-
-									local Plots5 = Workspace:WaitForChild("Plots", 8)
-									if Plots5 then
-										local function f295(...)
-											if not v11 then
-												return
-											end
-
-											local function f296(p2, p3)
-												local v32
-												v32 = p3.genValue < p2.genValue
-												return v32
-											end
-
-											table.sort(t1, f296)
-											v11 = false
-											SharedState.AllAnimalsCache = t1
-											while true do
-												SharedState.ListNeedsRedraw = true
-											end
-										end
-
-										SharedState.AllAnimalsCache = t1
-
-										local function f297(p4)
-											t2[p4.Name] = nil
-											local v33 = #t1 - -1
-											while true do
-												v33 = v33 + -1
-												if not (1 <= v33) then
-													break
-												end
-												if t1[v33].plot == p4.Name then
-													table.remove(t1, v33)
-												end
-											end
-											SharedState.ListNeedsRedraw = true
-										end
-
-										Plots5.ChildRemoved:Connect(f297)
-
-										local function f298()
-											local v34 = true
-											while true do
-												local v35 = os.clock()
-												for _, v36 in ipairs(Plots5:GetChildren()) do
-													f291(v36)
-													if v34 and 0.006 < os.clock() - v35 then
-														f295()
-														task.wait()
-														v35 = os.clock()
-													end
-												end
-												f295()
-												if v34 then
-													SharedState.InitialScanComplete = true
-												end
-												v34 = false
-												task.wait(0.15)
-											end
-										end
-
-										task.spawn(f298)
-									end
-								end
-
-								task.spawn(f284)
-								local v316 = LocalPlayer
-								local v317 = f237
-								local v318 = f23
-								local v319 = v26
-
-								local function f299()
-									local GetAttribute = v316:GetAttribute("Stealing")
-									if FloatState.active and not GetAttribute then
-										v317(false)
-									end
-									if _G.AutoInvisDuringSteal then
-										if GetAttribute and not _G.invisibleStealEnabled and _G._forceInvisToggle then
-											local function f300(...)
-												local f301, v1
-												while true do
-													local _continue48 = false
-													local v2 = 11893
-													local _leave47 = false
-													while true do
-														v2 = 187
-														if v2 then
-															_leave47 = true
-															break
-														end
-													end
-													if not _leave47 then
-														v1 = v316
-														f301 = v1:GetAttribute("Stealing")
-														if f301 then
-															f301 = _G.invisibleStealEnabled
-															if f301 then
-																_continue48 = true
-															else
-																f301 = pcall
-																v1 = _G._forceInvisToggle
-															end
-														else
-															_continue48 = true
-														end
-													end
-													if _continue48 then
-														continue
-													end
-													f301(v1)
-													return
-												end
-											end
-
-											task.defer(f300)
-										elseif not (GetAttribute or not _G.invisibleStealEnabled or
-											not _G._forceInvisToggle) then
-											task.wait(0.3)
-											if not v316:GetAttribute("Stealing") then
-												pcall(_G._forceInvisToggle)
-											end
-										end
-									end
-									if GetAttribute and t2.AutoUnlockOnSteal then
-										local v3 = v316.Character
-										if v3 then
-											v3 = v316.Character:FindFirstChild("HumanoidRootPart")
-										end
-										if v3 then
-											local v4 = v318()
-
-											local function f302()
-												task.wait(0.1)
-												pcall(v319, v4)
-											end
-
-											task.spawn(f302)
-										end
-									end
-								end
-
-								LocalPlayer:GetAttributeChangedSignal("Stealing"):Connect(f299)
-								local v320 = f234
-								local v321 = f235
-
-								local function f303()
-									task.wait(0.5)
-									local f304 = FloatState.active
-									if f304 then
-										v320()
-										f304 = v321
-									end
-									f304()
-								end
-
-								LocalPlayer.CharacterAdded:Connect(f303)
-
-								function findAdorneeGlobal(p1)
-									if not p1 then
-										return nil
-									end
-									local v1 = Workspace:FindFirstChild("Plots")
-									if v1 then
-										v1 = Workspace.Plots:FindFirstChild(p1.plot)
-									end
-									if v1 then
-										local AnimalPodiums2 = v1:FindFirstChild("AnimalPodiums")
-										if AnimalPodiums2 then
-											local FindFirstChild7 = AnimalPodiums2:FindFirstChild(p1.slot)
-											if FindFirstChild7 then
-												local Base = FindFirstChild7:FindFirstChild("Base")
-												if Base then
-													local Spawn = Base:FindFirstChild("Spawn")
-													if Spawn then
-														return Spawn
-													end
-													local v2 = Base:FindFirstChildWhichIsA("BasePart")
-													if not v2 then
-														v2 = Base
-													end
-													return v2
-												end
-											end
-										end
-									end
-									return nil
-								end
-
-								function getClosestBaseSign(p1)
-									if not (p1 and p1:IsA("BasePart")) then
-										return nil
-									end
-									local v1 = nil
-									local v2 = math.huge
-									for _, t1 in ipairs(Workspace:GetDescendants()) do
-										if t1:IsA("TextLabel") then
-											local _ = tostring
-											local v3 = t1.Text
-											if not v3 then
-												v3 = ""
-											end
-											local v4 = tostring(v3)
-											if not (v4 == "" or not v4:lower():find("base", 1, true)) then
-												local FindFirstAncestorWhichIsA = t1:FindFirstAncestorWhichIsA("SurfaceGui")
-												if FindFirstAncestorWhichIsA then
-													local t2 = FindFirstAncestorWhichIsA.Adornee
-													if not t2 then
-														t2 = FindFirstAncestorWhichIsA.Parent
-													end
-													if t2 and t2:IsA("BasePart") then
-														local Magnitude4 = (t2.Position - p1.Position).Magnitude
-														if Magnitude4 < v2 then
-															v1 = t2
-															v2 = Magnitude4
-														end
-													end
-												end
-											end
-										end
-									end
-									return v1
-								end
-
-								function riseToY(p1, p2)
-									if not p1 then
-										return
-									end
-									local v1 = os.clock()
-									while p1.Parent and p1.Position.Y < p2 do
-										local v2 = p1.Position.Y
-										local v3 = math.clamp((p2 - v2) * 20, 280, 310)
-										p1.AssemblyLinearVelocity = Vector3.new(
-											p1.AssemblyLinearVelocity.X,
-											v3,
-											p1.AssemblyLinearVelocity.Z
-										)
-										if 3 < os.clock() - v1 then
-											break
-										end
-										RunService.Heartbeat:Wait()
-									end
-									p1.AssemblyLinearVelocity = Vector3.new(
-										p1.AssemblyLinearVelocity.X,
-										0,
-										p1.AssemblyLinearVelocity.Z
-									)
-								end
-
-								function equipTpToolAndWait(p1)
-									if not p1 then
-										return nil
-									end
-									local Parent = p1.Parent
-									local v1 = t2.TpSettings.Tool
-									if not v1 then
-										v1 = "Flying Carpet"
-									end
-									local FindFirstChild8 = v6.Backpack:FindFirstChild(v1)
-									if not (FindFirstChild8 or not Parent) then
-										FindFirstChild8 = Parent:FindFirstChild(v1)
-									end
-									if FindFirstChild8 then
-										p1:EquipTool(FindFirstChild8)
-										task.wait(0.02)
-									end
-									return FindFirstChild8
-								end
-
-								function walkForward(p1)
-									local Character10 = v6.Character
-									local Humanoid2 = Character10:FindFirstChild("Humanoid")
-									local HumanoidRootPart4 = Character10:FindFirstChild("HumanoidRootPart")
-									local PlayerScripts = v6:WaitForChild("PlayerScripts")
-									local v1 = "PlayerModule"
-									local GetControls = require(PlayerScripts:WaitForChild(v1)):GetControls()
-									local LookVector = HumanoidRootPart4.CFrame.LookVector
-									v1 = GetControls
-									GetControls.Disable(v1)
-									v1 = nil
-									local v2 = os.clock()
-
-									local function f305()
-										os.clock()
-										while true do
-										end
-									end
-
-									v1 = RunService.RenderStepped:Connect(f305)
-								end
-
-								function waitSecondsHeartbeat(p1)
-									local v1 = 0
-									while true do
-										if v1 < p1 then
-											v1 = v1 + RunService.Heartbeat:Wait()
-										end
-									end
-								end
-
-								function waitUntilHeartbeat(...)
-									repeat
-										local _, f306
-										f306, _ = ...
-									until f306()
-									return true
-								end
-
-								local v322 = _G["table.create"](2)
-								local v323
-								v323.pos = Vector3.new(-410.65, -5.68, -46.1)
-								f25 = 168.89
-								local v324
-								v324.pos = Vector3.new(-410.91, -5.68, f25)
-								TP_V2_MED_POINTS = v322
-								local v325 = _G["table.create"](12)
-								local v326
-								v326.pos = Vector3.new(-488.88, 15, 196.38)
-								f25 = 138.13
-								local v327
-								v327.pos = Vector3.new(-487.79, 15, f25)
-								f25 = 15
-								local v328
-								v328.pos = Vector3.new(-489.38, f25, 89.23)
-								f25 = -489.69
-								local v329
-								v329.pos = Vector3.new(f25, 15, 30.98)
-								f25 = Vector3
-								f25 = f25.new
-								f25 = f25(-488.75, 15, -17.95)
-								f25 = { name = "TP6" }
-								f25.pos = Vector3.new(-490, 15, -75.9)
-								f25.facing = "front"
-								local v330
-								v330.pos = Vector3.new(-331.75, 15, -75.8)
-								local v331
-								v331.pos = Vector3.new(-329.98, 15, -18.16)
-								local v332
-								v332.pos = Vector3.new(-330.04, 15, 31.14)
-								local v333
-								v333.pos = Vector3.new
-								local v334
-								v334.pos = Vector3.new
-								local v335
-								v335.pos = Vector3.new
-								TP_V2_SECOND_FLOOR_POINTS = v325
-								local t58 = {}
-								local t59 = {
-									TP6 = true,
-									TP7 = true,
-									TP8 = true,
-									TP10 = true,
-									TP12 = true,
-									TP5 = true,
-									TP3 = true,
-									TP1 = true
-								}
-								t58.MED1 = t59
-								local t60 = {
-									TP1 = true,
-									TP2 = true,
-									TP4 = true,
-									TP6 = true,
-									TP7 = true,
-									TP9 = true,
-									TP11 = true,
-									TP12 = true
-								}
-								t58.MED2 = t60
-								TP_V2_ALLOWED_BY_MED = t58
-
-								function flatDistance(p1, p2)
-									return (Vector3.new(p1.X, 0, p1.Z) - Vector3.new(p2.X, 0, p2.Z)).Magnitude
-								end
-
-								function _G._isTargetPlotUnlocked(p1)
-									local function f307(...)
-										local Plots6 = Workspace:FindFirstChild("Plots")
-										if not Plots6 then
-											return false
-										end
-										local FindFirstChild9 = Plots6:FindFirstChild(p1)
-										if not FindFirstChild9 then
-											return false
-										end
-										local Unlock = FindFirstChild9:FindFirstChild("Unlock")
-										if not Unlock then
-											return true
-										end
-										local t1 = {}
-										local v1, v2, f308
-										f308, v2, v1 = pairs(Unlock:GetChildren())
-										local t2 = nil
-										while true do
-											local t3
-											v1, t3 = f308(v2, v1)
-											if v1 == nil then
-												break
-											end
-											t2 = nil
-											if t3:IsA("Model") then
-												local v3 = t3
-
-												local function f309()
-													v3:GetPivot()
-													while true do
-													end
-												end
-
-												pcall(f309)
-											elseif t3:IsA("BasePart") then
-												t2 = t3.Position
-											end
-											if t2 then
-												local _ = table.insert
-												local t4 = { Object = t3, Height = t2.Y }
-												table.insert(t1, t4)
-											end
-										end
-
-										local function f310(...)
-											while true do
-											end
-											local t5, t6
-											t6, t5 = ...
-											local v4
-											v4 = t6.Height < t5.Height
-											return v4
-										end
-
-										table.sort(t1, f310)
-										if #t1 == 0 then
-											return true
-										end
-										local Object = t1[1].Object
-										t2 = Object
-										local v5, f311
-										f311, v5, t2 = ipairs(Object.GetDescendants(t2))
-										local v6 = t2
-										while true do
-											local v7
-											v6, v7 = f311(v5, v6)
-											if v6 == nil then
-												break
-											end
-											t2 = v7
-											if t2:IsA("ProximityPrompt") and t2.Enabled then
-												return false
-											end
-										end
-										t2 = Object
-										local v8, f312
-										f312, v8, t2 = ipairs(Object.GetChildren(t2))
-										local v9 = t2
-										while true do
-											local v10
-											v9, v10 = f312(v8, v9)
-											if v9 == nil then
-												break
-											end
-											t2 = v10
-											if t2:IsA("ProximityPrompt") and t2.Enabled then
-												return false
-											end
-										end
-										return true
-									end
-
-									local v11, v12
-									v12, v11 = pcall(f307)
-									v12 = v12 and v11 or false
-									return v12
-								end
-
-								function getClosestBaseSignToPosition(p1)
-									local v1 = nil
-									local v2 = math.huge
-									for _, t1 in ipairs(Workspace:GetDescendants()) do
-										if t1:IsA("TextLabel") then
-											local _ = tostring
-											local v3 = t1.Text
-											if not v3 then
-												v3 = ""
-											end
-											local v4 = tostring(v3)
-											if not (v4 == "" or not v4:lower():find("base", 1, true)) then
-												local FindFirstAncestorWhichIsA2 = t1:FindFirstAncestorWhichIsA("SurfaceGui")
-												if FindFirstAncestorWhichIsA2 then
-													local t2 = FindFirstAncestorWhichIsA2.Adornee
-													if not t2 then
-														t2 = FindFirstAncestorWhichIsA2.Parent
-													end
-													if t2 and t2:IsA("BasePart") then
-														local Magnitude5 = (t2.Position - p1).Magnitude
-														if Magnitude5 < v2 then
-															v1 = t2
-															v2 = Magnitude5
-														end
-													end
-												end
-											end
-										end
-									end
-									return v1
-								end
-
-								function getNearestTeleportV2MedPoint()
-									local huge = math.huge
-									ipairs(TP_V2_MED_POINTS)
-									return nil, huge
-								end
-
-								function getBestTeleportV2SecondFloorPoint(p1, p2)
-									local v1, v2
-									if p1 then
-										v2 = p1.pos
-									else
-										v2 = p1
-									end
-									if v1 then
-										v1 = p1.name
-									end
-									if not (v2 and v1) then
-										return nil
-									end
-									local t1 = TP_V2_ALLOWED_BY_MED[v1]
-									if not t1 then
-										return nil
-									end
-									local v3 = nil
-									local v4 = math.huge
-									local v5 = math.huge
-									for _, t2 in ipairs(TP_V2_SECOND_FLOOR_POINTS) do
-										if t1[t2.name] then
-											local v6 = flatDistance(v2, t2.pos)
-											local v7 = flatDistance(p2, t2.pos)
-											if v7 < v5 or
-												math.abs(v7 - v5) <= 0.001 and v6 < v4 then
-												v3 = t2
-												v4 = v6
-												v5 = v7
-											end
-										end
-									end
-									return v3, v4, v5
-								end
-
-								local v336 = RaycastParams.new()
-								f25 = Enum
-								f25 = f25.RaycastFilterType
-								f25 = f25.Exclude
-								v336.FilterType = f25
-								local v337 = v336
-
-								f25 = function(p1, p2, p3, p4, p5)
-									if not (p1 and p1.Parent) then
-										return false
-									end
-									local FindFirstChildOfClass10 = p1.Parent:FindFirstChildOfClass("Humanoid")
-									local v1 = nil
-									if FindFirstChildOfClass10 then
-										local FindFirstChildOfClass11 = FindFirstChildOfClass10:FindFirstChildOfClass("Animator")
-										if FindFirstChildOfClass11 then
-											local function f313()
-												local function f314()
-													ipairs(FindFirstChildOfClass11:GetPlayingAnimationTracks())
-												end
-
-												pcall(f314)
-											end
-
-											v1 = RunService.Heartbeat:Connect(f313)
-										end
-									end
-									v337.FilterDescendantsInstances = _G["table.create"](1)
-									local v2 = os.clock()
-									local v3
-									while p1.Parent and not (15 < os.clock() - v2) and
-										not v6:GetAttribute("Stealing") do
-										local Position4 = p1.Position
-										local t1 = Vector3.new(
-											p2.X - Position4.X,
-											0,
-											p2.Z - Position4.Z
-										)
-										local Magnitude6 = t1.Magnitude
-										if Magnitude6 < 4 then
-											break
-										end
-										local Unit = t1.Unit
-										local v4 = 0
-										if p2.Y <= 10 then
-											local v5 = p2.Y + 3.5
-											if p4 and Magnitude6 <= 60 then
-												local v6 = math.clamp((60 - Magnitude6) / 40, 0, 1)
-												v5 = p2.Y + 3.5 + (p4 - p2.Y) * v6
-											end
-											local v7 = p2.Y + 35
-											local v8 = false
-											for _, v9 in ipairs((_G["table.create"](4))) do
-												local Raycast = Workspace:Raycast(
-													Position4 + Vector3.new(0, v9, 0),
-													Unit * 80,
-													v337
-												)
-												if Raycast and Raycast.Instance and
-													(Raycast.Instance.CanCollide and
-														5 < Raycast.Instance.Position.Y + Raycast.Instance.Size.Y / 2 - p2.Y) then
-													v8 = true
-													break
-												end
-											end
-											if 25 < Magnitude6 and (v8 or Position4.Y < v7 - 5) then
-												v4 = Position4.Y < v7 and 200 or 0
-											elseif Magnitude6 <= 25 then
-												v4 = math.clamp((v5 - Position4.Y) * 4, -150, 0)
-											elseif v5 + 5 < Position4.Y then
-												v4 = 0
-											else
-												p1.CFrame = CFrame.new(p1.Position.X, v5, p1.Position.Z) * (p1.CFrame - p1.CFrame.Position)
-												v4 = 0
-											end
-										else
-											local Raycast2 = Workspace:Raycast(Position4, Unit * 20, v337)
-											if Raycast2 then
-												v4 = 200
-											end
-											local Raycast3 = Workspace:Raycast(Position4, Vector3.new(0, -12, 0), v337)
-											if Raycast3 and
-												Position4.Y - Raycast3.Position.Y < 5 then
-												v4 = math.max(v4, 100)
-											end
-											if not (Raycast2 or not (p2.Y < Position4.Y - 3)) then
-												v4 = math.clamp((p2.Y - Position4.Y) * 3, -120, 0)
-											end
-										end
-										if p5 then
-											v3 = p5
-										else
-											v3 = t2.TpSettings.FlyTPSpeed
-										end
-										if not v3 then
-											v3 = 160
-										end
-										p1.AssemblyLinearVelocity = Unit * v3 + Vector3.new(0, v4, 0)
-										p1.AssemblyAngularVelocity = Vector3.zero
-										RunService.Heartbeat:Wait()
-									end
-									if v1 then
-										v1:Disconnect()
-									end
-									if not p1.Parent then
-										return false
-									end
-									p1.AssemblyLinearVelocity = Vector3.zero
-									p1.AssemblyAngularVelocity = Vector3.zero
-									if not p4 then
-										p4 = p2.Y
-									end
-									local v10 = Vector3.new(p2.X, p4, p2.Z)
-									local lookAt = CFrame.lookAt
-									if not p3 then
-										p3 = p1.CFrame.LookVector
-									end
-									p1.CFrame = lookAt(v10, v10 + p3)
-									p1.AssemblyLinearVelocity = Vector3.zero
-									return true
-								end
-
-								flyForwardTo = f25
-
-								f25 = function(...)
-									repeat
-										local v1, v2
-										v2, v1 = ...
-									until v2 and not v1
-								end
-
-								prepMiniTpTool = f25
-								local v338 = f109
-
-								f25 = function(...)
-									local t1 = nil
-									local AllAnimalsCache2 = SharedState.AllAnimalsCache
-									if not (AllAnimalsCache2 and #AllAnimalsCache2 ~= 0) then
-										return nil
-									end
-									local t2 = get_all_pets()
-									if manuallySelectedUID then
-										for _, t3 in ipairs(AllAnimalsCache2) do
-											if t3.uid == manuallySelectedUID and t3.owner ~= v6.Name then
-												return t3
-											end
-										end
-									end
-									local v1, v2, f315
-									f315, v2, v1 = ipairs(priorityList)
-									local v3, v4
-									while true do
-										local v5
-										v1, v5 = f315(v2, v1)
-										if v1 == nil then
-											break
-										end
-										local lower7 = v5:lower()
-										local t4 = nil
-										local v6 = math.huge
-										for _, t5 in ipairs(AllAnimalsCache2) do
-											if t5 and t5.name and
-												(t5.name:lower() == lower7 or
-													t5.index and t5.index:lower() == lower7) then
-												local owner = t5.owner
-												t1 = v6.Name
-												if owner ~= t1 then
-													local v7 = math.huge
-													local t6 = v6.Character
-													if t6 then
-														t1 = t6
-														t6 = t6:FindFirstChild("HumanoidRootPart")
-													end
-													if t6 then
-														v3 = "Plots"
-														t1 = Workspace:FindFirstChild(v3)
-														if t1 then
-															v3 = t1
-															v4 = t1.FindFirstChild(v3, t5.plot)
-														else
-															v4 = t1
-														end
-														if v4 then
-															v3 = nil
-															local v8 = v4
-
-															local function f316()
-																v3 = v8:GetPivot().Position
-															end
-
-															pcall(f316)
-															if v3 then
-																v7 = (t6.Position - v3).Magnitude
-															end
-														end
-													end
-													if t4 then
-														t1 = t5.genValue
-														if not t1 then
-															t1 = 0
-														end
-														local v9 = t4.genValue
-														if not v9 then
-															v9 = 0
-														end
-														if v9 < t1 then
-															v6 = v7
-															t4 = t5
-														elseif t1 == v9 and v7 < v6 then
-															v6 = v7
-															t4 = t5
-														end
-													else
-														v6 = v7
-														t4 = t5
-													end
-												end
-											end
-										end
-										if t4 then
-											return t4
-										end
-									end
-									local v10 = t2.StealNearest
-									v10 = v10 and t2.TpSettings.MinGenForGrab or
-										t2.TpSettings.MinGenForTp
-									local _ = math.max
-									local v11 = v338(v10)
-									if not v11 then
-										v11 = 0
-									end
-									local v12 = math.max(10000000, v11)
-									local v13 = nil
-									local v14 = math.huge
-									local v15, v16, f317
-									f317, v16, v15 = ipairs(AllAnimalsCache2)
-									local v17 = t1
-									while true do
-										local t7
-										v15, t7 = f317(v16, v15)
-										if v15 == nil then
-											break
-										end
-										if t7 and t7.owner ~= v6.Name and
-											(t7.genValue and v12 <= t7.genValue) then
-											local v18 = math.huge
-											local t8 = v6.Character
-											if t8 then
-												t8 = t8:FindFirstChild("HumanoidRootPart")
-											end
-											if t8 then
-												v17 = "Plots"
-												local t9 = Workspace:FindFirstChild(v17)
-												if t9 then
-													v17 = t9
-													t9 = t9.FindFirstChild(v17, t7.plot)
-												end
-												if t9 then
-													v17 = nil
-													local v19 = t9
-
-													v3 = function()
-														v17 = v19:GetPivot().Position
-													end
-
-													pcall(v3)
-													if v17 then
-														v18 = (t8.Position - v17).Magnitude
-													end
-												end
-											end
-											if v18 < v14 then
-												v13 = t7
-												v14 = v18
-											end
-										end
-									end
-									if v13 then
-										return v13
-									end
-									if t2.AutoTPHighestGen and t2 and 0 < #t2 then
-										return t2[1].animalData
-									end
-									if t2.AutoTPHighestValue then
-										local t10 = get_all_pets_by_value()
-										if t10 and 0 < #t10 then
-											return t10[1].animalData
-										end
-									end
-									if t2.AutoTPPriority then
-										if t2 and 0 < #t2 then
-											return t2[1].animalData
-										end
-										return nil
-									end
-									if SharedState.SelectedPetData then
-										return SharedState.SelectedPetData.animalData
-									end
-									return nil
-								end
-
-								_G["table.create"](4)
-								local v339
-								v339.coord = Vector3.new
-								local v340
-								v340.coord = Vector3.new
-								local v341
-								v341.coord = Vector3.new
-								;({}).facing = "SOUTH"
-								_G["table.create"](4)
-								local v342
-								v342.coord = Vector3.new
-								local v343
-								v343.coord = Vector3.new
-								local v344
-								v344.coord = Vector3.new
-								;({}).facing = "SOUTH"
-								_G["table.create"](4)
-								local new2 = Vector3.new
-								if new2 == nil then
-									_continue67 = true
-								else
-									new2.coord = Vector3.new
-									new2.facing = "NORTH"
-									local v345
-									v345.coord = Vector3.new
-									;({}).facing = "SOUTH"
-									_G["table.create"](4)
-									local v346
-									v346.coord = Vector3.new
-									local v347
-									v347.coord = Vector3.new
-									;({}).facing = "SOUTH"
-									_G["table.create"](4)
-									local v348
-									v348.coord = Vector3.new
-									local v349
-									v349.coord = Vector3.new
-									;({}).facing = "SOUTH"
-									_G["table.create"](4)
-									local v350
-									v350.coord = Vector3.new
-									local v351
-									v351.coord = Vector3.new
-									;({}).facing = "SOUTH"
-									local f318 = cloneref
-									if not f318 then
-										f318 = function(p1)
-											return p1
-										end
-									end
-									local _ = f318(game:GetService("Players")).LocalPlayer
-									local function f319()
-									end
-									local v352 = f319
-									local v353 = f240
-									local v354 = f25
-									local v355 = f11
-									local v356 = f81
-
-									function runAutoSnipe()
-										pcall(v352)
-										if _G._isTpMoving then
-											return
-										end
-									end
-
-									local v357 = f25
-									local v358 = f81
-
-									function tpToBrainrot()
-										local v1 = v357()
-										if not v1 then
-											return
-										end
-										local Character11 = v6.Character
-										local v2
-										if Character11 then
-											v2 = Character11:FindFirstChild("HumanoidRootPart")
-										else
-											v2 = Character11
-										end
-										local t1
-										if Character11 then
-											t1 = Character11:FindFirstChild("Humanoid")
-										else
-											t1 = Character11
-										end
-										if not (v2 and t1 and not (t1.Health <= 0)) then
-											return
-										end
-										local v3 = nil
-										for _ = 1, 10 do
-											v3 = findAdorneeGlobal(v1)
-											if v3 then
-												break
-											end
-											task.wait(0.05)
-										end
-										if not v3 then
-											return
-										end
-										local v4 = pcall(getfpscap)
-										if v4 then
-											v4 = getfpscap()
-										end
-										local v5 = v3
-										if not v4 then
-											v4 = 60
-											v5 = v3
-										end
-										pcall(setfpscap, 200)
-										local v6 = t1
-										local v7 = v2
-
-										local function f320()
-											local Tool = t2.TpSettings.Tool
-											local FindFirstChild10 = v6.Backpack:FindFirstChild(Tool)
-											if not FindFirstChild10 then
-												FindFirstChild10 = Character11:FindFirstChild(Tool)
-											end
-											if FindFirstChild10 then
-												v6:EquipTool(FindFirstChild10)
-											end
-											local Position5 = v5.Position
-											local v8 = Position5.Y
-											local v9 = v7.Position.Y
-											local v10 = math.max(v7.Position.Y, Position5.Y) + 20
-											if 2 < v8 - v9 or 25 < Position5.Y then
-												local v11 = Instance.new("Part")
-												v11.Name = "XiTempPlatform"
-												v11.Size = Vector3.new(6, 1.5, 6)
-												v11.Position = Vector3.new(
-													Position5.X,
-													Position5.Y - 11,
-													Position5.Z
-												)
-												v11.Color = Color3.fromRGB(30, 30, 30)
-												v11.Material = Enum.Material.Neon
-												v11.Anchored = true
-												v11.CanCollide = false
-												pcall(v358, v11)
-												v11.Transparency = 0.3
-												v11.Parent = Workspace
-												v7.AssemblyLinearVelocity = Vector3.zero
-												v7.AssemblyAngularVelocity = Vector3.zero
-												v7.CFrame = CFrame.new(Position5.X, v10, Position5.Z)
-												task.wait(0.03)
-												local v12 = CFrame.new(
-													Position5.X,
-													Position5.Y - 8,
-													Position5.Z
-												)
-												v7.AssemblyLinearVelocity = Vector3.zero
-												v7.AssemblyAngularVelocity = Vector3.zero
-												v7.CFrame = v12
-												task.wait(0.05)
-												v7.AssemblyLinearVelocity = Vector3.zero
-
-												local function f321()
-													local v13 = tick()
-													repeat
-														if tick() - v13 < 20 then
-														end
-													until v6:GetAttribute("Stealing")
-													v11:Destroy()
-													return
-												end
-
-												task.spawn(f321)
-											else
-												v7.AssemblyLinearVelocity = Vector3.zero
-												v7.AssemblyAngularVelocity = Vector3.zero
-												v7.CFrame = CFrame.new(Position5.X, v10, Position5.Z)
-												task.wait(0.03)
-												local v14 = CFrame.new(Position5)
-												v7.AssemblyLinearVelocity = Vector3.zero
-												v7.AssemblyAngularVelocity = Vector3.zero
-												v7.CFrame = v14
-												task.wait(0.05)
-												v7.AssemblyLinearVelocity = Vector3.zero
-												v7.AssemblyAngularVelocity = Vector3.zero
-												local v15 = tick()
-												local _ = math.max
-												local v16 = t2.TpSettings.DelayVal
-												if not v16 then
-													v16 = 0.4
-												end
-												local v17 = math.max(0.18, v16)
-												while tick() < v15 + v17 and v7.Parent and
-													not v6:GetAttribute("Stealing") do
-													v7.AssemblyLinearVelocity = Vector3.zero
-													v7.AssemblyAngularVelocity = Vector3.zero
-
-													local function f322()
-														v7.CFrame = CFrame.new(Position5)
-													end
-
-													pcall(f322)
-													RunService.Heartbeat:Wait()
-												end
-											end
-										end
-
-										local v18, v19
-										v19, v18 = pcall(f320)
-										pcall(setfpscap, v4)
-										if not v19 then
-											warn("tpToBrainrot error:", v18)
-										end
-									end
-
-									_G.runAutoSnipe = runAutoSnipe
-									_G.tpToBrainrot = tpToBrainrot
-									if t2.TpSettings.TpOnLoad then
-										local v359 = f109
-										local v360 = LocalPlayer
-										local v361 = f25
-
-										local function f323()
-											local wait = task.wait
-											local v1 = tonumber(t2.TpSettings.TpOnLoadDelay)
-											if not v1 then
-												v1 = 0
-											end
-											wait(v1)
-
-											local function f324()
-												pcall(loadNet)
-											end
-
-											task.spawn(f324)
-											v359(t2.TpSettings.MinGenForTp)
-											local v2 = os.clock()
-											local _leave51 = false
-											local v3
-											while os.clock() - v2 < 25 do
-												local t1 = v360.Character
-												if t1 then
-													v3 = t1:FindFirstChild("HumanoidRootPart")
-												else
-													v3 = t1
-												end
-												if t1 then
-													t1 = t1:FindFirstChild("Humanoid")
-												end
-												if v3 and t1 and 0 < t1.Health then
-													local v4 = v361()
-													if v4 and findAdorneeGlobal(v4) then
-														task.spawn(runAutoSnipe)
-														_leave51 = true
-													end
-												end
-												if _leave51 then
-													break
-												end
-												RunService.Heartbeat:Wait()
-											end
-										end
-
-										task.spawn(f323)
-									end
-									local v362 = Instance.new("Highlight", CoreGui)
-									v362.FillColor = Color3.fromRGB
-									v362.FillTransparency = 0.3
-									v362.OutlineColor = Color3.fromRGB
-									v362.OutlineTransparency = 0
-									v362.Adornee = nil
-									v362.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-									main = nil
-									mainBody = nil
-									tabBar = nil
-									bottomBar = nil
-									fpsText = nil
-									actionSettingsPanel = nil
-									actionSettingsBody = nil
-									stealProgressBarGui = nil
-									if true then
-										_continue67 = true
-									else
-										f13 = task
-										f13 = f13.spawn
-
-										f14 = function()
-											task.wait(0.15)
-											pcall(applyTheme, "Dark")
-										end
-
-										f13(f14)
-										f13 = game
-										f14 = f13
-										f13 = f13.GetService
-										f15 = "Players"
-										f13 = f13(f14, f15)
-										f14 = game
-										f15 = f14
-										f14 = f14.GetService
-										f16 = "RunService"
-										f14 = f14(f15, f16)
-										f15 = game
-										f16 = f15
-										f15 = f15.GetService
-										v18 = "UserInputService"
-										f15 = f15(f16, v18)
-										f16 = game
-										v18 = f16
-										f16 = f16.GetService
-										f17 = "ReplicatedStorage"
-										f16 = f16(v18, f17)
-										v18 = f13.LocalPlayer
-										f17 = nil
-										v19 = nil
-										f18 = nil
-										t4 = nil
-										local v363 = f16
-
-										v20 = function()
-											if f17 then
-												return true
-											end
-
-											local function f325()
-												local Packages = v363:WaitForChild("Packages", 5)
-												local Datas2 = v363:WaitForChild("Datas", 5)
-												v363:WaitForChild("Shared", 5)
-												local Utils = v363:WaitForChild("Utils", 5)
-												f17 = require(Packages:WaitForChild("Synchronizer"))
-												v19 = require(Datas2:WaitForChild("Animals"))
-												f18 = _G._xenAnimShim
-												t4 = require(Utils:WaitForChild("NumberUtils"))
-											end
-
-											local v1 = pcall(f325)
-											if v1 then
-												v1 = not (f17 == nil)
-											end
-											return v1
-										end
-
-										f19 = nil
-
-										f20 = function()
-											if f19 then
-												return true
-											end
-
-											local function f326()
-												return _G.Net
-											end
-
-											local v1, v2
-											v2, v1 = pcall(f326)
-											if not (v2 and type(v1) == "table") then
-												return false
-											end
-											f19 = v1
-											return true
-										end
-
-										local v364 = f20
-										local v365 = v18
-
-										v21 = function()
-											if not f19 then
-												v364()
-											end
-											if not f19 then
-												return
-											end
-											local Character12 = v365.Character
-											if not Character12 then
-												return
-											end
-											if not Character12:FindFirstChild("Grapple Hook") then
-												local v1 = v365:FindFirstChild("Backpack")
-												if v1 then
-													v1 = v1:FindFirstChild("Grapple Hook")
-												end
-												local FindFirstChildOfClass12 = Character12:FindFirstChildOfClass("Humanoid")
-												if v1 and FindFirstChildOfClass12 then
-													local v2 = v1
-
-													local function f327()
-														FindFirstChildOfClass12:EquipTool(v2)
-													end
-
-													pcall(f327)
-												end
-											end
-											if not Character12:FindFirstChild("Grapple Hook") then
-												return
-											end
-
-											local function f328()
-												f19:RemoteEvent("UseItem"):FireServer(2)
-											end
-
-											pcall(f328)
-										end
-
-										v22 = _G
-										v22.SXEFireGrapple = v21
-										v22 = { CARPET = 400, INBASE = 250 }
-										f21 = _G
-										local v366 = v22
-
-										function f21.SXESetCarpetSpeed(p1)
-											local v1 = tonumber(p1)
-											if v1 and 0 < v1 then
-												v366.CARPET = v1
-											end
-										end
-
-										f21 = _G
-										local v367 = v22
-
-										function f21.SXESetInbaseSpeed(p1)
-											local v1 = tonumber(p1)
-											if v1 and 0 < v1 then
-												v367.INBASE = v1
-											end
-										end
-
-										f21 = _G
-										local v368 = v22
-
-										function f21.SXEGetCarpetSpeed()
-											return v368.CARPET
-										end
-
-										if t2 then
-											f21 = t2.TpSettings
-											if f21 then
-												f21 = tonumber
-												f21 = f21(t2.TpSettings.GrabbleTPSpeed)
-											end
-											if f21 then
-												f21 = tonumber
-												f21 = f21(t2.TpSettings.GrabbleTPSpeed)
-												v22.CARPET = f21
-											end
-										end
-										f21 = _G["table.create"](7)
-										local v369 = v18
-
-										local function f329(...)
-											local v1 = true
-											if v1 then
-												v1 = 60
-											end
-											while true do
-												if v1 then
-													local v2 = ...
-													local Character13 = v369.Character
-													local t1 = v369
-													local f330 = t1.FindFirstChild
-													local v3 = "Backpack"
-													while true do
-														f330 = f330(t1, v3)
-														if not Character13 then
-															break
-														end
-														t1 = Character13:FindFirstChild(v2)
-														if not (t1 or not f330) then
-															return (f330:FindFirstChild(v2))
-														end
-														v3 = Character13
-													end
-													v1 = 60
-												end
-											end
-										end
-
-										local v370 = _G["table.create"](7)
-										local v371 = f329
-										local v372 = v18
-										local v373 = f329
-										local v374 = f21
-
-										local function f331()
-											local Character14 = v372.Character
-											local v1
-											if Character14 then
-												v1 = Character14:FindFirstChildOfClass("Humanoid")
-											else
-												v1 = Character14
-											end
-											if not v1 then
-												return nil
-											end
-											local v2 = t2
-											if v2 then
-												v2 = t2.TpSettings
-											end
-											if v2 then
-												v2 = t2.TpSettings.Tool
-											end
-											if v2 then
-												local t1 = v373(v2)
-												if t1 and t1:IsA("Tool") then
-													if t1.Parent ~= Character14 then
-														local v3 = v1
-
-														local function f332()
-															v3:EquipTool(t1)
-														end
-
-														pcall(f332)
-													end
-													return v2
-												end
-											end
-											for _, v4 in ipairs(v374) do
-												local t2 = v373(v4)
-												if t2 and t2:IsA("Tool") then
-													if t2.Parent ~= Character14 then
-														local v5 = v1
-														local v6 = t2
-
-														local function f333()
-															v5:EquipTool(v6)
-														end
-
-														pcall(f333)
-													end
-													return v4
-												end
-											end
-											return nil
-										end
-
-										local v375 = f20
-										local v376 = f329
-										local v377 = f14
-										local v378 = v18
-										local v379 = f331
-										local t61 = {}
-										local t62 = {}
-										t5 = "Headless Horseman"
-										t62.pets = _G["table.create"](1)
-										t62.threshold = 0
-										t61[1] = t62
-										local t63 = {}
-										t5 = "Signore Carapace"
-										t63.pets = _G["table.create"](1)
-										t63.threshold = 0
-										t61[2] = t63
-										local t64 = {}
-										t5 = "Strawberry Elephant"
-										t64.pets = _G["table.create"](1)
-										t64.threshold = 0
-										t61[3] = t64
-										local t65 = {}
-										t5 = "Arcadragon"
-										t65.pets = _G["table.create"](1)
-										t65.threshold = 0
-										t61[4] = t65
-										local t66 = {}
-										t5 = "Elefanto Frigo"
-										t66.pets = _G["table.create"](1)
-										t66.threshold = 5000000000
-										t61[5] = t66
-										local t67 = {}
-										t5 = "John Pork"
-										t67.pets = _G["table.create"](1)
-										t67.threshold = 10000000000
-										t61[6] = t67
-										local t68 = {}
-										t5 = "Meowl"
-										t68.pets = _G["table.create"](1)
-										t68.threshold = 5000000000
-										t61[7] = t68
-										local t69 = {}
-										t5 = "Skibidi Toilet"
-										t69.pets = _G["table.create"](1)
-										t69.threshold = 5000000000
-										t61[8] = t69
-										local t70 = {}
-										t5 = "Love Love Bear"
-										t70.pets = _G["table.create"](1)
-										t70.threshold = 0
-										t61[9] = t70
-										local t71 = {}
-										t5 = "Antonio"
-										t71.pets = _G["table.create"](1)
-										t71.threshold = 0
-										t61[10] = t71
-										local t72 = {}
-										t5 = "Pancake and Syrup"
-										t72.pets = _G["table.create"](1)
-										t72.threshold = 0
-										t61[11] = t72
-										local t73 = {}
-										t5 = "Griffin"
-										t73.pets = _G["table.create"](1)
-										t73.threshold = 0
-										t61[12] = t73
-										local t74 = {}
-										t5 = "La Supreme Combinasion"
-										t74.pets = _G["table.create"](4)
-										t74.threshold = 5000000000
-										t61[13] = t74
-										local t75 = {}
-										t5 = "Ginger Gerat"
-										t75.pets = _G["table.create"](2)
-										t75.threshold = 10000000000
-										t61[14] = t75
-										local t76 = {}
-										t5 = "Hydra Bunny"
-										t76.pets = _G["table.create"](3)
-										t76.threshold = 3000000000
-										t61[15] = t76
-										local t77 = {}
-										t5 = "Hydra Dragon Cannelloni"
-										t77.pets = _G["table.create"](3)
-										t77.threshold = 3000000000
-										t61[16] = t77
-										local t78 = {}
-										t5 = "Globa Steppa"
-										t78.pets = _G["table.create"](5)
-										t78.threshold = 3000000000
-										t61[17] = t78
-										local t79 = {}
-										t5 = "Fragola La La La"
-										t79.pets = _G["table.create"](4)
-										t79.threshold = 1000000000
-										t61[18] = t79
-										local t80 = {}
-										t5 = "Garama and Madundung"
-										v23 = "Los Sekolahs"
-										v24 = "Celestial Pegasus"
-										t80.pets = _G["table.create"](13)
-										t80.threshold = 750000000
-										t61[19] = t80
-										local t81 = {}
-										t5 = "La Secret Combinasion"
-										t81.pets = _G["table.create"](4)
-										t81.threshold = 1000000000
-										t61[20] = t81
-										t5 = t61
-										local _, v380, _
-										_, v380, _ = pairs(t5)
-										t5 = v380
-										local t82 = { true, true, true, true }
-										t5 = {}
-										local t83 = { [4] = 10000000000 }
-										t5[3] = t83
-										t5[4] = {}
-										local t84 = { [6] = math.huge }
-										t5[5] = t84
-										local t85 = { [9] = math.huge, [10] = math.huge, [12] = 15000000000 }
-										t5[6] = t85
-										local t86 = { [12] = 20000000000 }
-										t5[10] = t86
-										local t87 = { [12] = 10000000000 }
-										t5[11] = t87
-										local t88 = {
-											Galaxy = 1,
-											Candy = 1,
-											["Yin Yang"] = 1,
-											YinYang = 1,
-											Divine = 1,
-											Cursed = 1,
-											Lava = 1,
-											Radioactive = 1,
-											Cyber = 1,
-											Rainbow = 1,
-											Bloodrot = 2
-										}
-										local t89 = {
-											["Fishino Clownino"] = true,
-											["Globa Steppa"] = true,
-											["La Supreme Combinasion"] = true,
-											["Tirilikalika Tirilikalako"] = true
-										}
-										local v381 = t88
-
-										local function f334(p1)
-											if p1 then
-												while not (p1 == "" or p1 == "None") do
-													if not v381[p1] then
-														local gsub4 = tostring(p1):lower():gsub("[%s%-_]", "")
-														if gsub4 == "bloodrot" then
-															return 2
-														end
-														if gsub4 == "yinyang" or gsub4 == "galaxy" or
-															(gsub4 == "candy" or gsub4 == "divine") or
-															(gsub4 == "cursed" or gsub4 == "lava" or
-																(gsub4 == "radioactive" or gsub4 == "cyber")) or gsub4 == "rainbow" then
-															return 1
-														end
-														return 0
-													end
-												end
-											end
-											return 0
-										end
-
-										local v382 = t5
-										local v383 = t82
-										local v384 = t61
-
-										local function f335(p1, p2)
-											if v382[p1] and v382[p1][p2] then
-												return v382[p1][p2]
-											end
-											if v383[p1] then
-												return math.huge
-											end
-											local v1 = 0
-											local v2 = p1 + 1 - 1
-											while true do
-												v2 = v2 + 1
-												if not (v2 <= p2) then
-													break
-												end
-												local t1 = v384[v2]
-												if t1 and 0 < t1.threshold then
-													v1 = v1 + t1.threshold
-												end
-											end
-											return v1
-										end
-
-										local v385 = t89
-										local v386 = f334
-										local t90 = {}
-										local v387 = f335
-
-										local function f336(p1, p2, p3, p4, p5, p6)
-											if p1 == "Strawberry Elephant" and p2 == "John Pork" then
-												return true
-											end
-											if p1 == "John Pork" and p2 == "Strawberry Elephant" then
-												return false
-											end
-											if v385[p1] and p2 == "Griffin" and 1 <= v386(p3) then
-												return true
-											end
-											if p1 == "Griffin" and v385[p2] and 1 <= v386(p4) then
-												return false
-											end
-											if p1 == "Antonio" and p2 == "Elefanto Frigo" and 1 <= v386(p3) then
-												return true
-											end
-											if p1 == "Elefanto Frigo" and p2 == "Antonio" and 1 <= v386(p4) then
-												return false
-											end
-											local v1 = t90[p1]
-											if not v1 then
-												v1 = 99
-											end
-											local v2 = t90[p2]
-											if not v2 then
-												v2 = 99
-											end
-											local v3, v4
-											if not (t90[p1] and t90[p2]) then
-												if v1 ~= v2 then
-													v4 = v1 < v2
-													return v4
-												end
-												if not p5 then
-													p5 = 0
-												end
-												if not p6 then
-													p6 = 0
-												end
-												v3 = p6 < p5
-												return v3
-											end
-											local v5, v6
-											if v1 == v2 then
-												local v7 = v386(p3)
-												local v8 = v386(p4)
-												if v7 ~= v8 then
-													v6 = v8 < v7
-													return v6
-												end
-												if not p5 then
-													p5 = 0
-												end
-												if not p6 then
-													p6 = 0
-												end
-												v5 = p6 < p5
-												return v5
-											end
-											if v1 == 4 and v2 == 3 then
-												return true
-											end
-											if v2 == 4 then
-												return false
-											end
-											local v9 = math.min(v1, v2)
-											local v10 = math.max(v1, v2)
-											local v11
-											v11 = v1 < v2
-											v11 = v11 and p5 or p6
-											local v12
-											v12 = v1 < v2
-											v12 = v12 and p6 or p5
-											local v13 = v387(v9, v10)
-											local v14
-											if 0 < v13 and v13 ~= math.huge then
-												if not v12 then
-													v12 = 0
-												end
-												if not v11 then
-													v11 = 0
-												end
-												if v13 < v12 - v11 then
-													v14 = v2 < v1
-													return v14
-												end
-											end
-											local v15
-											v15 = v1 < v2
-											return v15
-										end
-
-										local function f337(p1)
-											local v1 = f17
-											local v2 = v1
-											if not v1 then
-												return nil
-											end
-											v2 = nil
-
-											local function f338()
-												v2 = _G.SXE_GetPlotChannel(p1)
-											end
-
-											pcall(f338)
-											if not v2 then
-												local v3 = os.clock()
-												while true do
-													v2 = _G.XenSyncGet(p1)
-													if v2 then
-														break
-													end
-													task.wait(0.05)
-													if 3 < os.clock() - v3 then
-														break
-													end
-												end
-											end
-											return v2
-										end
-
-										local function f339(p1, p2)
-											local v1 = nil
-											if not p1 then
-												return nil
-											end
-											v1 = nil
-
-											local function f340()
-												if type(p1.Get) == "function" then
-													v1 = p1:Get(p2)
-												end
-											end
-
-											pcall(f340)
-											if v1 == nil then
-												local function f341()
-													while true do
-													end
-												end
-
-												pcall(f341)
-											end
-											return v1
-										end
-
-										local v388 = f339
-										local v389 = v18
-
-										local function f342(p1)
-											if not p1 then
-												return false
-											end
-											local v1 = v388(p1, "Owner")
-											local v2 = p1
-											if not v1 then
-												return false
-											end
-											v2 = false
-
-											local function f343()
-												local v3, v4, v5
-												if typeof(v1) == "Instance" and v1:IsA("Player") then
-													v5 = v1.UserId == v389.UserId
-													v2 = v5
-												elseif type(v1) == "table" and v1.UserId then
-													v4 = v1.UserId == v389.UserId
-													v2 = v4
-												elseif typeof(v1) == "Instance" then
-													v3 = v1 == v389
-													v2 = v3
-												end
-											end
-
-											pcall(f343)
-											return v2
-										end
-
-										local v390 = f339
-										local v391 = f13
-
-										local function f344(p1)
-											if not p1 then
-												return false
-											end
-											local v1 = v390(p1, "Owner")
-											local v2 = p1
-											if not v1 then
-												return false
-											end
-											v2 = false
-
-											local function f345(...)
-												local v3, v4, v5, v6
-												if typeof(v1) == "Instance" and v1:IsA("Player") then
-													v6 = not (v391:FindFirstChild(v1.Name) == nil)
-													v2 = v6
-												elseif type(v1) == "number" then
-													v5 = not (v391:GetPlayerByUserId(v1) == nil)
-													v2 = v5
-												elseif type(v1) == "table" and v1.Name then
-													v4 = not (v391:FindFirstChild(tostring(v1.Name)) == nil)
-													v2 = v4
-												elseif typeof(v1) == "Instance" and v1.Name then
-													v3 = not (v391:FindFirstChild(v1.Name) == nil)
-													v2 = v3
-												end
-											end
-
-											pcall(f345)
-											return v2
-										end
-
-										local v392 = f337
-										local v393 = f339
-
-										v23 = function(p1, p2)
-											local AnimalPodiums3 = p1:FindFirstChild("AnimalPodiums")
-											if not AnimalPodiums3 then
-												return nil
-											end
-											local FindFirstChild11 = AnimalPodiums3:FindFirstChild(tostring(p2))
-											if not FindFirstChild11 then
-												return nil
-											end
-											for _, t1 in ipairs(FindFirstChild11:GetDescendants()) do
-												if t1:IsA("Model") and t1.Name ~= "Claim" and
-													not (t1.Name == "Base" or
-														t1.Name == "Decorations") then
-													local v1 = false
-													for _, v2 in ipairs(t1:GetDescendants()) do
-														if v2:IsA("MeshPart") then
-															v1 = true
-															break
-														end
-													end
-													if v1 then
-														local v3 = t1
-
-														local function f346()
-															return (v3:GetBoundingBox())
-														end
-
-														local t2, v4
-														v4, t2 = pcall(f346)
-														if v4 then
-															return t2.Position
-														end
-													end
-												end
-											end
-
-											local function f347()
-												return (FindFirstChild11:GetPivot())
-											end
-
-											local t3, v5
-											v5, t3 = pcall(f347)
-											if v5 then
-												return t3.Position
-											end
-											return FindFirstChild11.Position
-										end
-
-										v24 = { Fuse = true, Duel = true, Trade = true, Crafting = true }
-										local v394 = v24
-
-										f22 = function(...)
-											local v1 = nil
-											if true then
-												return false
-											end
-											v1 = v394[v1]
-											local v2
-											v2 = v1 == true
-											while not v2 do
-											end
-											local v3
-											v3 = (nil).Active == true
-											return v3
-										end
-
-										local v395 = v20
-										local v396 = f337
-										local v397 = f342
-										local v398 = f344
-										local v399 = f339
-										local v400 = f22
-										local v401 = v23
-										local v402 = f336
-
-										v25 = function(...)
-											local t1 = {}
-											if not v395() then
-												return t1
-											end
-											local Plots7 = workspace:FindFirstChild("Plots")
-											if not Plots7 then
-												return t1
-											end
-											local v1, v2, f348
-											f348, v2, v1 = ipairs(Plots7:GetChildren())
-											local v3 = nil
-											while true do
-												local t2
-												v1, t2 = f348(v2, v1)
-												if v1 == nil then
-													break
-												end
-												local v4 = v396(t2.Name)
-												if v4 and not v397(v4) and v398(v4) then
-													local t3 = v399(v4, "AnimalList")
-													if t3 then
-														for v5, t4 in pairs(t3) do
-															if type(t4) == "table" then
-																local Index = t4.Index
-																if Index then
-																	local t5 = v19
-																	if t5 then
-																		t5 = v19[Index]
-																	end
-																	if t5 then
-																		v3 = t4
-																		if not v400(v3) then
-																			local v6 = t4.Mutation
-																			if not v6 then
-																				v6 = "None"
-																			end
-																			v3 = 0
-																			local v7 = Index
-																			local v8 = t4
-
-																			local function f349()
-																				v3 = f18:GetGeneration(v7, v8.Mutation, v8.Traits, nil)
-																			end
-
-																			pcall(f349)
-																			t5 = t5 and t5.DisplayName or Index
-																			local v9 = v401(t2, v5)
-																			if v9 then
-																				local _ = table.insert
-																				local t6 = {
-																					name = t5,
-																					index = Index,
-																					mps = v3,
-																					mutation = v6,
-																					position = v9,
-																					plot = t2.Name,
-																					slot = tostring(v5)
-																				}
-																				table.insert(t1, t6)
-																			end
-																		end
-																	end
-																end
-															end
-														end
-													end
-												end
-											end
-											local RenderedMovingAnimals = workspace:FindFirstChild("RenderedMovingAnimals")
-											if RenderedMovingAnimals then
-												for _, v10 in ipairs(RenderedMovingAnimals:GetChildren()) do
-													local v11 = v10
-
-													local function f350()
-														if not v11:IsA("Model") then
-															return
-														end
-														local t7 = v19
-														if t7 then
-															t7 = v19[v11.Name]
-														end
-														if not t7 then
-															return
-														end
-														local v12 = v11
-														local v13 = v12:GetAttribute("Mutation")
-														local v14 = v12
-														if not v13 then
-															v13 = "None"
-															v14 = v12
-														end
-														v14 = 0
-
-														local function f351()
-															local v15 = f18:GetGeneration(
-																v11.Name,
-																v11:GetAttribute("Mutation"),
-																nil,
-																nil
-															)
-															if not v15 then
-																v15 = 0
-															end
-															v14 = v15
-														end
-
-														pcall(f351)
-														if v14 <= 0 then
-															return
-														end
-														local t8 = v11.PrimaryPart
-														if not t8 then
-															t8 = v11:FindFirstChildWhichIsA("BasePart")
-														end
-														if not t8 then
-															return
-														end
-														local _ = table.insert
-														local v16 = t1
-														local t9 = {}
-														local v17 = t7.DisplayName
-														if not v17 then
-															v17 = v11.Name
-														end
-														t9.name = v17
-														t9.index = v11.Name
-														t9.mps = v14
-														t9.mutation = v13
-														t9.position = t8.Position
-														t9.plot = nil
-														t9.slot = nil
-														t9.conveyor = true
-														t9.model = v11
-														table.insert(v16, t9)
-													end
-
-													pcall(f350)
-												end
-											end
-
-											local function f352(p1, p2)
-												return (v402(
-													p1.name,
-													p2.name,
-													p1.mutation,
-													p2.mutation,
-													p1.mps,
-													p2.mps
-												))
-											end
-
-											table.sort(t1, f352)
-											return t1
-										end
-
-										v26 = {}
-										f23 = _G["table.create"](4)
-										f24 = -75.768013
-										local v403
-										v403.coord = Vector3.new(-487.921448, 16.850713, f24)
-										f24 = 16.850722
-										local v404
-										v404.coord = Vector3.new(-332.37973, f24, -75.7621)
-										f24 = -487.134918
-										local v405
-										v405.coord = Vector3.new(f24, 16.850713, -18.094154)
-										f24 = Vector3
-										f24 = f24.new
-										f24 = f24(-316.300171, 16.850713, -17.845898)
-										v26.B = f23
-										f23 = _G["table.create"](4)
-										f24 = 31.424425
-										local v406
-										v406.coord = Vector3.new(-330.765381, 16.850713, f24)
-										f24 = 16.850713
-										local v407
-										v407.coord = Vector3.new(-502.989349, f24, 31.17243)
-										f24 = -489.077087
-										local v408
-										v408.coord = Vector3.new(f24, 16.850713, 89.010147)
-										f24 = Vector3
-										f24 = f24.new
-										f24 = f24(-330.908936, 16.850713, 88.930145)
-										v26.C = f23
-										f23 = _G["table.create"](4)
-										f24 = 138.209167
-										local v409
-										v409.coord = Vector3.new(-331.264893, 16.850713, f24)
-										f24 = 16.850713
-										local v410
-										v410.coord = Vector3.new(-487.935181, f24, 138.026321)
-										f24 = -487.774933
-										local v411
-										v411.coord = Vector3.new(f24, 16.850713, 195.882538)
-										f24 = Vector3
-										f24 = f24.new
-										f24 = f24(-330.799133, 16.850575, 196.022354)
-										v26.D = f23
-										f23 = {}
-										local v412 = _G["table.create"](4)
-										f24 = -3.048217
-										local v413
-										v413.coord = Vector3.new(-335.725586, f24, -74.984589)
-										f24 = -503.214233
-										local v414
-										v414.coord = Vector3.new(f24, -3.048217, -75.043137)
-										f24 = Vector3
-										f24 = f24.new
-										f24 = f24(-483.619385, -3.71843, -18.844337)
-										f24 = {}
-										f24.coord = Vector3.new(-316.147095, -3.048218, -18.818844)
-										f24.facing = "SOUTH"
-										f23.B = v412
-										local v415 = _G["table.create"](4)
-										f24 = -3.048218
-										local v416
-										v416.coord = Vector3.new(-335.985413, f24, 32.051426)
-										f24 = -503.277008
-										local v417
-										v417.coord = Vector3.new(f24, -3.048217, 31.956175)
-										f24 = Vector3
-										f24 = f24.new
-										f24 = f24(-483.74939, -3.048218, 88.147003)
-										f24 = {}
-										f24.coord = Vector3.new(-315.793823, -3.048217, 88.163979)
-										f24.facing = "SOUTH"
-										f23.C = v415
-										local v418 = _G["table.create"](4)
-										f24 = -3.048218
-										local v419
-										v419.coord = Vector3.new(-335.476654, f24, 139.001083)
-										f24 = -503.710083
-										local v420
-										v420.coord = Vector3.new(f24, -3.048218, 138.989883)
-										f24 = Vector3
-										f24 = f24.new
-										f24 = f24(-315.654938, -3.048218, 195.302444)
-										f24 = {}
-										f24.coord = Vector3.new(-483.859253, -3.048218, 195.269043)
-										f24.facing = "SOUTH"
-										f23.D = v418
-										local t91 = {}
-										f24 = Vector3
-										f24 = f24.new
-										f24 = f24(-476.52, -2, 220.94)
-										t91[1] = f24
-										f24 = Vector3
-										f24 = f24.new
-										f24 = f24(-476.52, -2, 113.77)
-										t91[2] = f24
-										f24 = Vector3
-										f24 = f24.new
-										f24 = f24(-476.52, -2, 6.18)
-										t91[3] = f24
-										f24 = Vector3
-										f24 = f24.new
-										f24 = f24(-476.52, -2, -101.07)
-										t91[4] = f24
-										f24 = Vector3
-										f24 = f24.new
-										f24 = f24(-342.66, -2, 221.45)
-										t91[5] = f24
-										f24 = Vector3
-										f24 = f24.new
-										f24 = f24(-342.66, -2, 113.41)
-										t91[6] = f24
-										f24 = Vector3
-										f24 = f24.new
-										f24 = f24(-342.66, -2, 6.25)
-										t91[7] = f24
-										f24 = Vector3
-										f24 = f24.new
-										f24 = f24(-342.66, -2, -99.73)
-										t91[8] = f24
-										f24 = {}
-										f24[1] = Vector3.new(-479.51, 18, 220.94)
-										f24[2] = Vector3.new(-479.51, 18, 113.77)
-										f24[3] = Vector3.new(-479.51, 18, 6.18)
-										f24[4] = Vector3.new(-479.51, 18, -101.07)
-										f24[5] = Vector3.new(-339.48, 18, 221.45)
-										f24[6] = Vector3.new(-339.48, 18, 113.41)
-										f24[7] = Vector3.new(-339.48, 18, 6.25)
-										f24[8] = Vector3.new(-339.48, 18, -99.73)
-										local v421 = t91
-										local v422 = f24
-										local v423 = t91
-										local v424 = t91
-
-										f25 = function(p1, p2)
-											local t1 = v424[p2]
-											local v1
-											v1 = p2 <= 4
-											local t2 = {}
-											local v2, v3, f353
-											f353, v3, v2 = pairs(p1)
-											local v4
-											while true do
-												local t3
-												v2, t3 = f353(v3, v2)
-												if v2 == nil then
-													break
-												end
-												for _, t4 in ipairs(t3) do
-													v4 = t4.coord.X < -410
-													if v4 == v1 and
-														math.abs(t4.coord.Z - t1.Z) < 45 then
-														t2[#t2 + 1] = t4
-													end
-												end
-											end
-											return t2
-										end
-
-										local t92 = {}
-										f13 = _G
-										f14 = _G
-										f14 = f14.SXE_getNet
-										if not f14 then
-											f14 = function()
-												while true do
-												end
-											end
-										end
-										f13.SXE_getNet = f14
-										f13 = _G
-										f14 = _G
-										f14 = f14.SXEFireUseItem
-										if not f14 then
-											f14 = function(...)
-												if not _G.Net then
-													return false
-												end
-												local v1 = table.pack(...)
-
-												local function f354()
-													_G.Net:RemoteEvent("UseItem"):FireServer(table.unpack(v1, 1, v1.n))
-												end
-
-												return (pcall(f354))
-											end
-										end
-										f13.SXEFireUseItem = f14
-										f13 = game
-										f14 = f13
-										f13 = f13.GetService
-										f15 = "Players"
-										f13 = f13(f14, f15)
-										f14 = game
-										f15 = f14
-										f14 = f14.GetService
-										f16 = "RunService"
-										f14 = f14(f15, f16)
-										f15 = game
-										f16 = f15
-										f15 = f15.GetService
-										v18 = "UserInputService"
-										f15 = f15(f16, v18)
-										f16 = game
-										v18 = f16
-										f16 = f16.GetService
-										f17 = "ReplicatedStorage"
-										f16 = f16(v18, f17)
-										v18 = f13.LocalPlayer
-										while not v18 do
-											f17 = task
-											f17 = f17.wait
-											v19 = 0.2
-											f17(v19)
-											v18 = f13.LocalPlayer
-										end
-										f17 = { Fuse = true, Duel = true, Trade = true, Crafting = true }
-										local v425 = f17
-
-										v19 = function(p1)
-											if type(p1) ~= "table" then
-												return false
-											end
-											local Machine = p1.Machine
-											if type(Machine) ~= "table" then
-												return false
-											end
-											local v1
-											v1 = v425[Machine.Type] == true
-											return v1
-										end
-
-										f18 = _G
-										t4 = _G
-										t4 = t4.VanishGetSyncData
-										if not t4 then
-											t4 = function(p1)
-												local v1
-												v1 = type(p1) == "string"
-												if v1 then
-													v1 = p1
-												end
-												if not (v1 or not p1) then
-													v1 = p1.Name
-												end
-												if not v1 then
-													return nil
-												end
-												local v2 = _G._xenRawCT
-												v2 = v2 and _G._xenRawCT(v1) or nil
-												if type(v2) == "table" then
-													return v2
-												end
-												local v3 = _G.SXE_GetPlotChannel
-												v3 = v3 and _G.SXE_GetPlotChannel(v1) or nil
-												if not v3 then
-													return nil
-												end
-												local t1 = { __channel = v3 }
-												local v4 = v3
-
-												local function f355()
-													t1.AnimalList = v4:Get("AnimalList")
-												end
-
-												pcall(f355)
-												local v5 = v3
-
-												local function f356()
-													t1.Owner = v5:Get("Owner")
-												end
-
-												pcall(f356)
-												return t1
-											end
-										end
-										f18.VanishGetSyncData = t4
-										f18 = nil
-										t4 = nil
-										v20 = nil
-										f19 = nil
-										local v426 = f16
-
-										f20 = function()
-											if f18 then
-												return true
-											end
-
-											local function f357()
-												local Packages2 = v426:WaitForChild("Packages", 5)
-												local Datas3 = v426:WaitForChild("Datas", 5)
-												v426:WaitForChild("Shared", 5)
-												local Utils2 = v426:WaitForChild("Utils", 5)
-												f18 = require(Packages2:WaitForChild("Synchronizer"))
-												t4 = require(Datas3:WaitForChild("Animals"))
-												v20 = _G._xenAnimShim
-												f19 = require(Utils2:WaitForChild("NumberUtils"))
-											end
-
-											local v1 = pcall(f357)
-											if v1 then
-												v1 = not (f18 == nil)
-											end
-											return v1
-										end
-
-										v21 = nil
-
-										v22 = function()
-											if v21 then
-												return true
-											end
-											local v1 = _G.SXE_getNet
-											v1 = v1 and _G.SXE_getNet() or nil
-											v21 = v1
-											local v2
-											v2 = not (v21 == nil)
-											return v2
-										end
-
-										local v427 = v22
-
-										f21 = function()
-											if not v21 then
-												v427()
-											end
-											if not v21 then
-												return
-											end
-											local Character15 = v18.Character
-											if not Character15 then
-												return
-											end
-											if not Character15:FindFirstChild("Grapple Hook") then
-												local v1 = v18:FindFirstChild("Backpack")
-												if v1 then
-													v1 = v1:FindFirstChild("Grapple Hook")
-												end
-												local FindFirstChildOfClass13 = Character15:FindFirstChildOfClass("Humanoid")
-												if v1 and FindFirstChildOfClass13 then
-													local v2 = v1
-
-													local function f358()
-														FindFirstChildOfClass13:EquipTool(v2)
-													end
-
-													pcall(f358)
-												end
-											end
-											if not Character15:FindFirstChild("Grapple Hook") then
-												return
-											end
-
-											local function f359()
-												_G.SXEFireUseItem(2)
-											end
-
-											pcall(f359)
-										end
-
-										_G.VanishFireGrapple = f21
-										local v428 = _G["table.create"](7)
-										t5 = "Cupid's Wings"
-
-										local function f360(p1)
-											local Character16 = v18.Character
-											local Backpack = v18:FindFirstChild("Backpack")
-											local v1
-											if Character16 then
-												v1 = Character16:FindFirstChild(p1)
-											else
-												v1 = Character16
-											end
-											if not (v1 or not Backpack) then
-												v1 = Backpack:FindFirstChild(p1)
-											end
-											if v1 then
-												return v1
-											end
-											local gsub5 = tostring(p1):lower():gsub("[^%w]", "")
-											local t1 = {}
-											if Character16 then
-												t1[#t1 + 1] = Character16
-											end
-											if Backpack then
-												t1[#t1 + 1] = Backpack
-											end
-											for _, v2 in ipairs(t1) do
-												for _, t2 in ipairs(v2:GetChildren()) do
-													if t2:IsA("Tool") and
-														t2.Name:lower():gsub("[^%w]", "") == gsub5 then
-														return t2
-													end
-												end
-											end
-											return nil
-										end
-
-										t5 = "Grapple"
-										local v429 = _G["table.create"](7)
-										local v430 = f360
-										local v431 = f360
-										local v432 = v428
-
-										t5 = function()
-											local Character17 = v18.Character
-											local v1
-											if Character17 then
-												v1 = Character17:FindFirstChildOfClass("Humanoid")
-											else
-												v1 = Character17
-											end
-											if not v1 then
-												return nil
-											end
-											local v2 = t2
-											if v2 then
-												v2 = t2.TpSettings
-											end
-											if v2 then
-												v2 = t2.TpSettings.Tool
-											end
-											if type(v2) == "string" and v2 ~= "" and v2 ~= "Auto" then
-												local t1 = v431(v2)
-												if t1 and t1:IsA("Tool") then
-													if t1.Parent ~= Character17 then
-														local v3 = v1
-
-														local function f361()
-															v3:EquipTool(t1)
-														end
-
-														pcall(f361)
-													end
-													return v2
-												end
-											end
-											if not (type(v2) == "string" and v2 ~= "" and
-												not (v2 == "Auto" or v2 == "Flying Carpet")) then
-												for _, v4 in ipairs(v432) do
-													local t2 = v431(v4)
-													if t2 and t2:IsA("Tool") then
-														if t2.Parent ~= Character17 then
-															local v5 = v1
-															local v6 = t2
-
-															local function f362()
-																v5:EquipTool(v6)
-															end
-
-															pcall(f362)
-														end
-														return v4
-													end
-												end
-											end
-											return nil
-										end
-
-										local v433 = v22
-										local v434 = f360
-										local v435 = f14
-										local v436 = t5
-										local t93 = {}
-										local t94 = { pets = _G["table.create"](1), threshold = 0 }
-										t93[1] = t94
-										local t95 = { pets = _G["table.create"](1), threshold = 0 }
-										t93[2] = t95
-										local t96 = { pets = _G["table.create"](1), threshold = 0 }
-										t93[3] = t96
-										local t97 = { pets = _G["table.create"](1), threshold = 0 }
-										t93[4] = t97
-										local t98 = { pets = _G["table.create"](1), threshold = 5000000000 }
-										t93[5] = t98
-										local t99 = { pets = _G["table.create"](1), threshold = 10000000000 }
-										t93[6] = t99
-										local t100 = { pets = _G["table.create"](1), threshold = 5000000000 }
-										t93[7] = t100
-										local t101 = { pets = _G["table.create"](1), threshold = 5000000000 }
-										t93[8] = t101
-										local t102 = { pets = _G["table.create"](1), threshold = 0 }
-										t93[9] = t102
-										local t103 = { pets = _G["table.create"](1), threshold = 0 }
-										t93[10] = t103
-										local t104 = { pets = _G["table.create"](1), threshold = 0 }
-										t93[11] = t104
-										local t105 = { pets = _G["table.create"](1), threshold = 0 }
-										t93[12] = t105
-										local t106 = { pets = _G["table.create"](5), threshold = 5000000000 }
-										t93[13] = t106
-										local t107 = { pets = _G["table.create"](2), threshold = 10000000000 }
-										t93[14] = t107
-										local t108 = { pets = _G["table.create"](3), threshold = 3000000000 }
-										t93[15] = t108
-										local t109 = { pets = _G["table.create"](3), threshold = 3000000000 }
-										t93[16] = t109
-										local t110 = { pets = _G["table.create"](4), threshold = 3000000000 }
-										t93[17] = t110
-										local t111 = { pets = _G["table.create"](4) }
-										v3.threshold = 1000000000
-										t93[18] = t111
-										local t112 = {}
-										v23 = "La Food Combinasion"
-										v24 = "Los Amigos"
-										f22 = "Foxini Lanternini"
-										v25 = "Capitano Moby"
-										v26 = "Fortunu and Cashuru"
-										f23 = "Los Sekolahs"
-										t112.pets = _G["table.create"](13)
-										t112.threshold = 750000000
-										t93[19] = t112
-										local t113 = { pets = _G["table.create"](4), threshold = 1000000000 }
-										t93[20] = t113
-										pairs(t93)
-										local t114 = { true, true, true, true }
-										local t115 = {}
-										local t116 = { [4] = 10000000000 }
-										t115[3] = t116
-										t115[4] = {}
-										local t117 = { [6] = math.huge }
-										t115[5] = t117
-										local t118 = { [9] = math.huge, [10] = math.huge, [12] = 15000000000 }
-										t115[6] = t118
-										local t119 = { [12] = 20000000000 }
-										t115[10] = t119
-										local t120 = { [12] = 10000000000 }
-										t115[11] = t120
-										local t121 = {
-											Galaxy = 1,
-											Candy = 1,
-											["Yin Yang"] = 1,
-											YinYang = 1,
-											Divine = 1,
-											Cursed = 1,
-											Lava = 1,
-											Radioactive = 1,
-											Cyber = 1,
-											Rainbow = 1,
-											Bloodrot = 2
-										}
-										local v437 = t121
-										local v438 = t115
-										local v439 = t114
-										local v440 = t93
-
-										local function f363(p1)
-											return (tostring(p1):lower():gsub("[%s%-_'%.]", ""))
-										end
-
-										local v441 = f363
-
-										v23 = function(p1)
-											local SHARED_PRIORITY_ITEMS = _G.SHARED_PRIORITY_ITEMS
-											if not (type(SHARED_PRIORITY_ITEMS) == "table" and p1) then
-												return math.huge
-											end
-											local v1 = v441(p1)
-											for v2, v3 in ipairs(SHARED_PRIORITY_ITEMS) do
-												if v441(v3) == v1 then
-													return v2
-												end
-											end
-											return math.huge
-										end
-
-										local v442 = v23
-
-										v24 = function(p1, p2, _, _, p3, p4)
-											local v1 = v442(p1)
-											local v2 = v442(p2)
-											local v3
-											if v1 ~= v2 then
-												v3 = v1 < v2
-												return v3
-											end
-											if not p3 then
-												p3 = 0
-											end
-											if not p4 then
-												p4 = 0
-											end
-											local v4
-											v4 = p4 < p3
-											return v4
-										end
-
-										f22 = function(p1)
-											local v1 = nil
-											if _G.SXE_GetPlotChannel then
-												local function f364()
-													v1 = _G.SXE_GetPlotChannel(p1)
-												end
-
-												pcall(f364)
-											end
-											if not v1 then
-												local v2 = os.clock()
-												while true do
-													v1 = _G.XenSyncGet(p1)
-													if v1 then
-														break
-													end
-													task.wait(0.05)
-													if 3 < os.clock() - v2 then
-														break
-													end
-												end
-											end
-											return v1
-										end
-
-										v25 = function(p1, p2)
-											local v1 = nil
-											if not p1 then
-												return nil
-											end
-											v1 = nil
-
-											local function f365()
-												if type(p1.Get) == "function" then
-													v1 = p1:Get(p2)
-												end
-											end
-
-											pcall(f365)
-											if v1 == nil then
-												local function f366()
-													local v2 = p1.CacheTable
-													if v2 then
-														v2 = p1.CacheTable[p2]
-													end
-													v1 = v2
-												end
-
-												pcall(f366)
-											end
-											return v1
-										end
-
-										local v443 = v25
-
-										v26 = function(p1)
-											if not p1 then
-												return false
-											end
-											local v1 = v443(p1, "Owner")
-											local v2 = p1
-											if not v1 then
-												return false
-											end
-											v2 = false
-
-											local function f367()
-												local v3, v4, v5
-												if typeof(v1) == "Instance" and v1:IsA("Player") then
-													v5 = v1.UserId == v18.UserId
-													v2 = v5
-												elseif type(v1) == "table" and v1.UserId then
-													v4 = v1.UserId == v18.UserId
-													v2 = v4
-												elseif typeof(v1) == "Instance" then
-													v3 = v1 == v18
-													v2 = v3
-												end
-											end
-
-											pcall(f367)
-											return v2
-										end
-
-										local v444 = v25
-										local v445 = f13
-
-										f23 = function(p1)
-											if not p1 then
-												return false
-											end
-											local v1 = v444(p1, "Owner")
-											local v2 = p1
-											if not v1 then
-												return false
-											end
-											v2 = false
-
-											local function f368(...)
-												local v3, v4, v5, v6
-												if typeof(v1) == "Instance" and v1:IsA("Player") then
-													v6 = not (v445:FindFirstChild(v1.Name) == nil)
-													v2 = v6
-												elseif type(v1) == "number" then
-													v5 = not (v445:GetPlayerByUserId(v1) == nil)
-													v2 = v5
-												elseif type(v1) == "table" and v1.Name then
-													v4 = not (v445:FindFirstChild(tostring(v1.Name)) == nil)
-													v2 = v4
-												elseif typeof(v1) == "Instance" and v1.Name then
-													v3 = not (v445:FindFirstChild(v1.Name) == nil)
-													v2 = v3
-												end
-											end
-
-											pcall(f368)
-											return v2
-										end
-
-										local function f369(p1, p2)
-											local AnimalPodiums4 = p1:FindFirstChild("AnimalPodiums")
-											if not AnimalPodiums4 then
-												return nil
-											end
-											local FindFirstChild12 = AnimalPodiums4:FindFirstChild(tostring(p2))
-											if not FindFirstChild12 then
-												return nil
-											end
-											for _, t1 in ipairs(FindFirstChild12:GetDescendants()) do
-												if t1:IsA("Model") and t1.Name ~= "Claim" and
-													not (t1.Name == "Base" or
-														t1.Name == "Decorations") then
-													local v1 = false
-													for _, v2 in ipairs(t1:GetDescendants()) do
-														if v2:IsA("MeshPart") then
-															v1 = true
-															break
-														end
-													end
-													if v1 then
-														local v3 = t1
-
-														local function f370()
-															return (v3:GetBoundingBox())
-														end
-
-														local t2, v4
-														v4, t2 = pcall(f370)
-														if v4 then
-															return t2.Position
-														end
-													end
-												end
-											end
-
-											local function f371()
-												return (FindFirstChild12:GetPivot())
-											end
-
-											local t3, v5
-											v5, t3 = pcall(f371)
-											if v5 then
-												return t3.Position
-											end
-											return FindFirstChild12.Position
-										end
-
-										local v446 = f20
-										local v447 = f22
-										local v448 = v26
-										local v449 = f23
-										local v450 = v25
-										local v451 = v19
-										local v452 = f369
-										local v453 = f363
-										_G["table.create"](4)
-										f24 = {}
-										f24.coord = Vector3.new(-487.921448, 16.850713, -75.768013)
-										f24.facing = "NORTH"
-										local v454
-										v454.coord = Vector3.new(-332.37973, 16.850722, -75.7621)
-										local v455
-										v455.coord = Vector3.new(-487.134918, 16.850713, -18.094154)
-										local v456
-										v456.coord = Vector3.new(-316.300171, 16.850713, -17.845898)
-										_G["table.create"](4)
-										f24 = {}
-										f24.coord = Vector3.new(-330.765381, 16.850713, 31.424425)
-										f24.facing = "NORTH"
-										local v457
-										v457.coord = Vector3.new(-502.989349, 16.850713, 31.17243)
-										local v458
-										v458.coord = Vector3.new(-489.077087, 16.850713, 89.010147)
-										local v459
-										v459.coord = Vector3.new(-330.908936, 16.850713, 88.930145)
-										_G["table.create"](4)
-										f24 = {}
-										f24.coord = Vector3.new(-331.264893, 16.850713, 138.209167)
-										f24.facing = "NORTH"
-										local v460
-										v460.coord = Vector3.new(-487.935181, 16.850713, 138.026321)
-										local v461
-										v461.coord = Vector3.new(-487.774933, 16.850713, 195.882538)
-										local v462
-										v462.coord = Vector3.new(-330.799133, 16.850575, 196.022354)
-										f24 = _G["table.create"](4)
-										local v463
-										v463.coord = Vector3.new(-335.725586, -3.048217, -74.984589)
-										local v464
-										v464.coord = Vector3.new(-503.214233, -3.048217, -75.043137)
-										local v465
-										v465.coord = Vector3.new(-483.619385, -3.71843, -18.844337)
-										f25 = -18.818844
-										local v466
-										v466.coord = Vector3.new(-316.147095, -3.048218, f25)
-										f24 = _G["table.create"](4)
-										local v467
-										v467.coord = Vector3.new(-335.985413, -3.048218, 32.051426)
-										local v468
-										v468.coord = Vector3.new(-503.277008, -3.048217, 31.956175)
-										local v469
-										v469.coord = Vector3.new(-483.74939, -3.048218, 88.147003)
-										f25 = 88.163979
-										local v470
-										v470.coord = Vector3.new(-315.793823, -3.048217, f25)
-										f24 = _G["table.create"](4)
-										local v471
-										v471.coord = Vector3.new(-335.476654, -3.048218, 139.001083)
-										f36 = nil
-										v1 = true
-										_continue68 = true
-									end
-								end
-							else
-								v2 = "\0Response editing type 4"
-								f2(v2)
-							end
-						else
-							v2 = "\0Response editing type 5"
-							f2(v2)
-						end
-					end
-				end
-				if _continue67 then
-					break
-				end
-				if _continue68 then
-					continue
-				end
-				return
-			end
-			return (print("Server did not respond. - not"))
-		end
-	end
+local runtimeState = {}
+-- Downloads image data only. Failure never interrupts menu creation.
+runtimeState.resolveZLLogo = function()
+    if runtimeState.zlLogoAsset then return runtimeState.zlLogoAsset end
+    local asset = getcustomasset or getsynasset
+    if type(asset) ~= "function" then return nil end
+    local path = "Fasces_Hub_e06cxv.png"
+    local function valid(bytes)
+        return type(bytes) == "string" and #bytes > 24 and #bytes <= 8 * 1024 * 1024
+            and bytes:sub(1,8) == "\137PNG\13\10\26\10"
+    end
+    local ok, result = pcall(function()
+        local cached = false
+        if type(isfile) == "function" and type(readfile) == "function" and isfile(path) then
+            cached = valid(readfile(path))
+        end
+        if not cached then
+            if type(writefile) ~= "function" then return nil end
+            local fetch = request or http_request or (syn and syn.request)
+            if type(fetch) ~= "function" then return nil end
+            local response = fetch({Url = "https://files.catbox.moe/e06cxv.png", Method = "GET"})
+            if type(response) ~= "table" or tonumber(response.StatusCode) ~= 200 or not valid(response.Body) then
+                return nil
+            end
+            writefile(path, response.Body)
+        end
+        local uri = asset(path)
+        if type(uri) == "string" and uri ~= "" then return uri end
+    end)
+    if ok and result then runtimeState.zlLogoAsset = result; return result end
+    return nil
 end
+
+
+local function createGeneralizedIterator(iteratorFunction, iteratorState, iteratorControl)
+    if type(iteratorFunction) ~= "function" then
+        local mt = getmetatable(iteratorFunction)
+
+        if type(mt) == "table" and mt.__iter then
+            iteratorFunction, iteratorState, iteratorControl = mt.__iter(iteratorFunction)
+        elseif type(iteratorFunction) == "table" then
+            iteratorFunction, iteratorState, iteratorControl = next, iteratorFunction, nil
+        end
+    end
+
+    return function()
+        local iterationResults = table.pack(iteratorFunction(iteratorState, iteratorControl))
+
+        if iterationResults[1] == nil then
+            return false
+        end
+
+        iteratorControl = iterationResults[1]
+
+        return true, table.unpack(iterationResults, 1, iterationResults.n)
+    end
+end
+
+runtimeState.ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+runtimeState.StarterGui = game:GetService("StarterGui")
+local LocalPlayer = Players.LocalPlayer
+-- Feature access uses the same GitHub list as the finder's membership check.
+runtimeState.fascesAccess = {allowed=false, checked=-math.huge, expires=0}
+runtimeState.hasFascesAccess = function()
+    local cache = runtimeState.fascesAccess
+    if os.clock() - cache.checked < 30 then
+        return cache.allowed and (cache.expires == 0 or os.time() < cache.expires)
+    end
+    if cache.loading then return false end
+    cache.loading = true
+    cache.allowed = false
+    cache.expires = 0
+    local ok, response = pcall(function()
+        return request({
+            Url="https://raw.githubusercontent.com/xspeedHub0/AutoJoinerAccess/refs/heads/main/users.txt",
+            Method="GET", Headers={["Cache-Control"]="no-cache"},
+        })
+    end)
+    if ok and type(response)=="table" and response.StatusCode==200 and type(response.Body)=="string" then
+        local name=string.lower(LocalPlayer.Name)
+        for line in response.Body:gmatch("[^\r\n]+") do
+            line=line:match("^%s*(.-)%s*$")
+            local listed, detail, expiry=line:match("^([^=]+)=([^#]+)#(%d+)$")
+            if not listed then listed,detail=line:match("^([^=]+)=([^#]+)$") end
+            if not listed and line:match("^[%w_]+$") then listed=line;detail="listed" end
+            if listed and string.lower(listed:match("^%s*(.-)%s*$"))==name then
+                detail=string.lower(detail:match("^%s*(.-)%s*$"))
+                local expires=expiry and tonumber(expiry) or 0
+                local denied=detail:find("expired",1,true) or detail=="revoked" or detail=="disabled"
+                if not denied and (expires==0 or os.time()<expires) then
+                    cache.allowed=true;cache.expires=expires
+                end
+                break
+            end
+        end
+    end
+    cache.checked=os.clock();cache.loading=false
+    return cache.allowed
+end
+runtimeState.requireFascesAccess = function()
+    if runtimeState.hasFascesAccess() then return true end
+    if type(showNotification)=="function" then
+        showNotification("Access locked", "Your Roblox username must be active in the GitHub users list to use this feature.",4,true)
+    end
+    return false
+end
+
+
+-- Unload any previous Fasces Hub session before starting a new one
+pcall(function()
+    if getgenv and getgenv().__ZL_FINDER_UNLOAD then
+        getgenv().__ZL_FINDER_UNLOAD()
+    end
+end)
+pcall(function()
+    local core = game:GetService("CoreGui")
+    for _, name in ipairs({"ZLChat", "ZLFinderReloadBtn"}) do
+        local old = core:FindFirstChild(name)
+        if old then old:Destroy() end
+    end
+    local pg = LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui")
+    if pg then
+        for _, name in ipairs({"ZLChat", "ZLFinderReloadBtn"}) do
+            local old = pg:FindFirstChild(name)
+            if old then old:Destroy() end
+        end
+    end
+end)
+task.wait(0.05)
+
+runtimeState.ReplicatedStorage:WaitForChild("Packages")
+
+runtimeState.Datas = runtimeState.ReplicatedStorage:WaitForChild("Datas")
+runtimeState.Shared = runtimeState.ReplicatedStorage:WaitForChild("Shared")
+runtimeState.Utils = runtimeState.ReplicatedStorage:WaitForChild("Utils")
+runtimeState.Animals = require(runtimeState.Datas:WaitForChild("Animals"))
+
+require(runtimeState.Shared:WaitForChild("Animals"))
+
+runtimeState.NumberUtils = require(runtimeState.Utils:WaitForChild("NumberUtils"))
+runtimeState.BaseSkins = require(runtimeState.ReplicatedStorage.Shared.BaseSkins)
+runtimeState.ReplicatedStorage2 = game:GetService("ReplicatedStorage")
+
+require(runtimeState.ReplicatedStorage2.Shared.BrainrotAssets)
+
+runtimeState.BrainrotSizes = runtimeState.ReplicatedStorage2:FindFirstChild("BrainrotSizes")
+
+runtimeState.BrainrotSizes = runtimeState.BrainrotSizes or {}
+
+runtimeState.isMatchmakingActive = false
+runtimeState.matchmakingQueueSize = 0
+
+if not request then
+    if syn and syn.request then
+        request = syn.request
+    else
+        if not http_request then
+            warn("⚠️ 'request' function not available!")
+
+            return
+        end
+
+        request = http_request
+    end
+end
+
+-- ===== IP / webhook safety guard =====
+-- Blocks known IP-loggers, Discord webhooks, and common exfil hosts.
+-- NOTE: Any HTTP/WS you still allow will expose your real IP to THAT host
+-- (normal TCP behavior). There is no way to hide IP from a server you contact.
+do
+    local _rawRequest = request
+    local BLOCKED_HOST_PATTERNS = {
+        "discord%.com/api/webhooks",
+        "discordapp%.com/api/webhooks",
+        "discord%.com/api/v%d+/webhooks",
+        "webhook%.site",
+        "webhook%.pipe",
+        "hooks%.slack%.com",
+        "api%.telegram%.org/bot",
+        "ipify%.org",
+        "api%.ipify%.org",
+        "api64%.ipify%.org",
+        "ipinfo%.io",
+        "ip%-api%.com",
+        "ipapi%.co",
+        "icanhazip%.com",
+        "ifconfig%.me",
+        "checkip%.amazonaws%.com",
+        "ident%.me",
+        "wtfismyip%.com",
+        "myip%.com",
+        "myexternalip%.com",
+        "httpbin%.org/ip",
+        "httpbin%.org/get",
+        "seeip%.org",
+        "ip%.sb",
+        "ipwho%.is",
+        "freegeoip",
+        "geoip",
+        "ipgeolocation",
+        "pastebin%.com/post",
+        "hastebin",
+        "grabify",
+        "iplogger",
+        "2no%.co",
+        "yip%.su",
+        "ps3cfw%.com",
+        "blasze%.com",
+        "ip%-tracker",
+    }
+
+    local function hostBlocked(url)
+        if type(url) ~= "string" then return true, "invalid-url" end
+        local lower = string.lower(url)
+        for _, pat in ipairs(BLOCKED_HOST_PATTERNS) do
+            if string.find(lower, pat) then
+                return true, pat
+            end
+        end
+        -- generic webhook path catch-all
+        if string.find(lower, "webhook") then
+            return true, "webhook"
+        end
+        return false
+    end
+
+    request = function(opts)
+        if type(opts) ~= "table" then
+            return _rawRequest(opts)
+        end
+        local url = opts.Url or opts.url or ""
+        local blocked, reason = hostBlocked(url)
+        if blocked then
+            warn("[FUA8 Guard] Blocked outbound request (" .. tostring(reason) .. "): " .. tostring(url):sub(1, 120))
+            return {
+                Success = false,
+                StatusCode = 0,
+                StatusMessage = "Blocked by FUA8 IP/webhook guard",
+                Body = "",
+                Headers = {},
+            }
+        end
+        return _rawRequest(opts)
+    end
+
+    -- also wrap game:HttpGet if present (some loaders use it)
+    pcall(function()
+        local mt = getrawmetatable and getrawmetatable(game)
+        -- don't mess with game metatable; just override common globals
+    end)
+    if typeof and typeof(game.HttpGet) == "function" then
+        -- leave game:HttpGet alone; executors usually proxy via request
+    end
+
+    runtimeState._networkGuardEnabled = true
+    runtimeState._rawRequest = _rawRequest
+end
+
+if WebSocket and type(WebSocket.connect) == "function" then
+    runtimeState.isWebSocketSupported = true
+else
+    runtimeState.isWebSocketSupported = false
+    print("⚠️ WebSocket NO disponible, usando polling cada 10 segundos")
+end
+
+runtimeState.pvpListings = {}
+runtimeState.showOwnPosts = true
+runtimeState.tradeListings = {}
+runtimeState.wealthLeaderboard = {}
+
+-- ===== Blocked + Favorited players + presence cache =====
+runtimeState.blockedPlayers = runtimeState.blockedPlayers or {}
+runtimeState.favoritedPlayers = runtimeState.favoritedPlayers or {} -- [lower] = { name, userId, added }
+local BLOCK_FILE = "FUA8_BlockedPlayers.json"
+local FAV_FILE = "FUA8_FavoritedPlayers.json"
+local STEAL_BRAINROT_PLACE_ID = 109983668079237
+
+runtimeState.loadBlockedPlayers = function()
+    pcall(function()
+        if isfile and isfile(BLOCK_FILE) then
+            local data = HttpService:JSONDecode(readfile(BLOCK_FILE))
+            if type(data) == "table" then runtimeState.blockedPlayers = data end
+        end
+    end)
+end
+runtimeState.saveBlockedPlayers = function()
+    pcall(function()
+        if writefile then writefile(BLOCK_FILE, HttpService:JSONEncode(runtimeState.blockedPlayers or {})) end
+    end)
+end
+runtimeState.loadFavoritedPlayers = function()
+    pcall(function()
+        if isfile and isfile(FAV_FILE) then
+            local data = HttpService:JSONDecode(readfile(FAV_FILE))
+            if type(data) == "table" then runtimeState.favoritedPlayers = data end
+        end
+    end)
+end
+runtimeState.saveFavoritedPlayers = function()
+    pcall(function()
+        if writefile then writefile(FAV_FILE, HttpService:JSONEncode(runtimeState.favoritedPlayers or {})) end
+    end)
+end
+
+runtimeState.isPlayerBlocked = function(username)
+    if not username then return false end
+    return runtimeState.blockedPlayers[string.lower(tostring(username))] == true
+end
+runtimeState.isPlayerFavorited = function(username)
+    if not username then return false end
+    return runtimeState.favoritedPlayers[string.lower(tostring(username))] ~= nil
+end
+
+runtimeState.blockPlayer = function(username)
+    if not username or username == "" then return end
+    local key = string.lower(tostring(username))
+    runtimeState.blockedPlayers[key] = true
+    runtimeState.favoritedPlayers[key] = nil
+    runtimeState.saveBlockedPlayers()
+    runtimeState.saveFavoritedPlayers()
+    if showNotification then showNotification("🚫 Blocked", tostring(username) .. " posts hidden", 2) end
+    pcall(function()
+        if updatePlayersListIncremental then updatePlayersListIncremental() end
+        if updateTradePlayersListIncremental then updateTradePlayersListIncremental() end
+        if runtimeState._refreshTrackPanel then runtimeState._refreshTrackPanel() end
+        if runtimeState._refreshTrackPanel then runtimeState._refreshTrackPanel() end
+    end)
+end
+runtimeState.unblockPlayer = function(username)
+    if not username then return end
+    runtimeState.blockedPlayers[string.lower(tostring(username))] = nil
+    runtimeState.saveBlockedPlayers()
+    if showNotification then showNotification("✅ Unblocked", tostring(username), 2) end
+    pcall(function()
+        if updatePlayersListIncremental then updatePlayersListIncremental() end
+        if updateTradePlayersListIncremental then updateTradePlayersListIncremental() end
+        if runtimeState._refreshTrackPanel then runtimeState._refreshTrackPanel() end
+    end)
+end
+runtimeState.favoritePlayer = function(username, userId)
+    if not username or username == "" then return end
+    local key = string.lower(tostring(username))
+    runtimeState.favoritedPlayers[key] = {
+        name = tostring(username),
+        userId = userId and tonumber(userId) or nil,
+        added = os.time(),
+    }
+    runtimeState.saveFavoritedPlayers()
+    if showNotification then showNotification("★ Favorited", tostring(username), 2) end
+    pcall(function()
+        if runtimeState._refreshTrackPanel then runtimeState._refreshTrackPanel() end
+        if runtimeState._refreshTrackPanel then runtimeState._refreshTrackPanel() end
+    end)
+end
+runtimeState.unfavoritePlayer = function(username)
+    if not username then return end
+    runtimeState.favoritedPlayers[string.lower(tostring(username))] = nil
+    runtimeState.saveFavoritedPlayers()
+    if showNotification then showNotification("☆ Removed favorite", tostring(username), 2) end
+    pcall(function()
+        if runtimeState._refreshTrackPanel then runtimeState._refreshTrackPanel() end
+        if runtimeState._refreshTrackPanel then runtimeState._refreshTrackPanel() end
+    end)
+end
+
+-- Presence cache + multi-proxy (fixes checker not working)
+runtimeState._presenceCache = {}
+runtimeState._presenceInFlight = {}
+runtimeState._httpJson = function(url, method, body)
+    local headers = { ["Content-Type"] = "application/json", ["Accept"] = "application/json" }
+    local ok, res = pcall(function()
+        return request({
+            Url = url,
+            Method = method or "GET",
+            Headers = headers,
+            Body = body,
+        })
+    end)
+    if ok and res and (res.StatusCode == 200 or res.StatusCode == 201) then
+        local bodyStr = res.Body or res.body
+        if bodyStr and #bodyStr > 0 then
+            local ok2, decoded = pcall(function() return HttpService:JSONDecode(bodyStr) end)
+            if ok2 then return decoded end
+        end
+    end
+    return nil
+end
+
+runtimeState.getPlayerPresence = function(userId, force)
+    userId = tonumber(userId)
+    if not userId then return "Unknown", false end
+    local now = os.clock()
+    local cached = runtimeState._presenceCache[userId]
+    if not force and cached and (now - (cached.ts or 0)) < 45 then
+        return cached.statusText, cached.inBrainrot
+    end
+    if runtimeState._presenceInFlight[userId] then
+        if cached then return cached.statusText, cached.inBrainrot end
+        return "Checking...", false
+    end
+    runtimeState._presenceInFlight[userId] = true
+    local statusText, inBrainrot = "Offline / Hidden", false
+    local body = HttpService:JSONEncode({ userIds = { userId } })
+    local proxies = {
+        "https://presence.roproxy.com/v1/presence/users",
+        "https://presence.roblox.com/v1/presence/users",
+    }
+    local pdata = nil
+    for _, url in ipairs(proxies) do
+        pdata = runtimeState._httpJson(url, "POST", body)
+        if pdata then break end
+    end
+    if pdata and pdata.userPresences and pdata.userPresences[1] then
+        local p = pdata.userPresences[1]
+        local ut = tonumber(p.userPresenceType) or 0
+        if ut == 0 then
+            statusText = "Offline / Hidden"
+        elseif ut == 1 then
+            statusText = "Online (app)"
+        elseif ut == 2 then
+            local pid = tonumber(p.placeId or 0) or 0
+            local rpid = tonumber(p.rootPlaceId or 0) or 0
+            if pid == STEAL_BRAINROT_PLACE_ID or rpid == STEAL_BRAINROT_PLACE_ID then
+                inBrainrot = true
+                statusText = "✅ In Steal a Brainrot"
+            else
+                statusText = "In another game"
+            end
+        elseif ut == 3 then
+            statusText = "In Studio"
+        else
+            statusText = "Status " .. tostring(ut)
+        end
+    elseif not pdata then
+        statusText = "Check failed"
+    end
+    runtimeState._presenceCache[userId] = { statusText = statusText, inBrainrot = inBrainrot, ts = os.clock() }
+    runtimeState._presenceInFlight[userId] = nil
+    return statusText, inBrainrot
+end
+
+runtimeState.resolveUsernameToId = function(username)
+    if not username or username == "" then return nil, username end
+    local body = HttpService:JSONEncode({ usernames = { username }, excludeBannedUsers = true })
+    local proxies = {
+        "https://users.roproxy.com/v1/usernames/users",
+        "https://users.roblox.com/v1/usernames/users",
+    }
+    for _, url in ipairs(proxies) do
+        local data = runtimeState._httpJson(url, "POST", body)
+        if data and data.data and data.data[1] and data.data[1].id then
+            return data.data[1].id, data.data[1].name or username
+        end
+    end
+    -- fallback: username API get
+    local q = HttpService:UrlEncode(username)
+    for _, base in ipairs({ "https://api.roproxy.com", "https://api.roblox.com" }) do
+        local data = runtimeState._httpJson(base .. "/users/get-by-username?username=" .. q, "GET", nil)
+        if data and data.Id then
+            return data.Id, data.Username or username
+        end
+        if data and data.id then
+            return data.id, data.username or username
+        end
+    end
+    return nil, username
+end
+
+runtimeState.loadBlockedPlayers()
+runtimeState.loadFavoritedPlayers()
+
+runtimeState.isSocketConnected = false
+runtimeState.isMainMenuOpen = false
+runtimeState.isPvpFinderOpen = false
+runtimeState.isTradeFinderOpen = false
+runtimeState.isItemSelectionOpen = false
+runtimeState.isLeaderboardOpen = false
+runtimeState.isPremiumWindowOpen = false
+
+runtimeState.BrainrotAssets = require(game:GetService("ReplicatedStorage").Shared.BrainrotAssets)
+runtimeState.cachedAnimalAssets = {}
+
+SECRET_KEY = "Xss173692HsnIiwnLsldn09"
+VALIDATION_MESSAGES = {
+    "For",
+    "Kz",
+    "xD",
+    "mco",
+}
+
+runtimeState.xorEncodePayload = function(plaintext)
+    local encodedBytes = {}
+
+    for i = 1, #plaintext do
+        local result3 = string.byte(SECRET_KEY, (i - 1) % #SECRET_KEY + 1)
+
+        encodedBytes[i] = bit32.bxor(string.byte(plaintext, i), result3)
+    end
+
+    return encodedBytes
+end
+runtimeState.bytesToHex = function(bytes)
+    local text3 = ""
+
+    for i2 = 1, #bytes do
+        text3 ..= string.format("%02x", bytes[i2])
+    end
+
+    return text3
+end
+runtimeState.createAuthenticationPadding = function(length)
+    local paddingCharacters = {}
+
+    for i3 = 1, length do
+        local result4 = math.random(1, 31)
+
+        paddingCharacters[i3] = string.sub("!@#$%^&*()_+=-[]{};:'\",.<>/?\\|`", result4, result4)
+    end
+
+    return table.concat(paddingCharacters)
+end
+runtimeState.createAuthenticationToken = function()
+    local now2 = os.time()
+    local result5 = runtimeState.xorEncodePayload(
+        VALIDATION_MESSAGES[math.random(1, #VALIDATION_MESSAGES)]
+            .. "|"
+            .. now2
+            .. "|"
+            .. LocalPlayer.UserId
+            .. "|"
+            .. LocalPlayer.Name
+    )
+    local result6 = runtimeState.bytesToHex(result5)
+    local authenticationPadding = runtimeState.createAuthenticationPadding(math.random(5, 10))
+    local authenticationPadding2 = runtimeState.createAuthenticationPadding(math.random(5, 10))
+    local result7 = math.random(1, 3)
+    local formattedText
+
+    if result7 == 1 then
+        formattedText = authenticationPadding .. "##HEX##" .. result6 .. authenticationPadding2
+    elseif result7 == 2 then
+        formattedText = result6 .. "##HEX##" .. authenticationPadding .. authenticationPadding2
+    else
+        formattedText = authenticationPadding .. authenticationPadding2 .. "##HEX##" .. result6
+    end
+
+    return formattedText
+end
+
+runtimeState.isSocketAuthenticated = false
+
+runtimeState.authenticateSocket = function()
+    if not runtimeState.socketConnection or not runtimeState.isSocketConnected then
+        print("❌ [z] Falla: WebSocket not connected")
+
+        return false
+    end
+
+    local key = runtimeState.createAuthenticationToken()
+
+    if not key or key == "" then
+        print("❌ Error: empty key")
+
+        return false
+    end
+
+    local Send = runtimeState.socketConnection.Send or runtimeState.socketConnection.send
+
+    if not Send then
+        print("❌ Error: WebSocket has no Send/send method")
+
+        return false
+    end
+
+    local isEnabled = false
+    local isEnabled2 = false
+    local formattedText2
+    local isActive
+    local signalConnection
+
+    signalConnection = runtimeState.socketConnection.OnMessage:Connect(function(value47)
+        local result8 = value47:gsub("[%z\1-\31]", ""):gsub("^%s*(.-)%s*$", "%1")
+
+        isActive = result8
+
+        local ok, result = pcall(function()
+            return HttpService:JSONDecode(result8)
+        end)
+
+        if not ok then
+            formattedText2 = "Invalid JSON: " .. tostring(result8):sub(1, 100)
+            print("❌ Decode error:", formattedText2)
+            isEnabled = true
+            isEnabled2 = false
+
+            if signalConnection then
+                signalConnection:Disconnect()
+            end
+
+            return
+        end
+
+        if result and result.type == "handshake_response" then
+            if result.success then
+                print("✅ Success - authenticated")
+                isEnabled2 = true
+                runtimeState.isSocketAuthenticated = true
+            else
+                formattedText2 = result.error or "Error desconocido del servidor"
+                print("❌ Server rejected:", formattedText2)
+                isEnabled2 = false
+                runtimeState.isSocketAuthenticated = false
+            end
+
+            isEnabled = true
+
+            if signalConnection then
+                signalConnection:Disconnect()
+            end
+        elseif result and result.type == "error" then
+            formattedText2 = "Server sent error: " .. (result.error or "unknown")
+            print("❌ Server error:", formattedText2)
+            isEnabled = true
+            isEnabled2 = false
+
+            if signalConnection then
+                signalConnection:Disconnect()
+            end
+        elseif result and result.type then
+            print(
+                "⚠️ Respuesta inesperada tipo: "
+                    .. tostring(result.type)
+                    .. ", esperando handshake_response"
+            )
+        else
+            print("⚠️ Respuesta sin tipo: " .. tostring(result8):sub(1, 80))
+        end
+    end)
+
+    local json = HttpService:JSONEncode({
+        type = "handshake",
+        key = key,
+    })
+
+    print("Enviando...")
+
+    local function sendAuthenticationPacket()
+        Send(runtimeState.socketConnection, json)
+    end
+
+    local ok2, result2 = pcall(sendAuthenticationPacket)
+
+    if not ok2 then
+        print("❌ Error sending message:", result2)
+
+        if signalConnection then
+            signalConnection:Disconnect()
+        end
+
+        return false
+    end
+
+    print("Mensaje enviado, esperando respuesta...")
+
+    local counter = 0
+
+    while not isEnabled and counter < 50 do
+        task.wait(0.1)
+        counter += 1
+
+        if counter % 10 == 0 then
+            print("Waiting... " .. counter / 10 .. "s")
+        end
+    end
+
+    if isEnabled then
+        return isEnabled2
+    end
+
+    formattedText2 = "Timeout - No server response after 5 seconds"
+    print("❌ [HANDSHAKE] " .. formattedText2)
+
+    if isActive then
+        print("   Last response received: " .. tostring(isActive):sub(1, 200))
+    else
+        print("   No response received from the server")
+    end
+
+    if signalConnection then
+        signalConnection:Disconnect()
+    end
+
+    return false
+end
+
+runtimeState.chatCallbacks = {}
+
+registerChatCallback = function(userId2, callback)
+    if not userId2 then
+        return
+    end
+
+    local textValue = tostring(userId2)
+
+    runtimeState.chatCallbacks[textValue] = callback
+    userId2.Destroying:Connect(function()
+        runtimeState.chatCallbacks[textValue] = nil
+    end)
+end
+getChatCallback = function(userId3)
+    if userId3 then
+        return runtimeState.chatCallbacks[tostring(userId3)]
+    end
+
+    return nil
+end
+
+runtimeState.playerRankCache = {}
+runtimeState.playerRankCacheTime = 0
+
+runtimeState.getPlayerLeaderboardRank = function(userId4)
+    if runtimeState.playerRankCache[userId4] and tick() - runtimeState.playerRankCacheTime < 60 then
+        return runtimeState.playerRankCache[userId4]
+    end
+
+    runtimeState.playerRankCache = {}
+
+    local i22
+
+    for i4, value in ipairs(topRichList) do
+        if value.userId ~= userId4 then
+            runtimeState.playerRankCache[value.userId] = i4
+
+            continue
+        end
+
+        i22 = i4
+        runtimeState.playerRankCacheTime = tick()
+
+        return i22
+    end
+
+    runtimeState.playerRankCacheTime = tick()
+
+    return i22
+end
+runtimeState.formatRankBadge = function(rank)
+    if not rank or rank <= 0 then
+        return "", nil
+    end
+
+    local formattedText3, result9
+
+    if rank == 1 then
+        formattedText3 = " 🥇 #1"
+        result9 = Color3.fromRGB(255, 255, 255)
+    elseif rank == 2 then
+        formattedText3 = " 🥈 #2"
+        result9 = Color3.fromRGB(192, 192, 192)
+    elseif rank == 3 then
+        formattedText3 = " 🥉 #3"
+        result9 = Color3.fromRGB(205, 127, 50)
+    else
+        formattedText3 = " #" .. rank
+        result9 = Color3.fromRGB(255, 215, 0)
+    end
+
+    return formattedText3, result9
+end
+runtimeState.updatePlayerStatusLabel = function(label, displayName, userId5)
+    if not label or not displayName then
+        return
+    end
+
+    task.spawn(function()
+        local playerLeaderboardRank = runtimeState.getPlayerLeaderboardRank(userId5)
+        local result10, textColor3 = runtimeState.formatRankBadge(playerLeaderboardRank)
+
+        if not result10 then
+            label.Text = displayName
+            label.TextColor3 = Color3.fromRGB(255, 255, 255)
+        elseif result10 == "" then
+            label.Text = displayName
+            label.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+            return
+        else
+            label.Text = displayName .. result10
+
+            if textColor3 then
+                label.TextColor3 = textColor3
+            end
+        end
+    end)
+end
+
+runtimeState.isPremiumMember = false
+runtimeState.premiumExpirationTime = 0
+
+runtimeState.getListingCooldownDuration = function()
+    if runtimeState.isPremiumMember then
+        return 30
+    end
+
+    return 120
+end
+runtimeState.parseMembershipDuration = function(durationText)
+    if durationText then
+        if durationText ~= "" then
+            local text4 = string.lower(string.gsub(durationText, "%s+", ""))
+            local result11 = string.match(text4, "(%d+)d")
+            local result12 = string.match(text4, "(%d+)h")
+            local result13 = string.match(text4, "(%d+)m")
+            local counter2 = 0
+
+            if result11 then
+                counter2 += tonumber(result11) * 86400
+            end
+
+            if result12 then
+                counter2 += tonumber(result12) * 3600
+            end
+
+            if result13 then
+                counter2 += tonumber(result13) * 60
+            end
+
+            if counter2 == 0 and string.find(text4, "expired") then
+                return 0
+            end
+
+            return counter2
+        end
+    end
+
+    return 0
+end
+runtimeState.refreshPremiumMembership = function()
+    local ok3, result14 = pcall(function()
+        return request({
+            Url = "https://raw.githubusercontent.com/xspeedHub0/AutoJoinerAccess/refs/heads/main/users.txt",
+            Method = "GET",
+            Headers = {
+                ["Cache-Control"] = "no-cache",
+            },
+        })
+    end)
+
+    if not ok3 or not result14 or result14.StatusCode ~= 200 then
+        return false
+    end
+
+    local Body = result14.Body
+
+    if not Body or Body == "" then
+        return false
+    end
+
+    local text5 = string.lower(LocalPlayer.Name)
+
+    for match in string.gmatch(Body, "[^\r\n]+") do
+        local result142 = string.gsub(match, "^%s*(.-)%s*$", "%1")
+        local result15, result16, result17 = string.match(result142, "^([^=]+)=([^#]+)#(%d+)$")
+
+        if not result15 then
+            result15, result16 = string.match(result142, "^([^=]+)=([^#]+)$")
+        end
+
+        if not result15 or not result16 then
+            continue
+        end
+
+        local text6 = string.lower(string.gsub(result15, "^%s*(.-)%s*$", "%1"))
+        local result18 = string.gsub(result16, "^%s*(.-)%s*$", "%1")
+
+        if text6 ~= text5 then
+            continue
+        end
+
+        if result17 and tonumber(result17) then
+            local premiumExpirationTime2 = tonumber(result17)
+
+            if os.time() <= premiumExpirationTime2 then
+                runtimeState.isPremiumMember = true
+                runtimeState.premiumExpirationTime = premiumExpirationTime2
+                runtimeState.Name = LocalPlayer.Name
+
+                local offset = premiumExpirationTime2 - os.time()
+                local text7
+
+                if offset >= 86400 then
+                    text7 = string.format("%dd", math.floor(offset / 86400))
+                elseif offset >= 3600 then
+                    text7 = string.format("%dh", math.floor(offset / 3600))
+                else
+                    text7 = string.format("%dm", math.floor(offset / 60))
+                end
+
+                showNotification(
+                    "👑 Premium Activo",
+                    string.format("Bienvenido %s! Premium por %s", LocalPlayer.Name, text7),
+                    5
+                )
+
+                return true
+            end
+
+            local result19 = runtimeState.parseMembershipDuration(result18)
+
+            if result19 > 0 then
+                runtimeState.isPremiumMember = true
+                runtimeState.premiumExpirationTime = os.time() + result19
+                runtimeState.Name = LocalPlayer.Name
+
+                local text8
+
+                if result19 >= 86400 then
+                    text8 = string.format("%dd", math.floor(result19 / 86400))
+                elseif result19 >= 3600 then
+                    text8 = string.format("%dh", math.floor(result19 / 3600))
+                else
+                    text8 = string.format("%dm", math.floor(result19 / 60))
+                end
+
+                showNotification(
+                    "👑 Premium Activo",
+                    string.format(
+                        "Bienvenido %s! Premium por %s (renovado)",
+                        LocalPlayer.Name,
+                        text8
+                    ),
+                    5
+                )
+
+                return true
+            end
+        end
+
+        local result20 = runtimeState.parseMembershipDuration(result18)
+
+        if not (result20 > 0) then
+            runtimeState.isPremiumMember = false
+            runtimeState.premiumExpirationTime = 0
+            showNotification(
+                "⚠️ Premium Expirado",
+                "Tu premium ha expirado. Renueva para seguir usando todas las funciones.",
+                5,
+                true
+            )
+
+            return false
+        end
+
+        runtimeState.isPremiumMember = true
+        runtimeState.premiumExpirationTime = os.time() + result20
+        runtimeState.Name = LocalPlayer.Name
+
+        local text9
+
+        if result20 >= 86400 then
+            text9 = string.format("%dd", math.floor(result20 / 86400))
+        elseif result20 >= 3600 then
+            text9 = string.format("%dh", math.floor(result20 / 3600))
+        else
+            text9 = string.format("%dm", math.floor(result20 / 60))
+        end
+
+        showNotification(
+            "👑 Premium Activo",
+            string.format("Bienvenido %s! Premium por %s", LocalPlayer.Name, text9),
+            5
+        )
+
+        return true
+    end
+
+    runtimeState.isPremiumMember = false
+    runtimeState.premiumExpirationTime = 0
+
+    return false
+end
+
+task.spawn(function()
+    task.wait(2)
+    runtimeState.refreshPremiumMembership()
+
+    while true do
+        task.wait(300)
+
+        if runtimeState.isPremiumMember then
+            if
+                runtimeState.premiumExpirationTime > 0
+                and runtimeState.premiumExpirationTime <= os.time()
+            then
+                runtimeState.isPremiumMember = false
+                showNotification(
+                    "⚠️ Premium Expirado",
+                    "Your premium expired during this session.",
+                    5,
+                    true
+                )
+
+                continue
+            end
+        end
+
+        if not runtimeState.isPremiumMember then
+            runtimeState.refreshPremiumMembership()
+        end
+    end
+end)
+
+runtimeState.recentPremiumListings = {}
+runtimeState.premiumUsernames = {}
+
+runtimeState.refreshPremiumUserList = function()
+    local ok4, result21 = pcall(function()
+        return request({
+            Url = "https://raw.githubusercontent.com/xspeedHub0/AutoJoinerAccess/refs/heads/main/users.txt",
+            Method = "GET",
+            Headers = {
+                ["Cache-Control"] = "no-cache",
+            },
+        })
+    end)
+
+    if ok4 and result21 and result21.StatusCode == 200 then
+        local Body2 = result21.Body
+
+        if Body2 then
+            runtimeState.premiumUsernames = {}
+
+            for match2 in string.gmatch(Body2, "[^\r\n]+") do
+                local result212 =
+                    string.match(string.gsub(match2, "^%s*(.-)%s*$", "%1"), "^([^=]+)=")
+
+                if result212 then
+                    runtimeState.premiumUsernames[string.lower(
+                        string.gsub(result212, "^%s*(.-)%s*$", "%1")
+                    )] =
+                        true
+                end
+            end
+        end
+    end
+end
+runtimeState.isPremiumUsername = function(username2)
+    if not username2 or username2 == "" then
+        return false
+    end
+
+    if not runtimeState.premiumUsernames then
+        runtimeState.premiumUsernames = {}
+    end
+
+    return runtimeState.premiumUsernames[string.lower(username2)] == true
+end
+runtimeState.rememberPremiumListing = function(username3)
+    if username3 then
+        if username3 ~= "" then
+            if not runtimeState.isPremiumUsername(username3) then
+                return
+            end
+
+            if not runtimeState.recentPremiumListings then
+                runtimeState.recentPremiumListings = {}
+            end
+
+            local now22 = tick()
+
+            for i5 = #runtimeState.recentPremiumListings, 1, -1 do
+                if runtimeState.recentPremiumListings[i5].expires < now22 then
+                    table.remove(runtimeState.recentPremiumListings, i5)
+                end
+            end
+
+            for i6, value2 in ipairs(runtimeState.recentPremiumListings) do
+                if value2.username == username3 then
+                    table.remove(runtimeState.recentPremiumListings, i6)
+
+                    break
+                end
+            end
+
+            table.insert(runtimeState.recentPremiumListings, 1, {
+                username = username3,
+                expires = now22 + 16,
+            })
+
+            return
+        end
+    end
+end
+runtimeState.mergePremiumListings = function(listings)
+    if listings then
+        if type(listings) == "table" then
+            local now23 = tick()
+
+            if runtimeState.recentPremiumListings then
+                for i7 = #runtimeState.recentPremiumListings, 1, -1 do
+                    if runtimeState.recentPremiumListings[i7].expires < now23 then
+                        table.remove(runtimeState.recentPremiumListings, i7)
+                    end
+                end
+            end
+
+            local entries = {}
+            local entries2 = {}
+
+            for _, value3 in ipairs(listings) do
+                if value3 then
+                    if value3.username then
+                        local isEnabled3 = false
+
+                        if
+                            runtimeState.isPremiumUsername(value3.username)
+                            and runtimeState.recentPremiumListings
+                        then
+                            for _2, value4 in ipairs(runtimeState.recentPremiumListings) do
+                                if value4.username == value3.username then
+                                    isEnabled3 = true
+
+                                    break
+                                end
+                            end
+                        end
+
+                        runtimeState.isPremiumUsername(value3.username)
+
+                        if isEnabled3 then
+                            table.insert(entries, value3)
+                        else
+                            table.insert(entries2, value3)
+                        end
+                    end
+                end
+            end
+
+            local function compareListingTimestamps(firstListing, secondListing)
+                return (firstListing.timestamp or 0) > (secondListing.timestamp or 0)
+            end
+
+            table.sort(entries, compareListingTimestamps)
+            table.sort(entries2, function(value48, value49)
+                return (value48.timestamp or 0) > (value49.timestamp or 0)
+            end)
+
+            local entries3 = {}
+
+            for _3, value5 in ipairs(entries) do
+                table.insert(entries3, value5)
+            end
+
+            for _4, value6 in ipairs(entries2) do
+                table.insert(entries3, value6)
+            end
+
+            return entries3
+        end
+    end
+
+    return {}
+end
+runtimeState.startPremiumListingRefresh = function()
+    task.spawn(function()
+        while true do
+            task.wait(5)
+
+            if runtimeState.recentPremiumListings then
+                local now24 = tick()
+                local isEnabled4 = false
+
+                for i8 = #runtimeState.recentPremiumListings, 1, -1 do
+                    if not (runtimeState.recentPremiumListings[i8].expires < now24) then
+                        continue
+                    end
+
+                    table.remove(runtimeState.recentPremiumListings, i8)
+                    isEnabled4 = true
+                end
+
+                if not isEnabled4 then
+                    continue
+                end
+
+                if runtimeState.isPvpFinderOpen and runtimeState.parent11 then
+                    runtimeState.pvpListings =
+                        runtimeState.mergePremiumListings(runtimeState.pvpListings)
+                    updatePlayersListIncremental()
+                end
+
+                if not runtimeState.isTradeFinderOpen or not runtimeState.parent12 then
+                    continue
+                end
+
+                runtimeState.tradeListings =
+                    runtimeState.mergePremiumListings(runtimeState.tradeListings)
+                updateTradePlayersListIncremental()
+            end
+        end
+    end)
+end
+
+runtimeState.startPremiumListingRefresh()
+task.spawn(function()
+    runtimeState.refreshPremiumUserList()
+
+    while true do
+        task.wait(300)
+        runtimeState.refreshPremiumUserList()
+    end
+end)
+
+runtimeState.updateMatchmakingButton = function()
+    if not runtimeState.matchmakingButton or not runtimeState.matchmakingButton.Parent then
+        return
+    end
+
+    if runtimeState.isMatchmakingActive then
+        runtimeState.matchmakingButton.Text = "⏳ BUSCANDO ("
+            .. runtimeState.matchmakingQueueSize
+            .. ") - CANCELAR"
+        runtimeState.matchmakingButton.BackgroundColor3 = Color3.fromRGB(255, 193, 7)
+        runtimeState.matchmakingButton.TextColor3 = Color3.fromRGB(0, 0, 0)
+    else
+        runtimeState.matchmakingButton.Text = "🎮 AUTO PVP MATCHMAKING"
+        runtimeState.matchmakingButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        runtimeState.matchmakingButton.TextColor3 = Color3.fromRGB(100, 255, 100)
+    end
+end
+runtimeState.leaveMatchmaking = function()
+    if not runtimeState.isMatchmakingActive then
+        return
+    end
+
+    if not runtimeState.socketConnection or not runtimeState.isSocketConnected then
+        runtimeState.isMatchmakingActive = false
+        runtimeState.updateMatchmakingButton()
+
+        return
+    end
+
+    local Send2 = runtimeState.socketConnection.Send or runtimeState.socketConnection.send
+
+    if Send2 then
+        local json2 = HttpService:JSONEncode({
+            type = "leave_matchmaking",
+        })
+
+        pcall(function()
+            Send2(runtimeState.socketConnection, json2)
+        end)
+    end
+
+    runtimeState.isMatchmakingActive = false
+    runtimeState.matchmakingQueueSize = 0
+    runtimeState.updateMatchmakingButton()
+end
+runtimeState.joinMatchmaking = function(selectedItem, itemType)
+    if
+        not runtimeState.socketConnection
+        or not runtimeState.isSocketConnected
+        or not runtimeState.isSocketAuthenticated
+    then
+        showNotification("❌ Error", "No connection to the server", 3, true)
+
+        return false
+    end
+
+    if runtimeState.isMatchmakingActive then
+        runtimeState.leaveMatchmaking()
+
+        return false
+    end
+
+    if not selectedItem then
+        showNotification("❌ Error", "Debes seleccionar un animal", 3, true)
+
+        return false
+    end
+
+    local Send3 = runtimeState.socketConnection.Send or runtimeState.socketConnection.send
+
+    if not Send3 then
+        showNotification("❌ Error", "WebSocket does not support sending", 3, true)
+
+        return false
+    end
+
+    local json3 = HttpService:JSONEncode({
+        type = "join_matchmaking",
+        animal = selectedItem,
+        animalData = itemType,
+    })
+
+    local function sendMatchmakingPacket()
+        Send3(runtimeState.socketConnection, json3)
+    end
+
+    if not pcall(sendMatchmakingPacket) then
+        showNotification("❌ Error", "Failed to join", 3, true)
+
+        return false
+    end
+
+    runtimeState.isMatchmakingActive = true
+    runtimeState.updateMatchmakingButton()
+    showNotification(
+        "🎮 Buscando",
+        "Buscando oponente con " .. (itemType and itemType.displayName or selectedItem) .. "...",
+        3
+    )
+
+    return true
+end
+
+runtimeState.zlChat = Instance.new("ScreenGui", game.CoreGui)
+
+runtimeState.zlChat.Name = "ZLChat"
+runtimeState.zlChat.ResetOnSpawn = false
+runtimeState.zlChat.IgnoreGuiInset = true
+
+runtimeState.pvPFinderButton = Instance.new("TextButton")
+
+runtimeState.pvPFinderButton.Size = UDim2.new(0, 100, 0, 39)
+runtimeState.pvPFinderButton.Position = UDim2.new(0.5, -5, 0, 10)
+runtimeState.pvPFinderButton.Text = "pf"
+runtimeState.pvPFinderButton.TextSize = 14
+runtimeState.pvPFinderButton.Font = Enum.Font.GothamBold
+runtimeState.pvPFinderButton.TextColor3 = Color3.fromRGB(255, 100, 100)
+runtimeState.pvPFinderButton.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+runtimeState.pvPFinderButton.BackgroundTransparency = 0.25
+runtimeState.pvPFinderButton.BorderSizePixel = 1
+runtimeState.pvPFinderButton.Parent = runtimeState.zlChat
+runtimeState.pvPFinderButton.Visible = false
+
+runtimeState.uiCorner = Instance.new("UICorner")
+
+runtimeState.uiCorner.CornerRadius = UDim.new(0, 30)
+runtimeState.uiCorner.Parent = runtimeState.pvPFinderButton
+
+runtimeState.tradeFinderButton = Instance.new("TextButton")
+
+runtimeState.tradeFinderButton.Size = UDim2.new(0, 100, 0, 39)
+runtimeState.tradeFinderButton.Position = UDim2.new(0.5, 105, 0, 10)
+runtimeState.tradeFinderButton.Text = "tf"
+runtimeState.tradeFinderButton.TextSize = 14
+runtimeState.tradeFinderButton.Font = Enum.Font.GothamBold
+runtimeState.tradeFinderButton.TextColor3 = Color3.fromRGB(100, 200, 255)
+runtimeState.tradeFinderButton.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+runtimeState.tradeFinderButton.BackgroundTransparency = 0.25
+runtimeState.tradeFinderButton.BorderSizePixel = 1
+runtimeState.tradeFinderButton.Parent = runtimeState.zlChat
+runtimeState.tradeFinderButton.Visible = false
+
+runtimeState.uiCorner2 = Instance.new("UICorner")
+
+runtimeState.uiCorner2.CornerRadius = UDim.new(0, 30)
+runtimeState.uiCorner2.Parent = runtimeState.tradeFinderButton
+
+runtimeState.parent16 = Instance.new("Frame")
+
+runtimeState.parent16.Size = UDim2.new(0, 340, 0, 200)
+runtimeState.parent16.Position = UDim2.new(0.5, -170, 0, 54)
+runtimeState.parent16.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+runtimeState.parent16.BackgroundTransparency = 0.25
+runtimeState.parent16.BorderSizePixel = 0
+runtimeState.parent16.Visible = false
+runtimeState.parent16.Parent = runtimeState.zlChat
+
+runtimeState.parent17 = Instance.new("ScrollingFrame")
+
+runtimeState.parent17.Size = UDim2.new(1, -10, 1, -45)
+runtimeState.parent17.Position = UDim2.new(0, 5, 0, 5)
+runtimeState.parent17.CanvasSize = UDim2.new(0, 0, 0, 0)
+runtimeState.parent17.ScrollBarThickness = 3
+runtimeState.parent17.BackgroundTransparency = 1
+runtimeState.parent17.BorderSizePixel = 0
+runtimeState.parent17.AutomaticCanvasSize = Enum.AutomaticSize.Y
+runtimeState.parent17.ScrollingDirection = Enum.ScrollingDirection.Y
+runtimeState.parent17.Parent = runtimeState.parent16
+
+runtimeState.uiListLayout = Instance.new("UIListLayout")
+
+runtimeState.uiListLayout.Padding = UDim.new(0, 3)
+runtimeState.uiListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+runtimeState.uiListLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+runtimeState.uiListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+runtimeState.uiListLayout.Parent = runtimeState.parent17
+
+runtimeState.textBox = Instance.new("TextBox")
+
+runtimeState.textBox.Size = UDim2.new(1, -65, 0, 35)
+runtimeState.textBox.Position = UDim2.new(0, 5, 1, -40)
+runtimeState.textBox.PlaceholderText = "Message..."
+runtimeState.textBox.Text = ""
+runtimeState.textBox.TextSize = 12
+runtimeState.textBox.TextColor3 = Color3.new(1, 1, 1)
+runtimeState.textBox.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+runtimeState.textBox.BorderSizePixel = 0
+runtimeState.textBox.ClearTextOnFocus = false
+runtimeState.textBox.Parent = runtimeState.parent16
+
+runtimeState.sendButton = Instance.new("TextButton")
+
+runtimeState.sendButton.Size = UDim2.new(0, 55, 0, 35)
+runtimeState.sendButton.Position = UDim2.new(1, -60, 1, -40)
+runtimeState.sendButton.Text = "Send"
+runtimeState.sendButton.TextSize = 12
+runtimeState.sendButton.TextColor3 = Color3.new(1, 1, 1)
+runtimeState.sendButton.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+runtimeState.sendButton.BorderSizePixel = 0
+runtimeState.sendButton.Parent = runtimeState.parent16
+showNotification = function(title, message, duration)
+    runtimeState.StarterGui:SetCore("SendNotification", {
+        Title = title,
+        Text = message,
+        Duration = duration or 5,
+    })
+end
+
+runtimeState.isInterfacePaused = false
+
+runtimeState.parent18 = Instance.new("TextButton")
+
+runtimeState.parent18.Size = UDim2.new(0, 40, 0, 39)
+runtimeState.parent18.Position = UDim2.new(0.5, 215, 0, 10)
+runtimeState.parent18.Text = "⏸"
+runtimeState.parent18.TextSize = 16
+runtimeState.parent18.Font = Enum.Font.GothamBold
+runtimeState.parent18.TextColor3 = Color3.fromRGB(255, 215, 0)
+runtimeState.parent18.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+runtimeState.parent18.BackgroundTransparency = 0.25
+runtimeState.parent18.BorderSizePixel = 1
+runtimeState.parent18.Parent = runtimeState.zlChat
+runtimeState.parent18.Visible = false
+
+runtimeState.uiCorner3 = Instance.new("UICorner")
+
+runtimeState.uiCorner3.CornerRadius = UDim.new(0, 30)
+runtimeState.uiCorner3.Parent = runtimeState.parent18
+
+runtimeState.parent18.MouseButton1Click:Connect(function()
+    runtimeState.isInterfacePaused = not runtimeState.isInterfacePaused
+
+    local text = runtimeState.isInterfacePaused and "▶"
+
+    runtimeState.parent18.Text = text or "⏸"
+    runtimeState.parent18.TextColor3 = runtimeState.isInterfacePaused
+            and Color3.fromRGB(100, 255, 100)
+        or Color3.fromRGB(255, 215, 0)
+
+    if not runtimeState.isInterfacePaused then
+        task.spawn(function()
+            if runtimeState.isPvpFinderOpen and updatePlayersListIncremental then
+                updatePlayersListIncremental()
+            end
+
+            if runtimeState.isTradeFinderOpen and updateTradePlayersListIncremental then
+                updateTradePlayersListIncremental()
+            end
+        end)
+    end
+end)
+
+-- ============================================================
+-- RELOAD BUTTON (movable) — unload then bring the script back up
+-- ============================================================
+runtimeState.unloadZLFinder = function(fullDestroy)
+    -- stop reconnect storms first
+    runtimeState._unloading = true
+    runtimeState.isReconnecting = false
+    runtimeState.reconnectAttempts = 99 -- block attemptReconnect
+
+    -- close websocket
+    pcall(function()
+        if runtimeState.socketConnection then
+            if runtimeState.socketConnection.Close then
+                runtimeState.socketConnection:Close()
+            elseif runtimeState.socketConnection.close then
+                runtimeState.socketConnection:close()
+            end
+        end
+    end)
+    runtimeState.socketConnection = nil
+    runtimeState.isSocketConnected = false
+    runtimeState.isSocketAuthenticated = false
+    runtimeState.isMatchmakingActive = false
+    runtimeState.isMainMenuOpen = false
+    runtimeState.isPvpFinderOpen = false
+    runtimeState.isTradeFinderOpen = false
+    runtimeState.isItemSelectionOpen = false
+    runtimeState.isLeaderboardOpen = false
+    runtimeState.isPremiumWindowOpen = false
+
+    -- close open windows (keep main chrome + reload button unless fullDestroy)
+    for _, key in ipairs({"parent11", "parent12", "parent13", "parent14", "parent15", "parent16", "parent37"}) do
+        pcall(function()
+            local f = runtimeState[key]
+            if f and f.Destroy then
+                f:Destroy()
+            end
+            runtimeState[key] = nil
+        end)
+    end
+
+    if fullDestroy then
+        pcall(function()
+            if runtimeState.zlChat then
+                runtimeState.zlChat:Destroy()
+            end
+        end)
+        runtimeState.zlChat = nil
+
+        pcall(function()
+            if runtimeState.reloadGui then
+                runtimeState.reloadGui:Destroy()
+            end
+        end)
+        runtimeState.reloadGui = nil
+
+        pcall(function()
+            local core = game:GetService("CoreGui")
+            for _, name in ipairs({"ZLChat", "ZLFinderReloadBtn"}) do
+                local old = core:FindFirstChild(name)
+                if old then old:Destroy() end
+            end
+            local pg = LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui")
+            if pg then
+                for _, name in ipairs({"ZLChat", "ZLFinderReloadBtn"}) do
+                    local old = pg:FindFirstChild(name)
+                    if old then old:Destroy() end
+                end
+            end
+        end)
+
+        pcall(function()
+            if getgenv then
+                getgenv().__ZL_FINDER_RUNNING = false
+            end
+        end)
+    end
+end
+
+runtimeState.reloadZLFinder = function()
+    if runtimeState._reloadInProgress then
+        return
+    end
+    runtimeState._reloadInProgress = true
+
+    pcall(function()
+        if showNotification then
+            showNotification("🔄 Reload", "Refreshing connection & UI...", 2)
+        end
+    end)
+
+    -- Soft unload: kill socket + open windows, keep main buttons + Reload button
+    pcall(function()
+        runtimeState.unloadZLFinder(false)
+    end)
+    task.wait(0.15)
+
+    -- allow connections again
+    runtimeState._unloading = false
+    runtimeState.isReconnecting = false
+    runtimeState.reconnectAttempts = 0
+    runtimeState.isMatchmakingActive = false
+
+    local reloaded = false
+
+    -- Soft reload (always works — script still in memory)
+    pcall(function()
+        if type(runtimeState.connectSocket) == "function" then
+            local ok = runtimeState.connectSocket()
+            if ok ~= false then
+                reloaded = true
+            end
+        end
+    end)
+
+    pcall(function()
+        if type(updateConnectionStatus) == "function" then
+            updateConnectionStatus(
+                runtimeState.isSocketConnected and runtimeState.isSocketAuthenticated,
+                nil,
+                false
+            )
+        end
+    end)
+
+    -- Refresh open list UIs if they exist
+    pcall(function()
+        if runtimeState.isPvpFinderOpen and type(updatePlayersListIncremental) == "function" then
+            updatePlayersListIncremental()
+        end
+        if runtimeState.isTradeFinderOpen and type(updateTradePlayersListIncremental) == "function" then
+            updateTradePlayersListIncremental()
+        end
+    end)
+
+    -- Optional hard re-exec if user configured source/url/file
+    if not reloaded then
+        pcall(function()
+            if getgenv and type(getgenv().__ZL_FINDER_SOURCE) == "string" and #getgenv().__ZL_FINDER_SOURCE > 50 then
+                runtimeState.unloadZLFinder(true)
+                task.wait(0.2)
+                local fn = loadstring(getgenv().__ZL_FINDER_SOURCE)
+                if fn then task.spawn(fn); reloaded = true end
+            end
+        end)
+    end
+    if not reloaded then
+        pcall(function()
+            local url = getgenv and getgenv().__ZL_FINDER_URL
+            if type(url) == "string" and #url > 8 then
+                local body = nil
+                if request then
+                    local res = request({ Url = url, Method = "GET" })
+                    body = res and (res.Body or res.body)
+                end
+                if not body then
+                    pcall(function() body = game:HttpGet(url) end)
+                end
+                if body and #body > 50 then
+                    runtimeState.unloadZLFinder(true)
+                    task.wait(0.2)
+                    local fn = loadstring(body)
+                    if fn then task.spawn(fn); reloaded = true end
+                end
+            end
+        end)
+    end
+    if not reloaded then
+        pcall(function()
+            local candidates = {
+                getgenv and getgenv().__ZL_FINDER_FILE,
+                "Zl finder no cooldown.txt",
+                "ZL finder no cooldown.txt",
+                "zl_finder.txt",
+                "ZLFinder.lua",
+            }
+            for _, pathName in ipairs(candidates) do
+                if type(pathName) == "string" and pathName ~= "" then
+                    local okFile = false
+                    pcall(function()
+                        if isfile and isfile(pathName) then okFile = true end
+                    end)
+                    if okFile then
+                        local body = readfile(pathName)
+                        if body and #body > 50 then
+                            runtimeState.unloadZLFinder(true)
+                            task.wait(0.2)
+                            local fn = loadstring(body)
+                            if fn then task.spawn(fn); reloaded = true; break end
+                        end
+                    end
+                end
+            end
+        end)
+    end
+
+    if reloaded then
+        pcall(function()
+            if showNotification then
+                showNotification("✅ Reloaded", "Fasces Hub refreshed", 3)
+            end
+        end)
+    else
+        pcall(function()
+            if showNotification then
+                showNotification(
+                    "⚠️ Partial reload",
+                    "UI kept. Socket may still be down — tap Reload again or check connection.",
+                    4,
+                    true
+                )
+            end
+        end)
+    end
+
+    runtimeState._reloadInProgress = false
+end
+
+
+-- ============================================================
+-- SPAM RELOAD + ANTI WEBSOCKET DISCONNECT
+-- ============================================================
+runtimeState.spamReloadUntilFixed = false
+runtimeState.antiWebSocketEnabled = false
+runtimeState._spamReloadToken = 0
+runtimeState._antiWsToken = 0
+runtimeState._lastWsPingAt = 0
+
+runtimeState.isWsHealthy = function()
+    return runtimeState.isSocketConnected == true
+        and runtimeState.isSocketAuthenticated == true
+        and runtimeState.socketConnection ~= nil
+end
+
+runtimeState.sendWsKeepAlive = function()
+    local sock = runtimeState.socketConnection
+    if not sock then return false end
+    local ok = false
+    pcall(function()
+        local Send = sock.Send or sock.send
+        if not Send then return end
+        -- only valid channel subscribe (unknown types can error the socket)
+        Send(sock, HttpService:JSONEncode({
+            type = "subscribe",
+            channels = { "duels", "trades" },
+        }))
+        ok = true
+    end)
+    runtimeState._lastWsPingAt = os.clock()
+    return ok
+end
+
+runtimeState.startSpamReloadUntilFixed = function()
+    if runtimeState.spamReloadUntilFixed then
+        return
+    end
+    runtimeState.spamReloadUntilFixed = true
+    runtimeState._spamReloadToken = (runtimeState._spamReloadToken or 0) + 1
+    local token = runtimeState._spamReloadToken
+
+    pcall(function()
+        if showNotification then
+            showNotification("🔁 Spam Reload", "Reloading until WebSocket is fixed...", 3)
+        end
+    end)
+
+    task.spawn(function()
+        local tries = 0
+        while runtimeState.spamReloadUntilFixed and token == runtimeState._spamReloadToken do
+            if runtimeState._unloading then
+                break
+            end
+            if runtimeState.isWsHealthy() then
+                runtimeState.spamReloadUntilFixed = false
+                pcall(function()
+                    if showNotification then
+                        showNotification("✅ Fixed", "WebSocket connected & authenticated", 3)
+                    end
+                end)
+                pcall(function()
+                    if runtimeState._refreshMiniMenu then
+                        runtimeState._refreshMiniMenu()
+                    end
+                end)
+                break
+            end
+
+            tries += 1
+            -- soft reload / reconnect without tearing the whole UI down every tick
+            pcall(function()
+                runtimeState._unloading = false
+                runtimeState.isReconnecting = false
+                -- don't permanently block reconnect during spam fix
+                if (runtimeState.reconnectAttempts or 0) >= 3 then
+                    runtimeState.reconnectAttempts = 0
+                end
+                if type(runtimeState.reloadZLFinder) == "function" then
+                    runtimeState.reloadZLFinder()
+                elseif type(runtimeState.connectSocket) == "function" then
+                    runtimeState.connectSocket()
+                end
+            end)
+
+            -- backoff so we don't hammer the server into another disconnect
+            local waitTime = math.clamp(0.8 + (tries * 0.15), 0.8, 3.5)
+            task.wait(waitTime)
+        end
+        runtimeState.spamReloadUntilFixed = false
+        pcall(function()
+            if runtimeState._refreshMiniMenu then
+                runtimeState._refreshMiniMenu()
+            end
+        end)
+    end)
+end
+
+runtimeState.stopSpamReloadUntilFixed = function()
+    runtimeState.spamReloadUntilFixed = false
+    runtimeState._spamReloadToken = (runtimeState._spamReloadToken or 0) + 1
+    pcall(function()
+        if showNotification then
+            showNotification("⏹ Spam Reload", "Stopped", 2)
+        end
+    end)
+    pcall(function()
+        if runtimeState._refreshMiniMenu then
+            runtimeState._refreshMiniMenu()
+        end
+    end)
+end
+
+-- ============================================================
+-- SPAM POST BRAINROT (3x post -> reload ZL -> loop)
+-- ============================================================
+-- ===== AUTO SEND DUELS (Dragon / Garama / Practice) =====
+runtimeState._autoSend = {
+    active = false,
+    mode = nil, -- "dragon" | "garama" | "practice"
+    includeMutatedGarama = true,
+    includeColoredGarama = true,
+    token = 0,
+    sent = {}, -- [userId] = tick()
+    offGui = nil,
+    cooldown = 2.2,
+}
+
+runtimeState._autoSendNameHas = function(listing, needles)
+    local a = string.lower(tostring(listing.animal or ""))
+    local d = string.lower(tostring(listing.animalDisplayName or ""))
+    for _, n in ipairs(needles) do
+        local ln = string.lower(n)
+        if string.find(a, ln, 1, true) or string.find(d, ln, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+runtimeState._autoSendIsDragon = function(listing)
+    return runtimeState._autoSendNameHas(listing, {
+        "dragon cannelloni",
+        "dragoncannelloni",
+        "cannelloni",
+    })
+end
+
+runtimeState._autoSendIsGarama = function(listing)
+    if not runtimeState._autoSendNameHas(listing, { "garama" }) then
+        return false
+    end
+    local mut = string.lower(tostring(listing.mutation or "none"))
+    -- base only
+    if mut == "none" or mut == "" then
+        return true
+    end
+    -- mutated
+    if not runtimeState._autoSend.includeMutatedGarama then
+        return false
+    end
+    -- colored mutations (common color-ish names)
+    local colored = {
+        rainbow = true, gold = true, golden = true, diamond = true,
+        galaxy = true, lava = true, crystal = true, radioactive = true,
+        cursed = true, cyber = true, divine = true, yinyang = true,
+        ["yin yang"] = true, blood = true, neon = true, emerald = true,
+        ruby = true, sapphire = true, purple = true, blue = true,
+        red = true, green = true, pink = true, orange = true,
+    }
+    if colored[mut] then
+        return runtimeState._autoSend.includeColoredGarama ~= false
+    end
+    -- other mutations allowed if mutated toggle on
+    return true
+end
+
+runtimeState._autoSendIsPractice = function(listing)
+    local gen = listing.genValue
+    if gen == nil and listing.genText then
+        gen = runtimeState.parseGenerationAmount(listing.genText)
+    end
+    gen = tonumber(gen) or 0
+    return gen >= 1 and gen <= 250
+end
+
+runtimeState._showAutoSendOffButton = function()
+    pcall(function()
+        if runtimeState._autoSend.offGui then
+            runtimeState._autoSend.offGui:Destroy()
+        end
+    end)
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "FUA8AutoSendOff"
+    gui.ResetOnSpawn = false
+    gui.IgnoreGuiInset = true
+    gui.DisplayOrder = 101
+    pcall(function() gui.Parent = game:GetService("CoreGui") end)
+    if not gui.Parent and LocalPlayer then
+        pcall(function() gui.Parent = LocalPlayer:WaitForChild("PlayerGui") end)
+    end
+    runtimeState._autoSend.offGui = gui
+
+    local btn = Instance.new("TextButton")
+    btn.Name = "OffBtn"
+    btn.AnchorPoint = Vector2.new(0.5, 0)
+    -- offset so it does not overlap Spam Post OFF button
+    btn.Size = UDim2.new(0, 150, 0, 34)
+    btn.Position = UDim2.new(0.5, 0, 0, 54)
+    btn.BackgroundColor3 = Color3.fromRGB(130, 50, 180)
+    btn.Text = "STOP AUTO SEND"
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamBlack
+    btn.TextSize = 13
+    btn.ZIndex = 10000
+    btn.Parent = gui
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, 10)
+    c.Parent = btn
+    local st = Instance.new("UIStroke")
+    st.Color = Color3.fromRGB(220, 180, 255)
+    st.Thickness = 1.2
+    st.Transparency = 0.3
+    st.Parent = btn
+    btn.MouseButton1Click:Connect(function()
+        runtimeState.stopAutoSend()
+    end)
+end
+
+runtimeState.stopAutoSend = function(silent)
+    if not runtimeState._autoSend then
+        runtimeState._autoSend = { active = false, token = 0, sent = {}, cooldown = 2.2 }
+    end
+    local wasActive = runtimeState._autoSend.active
+    runtimeState._autoSend.active = false
+    runtimeState._autoSend.token = (runtimeState._autoSend.token or 0) + 1
+    pcall(function()
+        if runtimeState._autoSend.offGui then
+            runtimeState._autoSend.offGui:Destroy()
+        end
+    end)
+    runtimeState._autoSend.offGui = nil
+    if wasActive and not silent and showNotification then
+        showNotification("Auto Send", "Stopped", 2)
+    end
+end
+
+runtimeState.startAutoSend = function(mode)
+    if not runtimeState.requireFascesAccess() then return end
+    if mode ~= "dragon" and mode ~= "garama" and mode ~= "practice" then
+        return
+    end
+    if not runtimeState._autoSend then
+        runtimeState._autoSend = {
+            active = false,
+            mode = nil,
+            includeMutatedGarama = true,
+            includeColoredGarama = true,
+            token = 0,
+            sent = {},
+            offGui = nil,
+            cooldown = 2.2,
+        }
+    end
+    -- stop previous without noisy "Stopped" toast
+    runtimeState.stopAutoSend(true)
+
+    runtimeState._autoSend.active = true
+    runtimeState._autoSend.mode = mode
+    runtimeState._autoSend.token = (runtimeState._autoSend.token or 0) + 1
+    local token = runtimeState._autoSend.token
+    runtimeState._autoSend.sent = runtimeState._autoSend.sent or {}
+    runtimeState._showAutoSendOffButton()
+
+    local label = mode == "dragon" and "Dragon Cannelloni"
+        or mode == "garama" and "Garama"
+        or "Practice ($1–250/s)"
+    if showNotification then
+        showNotification("Auto Send ON", label, 3)
+    end
+
+    task.spawn(function()
+        while runtimeState._autoSend.active and token == runtimeState._autoSend.token do
+            if not runtimeState.hasFascesAccess() then runtimeState.stopAutoSend(true); break end
+            local list = runtimeState.pvpListings or {}
+            for _, listing in ipairs(list) do
+                if not runtimeState._autoSend.active or token ~= runtimeState._autoSend.token then
+                    break
+                end
+                if not listing or not listing.username then
+                    continue
+                end
+                -- never duel yourself
+                if string.lower(tostring(listing.username)) == string.lower(LocalPlayer.Name) then
+                    continue
+                end
+                if runtimeState.isPlayerBlocked and runtimeState.isPlayerBlocked(listing.username) then
+                    continue
+                end
+
+                local match = false
+                if mode == "dragon" then
+                    match = runtimeState._autoSendIsDragon(listing)
+                elseif mode == "garama" then
+                    match = runtimeState._autoSendIsGarama(listing)
+                elseif mode == "practice" then
+                    match = runtimeState._autoSendIsPractice(listing)
+                end
+                if not match then
+                    continue
+                end
+
+                local uid = tonumber(listing.userId)
+                local key = uid and ("id:" .. tostring(uid)) or ("name:" .. string.lower(listing.username))
+                local last = runtimeState._autoSend.sent[key] or 0
+                if tick() - last < 45 then
+                    continue -- don't spam same person
+                end
+
+                runtimeState._autoSend.sent[key] = tick()
+                pcall(function()
+                    if type(runtimeState.sendDuelInvitationOptimized) == "function" then
+                        runtimeState.sendDuelInvitationOptimized(uid, listing.username)
+                    end
+                end)
+                task.wait(runtimeState._autoSend.cooldown or 2.2)
+            end
+            task.wait(1.5)
+        end
+    end)
+end
+
+runtimeState.openAutoSendGui = function()
+    if not runtimeState.requireFascesAccess() then return end
+    -- close existing
+    pcall(function()
+        for _, name in ipairs({"FUA8AutoSendPick", "FUA8PostSpamPick"}) do
+            local g = game:GetService("CoreGui"):FindFirstChild(name)
+            if g then g:Destroy() end
+            if runtimeState.zlChat then
+                local g2 = runtimeState.zlChat:FindFirstChild(name)
+                if g2 then g2:Destroy() end
+            end
+        end
+    end)
+
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "FUA8AutoSendPick"
+    gui.ResetOnSpawn = false
+    gui.IgnoreGuiInset = true
+    gui.DisplayOrder = 100
+    if runtimeState.zlChat then
+        gui.Parent = runtimeState.zlChat
+    else
+        pcall(function() gui.Parent = game:GetService("CoreGui") end)
+        if not gui.Parent and LocalPlayer then
+            pcall(function() gui.Parent = LocalPlayer:WaitForChild("PlayerGui") end)
+        end
+    end
+
+    local backdrop = Instance.new("Frame")
+    backdrop.Size = UDim2.new(1, 0, 1, 0)
+    backdrop.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    backdrop.BackgroundTransparency = 0.45
+    backdrop.BorderSizePixel = 0
+    backdrop.Parent = gui
+
+    local panel = Instance.new("Frame")
+    panel.AnchorPoint = Vector2.new(0.5, 0.5)
+    panel.Size = UDim2.new(0, 320, 0, 360)
+    panel.Position = UDim2.new(0.5, 0, 0.5, 0)
+    panel.BackgroundColor3 = Color3.fromRGB(32, 24, 42)
+    panel.BorderSizePixel = 0
+    panel.Parent = gui
+    local pc = Instance.new("UICorner")
+    pc.CornerRadius = UDim.new(0, 14)
+    pc.Parent = panel
+    local ps = Instance.new("UIStroke")
+    ps.Color = Color3.fromRGB(214, 174, 83)
+    ps.Thickness = 1.8
+    ps.Transparency = 0.2
+    ps.Parent = panel
+
+    local accent = Instance.new("Frame")
+    accent.Size = UDim2.new(1, 0, 0, 4)
+    accent.BackgroundColor3 = Color3.fromRGB(214, 174, 83)
+    accent.BorderSizePixel = 0
+    accent.Parent = panel
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, -48, 0, 28)
+    title.Position = UDim2.new(0, 14, 0, 14)
+    title.BackgroundTransparency = 1
+    title.Text = "🎯 Auto Send Duels"
+    title.TextColor3 = Color3.fromRGB(230, 200, 255)
+    title.Font = Enum.Font.GothamBlack
+    title.TextSize = 16
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = panel
+
+    local closeBtn = Instance.new("TextButton")
+    closeBtn.Size = UDim2.new(0, 28, 0, 28)
+    closeBtn.Position = UDim2.new(1, -38, 0, 12)
+    closeBtn.BackgroundColor3 = Color3.fromRGB(140, 40, 50)
+    closeBtn.Text = "X"
+    closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    closeBtn.Font = Enum.Font.GothamBold
+    closeBtn.TextSize = 13
+    closeBtn.Parent = panel
+    local cxc = Instance.new("UICorner")
+    cxc.CornerRadius = UDim.new(0, 8)
+    cxc.Parent = closeBtn
+    closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
+
+    local sub = Instance.new("TextLabel")
+    sub.Size = UDim2.new(1, -28, 0, 18)
+    sub.Position = UDim2.new(0, 14, 0, 44)
+    sub.BackgroundTransparency = 1
+    sub.Text = "Auto-duel matching listings (duels only)"
+    sub.TextColor3 = Color3.fromRGB(180, 160, 210)
+    sub.Font = Enum.Font.Gotham
+    sub.TextSize = 12
+    sub.TextXAlignment = Enum.TextXAlignment.Left
+    sub.Parent = panel
+
+    local function modeBtn(text, y, color, mode)
+        local b = Instance.new("TextButton")
+        b.Size = UDim2.new(1, -28, 0, 42)
+        b.Position = UDim2.new(0, 14, 0, y)
+        b.BackgroundColor3 = color
+        b.Text = text
+        b.TextColor3 = Color3.fromRGB(255, 255, 255)
+        b.Font = Enum.Font.GothamBold
+        b.TextSize = 14
+        b.Parent = panel
+        local c = Instance.new("UICorner")
+        c.CornerRadius = UDim.new(0, 10)
+        c.Parent = b
+        b.MouseButton1Click:Connect(function()
+            gui:Destroy()
+            runtimeState.startAutoSend(mode)
+        end)
+        return b
+    end
+
+    modeBtn("🐉  Dragon Cannelloni", 72, Color3.fromRGB(160, 50, 60), "dragon")
+    modeBtn("🟣  Garama (base + options)", 122, Color3.fromRGB(110, 60, 170), "garama")
+    modeBtn("🎯  Practice Duel  ($1–250/s)", 172, Color3.fromRGB(40, 110, 90), "practice")
+
+    -- Garama options
+    local optTitle = Instance.new("TextLabel")
+    optTitle.Size = UDim2.new(1, -28, 0, 18)
+    optTitle.Position = UDim2.new(0, 14, 0, 226)
+    optTitle.BackgroundTransparency = 1
+    optTitle.Text = "Garama options"
+    optTitle.TextColor3 = Color3.fromRGB(200, 180, 230)
+    optTitle.Font = Enum.Font.GothamBold
+    optTitle.TextSize = 12
+    optTitle.TextXAlignment = Enum.TextXAlignment.Left
+    optTitle.Parent = panel
+
+    local function toggleRow(label, y, get, set)
+        local row = Instance.new("TextButton")
+        row.Size = UDim2.new(1, -28, 0, 32)
+        row.Position = UDim2.new(0, 14, 0, y)
+        row.BackgroundColor3 = Color3.fromRGB(45, 36, 58)
+        row.Text = ""
+        row.Parent = panel
+        local c = Instance.new("UICorner")
+        c.CornerRadius = UDim.new(0, 8)
+        c.Parent = row
+        local t = Instance.new("TextLabel")
+        t.Size = UDim2.new(1, -16, 1, 0)
+        t.Position = UDim2.new(0, 10, 0, 0)
+        t.BackgroundTransparency = 1
+        t.Font = Enum.Font.Gotham
+        t.TextSize = 13
+        t.TextXAlignment = Enum.TextXAlignment.Left
+        t.TextColor3 = Color3.fromRGB(255, 255, 255)
+        t.Parent = row
+        local function refresh()
+            t.Text = (get() and "✅  " or "⬜  ") .. label
+        end
+        refresh()
+        row.MouseButton1Click:Connect(function()
+            set(not get())
+            refresh()
+        end)
+    end
+
+    toggleRow("Include mutated Garama", 248, function()
+        return runtimeState._autoSend.includeMutatedGarama ~= false
+    end, function(v)
+        runtimeState._autoSend.includeMutatedGarama = v
+    end)
+
+    toggleRow("Include colored Garama", 286, function()
+        return runtimeState._autoSend.includeColoredGarama ~= false
+    end, function(v)
+        runtimeState._autoSend.includeColoredGarama = v
+    end)
+
+    if runtimeState._autoSend.active then
+        local stop = Instance.new("TextButton")
+        stop.Size = UDim2.new(1, -28, 0, 32)
+        stop.Position = UDim2.new(0, 14, 1, -44)
+        stop.BackgroundColor3 = Color3.fromRGB(160, 40, 50)
+        stop.Text = "STOP AUTO SEND"
+        stop.TextColor3 = Color3.fromRGB(255, 255, 255)
+        stop.Font = Enum.Font.GothamBlack
+        stop.TextSize = 13
+        stop.Parent = panel
+        local sc = Instance.new("UICorner")
+        sc.CornerRadius = UDim.new(0, 8)
+        sc.Parent = stop
+        stop.MouseButton1Click:Connect(function()
+            runtimeState.stopAutoSend()
+            gui:Destroy()
+        end)
+    end
+end
+
+-- Register global unload so next inject / reload can clean up
+pcall(function()
+    if getgenv then
+        getgenv().__ZL_FINDER_UNLOAD = runtimeState.unloadZLFinder
+        getgenv().__ZL_FINDER_RELOAD = runtimeState.reloadZLFinder
+        getgenv().__ZL_FINDER_RUNNING = true
+    end
+end)
+
+-- Floating movable Mini Menu (Reload / Spam Reload / Anti WebSocket)
+do
+    local reloadGui = Instance.new("ScreenGui")
+    reloadGui.Name = "ZLFinderReloadBtn"
+    reloadGui.ResetOnSpawn = false
+    reloadGui.IgnoreGuiInset = true
+    pcall(function()
+        reloadGui.Parent = game:GetService("CoreGui")
+    end)
+    if not reloadGui.Parent then
+        pcall(function()
+            reloadGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+        end)
+    end
+    runtimeState.reloadGui = reloadGui
+    -- Hidden: tools live inside FUA8 Settings (E GUI only)
+    reloadGui.Enabled = false
+
+    local root = Instance.new("Frame")
+    root.Name = "MiniRoot"
+    root.Size = UDim2.new(0, 150, 0, 36)
+    root.Position = UDim2.new(0.5, 265, 0, 10)
+    root.BackgroundTransparency = 1
+    root.ZIndex = 3000
+    root.Parent = reloadGui
+
+    local btn = Instance.new("TextButton")
+    btn.Name = "MiniMenuButton"
+    btn.Size = UDim2.new(0, 110, 0, 36)
+    btn.Position = UDim2.new(0, 0, 0, 0)
+    btn.Text = "ZL Menu"
+    btn.TextSize = 13
+    btn.Font = Enum.Font.GothamBold
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.BackgroundColor3 = Color3.fromRGB(40, 120, 220)
+    btn.BackgroundTransparency = 0.12
+    btn.BorderSizePixel = 0
+    btn.AutoButtonColor = false
+    btn.ZIndex = 3001
+    btn.Parent = root
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 10)
+    corner.Parent = btn
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(120, 180, 255)
+    stroke.Thickness = 1.2
+    stroke.Transparency = 0.35
+    stroke.Parent = btn
+
+    local panel = Instance.new("Frame")
+    panel.Name = "MiniPanel"
+    panel.Size = UDim2.new(0, 200, 0, 150)
+    panel.Position = UDim2.new(0, 0, 0, 42)
+    panel.BackgroundColor3 = Color3.fromRGB(22, 22, 26)
+    panel.BackgroundTransparency = 0.08
+    panel.BorderSizePixel = 0
+    panel.Visible = false
+    panel.ZIndex = 3002
+    panel.Parent = root
+
+    local panelCorner = Instance.new("UICorner")
+    panelCorner.CornerRadius = UDim.new(0, 10)
+    panelCorner.Parent = panel
+
+    local panelStroke = Instance.new("UIStroke")
+    panelStroke.Color = Color3.fromRGB(80, 80, 100)
+    panelStroke.Thickness = 1
+    panelStroke.Transparency = 0.3
+    panelStroke.Parent = panel
+
+    local list = Instance.new("UIListLayout")
+    list.Padding = UDim.new(0, 6)
+    list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    list.SortOrder = Enum.SortOrder.LayoutOrder
+    list.Parent = panel
+
+    local pad = Instance.new("UIPadding")
+    pad.PaddingTop = UDim.new(0, 8)
+    pad.PaddingBottom = UDim.new(0, 8)
+    pad.Parent = panel
+
+    local function makeOpt(name, text, order, color)
+        local b = Instance.new("TextButton")
+        b.Name = name
+        b.Size = UDim2.new(1, -16, 0, 32)
+        b.BackgroundColor3 = color or Color3.fromRGB(40, 40, 48)
+        b.BackgroundTransparency = 0.1
+        b.BorderSizePixel = 0
+        b.Text = text
+        b.TextColor3 = Color3.fromRGB(240, 240, 245)
+        b.TextSize = 12
+        b.Font = Enum.Font.GothamBold
+        b.AutoButtonColor = false
+        b.ZIndex = 3003
+        b.LayoutOrder = order
+        b.Parent = panel
+        local c = Instance.new("UICorner")
+        c.CornerRadius = UDim.new(0, 8)
+        c.Parent = b
+        return b
+    end
+
+    local optReload = makeOpt("OptReload", "Reload once", 1, Color3.fromRGB(40, 120, 220))
+    local optSpam = makeOpt("OptSpam", "Spam reload till fixed: OFF", 2, Color3.fromRGB(75, 75, 90))
+
+    local function refreshMiniMenu()
+        if runtimeState.spamReloadUntilFixed then
+            optSpam.Text = "Spam reload till fixed: ON"
+            optSpam.BackgroundColor3 = Color3.fromRGB(200, 140, 30)
+        else
+            optSpam.Text = "Spam reload till fixed: OFF"
+            optSpam.BackgroundColor3 = Color3.fromRGB(75, 75, 90)
+        end
+        if runtimeState.isWsHealthy and runtimeState.isWsHealthy() then
+            btn.BackgroundColor3 = Color3.fromRGB(40, 150, 90)
+            stroke.Color = Color3.fromRGB(120, 255, 180)
+        else
+            btn.BackgroundColor3 = Color3.fromRGB(40, 120, 220)
+            stroke.Color = Color3.fromRGB(120, 180, 255)
+        end
+    end
+    runtimeState._refreshMiniMenu = refreshMiniMenu
+    refreshMiniMenu()
+
+    optReload.MouseButton1Click:Connect(function()
+        task.spawn(function()
+            if type(runtimeState.reloadZLFinder) == "function" then
+                runtimeState.reloadZLFinder()
+            end
+            refreshMiniMenu()
+        end)
+    end)
+
+    optSpam.MouseButton1Click:Connect(function()
+        if runtimeState.spamReloadUntilFixed then
+            runtimeState.stopSpamReloadUntilFixed()
+        else
+            runtimeState.startSpamReloadUntilFixed()
+        end
+        refreshMiniMenu()
+    end)
+
+    local menuOpen = false
+    local function toggleMenu()
+        menuOpen = not menuOpen
+        panel.Visible = menuOpen
+        btn.Text = menuOpen and "ZL Menu ▲" or "ZL Menu"
+    end
+
+    -- Drag whole root; click opens menu
+    local dragging = false
+    local dragMoved = false
+    local dragStart = nil
+    local startPos = nil
+    local DRAG_THRESHOLD = 8
+
+    btn.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragMoved = false
+            dragStart = input.Position
+            startPos = root.Position
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if not dragging then return end
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch then
+            local delta = input.Position - dragStart
+            if delta.Magnitude > DRAG_THRESHOLD then
+                dragMoved = true
+            end
+            if dragMoved then
+                root.Position = UDim2.new(
+                    startPos.X.Scale,
+                    startPos.X.Offset + delta.X,
+                    startPos.Y.Scale,
+                    startPos.Y.Offset + delta.Y
+                )
+            end
+        end
+    end)
+
+    UserInputService.InputEnded:Connect(function(input)
+        if not dragging then return end
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            local wasDrag = dragMoved
+            dragging = false
+            if not wasDrag then
+                toggleMenu()
+            end
+            task.delay(0.05, function()
+                dragMoved = false
+            end)
+        end
+    end)
+
+    -- live status tint
+    task.spawn(function()
+        while reloadGui and reloadGui.Parent do
+            pcall(refreshMiniMenu)
+            task.wait(2)
+        end
+    end)
+end
+
+runtimeState.aquaticSettings = {
+    Aquatic = "rbxassetid://100987404805977",
+    ["Bunny Basket"] = "rbxassetid://103854752453800",
+    Candy = "rbxassetid://95295980395057",
+    Christmas = "rbxassetid://82581266228221",
+    Cursed = "rbxassetid://103442397385310",
+    Cyber = "rbxassetid://70704569365791",
+    Diamond = "rbxassetid://129081602059395",
+    Divine = "rbxassetid://123619895457714",
+    Easter = "rbxassetid://101004973484528",
+    Galaxy = "rbxassetid://106862562813227",
+    Gingerbread = "rbxassetid://85315107374050",
+    Gold = "rbxassetid://80252148814852",
+    Halloween = "rbxassetid://78069578479722",
+    Headless = "rbxassetid://127794717088326",
+    ["John Pork"] = "rbxassetid://103526057900666",
+    Lava = "rbxassetid://97577086368828",
+    Lucky = "rbxassetid://99633507283702",
+    Meowl = "rbxassetid://106055459107464",
+    ["Pot of Gold"] = "rbxassetid://104285709377050",
+    Radioactive = "rbxassetid://102411245785930",
+    Rainbow = "rbxassetid://131742943178952",
+    Octo = "rbxassetid://117203223532989",
+    Rose = "rbxassetid://87697470314885",
+    Skibidi = "rbxassetid://115813831981880",
+    Spyder = "rbxassetid://119443420474301",
+    Strawberry = "rbxassetid://121254385285365",
+    Summer = "rbxassetid://121389162032475",
+    Taco = "rbxassetid://109613830616820",
+    Valentines = "rbxassetid://72064872429166",
+    YinYang = "rbxassetid://123280721293513",
+}
+runtimeState.skinsSettings = {
+    skins = nil,
+    timestamp = 0,
+}
+
+runtimeState.saveOwnedSkinCache = function(skins)
+    if not writefile then
+        return
+    end
+
+    pcall(function()
+        writefile("ZLChat_Skins.txt", HttpService:JSONEncode(skins))
+    end)
+end
+runtimeState.loadOwnedSkinCache = function()
+    if not readfile or not isfile then
+        return nil
+    end
+
+    local ok5, result22 = pcall(function()
+        if isfile("ZLChat_Skins.txt") then
+            return HttpService:JSONDecode(readfile("ZLChat_Skins.txt"))
+        end
+
+        return nil
+    end)
+
+    if not ok5 or type(result22) ~= "table" then
+        return nil
+    end
+
+    return result22
+end
+runtimeState.prepareSettingsForSkinScan = function()
+    local PlayerGui = LocalPlayer:FindFirstChild("PlayerGui")
+
+    if not PlayerGui then
+        return false
+    end
+
+    local Settings = PlayerGui:FindFirstChild("Settings")
+
+    if not Settings then
+        return false
+    end
+
+    local Settings2 = Settings:FindFirstChild("Settings")
+
+    if not Settings2 then
+        return false
+    end
+
+    local Header = Settings2:FindFirstChild("Header")
+
+    if not Header then
+        return false
+    end
+
+    local Close = Header:FindFirstChild("Close")
+
+    if not Close then
+        return false
+    end
+
+    pcall(function()
+        firesignal(Close.MouseButton1Click)
+    end)
+    pcall(function()
+        firesignal(Close.Activated)
+    end)
+
+    return true
+end
+runtimeState.scanOwnedSkinButtons = function(container)
+    local entries4 = {}
+    local entries5 = {}
+
+    for _5, descendant in ipairs(container:GetDescendants()) do
+        if descendant:IsA("ImageButton") then
+            if runtimeState.aquaticSettings[descendant.Name] and not entries5[descendant.Name] then
+                entries5[descendant.Name] = true
+
+                local Locked = descendant:FindFirstChild("Locked", true)
+
+                if Locked == nil or Locked.Visible ~= true then
+                    table.insert(entries4, {
+                        name = descendant.Name,
+                        image = runtimeState.aquaticSettings[descendant.Name],
+                    })
+                end
+            end
+        end
+    end
+
+    return entries4
+end
+
+getPlayerOwnedSkinsFromGUI = function(forceRefresh)
+    if
+        not forceRefresh
+        and runtimeState.skinsSettings.skins
+        and tick() - runtimeState.skinsSettings.timestamp < 300
+    then
+        return runtimeState.skinsSettings.skins
+    end
+
+    if not forceRefresh and not runtimeState.skinsSettings.skins then
+        local skins2 = runtimeState.loadOwnedSkinCache()
+
+        if skins2 then
+            print("[Skins] Cargando desde archivo: " .. #skins2 .. " skins")
+            runtimeState.skinsSettings.skins = skins2
+            runtimeState.skinsSettings.timestamp = tick()
+
+            return skins2
+        end
+    end
+
+    local PlayerGui2 = LocalPlayer:FindFirstChild("PlayerGui")
+
+    if not PlayerGui2 then
+        return {}
+    end
+
+    local Settings3 = PlayerGui2:FindFirstChild("Settings")
+
+    if not Settings3 then
+        warn("[Skins] Settings no encontrado")
+
+        return {}
+    end
+
+    local Settings22 = Settings3:FindFirstChild("Settings")
+
+    if not Settings22 then
+        warn("[Skins] Settings.Settings no encontrado")
+
+        return {}
+    end
+
+    local isEnabled5 = false
+    local result222, result23, result24 = ipairs(Settings22:GetDescendants())
+    local generalizedIterator = createGeneralizedIterator(result222, result23, result24)
+
+    while true do
+        local result25 = table.pack(generalizedIterator())
+
+        if not result25[1] then
+            break
+        end
+
+        local result26 = result25[3]
+
+        if result26:IsA("ImageButton") and runtimeState.aquaticSettings[result26.Name] then
+            isEnabled5 = true
+
+            break
+        end
+    end
+
+    local skins3
+
+    if isEnabled5 then
+        skins3 = runtimeState.scanOwnedSkinButtons(Settings22)
+    else
+        local Visible = Settings22.Visible
+        local Position = Settings22.Position
+        local BackgroundTransparency = Settings22.BackgroundTransparency
+
+        pcall(function()
+            Settings22.Position = UDim2.new(0, 0, 0, -10000)
+            Settings22.BackgroundTransparency = 1
+        end)
+
+        local entries6 = {}
+        local result27, result28, result29 = ipairs(Settings22:GetDescendants())
+
+        for _6, value7 in result27, result28, result29 do
+            if value7:IsA("GuiObject") and value7.Visible then
+                pcall(function()
+                    entries6[value7] = true
+                    value7.Visible = false
+                end)
+            end
+        end
+
+        if not Visible then
+            runtimeState.prepareSettingsForSkinScan()
+
+            local counter3 = 0
+
+            while counter3 < 0.01 do
+                local counter4 = 0
+                local result30, result31, result32 = ipairs(Settings22:GetDescendants())
+
+                for _7, value8 in result30, result31, result32 do
+                    if value8:IsA("ImageButton") and runtimeState.aquaticSettings[value8.Name] then
+                        counter4 += 1
+                    end
+                end
+
+                if counter4 >= 5 then
+                    break
+                end
+
+                task.wait(0.02)
+                counter3 += 0.01
+            end
+        end
+
+        skins3 = runtimeState.scanOwnedSkinButtons(Settings22)
+
+        if not Visible then
+            runtimeState.prepareSettingsForSkinScan()
+        end
+
+        pcall(function()
+            Settings22.Position = Position
+            Settings22.BackgroundTransparency = BackgroundTransparency
+        end)
+
+        local result33, result34, result35 = pairs(entries6)
+
+        for index in result33, result34, result35 do
+            if index and index.Parent then
+                pcall(function()
+                    index.Visible = true
+                end)
+            end
+        end
+    end
+
+    runtimeState.skinsSettings.skins = skins3
+    runtimeState.skinsSettings.timestamp = tick()
+    runtimeState.saveOwnedSkinCache(skins3)
+
+    return skins3
+end
+
+task.spawn(function()
+    task.wait(0.1)
+    pcall(function()
+        getPlayerOwnedSkinsFromGUI()
+    end)
+end)
+
+runtimeState.collectOwnedGear = function()
+    local entries7 = {}
+    local entries8 = {}
+    local santaSSleighSettings = {
+        ["Santa's Sleigh"] = "rbxassetid://106575011463424",
+        ["Cupid's Wings"] = "rbxassetid://125592127726740",
+        ["Witch's Broom"] = "rbxassetid://118466141203194",
+        Waverider = "rbxassetid://125399512921257",
+        ["Radioactive Airstrike"] = "rbxassetid://73753077277254",
+        ["Yin Yang Lamp"] = "rbxassetid://106398585307279",
+        ["Demon's Head"] = "rbxassetid://98312790037177",
+        ["Lava Blaster"] = "rbxassetid://204508521",
+        ["Blackhole Bomb"] = "rbxassetid://27295735",
+    }
+    local Backpack = LocalPlayer:FindFirstChild("Backpack")
+
+    if Backpack then
+        for _8, child in ipairs(Backpack:GetChildren()) do
+            local Name2 = child.Name
+
+            if child:IsA("Tool") and santaSSleighSettings[Name2] and not entries8[Name2] then
+                entries8[Name2] = true
+                table.insert(entries7, {
+                    name = Name2,
+                    image = santaSSleighSettings[Name2],
+                    type = "gear",
+                })
+            end
+        end
+    else
+        print("⚠️ Backpack no encontrado")
+    end
+
+    local Character = LocalPlayer.Character
+
+    if Character then
+        for _9, child2 in ipairs(Character:GetChildren()) do
+            local Name22 = child2.Name
+
+            if child2:IsA("Tool") and santaSSleighSettings[Name22] and not entries8[Name22] then
+                entries8[Name22] = true
+                table.insert(entries7, {
+                    name = Name22,
+                    image = santaSSleighSettings[Name22],
+                    type = "gear",
+                })
+                print("✅ Gear encontrado (Character):", Name22)
+            end
+        end
+    end
+
+    print("📊 Owned gears:", #entries7)
+
+    return entries7
+end
+runtimeState.getListingCooldownDuration = function() return 60 end
+runtimeState.canPublishListing = function()
+    local remaining = math.max(0, math.ceil((runtimeState.nextListingAt or 0) - os.clock()))
+    return remaining == 0, math.floor(remaining / 60), remaining % 60
+end
+runtimeState.tryBeginListing = function()
+    local allowed, minutes, seconds = runtimeState.canPublishListing()
+    if not allowed then
+        showNotification("Posting cooldown", string.format("Wait %d:%02d before posting again.", minutes, seconds), 3)
+        return false
+    end
+    -- Reserve before any yielding work; all six posting routes share this timer.
+    runtimeState.nextListingAt = os.clock() + 60
+    return true
+end
+
+runtimeState.ballSettings = {
+    Ball = {
+        Display = "Ball",
+        Icon = "rbxassetid://140558017167121",
+        Color = Color3.fromRGB(255, 255, 255),
+    },
+    Burger = {
+        Display = "Burger",
+        Icon = "rbxassetid://137182370107419",
+        Color = Color3.fromRGB(232, 163, 61),
+    },
+    ["Job Application"] = {
+        Display = "Job Application",
+        Icon = "rbxassetid://88671921613505",
+        Color = Color3.fromRGB(255, 255, 255),
+    },
+    ["Raining Money"] = {
+        Display = "Raining Money",
+        Icon = "rbxassetid://84915251413289",
+        Color = Color3.fromRGB(71, 255, 86),
+    },
+    Sun = {
+        Display = "Sun",
+        Icon = "rbxassetid://129835149959879",
+        Color = Color3.fromRGB(255, 200, 0),
+    },
+    Bull = {
+        Display = "Bull",
+        Icon = "rbxassetid://97258838600234",
+        Color = Color3.fromRGB(171, 87, 57),
+    },
+    ["Spooky Skeleton"] = {
+        Display = "Spooky Skeleton",
+        Icon = "rbxassetid://91343515842591",
+        Color = Color3.fromRGB(255, 255, 255),
+    },
+    ["Vampire Skeleton"] = {
+        Display = "Vampire Skeleton",
+        Icon = "rbxassetid://91371356306138",
+        Color = Color3.fromRGB(200, 16, 46),
+    },
+    ["Witch Skeleton"] = {
+        Display = "Witch Skeleton",
+        Icon = "rbxassetid://133356472546447",
+        Color = Color3.fromRGB(155, 77, 255),
+    },
+    Bee = {
+        Display = "Bee",
+        Icon = "rbxassetid://89703136913431",
+        Color = Color3.fromRGB(255, 255, 0),
+    },
+    ["Fire Bee"] = {
+        Display = "Fire Bee",
+        Icon = "rbxassetid://84904404144367",
+        Color = Color3.fromRGB(255, 105, 27),
+    },
+    ["Ice Bee"] = {
+        Display = "Ice Bee",
+        Icon = "rbxassetid://101102666494424",
+        Color = Color3.fromRGB(135, 229, 255),
+    },
+    ["Queen Bee"] = {
+        Display = "Queen Bee",
+        Icon = "rbxassetid://106126274341664",
+        Color = Color3.fromRGB(255, 255, 0),
+    },
+    Taco = {
+        Display = "Taco",
+        Icon = "rbxassetid://89041930759464",
+        Color = Color3.fromRGB(255, 222, 89),
+    },
+    Nyan = {
+        Display = "Nyan",
+        Icon = "rbxassetid://104229924295526",
+        Color = Color3.fromRGB(238, 89, 255),
+    },
+    Galactic = {
+        Display = "Galactic",
+        Icon = "rbxassetid://99181785766598",
+        Color = Color3.fromRGB(125, 89, 255),
+    },
+    Fireworks = {
+        Display = "Fireworks",
+        Icon = "rbxassetid://121100427764858",
+        Color = Color3.fromRGB(255, 40, 40),
+    },
+    Zombie = {
+        Display = "Zombie",
+        Icon = "rbxassetid://110723387483939",
+        Color = Color3.fromRGB(74, 255, 71),
+    },
+    Claws = {
+        Display = "Claws",
+        Icon = "rbxassetid://104964195846833",
+        Color = Color3.fromRGB(235, 57, 26),
+    },
+    Glitched = {
+        Display = "Glitched",
+        Icon = "rbxassetid://121332433272976",
+        Color = Color3.fromRGB(167, 94, 223),
+    },
+    Bubblegum = {
+        Display = "Bubblegum",
+        Icon = "rbxassetid://100601425541874",
+        Color = Color3.fromRGB(240, 88, 254),
+    },
+    Fire = {
+        Display = "Fire",
+        Icon = "rbxassetid://118283346037788",
+        Color = Color3.fromRGB(255, 170, 0),
+    },
+    Wet = {
+        Display = "Wet",
+        Icon = "rbxassetid://78474194088770",
+        Color = Color3.fromRGB(30, 130, 220),
+    },
+    Snowy = {
+        Display = "Snowy",
+        Icon = "rbxassetid://83627475909869",
+        Color = Color3.fromRGB(255, 255, 255),
+    },
+    Cometstruck = {
+        Display = "Comet-struck",
+        Icon = "rbxassetid://127455440418221",
+        Color = Color3.fromRGB(175, 30, 220),
+    },
+    Explosive = {
+        Display = "Explosive",
+        Icon = "rbxassetid://97725744252608",
+        Color = Color3.fromRGB(255, 170, 0),
+    },
+    Disco = {
+        Display = "Disco",
+        Icon = "rbxassetid://82620342632406",
+        Color = Color3.fromRGB(232, 99, 255),
+    },
+    ["10B"] = {
+        Display = "10B",
+        Icon = "rbxassetid://134655415681926",
+        Color = Color3.fromRGB(255, 40, 40),
+    },
+    ["Shark Fin"] = {
+        Display = "Shark Fin",
+        Icon = "rbxassetid://104985313532149",
+        Color = Color3.fromRGB(30, 130, 220),
+    },
+    ["Matteo Hat"] = {
+        Display = "Matteo Hat",
+        Icon = "rbxassetid://115664804212096",
+        Color = Color3.fromRGB(255, 150, 29),
+    },
+    Brazil = {
+        Display = "Brazil",
+        Icon = "rbxassetid://75650816341229",
+        Color = Color3.fromRGB(0, 255, 0),
+    },
+    Sleepy = {
+        Display = "Sleepy",
+        Icon = "rbxassetid://115001117876534",
+        Color = Color3.fromRGB(39, 71, 255),
+    },
+    Lightning = {
+        Display = "Lightning",
+        Icon = "rbxassetid://139729696247144",
+        Color = Color3.fromRGB(0, 229, 255),
+    },
+    UFO = {
+        Display = "UFO",
+        Icon = "rbxassetid://110910518481052",
+        Color = Color3.fromRGB(0, 255, 0),
+    },
+    Spider = {
+        Display = "Spider",
+        Icon = "rbxassetid://117478971325696",
+        Color = Color3.fromRGB(255, 255, 255),
+    },
+    Strawberry = {
+        Display = "Strawberry",
+        Icon = "rbxassetid://84731118566493",
+        Color = Color3.fromRGB(232, 38, 56),
+    },
+    Paint = {
+        Display = "Paint",
+        Icon = "rbxassetid://119591742504251",
+        Color = Color3.fromRGB(255, 200, 0),
+    },
+    Skeleton = {
+        Display = "Skeleton",
+        Icon = "rbxassetid://89591838221335",
+        Color = Color3.fromRGB(255, 255, 255),
+    },
+    Sombrero = {
+        Display = "Sombrero",
+        Icon = "rbxassetid://95128039793845",
+        Color = Color3.fromRGB(250, 199, 17),
+    },
+    Tie = {
+        Display = "Tie",
+        Icon = "rbxassetid://103610037004911",
+        Color = Color3.fromRGB(255, 0, 0),
+    },
+    ["Witch Hat"] = {
+        Display = "Witch Hat",
+        Icon = "rbxassetid://123964048606874",
+        Color = Color3.fromRGB(127, 81, 207),
+    },
+    Indonesia = {
+        Display = "Indonesia",
+        Icon = "rbxassetid://93350414974589",
+        Color = Color3.fromRGB(251, 61, 41),
+    },
+    Meowl = {
+        Display = "Meowl",
+        Icon = "rbxassetid://114748221761549",
+        Color = Color3.fromRGB(255, 255, 255),
+    },
+    ["RIP Gravestone"] = {
+        Display = "RIP Gravestone",
+        Icon = "rbxassetid://123115843719383",
+        Color = Color3.fromRGB(255, 255, 255),
+    },
+    ["Jackolantern Pet"] = {
+        Display = "Jackolantern Pet",
+        Icon = "rbxassetid://97054765273857",
+        Color = Color3.fromRGB(255, 170, 0),
+    },
+    ["Santa Hat"] = {
+        Display = "Santa Hat",
+        Icon = "rbxassetid://88375043733582",
+        Color = Color3.fromRGB(206, 77, 76),
+    },
+    ["Reindeer Pet"] = {
+        Display = "Reindeer Pet",
+        Icon = "rbxassetid://70894779883038",
+        Color = Color3.fromRGB(255, 255, 255),
+    },
+    Skibidi = {
+        Display = "Skibidi",
+        Icon = "rbxassetid://83384385019272",
+        Color = Color3.fromRGB(255, 255, 255),
+    },
+    ["26"] = {
+        Display = "26",
+        Icon = "rbxassetid://80468035315420",
+        Color = Color3.fromRGB(255, 237, 44),
+    },
+    Rose = {
+        Display = "Rose",
+        Icon = "rbxassetid://135489065859287",
+        Color = Color3.fromRGB(217, 80, 80),
+    },
+    [" :3"] = {
+        Display = ":3",
+        Icon = "rbxassetid://108293878529172",
+        Color = Color3.fromRGB(255, 255, 255),
+    },
+    [":3"] = {
+        Display = ":3",
+        Icon = "rbxassetid://108293878529172",
+        Color = Color3.fromRGB(255, 255, 255),
+    },
+    Chocolate = {
+        Display = "Chocolate",
+        Icon = "rbxassetid://81641382604997",
+        Color = Color3.fromRGB(113, 54, 0),
+    },
+    Halo = {
+        Display = "Halo",
+        Icon = "rbxassetid://98316436141359",
+        Color = Color3.fromRGB(255, 209, 59),
+    },
+    Lucky = {
+        Display = "Lucky",
+        Icon = "rbxassetid://124098467754457",
+        Color = Color3.fromRGB(142, 227, 63),
+    },
+    ["Orange Balloon"] = {
+        Display = "Orange Balloon",
+        Icon = "rbxassetid://83111173051279",
+        Color = Color3.fromRGB(252, 120, 28),
+    },
+    ["Green Balloon"] = {
+        Display = "Green Balloon",
+        Icon = "rbxassetid://75222826429094",
+        Color = Color3.fromRGB(56, 233, 83),
+    },
+    ["Blue Balloon"] = {
+        Display = "Blue Balloon",
+        Icon = "rbxassetid://128841931686463",
+        Color = Color3.fromRGB(59, 128, 239),
+    },
+    ["Red Balloon"] = {
+        Display = "Red Balloon",
+        Icon = "rbxassetid://119661964026012",
+        Color = Color3.fromRGB(226, 42, 42),
+    },
+    ["Pink Balloon"] = {
+        Display = "Pink Balloon",
+        Icon = "rbxassetid://114128099162490",
+        Color = Color3.fromRGB(248, 61, 146),
+    },
+    ["Rainbow Balloon"] = {
+        Display = "Rainbow Balloon",
+        Icon = "rbxassetid://112821854659961",
+        Color = Color3.fromRGB(255, 255, 255),
+    },
+    Granny = {
+        Display = "Granny",
+        Icon = "rbxassetid://73467619616299",
+        Color = Color3.fromRGB(255, 255, 255),
+    },
+    ["Bunny Ears"] = {
+        Display = "Bunny Ears",
+        Icon = "rbxassetid://118516289496954",
+        Color = Color3.fromRGB(244, 92, 129),
+    },
+    ["Orange Egg"] = {
+        Display = "Orange Egg",
+        Icon = "rbxassetid://76307362192037",
+        Color = Color3.fromRGB(252, 120, 28),
+    },
+    ["Green Egg"] = {
+        Display = "Green Egg",
+        Icon = "rbxassetid://94602857440295",
+        Color = Color3.fromRGB(56, 233, 83),
+    },
+    ["Blue Egg"] = {
+        Display = "Blue Egg",
+        Icon = "rbxassetid://109212886335786",
+        Color = Color3.fromRGB(59, 128, 239),
+    },
+    ["Pink Egg"] = {
+        Display = "Pink Egg",
+        Icon = "rbxassetid://133939661230277",
+        Color = Color3.fromRGB(248, 61, 146),
+    },
+    ["John Pork"] = {
+        Display = "John Pork",
+        Icon = "rbxassetid://117176397136731",
+        Color = Color3.fromRGB(234, 138, 131),
+    },
+    ["1 Year"] = {
+        Display = "1 Year",
+        Icon = "rbxassetid://139663830647832",
+        Color = Color3.fromRGB(255, 215, 0),
+    },
+    ["Aura Shades"] = {
+        Display = "Aura Shades",
+        Icon = "rbxassetid://89908570233459",
+        Color = Color3.fromRGB(255, 255, 255),
+    },
+    Algeria = {
+        Display = "Algeria",
+        Icon = "rbxassetid://126645378937712",
+        Color = Color3.fromRGB(0, 98, 51),
+    },
+    Argentina = {
+        Display = "Argentina",
+        Icon = "rbxassetid://79796660874224",
+        Color = Color3.fromRGB(116, 172, 223),
+    },
+    Australia = {
+        Display = "Australia",
+        Icon = "rbxassetid://94936867305620",
+        Color = Color3.fromRGB(1, 33, 105),
+    },
+    Austria = {
+        Display = "Austria",
+        Icon = "rbxassetid://102600837969356",
+        Color = Color3.fromRGB(237, 41, 57),
+    },
+    Belgium = {
+        Display = "Belgium",
+        Icon = "rbxassetid://113264720821551",
+        Color = Color3.fromRGB(253, 218, 36),
+    },
+    ["Bosnia and Herzegovina"] = {
+        Display = "Bosnia",
+        Icon = "rbxassetid://72934644401407",
+        Color = Color3.fromRGB(0, 56, 168),
+    },
+    Canada = {
+        Display = "Canada",
+        Icon = "rbxassetid://133805277922190",
+        Color = Color3.fromRGB(255, 0, 0),
+    },
+    ["Cape Verde"] = {
+        Display = "Cape Verde",
+        Icon = "rbxassetid://89265279654526",
+        Color = Color3.fromRGB(0, 56, 147),
+    },
+    Colombia = {
+        Display = "Colombia",
+        Icon = "rbxassetid://77527478867878",
+        Color = Color3.fromRGB(252, 209, 22),
+    },
+    Croatia = {
+        Display = "Croatia",
+        Icon = "rbxassetid://81727700273645",
+        Color = Color3.fromRGB(255, 0, 0),
+    },
+    Curacao = {
+        Display = "Curacao",
+        Icon = "rbxassetid://135407688815556",
+        Color = Color3.fromRGB(0, 56, 168),
+    },
+    Czechia = {
+        Display = "Czechia",
+        Icon = "rbxassetid://116629639484837",
+        Color = Color3.fromRGB(17, 69, 126),
+    },
+    ["DR Congo"] = {
+        Display = "DR Congo",
+        Icon = "rbxassetid://131131447033897",
+        Color = Color3.fromRGB(0, 127, 255),
+    },
+    Ecuador = {
+        Display = "Ecuador",
+        Icon = "rbxassetid://91374775921195",
+        Color = Color3.fromRGB(255, 221, 0),
+    },
+    Egypt = {
+        Display = "Egypt",
+        Icon = "rbxassetid://118941157278248",
+        Color = Color3.fromRGB(206, 17, 38),
+    },
+    England = {
+        Display = "England",
+        Icon = "rbxassetid://70728023584718",
+        Color = Color3.fromRGB(200, 16, 46),
+    },
+    France = {
+        Display = "France",
+        Icon = "rbxassetid://139926928202319",
+        Color = Color3.fromRGB(0, 85, 164),
+    },
+    Germany = {
+        Display = "Germany",
+        Icon = "rbxassetid://119225017636613",
+        Color = Color3.fromRGB(255, 206, 0),
+    },
+    Ghana = {
+        Display = "Ghana",
+        Icon = "rbxassetid://122390908548402",
+        Color = Color3.fromRGB(206, 17, 38),
+    },
+    Haiti = {
+        Display = "Haiti",
+        Icon = "rbxassetid://84305039147128",
+        Color = Color3.fromRGB(0, 32, 159),
+    },
+    Iran = {
+        Display = "Iran",
+        Icon = "rbxassetid://89785490933486",
+        Color = Color3.fromRGB(35, 159, 64),
+    },
+    Iraq = {
+        Display = "Iraq",
+        Icon = "rbxassetid://74578622541535",
+        Color = Color3.fromRGB(206, 17, 38),
+    },
+    ["Ivory Coast"] = {
+        Display = "Ivory Coast",
+        Icon = "rbxassetid://84590645227432",
+        Color = Color3.fromRGB(255, 130, 0),
+    },
+    Japan = {
+        Display = "Japan",
+        Icon = "rbxassetid://93737073361391",
+        Color = Color3.fromRGB(188, 0, 45),
+    },
+    Jordan = {
+        Display = "Jordan",
+        Icon = "rbxassetid://97466255701928",
+        Color = Color3.fromRGB(206, 17, 38),
+    },
+    Mexico = {
+        Display = "Mexico",
+        Icon = "rbxassetid://89360098281385",
+        Color = Color3.fromRGB(0, 104, 71),
+    },
+    Morocco = {
+        Display = "Morocco",
+        Icon = "rbxassetid://94977806542548",
+        Color = Color3.fromRGB(193, 39, 45),
+    },
+    Netherlands = {
+        Display = "Netherlands",
+        Icon = "rbxassetid://81971617885521",
+        Color = Color3.fromRGB(174, 28, 40),
+    },
+    ["New Zealand"] = {
+        Display = "New Zealand",
+        Icon = "rbxassetid://136057500217480",
+        Color = Color3.fromRGB(0, 34, 105),
+    },
+    Norway = {
+        Display = "Norway",
+        Icon = "rbxassetid://97010965749109",
+        Color = Color3.fromRGB(186, 12, 47),
+    },
+    Panama = {
+        Display = "Panama",
+        Icon = "rbxassetid://90138376478527",
+        Color = Color3.fromRGB(0, 32, 91),
+    },
+    Paraguay = {
+        Display = "Paraguay",
+        Icon = "rbxassetid://139994983531343",
+        Color = Color3.fromRGB(213, 43, 30),
+    },
+    Portugal = {
+        Display = "Portugal",
+        Icon = "rbxassetid://71132525336687",
+        Color = Color3.fromRGB(0, 102, 0),
+    },
+    Qatar = {
+        Display = "Qatar",
+        Icon = "rbxassetid://139731424483232",
+        Color = Color3.fromRGB(139, 21, 56),
+    },
+    ["Saudi Arabia"] = {
+        Display = "Saudi Arabia",
+        Icon = "rbxassetid://97076334125382",
+        Color = Color3.fromRGB(0, 108, 53),
+    },
+    Scotland = {
+        Display = "Scotland",
+        Icon = "rbxassetid://97401954626323",
+        Color = Color3.fromRGB(0, 94, 184),
+    },
+    Senegal = {
+        Display = "Senegal",
+        Icon = "rbxassetid://114894433972350",
+        Color = Color3.fromRGB(0, 133, 63),
+    },
+    ["South Africa"] = {
+        Display = "South Africa",
+        Icon = "rbxassetid://88634993180325",
+        Color = Color3.fromRGB(0, 119, 73),
+    },
+    ["South Korea"] = {
+        Display = "South Korea",
+        Icon = "rbxassetid://136456304313107",
+        Color = Color3.fromRGB(205, 46, 58),
+    },
+    Spain = {
+        Display = "Spain",
+        Icon = "rbxassetid://125927208337856",
+        Color = Color3.fromRGB(198, 0, 43),
+    },
+    Sweden = {
+        Display = "Sweden",
+        Icon = "rbxassetid://108275156059907",
+        Color = Color3.fromRGB(0, 106, 167),
+    },
+    Switzerland = {
+        Display = "Switzerland",
+        Icon = "rbxassetid://122360641367339",
+        Color = Color3.fromRGB(255, 0, 0),
+    },
+    Tunisia = {
+        Display = "Tunisia",
+        Icon = "rbxassetid://125638572659205",
+        Color = Color3.fromRGB(231, 0, 19),
+    },
+    Turkey = {
+        Display = "Turkey",
+        Icon = "rbxassetid://71740682353857",
+        Color = Color3.fromRGB(227, 10, 23),
+    },
+    ["United States"] = {
+        Display = "United States",
+        Icon = "rbxassetid://92441507391370",
+        Color = Color3.fromRGB(10, 49, 97),
+    },
+    Uruguay = {
+        Display = "Uruguay",
+        Icon = "rbxassetid://102848070326629",
+        Color = Color3.fromRGB(0, 56, 168),
+    },
+    Uzbekistan = {
+        Display = "Uzbekistan",
+        Icon = "rbxassetid://116936548725229",
+        Color = Color3.fromRGB(0, 153, 181),
+    },
+}
+runtimeState.diamondSettings = {
+    Diamond = {
+        DisplayText = "Diamond",
+        Color = Color3.fromRGB(37, 196, 254),
+        RichText = '<font color="#25C4FE">',
+        Icon = "rbxassetid://100875709547015",
+        Order = 3,
+        Modifier = 0.5,
+    },
+    Bloodrot = {
+        DisplayText = "Bloodrot",
+        Color = Color3.fromRGB(145, 0, 27),
+        RichText = '<font color="#8A3B3C">',
+        Icon = "rbxassetid://75212036784031",
+        Modifier = 1,
+    },
+    Rainbow = {
+        DisplayText = "Rainbow",
+        Color = Color3.fromRGB(255, 0, 251),
+        RichText = '<font color="#ff00fb">',
+        Icon = "rbxassetid://83078714090192",
+        Order = 4,
+        Modifier = 9,
+    },
+    Candy = {
+        DisplayText = "Candy",
+        Color = Color3.fromRGB(255, 70, 246),
+        RichText = '<font color="#ff46f6">',
+        Icon = "rbxassetid://84797673698685",
+        Order = 5,
+        Modifier = 3,
+    },
+    Lava = {
+        DisplayText = "Lava",
+        Color = Color3.fromRGB(255, 149, 0),
+        RichText = '<font color="#ff7700">',
+        Icon = "rbxassetid://70800471498231",
+        Order = 5,
+        Modifier = 5,
+    },
+    Galaxy = {
+        DisplayText = "Galaxy",
+        Color = Color3.fromRGB(170, 60, 255),
+        RichText = '<font color="#aa3cff">',
+        Icon = "rbxassetid://139331671405138",
+        Order = 6,
+        Modifier = 6,
+    },
+    YinYang = {
+        DisplayText = "Yin Yang",
+        Color = Color3.fromRGB(255, 255, 255),
+        RichText = '<font color="#ffffff">',
+        Icon = "rbxassetid://112996178302302",
+        Order = 7,
+        Modifier = 6.5,
+    },
+    Radioactive = {
+        DisplayText = "Radioactive",
+        Color = Color3.fromRGB(104, 245, 0),
+        RichText = '<font color="#68f500">',
+        Icon = "rbxassetid://134809510446754",
+        Order = 7,
+        Modifier = 7.5,
+    },
+    Cursed = {
+        DisplayText = "Cursed",
+        Color = Color3.fromRGB(245, 56, 56),
+        RichText = '<font color="#f53838">',
+        Icon = "rbxassetid://139160534192980",
+        Order = 8,
+        Modifier = 8,
+    },
+    Divine = {
+        DisplayText = "Divine",
+        Color = Color3.fromRGB(255, 209, 59),
+        RichText = '<font color="#ffd13b">',
+        Icon = "rbxassetid://117437279650650",
+        Order = 9,
+        Modifier = 9,
+    },
+    Cyber = {
+        DisplayText = "Cyber",
+        Color = Color3.fromRGB(121, 219, 255),
+        RichText = '<font color="#79dbff">',
+        Icon = "rbxassetid://91596580591665",
+        Order = 10,
+        Modifier = 10,
+    },
+    Phantom = {
+        DisplayText = "Phantom",
+        Color = Color3.fromRGB(255, 255, 255),
+        RichText = '<font color="#fff">',
+        Icon = "rbxassetid://133429883380355",
+        Order = 11,
+        Modifier = 11,
+    },
+    Crystal = {
+        DisplayText = "Crystal",
+        Color = Color3.fromRGB(195, 137, 229),
+        RichText = '<font color="#C389E5">',
+        Icon = "rbxassetid://77094906331446",
+        Order = 11,
+        Modifier = 12,
+    },
+    Eclipse = {
+        DisplayText = "Eclipse",
+        Color = Color3.fromRGB(255, 219, 111),
+        RichText = '<font color="#FFDB6F">',
+        Icon = "rbxassetid://76441499433645",
+        Order = 12,
+        Modifier = 12.5,
+    },
+}
+
+runtimeState.history = {}
+runtimeState.unread = {}
+runtimeState.entries10 = {}
+runtimeState.entries11 = {}
+runtimeState.entries12 = {}
+
+runtimeState.entries9 = {}
+saveChatHistory = function()
+    if not writefile then
+        return
+    end
+
+    pcall(function()
+        writefile(
+            "ZLChat_History.txt",
+            HttpService:JSONEncode({
+                history = runtimeState.history,
+                unread = runtimeState.unread,
+            })
+        )
+    end)
+end
+
+runtimeState.loadChatHistory = function()
+    if not readfile then
+        return
+    end
+
+    pcall(function()
+        if isfile("ZLChat_History.txt") then
+            local data = HttpService:JSONDecode(readfile("ZLChat_History.txt"))
+
+            if data then
+                runtimeState.history = data.history or {}
+                runtimeState.unread = data.unread or {}
+
+                local offset3 = os.time() - 604800
+
+                for key2, value9 in pairs(runtimeState.history) do
+                    local entries13 = {}
+
+                    for _10, value10 in ipairs(value9) do
+                        if offset3 < value10.timestamp then
+                            table.insert(entries13, value10)
+                        end
+                    end
+
+                    if #entries13 > 0 then
+                        runtimeState.history[key2] = entries13
+                    else
+                        runtimeState.history[key2] = nil
+                    end
+                end
+
+                saveChatHistory()
+            end
+        end
+    end)
+end
+
+runtimeState.loadChatHistory()
+runtimeState.appendChatMessage = function(
+    conversationId,
+    senderName,
+    messageText,
+    isOwnMessage,
+    isItemCard,
+    itemData
+)
+    if not runtimeState.history[conversationId] then
+        runtimeState.history[conversationId] = {}
+    end
+
+    local senderSettings = {
+        sender = senderName,
+        text = messageText or "",
+        isOwn = isOwnMessage,
+        isCard = isItemCard or false,
+        animalData = itemData,
+        timestamp = os.time(),
+    }
+
+    senderSettings.id = tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999))
+    senderSettings.targetUserId = conversationId
+    senderSettings.senderUserId = isOwnMessage and LocalPlayer.UserId or nil
+    table.insert(runtimeState.history[conversationId], senderSettings)
+
+    if #runtimeState.history[conversationId] > 100 then
+        table.remove(runtimeState.history[conversationId], 1)
+    end
+
+    saveChatHistory()
+
+    if not isOwnMessage and not runtimeState.entries11[conversationId] then
+        runtimeState.unread[conversationId] = (runtimeState.unread[conversationId] or 0) + 1
+        runtimeState.entries10[conversationId] = true
+        saveChatHistory()
+        updateChatNotificationsUI()
+    end
+end
+
+runtimeState.markConversationRead = function(conversationId2)
+    if runtimeState.unread[conversationId2] then
+        runtimeState.unread[conversationId2] = nil
+        runtimeState.entries10[conversationId2] = nil
+        saveChatHistory()
+        updateChatNotificationsUI()
+    end
+end
+runtimeState.getConversationMessages = function(conversationId3)
+    return runtimeState.history[conversationId3] or {}
+end
+runtimeState.getConversationSummaries = function()
+    local entries14 = {}
+
+    for userId10, value11 in pairs(runtimeState.history) do
+        if #value11 > 0 then
+            local lastMessage = value11[#value11]
+            local unreadCount = runtimeState.unread[userId10] or 0
+            local username12 = "Unknown"
+            local result36, result37, result38 = ipairs(value11)
+            local generalizedIterator2 = createGeneralizedIterator(result36, result37, result38)
+
+            while true do
+                local result39 = table.pack(generalizedIterator2())
+
+                if not result39[1] then
+                    break
+                end
+
+                local result40 = result39[3]
+
+                if not result40.isOwn then
+                    username12 = result40.sender
+
+                    break
+                end
+            end
+
+            if username12 == "Unknown" or username12 == LocalPlayer.Name then
+                local result41, result42, result43 = ipairs(value11)
+                local generalizedIterator3 = createGeneralizedIterator(result41, result42, result43)
+
+                while true do
+                    local result44 = table.pack(generalizedIterator3())
+
+                    if not result44[1] then
+                        break
+                    end
+
+                    local result45 = result44[3]
+
+                    if result45.isOwn and result45.targetUserId then
+                        username12 = "Usuario " .. tostring(result45.targetUserId):sub(1, 4)
+
+                        break
+                    end
+                end
+            end
+
+            if username12 == "Unknown" or username12 == LocalPlayer.Name then
+                username12 = lastMessage.sender
+            end
+
+            table.insert(entries14, {
+                userId = userId10,
+                username = username12,
+                lastMessage = lastMessage,
+                unreadCount = unreadCount,
+                timestamp = lastMessage.timestamp,
+            })
+        end
+    end
+
+    table.sort(entries14, function(firstConversation, secondConversation)
+        return firstConversation.timestamp > secondConversation.timestamp
+    end)
+
+    return entries14
+end
+
+updateChatNotificationsUI = function()
+    local counter5 = 0
+
+    for _11, value12 in pairs(runtimeState.unread) do
+        counter5 += value12
+    end
+
+    for _12, textElement in ipairs(runtimeState.entries12) do
+        if textElement and textElement.Parent then
+            if counter5 > 0 then
+                local text10 = "💬"
+                local text2
+
+                if counter5 > 9 then
+                    text2 = text10 .. " " .. counter5
+                else
+                    text2 = text10 .. " " .. counter5
+                end
+
+                textElement.Text = text2
+                textElement.TextColor3 = Color3.fromRGB(255, 0, 0)
+            else
+                textElement.Text = "💬"
+                textElement.TextColor3 = Color3.fromRGB(100, 200, 255)
+            end
+        end
+    end
+end
+
+runtimeState.createFrame = function(itemData2, parent)
+    if not itemData2 or not itemData2.animal then
+        return nil
+    end
+
+    local parent19 = Instance.new("Frame")
+
+    parent19.Size = UDim2.new(1, -10, 0, 85)
+    parent19.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    parent19.BackgroundTransparency = 0.3
+    parent19.BorderSizePixel = 1
+    parent19.BorderColor3 = Color3.fromRGB(60, 60, 60)
+    parent19.ZIndex = 7000
+    parent19.Parent = parent
+
+    local uiCorner4 = Instance.new("UICorner")
+
+    uiCorner4.CornerRadius = UDim.new(0, 6)
+    uiCorner4.Parent = parent19
+
+    local uiListLayout2 = Instance.new("UIListLayout")
+
+    uiListLayout2.FillDirection = Enum.FillDirection.Horizontal
+    uiListLayout2.Padding = UDim.new(0, 6)
+    uiListLayout2.VerticalAlignment = Enum.VerticalAlignment.Center
+    uiListLayout2.HorizontalAlignment = Enum.HorizontalAlignment.Left
+    uiListLayout2.Parent = parent19
+
+    local uiPadding = Instance.new("UIPadding")
+
+    uiPadding.PaddingTop = UDim.new(0, 4)
+    uiPadding.PaddingBottom = UDim.new(0, 4)
+    uiPadding.PaddingLeft = UDim.new(0, 4)
+    uiPadding.PaddingRight = UDim.new(0, 4)
+    uiPadding.Parent = parent19
+
+    local parent20 = Instance.new("Frame")
+
+    parent20.Size = UDim2.new(0, 55, 1, 0)
+    parent20.BackgroundTransparency = 1
+    parent20.LayoutOrder = 1
+    parent20.Parent = parent19
+
+    local parent21 = Instance.new("ViewportFrame")
+
+    parent21.Size = UDim2.new(1, 0, 1, 0)
+    parent21.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    parent21.BorderSizePixel = 1
+    parent21.BorderColor3 = Color3.fromRGB(80, 80, 80)
+    parent21.ZIndex = 7001
+    parent21.Parent = parent20
+
+    local uiCorner5 = Instance.new("UICorner")
+
+    uiCorner5.CornerRadius = UDim.new(0, 4)
+    uiCorner5.Parent = parent21
+
+    local currentCamera = Instance.new("Camera")
+
+    currentCamera.FieldOfView = 45
+    parent21.CurrentCamera = currentCamera
+    currentCamera.Parent = parent21
+
+    local parent22 = Instance.new("WorldModel")
+
+    parent22.Parent = parent21
+    task.spawn(function()
+        local animal = itemData2.animal or ""
+        local result46 = runtimeState.BrainrotAssets.getModel(animal)
+
+        if result46 then
+            local clone = result46:Clone()
+            local mutation = itemData2.mutation or "None"
+
+            if mutation ~= "None" then
+                applyMutationEffects(clone, mutation, animal)
+            end
+
+            if not clone.PrimaryPart then
+                local RootPart = clone:FindFirstChild("RootPart", true)
+
+                if RootPart and RootPart:IsA("BasePart") then
+                    clone.PrimaryPart = RootPart
+                end
+            end
+
+            if clone.PrimaryPart then
+                clone:PivotTo(CFrame.new(0, 0, 0) * CFrame.Angles(0, math.rad(160), 0))
+
+                local _13, result47 = clone:GetBoundingBox()
+
+                currentCamera.CFrame = CFrame.new(
+                    Vector3.new(
+                        0,
+                        result47.Y / 2,
+                        math.max(result47.X, result47.Y, result47.Z) * 1.6
+                    ),
+                    Vector3.new(0, result47.Y / 2, 0)
+                )
+            end
+
+            clone.Parent = parent22
+        end
+    end)
+
+    local parent23 = Instance.new("Frame")
+
+    parent23.Size = UDim2.new(0.45, 0, 1, 0)
+    parent23.BackgroundTransparency = 1
+    parent23.LayoutOrder = 2
+    parent23.ZIndex = 9000
+    parent23.Parent = parent19
+
+    local uiListLayout3 = Instance.new("UIListLayout")
+
+    uiListLayout3.Padding = UDim.new(0, 1)
+    uiListLayout3.HorizontalAlignment = Enum.HorizontalAlignment.Left
+    uiListLayout3.VerticalAlignment = Enum.VerticalAlignment.Center
+    uiListLayout3.SortOrder = Enum.SortOrder.LayoutOrder
+    uiListLayout3.Parent = parent23
+
+    local textLabel = Instance.new("TextLabel")
+
+    textLabel.Size = UDim2.new(1, 0, 0, 18)
+    textLabel.BackgroundTransparency = 1
+    textLabel.Text = itemData2.displayName or itemData2.animal or "Unknown"
+    textLabel.TextColor3 = Color3.fromRGB(255, 215, 0)
+    textLabel.TextSize = 11
+    textLabel.Font = Enum.Font.GothamBold
+    textLabel.TextXAlignment = Enum.TextXAlignment.Left
+    textLabel.TextTruncate = Enum.TextTruncate.AtEnd
+    textLabel.LayoutOrder = 1
+    textLabel.ZIndex = 9000
+    textLabel.Parent = parent23
+
+    local textLabel2 = Instance.new("TextLabel")
+
+    textLabel2.Size = UDim2.new(1, 0, 0, 16)
+    textLabel2.BackgroundTransparency = 1
+    textLabel2.Text = "⭐ " .. (itemData2.rarity or "Unknown")
+    textLabel2.TextColor3 = Color3.fromRGB(100, 200, 255)
+    textLabel2.TextSize = 9
+    textLabel2.Font = Enum.Font.Gotham
+    textLabel2.TextXAlignment = Enum.TextXAlignment.Left
+    textLabel2.LayoutOrder = 2
+    textLabel2.ZIndex = 9000
+    textLabel2.Parent = parent23
+
+    local textLabel3 = Instance.new("TextLabel")
+
+    textLabel3.Size = UDim2.new(1, 0, 0, 16)
+    textLabel3.BackgroundTransparency = 1
+    textLabel3.Text = "💰 " .. (itemData2.genText or "$0/s")
+    textLabel3.TextColor3 = Color3.fromRGB(255, 200, 100)
+    textLabel3.TextSize = 9
+    textLabel3.Font = Enum.Font.Gotham
+    textLabel3.TextXAlignment = Enum.TextXAlignment.Left
+    textLabel3.LayoutOrder = 3
+    textLabel3.Parent = parent23
+    textLabel3.ZIndex = 9000
+
+    local sinMutaciNLabel = Instance.new("TextLabel")
+
+    sinMutaciNLabel.Size = UDim2.new(1, 0, 0, 16)
+    sinMutaciNLabel.BackgroundTransparency = 1
+    sinMutaciNLabel.ZIndex = 9000
+
+    local mutation2 = itemData2.mutation or "None"
+
+    if mutation2 ~= "None" and runtimeState.diamondSettings[mutation2] then
+        sinMutaciNLabel.RichText = true
+        sinMutaciNLabel.Text = string.format(
+            '✨ <font color="#%s">%s</font>',
+            runtimeState.diamondSettings[mutation2].Color:ToHex(),
+            mutation2
+        )
+    else
+        sinMutaciNLabel.Text = "✨ No mutation"
+        sinMutaciNLabel.TextColor3 = Color3.fromRGB(150, 150, 150)
+    end
+
+    sinMutaciNLabel.TextSize = 9
+    sinMutaciNLabel.Font = Enum.Font.Gotham
+    sinMutaciNLabel.TextXAlignment = Enum.TextXAlignment.Left
+    sinMutaciNLabel.LayoutOrder = 4
+    sinMutaciNLabel.Parent = parent23
+
+    local parent24 = Instance.new("Frame")
+
+    parent24.Size = UDim2.new(0, 70, 1, 0)
+    parent24.BackgroundTransparency = 1
+    parent24.LayoutOrder = 3
+    parent24.Parent = parent19
+
+    local uiListLayout4 = Instance.new("UIListLayout")
+
+    uiListLayout4.FillDirection = Enum.FillDirection.Vertical
+    uiListLayout4.Padding = UDim.new(0, 4)
+    uiListLayout4.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    uiListLayout4.VerticalAlignment = Enum.VerticalAlignment.Center
+    uiListLayout4.Parent = parent24
+
+    local parent25 = Instance.new("TextButton")
+
+    parent25.Size = UDim2.new(0.9, 0, 0.35, 0)
+    parent25.Text = "⚔️"
+    parent25.TextColor3 = Color3.new(1, 1, 1)
+    parent25.TextSize = 12
+    parent25.Font = Enum.Font.GothamBold
+    parent25.BackgroundColor3 = Color3.fromRGB(220, 53, 69)
+    parent25.BorderSizePixel = 0
+    parent25.ZIndex = 7002
+    parent25.Parent = parent24
+
+    local uiCorner6 = Instance.new("UICorner")
+
+    uiCorner6.CornerRadius = UDim.new(0, 4)
+    uiCorner6.Parent = parent25
+
+    local duelLabel = Instance.new("TextLabel")
+
+    duelLabel.Size = UDim2.new(0, 60, 0, 18)
+    duelLabel.Position = UDim2.new(0.5, -30, 1, 4)
+    duelLabel.Text = "Duel"
+    duelLabel.TextSize = 9
+    duelLabel.TextColor3 = Color3.new(1, 1, 1)
+    duelLabel.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    duelLabel.BackgroundTransparency = 0.3
+    duelLabel.BorderSizePixel = 0
+    duelLabel.Visible = false
+    duelLabel.ZIndex = 7003
+    duelLabel.Parent = parent25
+
+    local uiCorner7 = Instance.new("UICorner")
+
+    uiCorner7.CornerRadius = UDim.new(0, 3)
+    uiCorner7.Parent = duelLabel
+    parent25.MouseEnter:Connect(function()
+        duelLabel.Visible = true
+    end)
+    parent25.MouseLeave:Connect(function()
+        duelLabel.Visible = false
+    end)
+
+    local parent26 = Instance.new("TextButton")
+
+    parent26.Size = UDim2.new(0.9, 0, 0.35, 0)
+    parent26.Text = "📦"
+    parent26.TextColor3 = Color3.new(1, 1, 1)
+    parent26.TextSize = 12
+    parent26.Font = Enum.Font.GothamBold
+    parent26.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+    parent26.BorderSizePixel = 0
+    parent26.ZIndex = 7002
+    parent26.Parent = parent24
+
+    local uiCorner8 = Instance.new("UICorner")
+
+    uiCorner8.CornerRadius = UDim.new(0, 4)
+    uiCorner8.Parent = parent26
+
+    local tradeLabel = Instance.new("TextLabel")
+
+    tradeLabel.Size = UDim2.new(0, 60, 0, 18)
+    tradeLabel.Position = UDim2.new(0.5, -30, 1, 4)
+    tradeLabel.Text = "Trade"
+    tradeLabel.TextSize = 9
+    tradeLabel.TextColor3 = Color3.new(1, 1, 1)
+    tradeLabel.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    tradeLabel.BackgroundTransparency = 0.3
+    tradeLabel.BorderSizePixel = 0
+    tradeLabel.Visible = false
+    tradeLabel.ZIndex = 7003
+    tradeLabel.Parent = parent26
+
+    local uiCorner9 = Instance.new("UICorner")
+
+    uiCorner9.CornerRadius = UDim.new(0, 3)
+    uiCorner9.Parent = tradeLabel
+    parent26.MouseEnter:Connect(function()
+        tradeLabel.Visible = true
+    end)
+    parent26.MouseLeave:Connect(function()
+        tradeLabel.Visible = false
+    end)
+
+    local userId = itemData2.userId
+    local username = itemData2.username
+
+    parent25.MouseButton1Click:Connect(function()
+        if userId and username then
+            local result48 = runtimeState.entries9[userId]
+
+            if result48 then
+                result48:Destroy()
+                runtimeState.entries9[userId] = nil
+            end
+
+            showInvitePopup(username, userId, false)
+        end
+    end)
+    parent26.MouseButton1Click:Connect(function()
+        if userId and username then
+            local result49 = runtimeState.entries9[userId]
+
+            if result49 then
+                result49:Destroy()
+                runtimeState.entries9[userId] = nil
+            end
+
+            showInvitePopup(username, userId, true)
+        end
+    end)
+
+    return parent19
+end
+
+openPrivateChat = function(username4, userId6, roomName, initialMessage)
+    if runtimeState.entries9[userId6] then
+        runtimeState.entries9[userId6]:Destroy()
+        runtimeState.entries9[userId6] = nil
+
+        return
+    end
+
+    runtimeState.markConversationRead(userId6)
+
+    local parent27 = Instance.new("Frame")
+
+    parent27.Size = UDim2.new(0, 280, 0, 320)
+    parent27.Position = UDim2.new(0.5, -140, 0.5, -160)
+    parent27.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    parent27.BackgroundTransparency = 0.15
+    parent27.BorderSizePixel = 0
+    parent27.ZIndex = 6000
+    parent27.Parent = runtimeState.zlChat
+
+    local uiCorner10 = Instance.new("UICorner")
+
+    uiCorner10.CornerRadius = UDim.new(0, 10)
+    uiCorner10.Parent = parent27
+
+    local parent28 = Instance.new("TextLabel")
+
+    parent28.Size = UDim2.new(1, 0, 0, 35)
+    parent28.Position = UDim2.new(0, 0, 0, 0)
+    parent28.Text = "💬 " .. username4
+    parent28.TextColor3 = roomName and Color3.fromRGB(100, 200, 255) or Color3.fromRGB(255, 215, 0)
+    parent28.TextSize = 14
+    parent28.Font = Enum.Font.GothamBold
+    parent28.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    parent28.BackgroundTransparency = 0.1
+    parent28.BorderSizePixel = 0
+    parent28.ZIndex = 6001
+    parent28.Parent = parent27
+
+    local uiCorner11 = Instance.new("UICorner")
+
+    uiCorner11.CornerRadius = UDim.new(0, 10)
+    uiCorner11.Parent = parent28
+
+    local parent29 = Instance.new("TextButton")
+
+    parent29.Size = UDim2.new(0, 25, 0, 25)
+    parent29.Position = UDim2.new(1, -30, 0, 5)
+    parent29.Text = "X"
+    parent29.TextColor3 = Color3.new(1, 1, 1)
+    parent29.TextSize = 12
+    parent29.BackgroundColor3 = Color3.fromRGB(220, 53, 69)
+    parent29.BorderSizePixel = 0
+    parent29.ZIndex = 6002
+    parent29.Parent = parent27
+
+    local uiCorner12 = Instance.new("UICorner")
+
+    uiCorner12.CornerRadius = UDim.new(0, 5)
+    uiCorner12.Parent = parent29
+    parent29.MouseButton1Click:Connect(function()
+        parent27:Destroy()
+        runtimeState.entries9[userId6] = nil
+        runtimeState.entries11[userId6] = nil
+    end)
+
+    local parent30 = Instance.new("Frame")
+
+    parent30.Size = UDim2.new(1, -10, 0, 30)
+    parent30.Position = UDim2.new(0, 5, 0, 40)
+    parent30.BackgroundTransparency = 1
+    parent30.ZIndex = 6000
+    parent30.Parent = parent27
+
+    local enviarButton = Instance.new("TextButton")
+
+    enviarButton.Size = UDim2.new(0.45, -5, 1, 0)
+    enviarButton.Position = UDim2.new(0, 0, 0, 0)
+    enviarButton.Text = "🎴 Send"
+    enviarButton.TextColor3 = Color3.fromRGB(100, 200, 255)
+    enviarButton.TextSize = 11
+    enviarButton.Font = Enum.Font.GothamBold
+    enviarButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    enviarButton.BackgroundTransparency = 0.3
+    enviarButton.BorderSizePixel = 0
+    enviarButton.ZIndex = 6000
+    enviarButton.Parent = parent30
+
+    local uiCorner13 = Instance.new("UICorner")
+
+    uiCorner13.CornerRadius = UDim.new(0, 5)
+    uiCorner13.Parent = enviarButton
+
+    local limpiarButton = Instance.new("TextButton")
+
+    limpiarButton.Size = UDim2.new(0.45, -5, 1, 0)
+    limpiarButton.Position = UDim2.new(0.55, 0, 0, 0)
+    limpiarButton.Text = "🗑️ Limpiar"
+    limpiarButton.TextColor3 = Color3.fromRGB(255, 100, 100)
+    limpiarButton.TextSize = 11
+    limpiarButton.Font = Enum.Font.GothamBold
+    limpiarButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    limpiarButton.BackgroundTransparency = 0.3
+    limpiarButton.BorderSizePixel = 0
+    limpiarButton.ZIndex = 6000
+    limpiarButton.Parent = parent30
+
+    local uiCorner14 = Instance.new("UICorner")
+
+    uiCorner14.CornerRadius = UDim.new(0, 5)
+    uiCorner14.Parent = limpiarButton
+
+    local function connectChatButtonHoverEffects(button)
+        button.MouseEnter:Connect(function()
+            TweenService:Create(button, TweenInfo.new(0.2), {
+                BackgroundTransparency = 0.1,
+            }):Play()
+        end)
+        button.MouseLeave:Connect(function()
+            TweenService:Create(button, TweenInfo.new(0.2), {
+                BackgroundTransparency = 0.3,
+            }):Play()
+        end)
+    end
+
+    connectChatButtonHoverEffects(enviarButton)
+    connectChatButtonHoverEffects(limpiarButton)
+
+    local privateMessages = Instance.new("ScrollingFrame")
+
+    privateMessages.Name = "PrivateMessages"
+    privateMessages.Size = UDim2.new(1, -10, 1, -80)
+    privateMessages.Position = UDim2.new(0, 5, 0, 75)
+    privateMessages.BackgroundTransparency = 1
+    privateMessages.BorderSizePixel = 0
+    privateMessages.ScrollBarThickness = 3
+    privateMessages.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    privateMessages.ScrollingDirection = Enum.ScrollingDirection.Y
+    privateMessages.ZIndex = 6002
+    privateMessages.Parent = parent27
+
+    local uiListLayout5 = Instance.new("UIListLayout")
+
+    uiListLayout5.Padding = UDim.new(0, 4)
+    uiListLayout5.HorizontalAlignment = Enum.HorizontalAlignment.Left
+    uiListLayout5.VerticalAlignment = Enum.VerticalAlignment.Top
+    uiListLayout5.SortOrder = Enum.SortOrder.LayoutOrder
+    uiListLayout5.Parent = privateMessages
+
+    local uiPadding2 = Instance.new("UIPadding")
+
+    uiPadding2.PaddingTop = UDim.new(0, 5)
+    uiPadding2.PaddingLeft = UDim.new(0, 2)
+    uiPadding2.PaddingRight = UDim.new(0, 2)
+    uiPadding2.Parent = privateMessages
+
+    local textBox2 = Instance.new("TextBox")
+
+    textBox2.Size = UDim2.new(1, -65, 0, 30)
+    textBox2.Position = UDim2.new(0, 5, 1, -35)
+    textBox2.PlaceholderText = "Escribe..."
+    textBox2.Text = ""
+    textBox2.TextSize = 12
+    textBox2.TextColor3 = Color3.new(1, 1, 1)
+    textBox2.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    textBox2.BorderSizePixel = 0
+    textBox2.ClearTextOnFocus = false
+    textBox2.ZIndex = 9999
+    textBox2.Parent = parent27
+
+    local enviarButton2 = Instance.new("TextButton")
+
+    enviarButton2.Size = UDim2.new(0, 55, 0, 30)
+    enviarButton2.Position = UDim2.new(1, -60, 1, -35)
+    enviarButton2.Text = "Send"
+    enviarButton2.TextSize = 12
+    enviarButton2.TextColor3 = Color3.new(1, 1, 1)
+    enviarButton2.BackgroundColor3 = Color3.fromRGB(40, 167, 69)
+    enviarButton2.BorderSizePixel = 0
+    enviarButton2.ZIndex = 9999
+    enviarButton2.Parent = parent27
+
+    local uiCorner15 = Instance.new("UICorner")
+
+    uiCorner15.CornerRadius = UDim.new(0, 5)
+    uiCorner15.Parent = enviarButton2
+    runtimeState.entries9[userId6] = parent27
+    runtimeState.entries11[userId6] = parent27
+
+    local room = "private_"
+        .. tostring(math.min(LocalPlayer.UserId, userId6))
+        .. "_"
+        .. tostring(math.max(LocalPlayer.UserId, userId6))
+
+    local function appendChatMessageRow(
+        senderName2,
+        messageText2,
+        isOwnMessage2,
+        isItemCard2,
+        itemData3
+    )
+        local parent31 = Instance.new("Frame")
+
+        parent31.Size = UDim2.new(1, -10, 0, 0)
+        parent31.BackgroundTransparency = 1
+        parent31.AutomaticSize = Enum.AutomaticSize.Y
+        parent31.Parent = privateMessages
+        parent31.ZIndex = 7000
+
+        local textLabel4 = Instance.new("TextLabel")
+
+        textLabel4.Size = UDim2.new(1, 0, 0, 0)
+        textLabel4.BackgroundTransparency = 1
+        textLabel4.TextWrapped = true
+        textLabel4.TextXAlignment = Enum.TextXAlignment.Left
+        textLabel4.TextYAlignment = Enum.TextYAlignment.Top
+        textLabel4.TextColor3 = isOwnMessage2 and Color3.fromRGB(100, 200, 255)
+            or Color3.fromRGB(255, 215, 0)
+        textLabel4.TextSize = 11
+        textLabel4.RichText = true
+        textLabel4.ZIndex = 7003
+        textLabel4.AutomaticSize = Enum.AutomaticSize.Y
+        textLabel4.Parent = parent31
+
+        local isOwnMessage22 = isOwnMessage2 and "100,200,255" or "255,215,0"
+
+        if isItemCard2 then
+            if not itemData3 then
+                textLabel4.Text = string.format(
+                    '<font color="rgb(%s)"><b>%s:</b></font> %s',
+                    isOwnMessage22,
+                    senderName2,
+                    messageText2
+                )
+                task.wait(0.05)
+                privateMessages.CanvasPosition = Vector2.new(0, privateMessages.CanvasSize.Y.Offset)
+
+                return
+            end
+
+            local frame = Instance.new("Frame")
+
+            frame.Size = UDim2.new(1, 0, 0, 0)
+            frame.BackgroundTransparency = 1
+            frame.AutomaticSize = Enum.AutomaticSize.Y
+            frame.Parent = parent31
+            runtimeState.createFrame(itemData3, frame)
+        else
+            textLabel4.Text = string.format(
+                '<font color="rgb(%s)"><b>%s:</b></font> %s',
+                isOwnMessage22,
+                senderName2,
+                messageText2
+            )
+        end
+
+        task.wait(0.05)
+        privateMessages.CanvasPosition = Vector2.new(0, privateMessages.CanvasSize.Y.Offset)
+    end
+
+    local conversationMessages = runtimeState.getConversationMessages(userId6)
+
+    for _14, value13 in ipairs(conversationMessages) do
+        if value13.isCard then
+            appendChatMessageRow(value13.sender, "", value13.isOwn, true, value13.animalData)
+        else
+            appendChatMessageRow(value13.sender, value13.text, value13.isOwn)
+        end
+    end
+
+    local function sendPrivateChatMessage(messageText3)
+        if messageText3 == "" or #messageText3 > 200 then
+            return
+        end
+
+        appendChatMessageRow(LocalPlayer.Name, messageText3, true)
+        runtimeState.appendChatMessage(userId6, LocalPlayer.Name, messageText3, true, false, nil)
+        textBox2.Text = ""
+
+        if runtimeState.socketConnection and runtimeState.isSocketConnected then
+            local Send4 = runtimeState.socketConnection.Send or runtimeState.socketConnection.send
+
+            if Send4 then
+                local json4 = HttpService:JSONEncode({
+                    type = "private_message",
+                    room = room,
+                    fromUserId = LocalPlayer.UserId,
+                    fromUsername = LocalPlayer.Name,
+                    toUserId = userId6,
+                    toUsername = username4,
+                    text = messageText3,
+                    isCard = false,
+                    timestamp = os.time(),
+                })
+
+                pcall(function()
+                    Send4(runtimeState.socketConnection, json4)
+                end)
+            end
+        end
+    end
+    local function sendPrivateChatAnimal(itemData4)
+        if not itemData4 then
+            print("❌ animalData es nil")
+
+            return
+        end
+
+        if not runtimeState.socketConnection then
+            print("❌ wsConnection es nil")
+            showNotification("❌ Error", "No WebSocket connection", 3, true)
+
+            return
+        end
+
+        if not runtimeState.isSocketConnected then
+            print("❌ wsConnected es false")
+            showNotification("❌ Error", "WebSocket not connected", 3, true)
+
+            return
+        end
+
+        if not runtimeState.isSocketAuthenticated then
+            print("❌ wsAuthenticated es false")
+            showNotification("❌ Error", "No autenticado con el servidor", 3, true)
+
+            return
+        end
+
+        appendChatMessageRow(LocalPlayer.Name, "", true, true, itemData4)
+        runtimeState.appendChatMessage(userId6, LocalPlayer.Name, "", true, true, itemData4)
+
+        local Send5 = runtimeState.socketConnection.Send or runtimeState.socketConnection.send
+
+        if not Send5 then
+            print("❌ WebSocket has no Send/send method")
+            showNotification("❌ Error", "WebSocket does not support sending", 3, true)
+
+            return
+        end
+
+        local json5 = HttpService:JSONEncode({
+            type = "private_message",
+            room = room,
+            fromUserId = LocalPlayer.UserId,
+            fromUsername = LocalPlayer.Name,
+            toUserId = userId6,
+            toUsername = username4,
+            text = "",
+            isCard = true,
+            animalData = {
+                animal = itemData4.animal,
+                displayName = itemData4.displayName,
+                rarity = itemData4.rarity,
+                genText = itemData4.genText,
+                mutation = itemData4.mutation or "None",
+                traits = itemData4.traits or "None",
+                userId = LocalPlayer.UserId,
+                username = LocalPlayer.Name,
+            },
+            timestamp = os.time(),
+        })
+        local ok6, result50 = pcall(function()
+            Send5(runtimeState.socketConnection, json5)
+        end)
+
+        if ok6 then
+            print("✅ Mensaje enviado exitosamente")
+            showNotification("✅ Enviado", "Tarjeta enviada a " .. username4, 2)
+        else
+            print("❌ Error sending:", result50)
+            showNotification("❌ Error", "Failed to send: " .. tostring(result50), 3, true)
+        end
+    end
+
+    registerChatCallback(parent27, sendPrivateChatAnimal)
+    enviarButton.MouseButton1Click:Connect(function()
+        local userId62 = userId6
+        local username42 = username4
+
+        if parent27 and parent27.Parent then
+            parent27.Visible = false
+        end
+
+        showAnimalSelectionMenuForChat(userId62, username42)
+    end)
+    limpiarButton.MouseButton1Click:Connect(function()
+        for _15, child3 in ipairs(privateMessages:GetChildren()) do
+            if child3:IsA("Frame") then
+                if child3.Name ~= "MainLayout" and child3.Name ~= "FramePadding" then
+                    child3:Destroy()
+                end
+            end
+        end
+
+        appendChatMessageRow("Sistema", "🧹 Chat limpiado", false)
+    end)
+
+    local signalConnection2
+
+    if runtimeState.socketConnection and runtimeState.socketConnection.OnMessage then
+        signalConnection2 = runtimeState.socketConnection.OnMessage:Connect(function(value50)
+            local result502 = value50:gsub("[%z\1-\31]", "")
+            local ok7, result51 = pcall(function()
+                return HttpService:JSONDecode(result502)
+            end)
+
+            if
+                ok7
+                and result51
+                and result51.type == "private_message"
+                and result51.room == room
+                and parent27
+                and parent27.Parent
+            then
+                local isMatching = result51.fromUserId == LocalPlayer.UserId
+
+                if isMatching then
+                    print("📨 Mensaje propio recibido (ignorado para evitar duplicado)")
+
+                    return
+                end
+
+                runtimeState.markConversationRead(userId6)
+
+                if result51.isCard and result51.animalData then
+                    appendChatMessageRow(
+                        result51.fromUsername,
+                        "",
+                        isMatching,
+                        true,
+                        result51.animalData
+                    )
+                    runtimeState.appendChatMessage(
+                        userId6,
+                        result51.fromUsername,
+                        "",
+                        isMatching,
+                        true,
+                        result51.animalData
+                    )
+                else
+                    appendChatMessageRow(result51.fromUsername, result51.text, isMatching)
+                    runtimeState.appendChatMessage(
+                        userId6,
+                        result51.fromUsername,
+                        result51.text,
+                        isMatching
+                    )
+                end
+            end
+        end)
+    end
+
+    enviarButton2.MouseButton1Click:Connect(function()
+        sendPrivateChatMessage(textBox2.Text)
+    end)
+    textBox2.FocusLost:Connect(function(enterPressed)
+        if enterPressed then
+            sendPrivateChatMessage(textBox2.Text)
+        end
+    end)
+
+    local isEnabled6 = false
+    local Position2
+    local Position22
+
+    parent28.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            isEnabled6 = true
+            Position2 = input.Position
+            Position22 = parent27.Position
+
+            local signalConnection3 = UserInputService.InputChanged:Connect(function(input2)
+                if isEnabled6 and input2.UserInputType == Enum.UserInputType.MouseMovement then
+                    local offset4 = input2.Position - Position2
+
+                    parent27.Position = UDim2.new(
+                        Position22.X.Scale,
+                        Position22.X.Offset + offset4.X,
+                        Position22.Y.Scale,
+                        Position22.Y.Offset + offset4.Y
+                    )
+                end
+            end)
+            local signalConnection4
+
+            signalConnection4 = UserInputService.InputEnded:Connect(function(input22)
+                if input22.UserInputType == Enum.UserInputType.MouseButton1 then
+                    isEnabled6 = false
+                    signalConnection3:Disconnect()
+                    signalConnection4:Disconnect()
+                end
+            end)
+        end
+    end)
+    parent27.Destroying:Connect(function()
+        runtimeState.entries9[userId6] = nil
+        runtimeState.entries11[userId6] = nil
+
+        if signalConnection2 then
+            signalConnection2:Disconnect()
+        end
+
+        updateChatNotificationsUI()
+    end)
+
+    if #conversationMessages == 0 then
+        appendChatMessageRow("Sistema", "💬 Chat privado con " .. username4, false)
+    end
+
+    if initialMessage then
+        task.wait(0.3)
+        sendPrivateChatAnimal(initialMessage)
+    end
+end
+showAnimalShareMenu = function(parent2, recipient, onSelected)
+    local parent32 = Instance.new("Frame")
+
+    parent32.Size = UDim2.new(1, 0, 1, 0)
+    parent32.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    parent32.BackgroundTransparency = 0.4
+    parent32.ZIndex = 8000
+    parent32.Parent = runtimeState.zlChat
+
+    local textButton = Instance.new("TextButton")
+
+    textButton.Size = UDim2.new(1, 0, 1, 0)
+    textButton.BackgroundTransparency = 1
+    textButton.Text = ""
+    textButton.ZIndex = 8000
+    textButton.Parent = parent32
+    textButton.MouseButton1Click:Connect(function()
+        parent32:Destroy()
+    end)
+
+    local parent33 = Instance.new("Frame")
+
+    parent33.Size = UDim2.new(0, 280, 0, 320)
+    parent33.Position = UDim2.new(0.5, -140, 0.5, -160)
+    parent33.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    parent33.BackgroundTransparency = 0.15
+    parent33.BorderSizePixel = 0
+    parent33.ZIndex = 8001
+    parent33.Parent = parent32
+
+    local uiCorner16 = Instance.new("UICorner")
+
+    uiCorner16.CornerRadius = UDim.new(0, 10)
+    uiCorner16.Parent = parent33
+
+    local compartirAnimalLabel = Instance.new("TextLabel")
+
+    compartirAnimalLabel.Size = UDim2.new(1, 0, 0, 35)
+    compartirAnimalLabel.Text = "🎴 Share Animal"
+    compartirAnimalLabel.TextColor3 = Color3.fromRGB(100, 200, 255)
+    compartirAnimalLabel.TextSize = 14
+    compartirAnimalLabel.Font = Enum.Font.GothamBold
+    compartirAnimalLabel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    compartirAnimalLabel.BackgroundTransparency = 0.1
+    compartirAnimalLabel.BorderSizePixel = 0
+    compartirAnimalLabel.ZIndex = 8002
+    compartirAnimalLabel.Parent = parent33
+
+    local uiCorner17 = Instance.new("UICorner")
+
+    uiCorner17.CornerRadius = UDim.new(0, 10)
+    uiCorner17.Parent = compartirAnimalLabel
+
+    local parent34 = Instance.new("TextButton")
+
+    parent34.Size = UDim2.new(0, 25, 0, 25)
+    parent34.Position = UDim2.new(1, -30, 0, 5)
+    parent34.Text = "X"
+    parent34.TextColor3 = Color3.new(1, 1, 1)
+    parent34.TextSize = 12
+    parent34.BackgroundColor3 = Color3.fromRGB(220, 53, 69)
+    parent34.BorderSizePixel = 0
+    parent34.ZIndex = 8002
+    parent34.Parent = parent33
+
+    local uiCorner18 = Instance.new("UICorner")
+
+    uiCorner18.CornerRadius = UDim.new(0, 5)
+    uiCorner18.Parent = parent34
+    parent34.MouseButton1Click:Connect(function()
+        parent32:Destroy()
+    end)
+
+    local parent35 = Instance.new("ScrollingFrame")
+
+    parent35.Size = UDim2.new(1, -10, 1, -50)
+    parent35.Position = UDim2.new(0, 5, 0, 42)
+    parent35.BackgroundTransparency = 1
+    parent35.BorderSizePixel = 0
+    parent35.ScrollBarThickness = 3
+    parent35.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    parent35.ScrollingDirection = Enum.ScrollingDirection.Y
+    parent35.ZIndex = 8001
+    parent35.Parent = parent33
+
+    local uiListLayout6 = Instance.new("UIListLayout")
+
+    uiListLayout6.Padding = UDim.new(0, 5)
+    uiListLayout6.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    uiListLayout6.VerticalAlignment = Enum.VerticalAlignment.Top
+    uiListLayout6.SortOrder = Enum.SortOrder.LayoutOrder
+    uiListLayout6.Parent = parent35
+
+    local uiPadding3 = Instance.new("UIPadding")
+
+    uiPadding3.PaddingTop = UDim.new(0, 5)
+    uiPadding3.PaddingLeft = UDim.new(0, 2)
+    uiPadding3.PaddingRight = UDim.new(0, 2)
+    uiPadding3.Parent = parent35
+
+    local playerPlot = findPlayerPlot(LocalPlayer.Name)
+    local friendPanelSettings = {
+        FriendPanel = true,
+        CashPad = true,
+        Cash = true,
+        PlotSign = true,
+        Plotsign = true,
+        Model = true,
+    }
+    local entries15 = {}
+
+    if playerPlot then
+        for _16, child4 in ipairs(playerPlot:GetChildren()) do
+            if child4:IsA("Model") and not friendPanelSettings[child4.Name] then
+                table.insert(entries15, child4)
+            end
+        end
+    end
+
+    if #entries15 == 0 then
+        local noHayAnimalesEnTuPlotLabel = Instance.new("TextLabel")
+
+        noHayAnimalesEnTuPlotLabel.Size = UDim2.new(1, 0, 0, 40)
+        noHayAnimalesEnTuPlotLabel.Position = UDim2.new(0, 0, 0.5, -20)
+        noHayAnimalesEnTuPlotLabel.AnchorPoint = Vector2.new(0, 0.5)
+        noHayAnimalesEnTuPlotLabel.Text = "No animals on your plot"
+        noHayAnimalesEnTuPlotLabel.TextColor3 = Color3.fromRGB(150, 150, 150)
+        noHayAnimalesEnTuPlotLabel.TextSize = 12
+        noHayAnimalesEnTuPlotLabel.BackgroundTransparency = 1
+        noHayAnimalesEnTuPlotLabel.Parent = parent35
+    else
+        for _17, value14 in ipairs(entries15) do
+            local animalFullData = getAnimalFullData(value14.Name)
+
+            if animalFullData then
+                local parent36 = Instance.new("TextButton")
+
+                parent36.Size = UDim2.new(0.95, 0, 0, 40)
+                parent36.Text = animalFullData.name .. " | " .. animalFullData.genText
+                parent36.TextColor3 = Color3.new(1, 1, 1)
+                parent36.TextSize = 10
+                parent36.Font = Enum.Font.Gotham
+                parent36.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+                parent36.BackgroundTransparency = 0.2
+                parent36.BorderSizePixel = 1
+                parent36.BorderColor3 = Color3.fromRGB(60, 60, 60)
+                parent36.ZIndex = 8002
+                parent36.Parent = parent35
+
+                local uiCorner19 = Instance.new("UICorner")
+
+                uiCorner19.CornerRadius = UDim.new(0, 6)
+                uiCorner19.Parent = parent36
+                parent36.MouseEnter:Connect(function()
+                    TweenService:Create(parent36, TweenInfo.new(0.2), {
+                        BackgroundTransparency = 0.05,
+                    }):Play()
+                end)
+                parent36.MouseLeave:Connect(function()
+                    TweenService:Create(parent36, TweenInfo.new(0.2), {
+                        BackgroundTransparency = 0.2,
+                    }):Play()
+                end)
+                parent36.MouseButton1Click:Connect(function()
+                    parent32:Destroy()
+
+                    if onSelected then
+                        onSelected({
+                            animal = animalFullData.modelName,
+                            displayName = animalFullData.name,
+                            rarity = animalFullData.rarity,
+                            genText = animalFullData.genText,
+                            mutation = animalFullData.mutation,
+                            traits = animalFullData.traits,
+                            userId = LocalPlayer.UserId,
+                            username = LocalPlayer.Name,
+                        })
+                        showNotification("✅ Enviado", "Animal compartido con " .. parent2, 2)
+                    end
+                end)
+            end
+        end
+    end
+end
+
+runtimeState.isEnabled7 = false
+
+openChatList = function()
+    if runtimeState.isEnabled7 and runtimeState.parent37 then
+        runtimeState.parent37:Destroy()
+        runtimeState.parent37 = nil
+        runtimeState.isEnabled7 = false
+
+        return
+    end
+
+    if runtimeState.isPvpFinderOpen and runtimeState.parent11 then
+        runtimeState.parent11:Destroy()
+        runtimeState.parent11 = nil
+        runtimeState.isPvpFinderOpen = false
+    end
+
+    if runtimeState.isTradeFinderOpen and runtimeState.parent12 then
+        runtimeState.parent12:Destroy()
+        runtimeState.parent12 = nil
+        runtimeState.isTradeFinderOpen = false
+    end
+
+    if runtimeState.isItemSelectionOpen and runtimeState.parent13 then
+        runtimeState.parent13:Destroy()
+        runtimeState.parent13 = nil
+        runtimeState.isItemSelectionOpen = false
+    end
+
+    if runtimeState.isLeaderboardOpen and runtimeState.parent14 then
+        runtimeState.parent14:Destroy()
+        runtimeState.parent14 = nil
+        runtimeState.isLeaderboardOpen = false
+    end
+
+    if runtimeState.isPremiumWindowOpen and runtimeState.parent15 then
+        runtimeState.parent15:Destroy()
+        runtimeState.parent15 = nil
+        runtimeState.isPremiumWindowOpen = false
+    end
+
+    runtimeState.isEnabled7 = true
+    runtimeState.parent37 = Instance.new("Frame")
+    runtimeState.parent37.Size = UDim2.new(0, 280, 0, 320)
+    runtimeState.parent37.Position = UDim2.new(0.5, -140, 0.5, -160)
+    runtimeState.parent37.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    runtimeState.parent37.BackgroundTransparency = 0.15
+    runtimeState.parent37.BorderSizePixel = 0
+    runtimeState.parent37.ZIndex = 1000
+    runtimeState.parent37.Parent = runtimeState.zlChat
+
+    local uiCorner20 = Instance.new("UICorner")
+
+    uiCorner20.CornerRadius = UDim.new(0, 10)
+    uiCorner20.Parent = runtimeState.parent37
+
+    local conversacionesLabel = Instance.new("TextLabel")
+
+    conversacionesLabel.Size = UDim2.new(1, 0, 0, 35)
+    conversacionesLabel.Position = UDim2.new(0, 0, 0, 0)
+    conversacionesLabel.Text = "💬 Conversations"
+    conversacionesLabel.TextColor3 = Color3.fromRGB(100, 200, 255)
+    conversacionesLabel.TextSize = 14
+    conversacionesLabel.Font = Enum.Font.GothamBold
+    conversacionesLabel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    conversacionesLabel.BackgroundTransparency = 0.1
+    conversacionesLabel.BorderSizePixel = 0
+    conversacionesLabel.ZIndex = 1001
+    conversacionesLabel.Parent = runtimeState.parent37
+
+    local uiCorner21 = Instance.new("UICorner")
+
+    uiCorner21.CornerRadius = UDim.new(0, 10)
+    uiCorner21.Parent = conversacionesLabel
+
+    local parent38 = Instance.new("TextButton")
+
+    parent38.Size = UDim2.new(0, 25, 0, 25)
+    parent38.Position = UDim2.new(1, -30, 0, 5)
+    parent38.Text = "X"
+    parent38.TextColor3 = Color3.new(1, 1, 1)
+    parent38.TextSize = 12
+    parent38.BackgroundColor3 = Color3.fromRGB(220, 53, 69)
+    parent38.BorderSizePixel = 0
+    parent38.ZIndex = 1002
+    parent38.Parent = runtimeState.parent37
+
+    local uiCorner22 = Instance.new("UICorner")
+
+    uiCorner22.CornerRadius = UDim.new(0, 5)
+    uiCorner22.Parent = parent38
+    parent38.MouseButton1Click:Connect(function()
+        if runtimeState.parent37 then
+            runtimeState.parent37:Destroy()
+            runtimeState.parent37 = nil
+            runtimeState.isEnabled7 = false
+        end
+    end)
+
+    local parent39 = Instance.new("Frame")
+
+    parent39.Size = UDim2.new(1, -10, 0, 30)
+    parent39.Position = UDim2.new(0, 5, 0, 40)
+    parent39.BackgroundTransparency = 1
+    parent39.ZIndex = 1000
+    parent39.Parent = runtimeState.parent37
+
+    local limpiarTodoButton = Instance.new("TextButton")
+
+    limpiarTodoButton.Size = UDim2.new(0.45, -5, 1, 0)
+    limpiarTodoButton.Position = UDim2.new(0, 0, 0, 0)
+    limpiarTodoButton.Text = "🗑️ Limpiar todo"
+    limpiarTodoButton.TextColor3 = Color3.fromRGB(255, 100, 100)
+    limpiarTodoButton.TextSize = 10
+    limpiarTodoButton.Font = Enum.Font.GothamBold
+    limpiarTodoButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    limpiarTodoButton.BackgroundTransparency = 0.3
+    limpiarTodoButton.BorderSizePixel = 0
+    limpiarTodoButton.ZIndex = 1000
+    limpiarTodoButton.Parent = parent39
+
+    local uiCorner23 = Instance.new("UICorner")
+
+    uiCorner23.CornerRadius = UDim.new(0, 5)
+    uiCorner23.Parent = limpiarTodoButton
+
+    local leerTodoButton = Instance.new("TextButton")
+
+    leerTodoButton.Size = UDim2.new(0.45, -5, 1, 0)
+    leerTodoButton.Position = UDim2.new(0.55, 0, 0, 0)
+    leerTodoButton.Text = "✅ Leer todo"
+    leerTodoButton.TextColor3 = Color3.fromRGB(100, 200, 100)
+    leerTodoButton.TextSize = 10
+    leerTodoButton.Font = Enum.Font.GothamBold
+    leerTodoButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    leerTodoButton.BackgroundTransparency = 0.3
+    leerTodoButton.BorderSizePixel = 0
+    leerTodoButton.ZIndex = 1000
+    leerTodoButton.Parent = parent39
+
+    local uiCorner24 = Instance.new("UICorner")
+
+    uiCorner24.CornerRadius = UDim.new(0, 5)
+    uiCorner24.Parent = leerTodoButton
+
+    local function connectConversationButtonHoverEffects(button2)
+        button2.MouseEnter:Connect(function()
+            TweenService:Create(button2, TweenInfo.new(0.2), {
+                BackgroundTransparency = 0.1,
+            }):Play()
+        end)
+        button2.MouseLeave:Connect(function()
+            TweenService:Create(button2, TweenInfo.new(0.2), {
+                BackgroundTransparency = 0.3,
+            }):Play()
+        end)
+    end
+
+    connectConversationButtonHoverEffects(limpiarTodoButton)
+    connectConversationButtonHoverEffects(leerTodoButton)
+
+    local chatListScrollingFrame = Instance.new("ScrollingFrame")
+
+    chatListScrollingFrame.Name = "ChatListScrollingFrame"
+    chatListScrollingFrame.Size = UDim2.new(1, -10, 1, -80)
+    chatListScrollingFrame.Position = UDim2.new(0, 5, 0, 75)
+    chatListScrollingFrame.BackgroundTransparency = 1
+    chatListScrollingFrame.BorderSizePixel = 0
+    chatListScrollingFrame.ScrollBarThickness = 3
+    chatListScrollingFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    chatListScrollingFrame.ScrollingDirection = Enum.ScrollingDirection.Y
+    chatListScrollingFrame.ZIndex = 9000
+    chatListScrollingFrame.Parent = runtimeState.parent37
+
+    local uiListLayout7 = Instance.new("UIListLayout")
+
+    uiListLayout7.Padding = UDim.new(0, 4)
+    uiListLayout7.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    uiListLayout7.VerticalAlignment = Enum.VerticalAlignment.Top
+    uiListLayout7.SortOrder = Enum.SortOrder.LayoutOrder
+    uiListLayout7.Parent = chatListScrollingFrame
+
+    local uiPadding4 = Instance.new("UIPadding")
+
+    uiPadding4.PaddingTop = UDim.new(0, 5)
+    uiPadding4.PaddingLeft = UDim.new(0, 2)
+    uiPadding4.PaddingRight = UDim.new(0, 2)
+    uiPadding4.Parent = chatListScrollingFrame
+
+    local function createFrame2(conversation, layoutOrder2)
+        local parent40 = Instance.new("Frame")
+
+        parent40.Size = UDim2.new(1, 0, 0, 60)
+        parent40.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        parent40.BackgroundTransparency = 0.2
+        parent40.BorderSizePixel = 0
+        parent40.LayoutOrder = layoutOrder2
+        parent40.ZIndex = 1001
+        parent40.Parent = chatListScrollingFrame
+        parent40.Name = "ChatItem_" .. conversation.userId
+
+        local unreadCount2 = conversation.unreadCount and conversation.unreadCount > 0
+
+        if unreadCount2 then
+            parent40.BackgroundColor3 = Color3.fromRGB(50, 25, 25)
+            parent40.BackgroundTransparency = 0.15
+        end
+
+        local uiCorner25 = Instance.new("UICorner")
+
+        uiCorner25.CornerRadius = UDim.new(0, 6)
+        uiCorner25.Parent = parent40
+        parent40.MouseEnter:Connect(function()
+            TweenService:Create(parent40, TweenInfo.new(0.15), {
+                BackgroundTransparency = 0.05,
+            }):Play()
+        end)
+        parent40.MouseLeave:Connect(function()
+            local backgroundTransparency = unreadCount2 and 0.15 or 0.2
+
+            TweenService:Create(parent40, TweenInfo.new(0.15), {
+                BackgroundTransparency = backgroundTransparency,
+            }):Play()
+        end)
+
+        local uiListLayout8 = Instance.new("UIListLayout")
+
+        uiListLayout8.FillDirection = Enum.FillDirection.Horizontal
+        uiListLayout8.Padding = UDim.new(0, 8)
+        uiListLayout8.VerticalAlignment = Enum.VerticalAlignment.Center
+        uiListLayout8.HorizontalAlignment = Enum.HorizontalAlignment.Left
+        uiListLayout8.Parent = parent40
+
+        local uiPadding5 = Instance.new("UIPadding")
+
+        uiPadding5.PaddingTop = UDim.new(0, 4)
+        uiPadding5.PaddingBottom = UDim.new(0, 4)
+        uiPadding5.PaddingLeft = UDim.new(0, 6)
+        uiPadding5.PaddingRight = UDim.new(0, 6)
+        uiPadding5.Parent = parent40
+
+        local parent41 = Instance.new("Frame")
+
+        parent41.Size = UDim2.new(0, 40, 0, 40)
+        parent41.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+        parent41.BackgroundTransparency = 0.3
+        parent41.BorderSizePixel = 1
+        parent41.BorderColor3 = unreadCount2 and Color3.fromRGB(255, 50, 50)
+            or Color3.fromRGB(80, 80, 80)
+        parent41.LayoutOrder = 1
+        parent41.Parent = parent40
+        parent41.ZIndex = 9999
+
+        local uiCorner26 = Instance.new("UICorner")
+
+        uiCorner26.CornerRadius = UDim.new(0, 20)
+        uiCorner26.Parent = parent41
+
+        local imageLabel = Instance.new("ImageLabel")
+
+        imageLabel.Size = UDim2.new(1, 0, 1, 0)
+        imageLabel.BackgroundTransparency = 1
+        imageLabel.ScaleType = Enum.ScaleType.Fit
+        imageLabel.Image = "rbxassetid://6031094971"
+        imageLabel.Parent = parent41
+        imageLabel.ZIndex = 9999
+        pcall(function()
+            local userId7 = conversation.userId
+
+            if userId7 and tonumber(userId7) then
+                imageLabel.Image = "rbxthumb://type=AvatarHeadShot&id=" .. userId7 .. "&w=100&h=100"
+            end
+        end)
+
+        local parent42 = Instance.new("Frame")
+
+        parent42.Size = UDim2.new(0.5, 0, 1, 0)
+        parent42.BackgroundTransparency = 1
+        parent42.LayoutOrder = 2
+        parent42.Parent = parent40
+        parent42.ZIndex = 9999
+
+        local uiListLayout9 = Instance.new("UIListLayout")
+
+        uiListLayout9.Padding = UDim.new(0, 2)
+        uiListLayout9.HorizontalAlignment = Enum.HorizontalAlignment.Left
+        uiListLayout9.VerticalAlignment = Enum.VerticalAlignment.Center
+        uiListLayout9.SortOrder = Enum.SortOrder.LayoutOrder
+        uiListLayout9.Parent = parent42
+
+        local parent43 = Instance.new("Frame")
+
+        parent43.Size = UDim2.new(1, 0, 0, 22)
+        parent43.BackgroundTransparency = 1
+        parent43.LayoutOrder = 1
+        parent43.Parent = parent42
+
+        local uiListLayout10 = Instance.new("UIListLayout")
+
+        uiListLayout10.FillDirection = Enum.FillDirection.Horizontal
+        uiListLayout10.Padding = UDim.new(0, 6)
+        uiListLayout10.VerticalAlignment = Enum.VerticalAlignment.Center
+        uiListLayout10.SortOrder = Enum.SortOrder.LayoutOrder
+        uiListLayout10.Parent = parent43
+
+        local textLabel5 = Instance.new("TextLabel")
+
+        textLabel5.Size = UDim2.new(0, 0, 0, 18)
+        textLabel5.BackgroundTransparency = 1
+        textLabel5.Text = conversation.username
+        textLabel5.TextColor3 = unreadCount2 and Color3.fromRGB(255, 100, 100)
+            or Color3.fromRGB(255, 215, 0)
+        textLabel5.TextSize = 12
+        textLabel5.Font = Enum.Font.GothamBold
+        textLabel5.TextXAlignment = Enum.TextXAlignment.Left
+        textLabel5.TextTruncate = Enum.TextTruncate.AtEnd
+        textLabel5.AutomaticSize = Enum.AutomaticSize.X
+        textLabel5.LayoutOrder = 1
+        textLabel5.Parent = parent43
+        textLabel5.ZIndex = 9999
+
+        if unreadCount2 then
+            local newLabel = Instance.new("TextLabel")
+
+            newLabel.Size = UDim2.new(0, 0, 0, 16)
+            newLabel.BackgroundTransparency = 1
+            newLabel.Text = "NEW"
+            newLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+            newLabel.TextSize = 9
+            newLabel.Font = Enum.Font.GothamBold
+            newLabel.TextXAlignment = Enum.TextXAlignment.Center
+            newLabel.AutomaticSize = Enum.AutomaticSize.XY
+            newLabel.LayoutOrder = 2
+            newLabel.Parent = parent43
+            newLabel.ZIndex = 9999
+
+            local uiStroke = Instance.new("UIStroke")
+
+            uiStroke.Color = Color3.fromRGB(255, 0, 0)
+            uiStroke.Thickness = 1.5
+            uiStroke.Transparency = 0.3
+            uiStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+            uiStroke.Parent = newLabel
+
+            local uiPadding6 = Instance.new("UIPadding")
+
+            uiPadding6.PaddingLeft = UDim.new(0, 4)
+            uiPadding6.PaddingRight = UDim.new(0, 4)
+            uiPadding6.PaddingTop = UDim.new(0, 2)
+            uiPadding6.PaddingBottom = UDim.new(0, 2)
+            uiPadding6.Parent = newLabel
+
+            local uiCorner27 = Instance.new("UICorner")
+
+            uiCorner27.CornerRadius = UDim.new(0, 3)
+            uiCorner27.Parent = newLabel
+        end
+
+        local enviUnAnimalLabel = Instance.new("TextLabel")
+
+        enviUnAnimalLabel.Size = UDim2.new(1, 0, 0, 16)
+        enviUnAnimalLabel.BackgroundTransparency = 1
+
+        if conversation.lastMessage and conversation.lastMessage.isCard then
+            enviUnAnimalLabel.Text = "🎴 Sent an animal"
+        else
+            local text11 = conversation.lastMessage and conversation.lastMessage.text or ""
+
+            if #text11 > 30 then
+                text11 = string.sub(text11, 1, 27) .. "..."
+            end
+
+            enviUnAnimalLabel.Text = text11
+        end
+
+        enviUnAnimalLabel.TextColor3 = unreadCount2 and Color3.fromRGB(255, 200, 200)
+            or Color3.fromRGB(200, 200, 200)
+        enviUnAnimalLabel.TextSize = 10
+        enviUnAnimalLabel.Font = Enum.Font.Gotham
+        enviUnAnimalLabel.TextXAlignment = Enum.TextXAlignment.Left
+        enviUnAnimalLabel.TextTruncate = Enum.TextTruncate.AtEnd
+        enviUnAnimalLabel.LayoutOrder = 2
+        enviUnAnimalLabel.ZIndex = 9999
+        enviUnAnimalLabel.Parent = parent42
+
+        local parent44 = Instance.new("Frame")
+
+        parent44.Size = UDim2.new(0, 70, 1, 0)
+        parent44.BackgroundTransparency = 1
+        parent44.LayoutOrder = 3
+        parent44.Parent = parent40
+        parent44.ZIndex = 9999
+
+        local uiListLayout11 = Instance.new("UIListLayout")
+
+        uiListLayout11.FillDirection = Enum.FillDirection.Vertical
+        uiListLayout11.Padding = UDim.new(0, 2)
+        uiListLayout11.HorizontalAlignment = Enum.HorizontalAlignment.Center
+        uiListLayout11.VerticalAlignment = Enum.VerticalAlignment.Center
+        uiListLayout11.SortOrder = Enum.SortOrder.LayoutOrder
+        uiListLayout11.Parent = parent44
+
+        if unreadCount2 then
+            local parent45 = Instance.new("Frame")
+
+            parent45.Size = UDim2.new(0, 22, 0, 22)
+            parent45.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+            parent45.BorderSizePixel = 0
+            parent45.ZIndex = 100
+            parent45.Parent = parent44
+
+            local uiCorner28 = Instance.new("UICorner")
+
+            uiCorner28.CornerRadius = UDim.new(0, 11)
+            uiCorner28.Parent = parent45
+
+            local textLabel6 = Instance.new("TextLabel")
+
+            textLabel6.Size = UDim2.new(1, 0, 1, 0)
+            textLabel6.BackgroundTransparency = 1
+            textLabel6.Text = tostring(conversation.unreadCount)
+            textLabel6.TextColor3 = Color3.new(1, 1, 1)
+            textLabel6.TextSize = 10
+            textLabel6.Font = Enum.Font.GothamBold
+            textLabel6.ZIndex = 100
+            textLabel6.Parent = parent45
+        end
+
+        local chatButton = Instance.new("TextButton")
+
+        chatButton.Name = "ChatButton"
+        chatButton.Size = UDim2.new(0, 50, 0, 25)
+        chatButton.BackgroundColor3 = unreadCount2 and Color3.fromRGB(255, 50, 50)
+            or Color3.fromRGB(40, 40, 40)
+        chatButton.BackgroundTransparency = unreadCount2 and 0.1 or 0.3
+        chatButton.Text = "💬"
+        chatButton.TextColor3 = unreadCount2 and Color3.fromRGB(255, 255, 255)
+            or Color3.fromRGB(100, 200, 255)
+        chatButton.TextSize = 14
+        chatButton.Font = Enum.Font.GothamBold
+        chatButton.ZIndex = 99999
+        chatButton.AutoButtonColor = false
+        chatButton.Parent = parent44
+
+        local uiCorner29 = Instance.new("UICorner")
+
+        uiCorner29.CornerRadius = UDim.new(0, 6)
+        uiCorner29.Parent = chatButton
+
+        local uiStroke2 = Instance.new("UIStroke")
+
+        uiStroke2.Color = unreadCount2 and Color3.fromRGB(255, 0, 0) or Color3.fromRGB(80, 80, 80)
+        uiStroke2.Thickness = unreadCount2 and 1.5 or 1
+        uiStroke2.Transparency = unreadCount2 and 0.2 or 0.5
+        uiStroke2.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        uiStroke2.Parent = chatButton
+        chatButton.MouseEnter:Connect(function()
+            local tweenService = TweenService
+            local Create = TweenService.Create
+            local chatButton2 = chatButton
+            local tweenInfo = TweenInfo.new(0.2)
+            local backgroundTransparencySettings = {
+                BackgroundTransparency = 0.1,
+            }
+            local unreadCount22 = unreadCount2 and Color3.fromRGB(200, 50, 50)
+
+            backgroundTransparencySettings.BackgroundColor3 = unreadCount22
+                or Color3.fromRGB(60, 60, 60)
+            Create(tweenService, chatButton2, tweenInfo, backgroundTransparencySettings):Play()
+            TweenService:Create(uiStroke2, TweenInfo.new(0.2), {
+                Color = unreadCount2 and Color3.fromRGB(255, 50, 50)
+                    or Color3.fromRGB(100, 200, 255),
+                Transparency = 0.2,
+            }):Play()
+        end)
+        chatButton.MouseLeave:Connect(function()
+            TweenService:Create(chatButton, TweenInfo.new(0.2), {
+                BackgroundTransparency = unreadCount2 and 0.1 or 0.3,
+                BackgroundColor3 = unreadCount2 and Color3.fromRGB(255, 50, 50)
+                    or Color3.fromRGB(40, 40, 40),
+            }):Play()
+            TweenService
+                :Create(uiStroke2, TweenInfo.new(0.2), {
+                    Color = unreadCount2 and Color3.fromRGB(255, 0, 0)
+                        or Color3.fromRGB(80, 80, 80),
+                    Transparency = unreadCount2 and 0.2 or 0.5,
+                })
+                :Play()
+        end)
+        chatButton.MouseButton1Click:Connect(function()
+            runtimeState.markConversationRead(conversation.userId)
+            openPrivateChat(conversation.username, conversation.userId)
+
+            if runtimeState.parent37 then
+                runtimeState.parent37:Destroy()
+                runtimeState.parent37 = nil
+                runtimeState.isEnabled7 = false
+            end
+        end)
+
+        return parent40
+    end
+    local function refreshConversationList()
+        for _18, child5 in ipairs(chatListScrollingFrame:GetChildren()) do
+            if
+                child5:IsA("Frame")
+                and child5.Name ~= "MainLayout"
+                and child5.Name ~= "FramePadding"
+            then
+                child5:Destroy()
+            end
+        end
+
+        local conversationSummaries = runtimeState.getConversationSummaries()
+
+        if #conversationSummaries ~= 0 then
+            for i9, value15 in ipairs(conversationSummaries) do
+                createFrame2(value15, i9)
+            end
+
+            return
+        end
+
+        local textLabel7 = Instance.new("TextLabel")
+
+        textLabel7.Size = UDim2.new(1, 0, 0, 40)
+        textLabel7.Position = UDim2.new(0, 0, 0.5, -20)
+        textLabel7.AnchorPoint = Vector2.new(0, 0.5)
+        textLabel7.BackgroundTransparency = 1
+        textLabel7.Text = "💬 No hay conversaciones\nComienza un chat desde PvP o Trade"
+        textLabel7.TextColor3 = Color3.fromRGB(150, 150, 150)
+        textLabel7.TextSize = 11
+        textLabel7.Font = Enum.Font.Gotham
+        textLabel7.TextWrapped = true
+        textLabel7.ZIndex = 1001
+        textLabel7.Parent = chatListScrollingFrame
+    end
+
+    refreshConversationList()
+    limpiarTodoButton.MouseButton1Click:Connect(function()
+        runtimeState.history = {}
+        runtimeState.unread = {}
+        runtimeState.entries10 = {}
+        saveChatHistory()
+        refreshConversationList()
+        updateChatNotificationsUI()
+        showNotification("🗑️ Limpiado", "Todas las conversaciones eliminadas", 2)
+    end)
+    leerTodoButton.MouseButton1Click:Connect(function()
+        for key3 in pairs(runtimeState.unread) do
+            runtimeState.unread[key3] = nil
+            runtimeState.entries10[key3] = nil
+        end
+
+        saveChatHistory()
+        refreshConversationList()
+        updateChatNotificationsUI()
+        showNotification("✅ Read", "All messages marked as read", 2)
+    end)
+
+    local isEnabled8 = false
+    local Position3
+    local Position23
+
+    conversacionesLabel.InputBegan:Connect(function(input3)
+        if input3.UserInputType == Enum.UserInputType.MouseButton1 then
+            isEnabled8 = true
+            Position3 = input3.Position
+            Position23 = runtimeState.parent37.Position
+
+            local signalConnection5 = UserInputService.InputChanged:Connect(function(input23)
+                if isEnabled8 and input23.UserInputType == Enum.UserInputType.MouseMovement then
+                    local offset5 = input23.Position - Position3
+
+                    runtimeState.parent37.Position = UDim2.new(
+                        Position23.X.Scale,
+                        Position23.X.Offset + offset5.X,
+                        Position23.Y.Scale,
+                        Position23.Y.Offset + offset5.Y
+                    )
+                end
+            end)
+            local signalConnection6
+
+            signalConnection6 = UserInputService.InputEnded:Connect(function(input24)
+                if input24.UserInputType == Enum.UserInputType.MouseButton1 then
+                    isEnabled8 = false
+                    signalConnection5:Disconnect()
+                    signalConnection6:Disconnect()
+                end
+            end)
+        end
+    end)
+    runtimeState.parent37.Destroying:Connect(function()
+        runtimeState.isEnabled7 = false
+        runtimeState.parent37 = nil
+    end)
+end
+createSideTabChat = function(parent3)
+    local parent46 = Instance.new("TextButton")
+
+    parent46.Size = UDim2.new(0, 40, 0, 40)
+    parent46.Position = UDim2.new(1, -3, 0.75, -20)
+    parent46.Text = "💬"
+    parent46.TextColor3 = Color3.fromRGB(100, 200, 255)
+    parent46.TextSize = 14
+    parent46.Font = Enum.Font.GothamBold
+    parent46.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    parent46.BackgroundTransparency = 0.15
+    parent46.BorderSizePixel = 1
+    parent46.BorderColor3 = Color3.fromRGB(100, 200, 255)
+    parent46.ZIndex = 1002
+    parent46.Parent = parent3
+
+    local uiCorner30 = Instance.new("UICorner")
+
+    uiCorner30.CornerRadius = UDim.new(0, 8)
+    uiCorner30.Parent = parent46
+    table.insert(runtimeState.entries12, parent46)
+    parent46.MouseEnter:Connect(function()
+        TweenService:Create(parent46, TweenInfo.new(0.2), {
+            BackgroundTransparency = 0.05,
+            BackgroundColor3 = Color3.fromRGB(50, 50, 50),
+        }):Play()
+    end)
+    parent46.MouseLeave:Connect(function()
+        TweenService:Create(parent46, TweenInfo.new(0.2), {
+            BackgroundTransparency = 0.15,
+            BackgroundColor3 = Color3.fromRGB(30, 30, 30),
+        }):Play()
+    end)
+    parent46.MouseButton1Click:Connect(function()
+        openChatList()
+    end)
+    task.wait(0.1)
+    updateChatNotificationsUI()
+
+    return parent46
+end
+
+print("✅ Sistema de Chat con Historial cargado correctamente")
+
+runtimeState.diamondSettings2 = {
+    Diamond = {
+        Color3.fromRGB(37, 196, 254),
+        Color3.fromRGB(116, 212, 254),
+        Color3.fromRGB(28, 137, 254),
+        Color3.fromRGB(21, 64, 254),
+        Color3.fromRGB(160, 162, 254),
+        Color3.fromRGB(176, 255, 252),
+    },
+    Bloodrot = {
+        Color3.fromRGB(145, 0, 27),
+        Color3.fromRGB(154, 94, 100),
+        Color3.fromRGB(75, 0, 7),
+        Color3.fromRGB(72, 0, 2),
+        Color3.fromRGB(121, 112, 112),
+        Color3.fromRGB(255, 152, 154),
+    },
+    Candy = {
+        Color3.fromRGB(255, 105, 180),
+        Color3.fromRGB(255, 182, 193),
+        Color3.fromRGB(200, 50, 150),
+        Color3.fromRGB(255, 20, 147),
+        Color3.fromRGB(255, 200, 220),
+        Color3.fromRGB(255, 240, 245),
+    },
+    Lava = {
+        Color3.fromRGB(200, 50, 0),
+        Color3.fromRGB(255, 100, 0),
+        Color3.fromRGB(150, 20, 0),
+        Color3.fromRGB(100, 10, 0),
+        Color3.fromRGB(255, 160, 0),
+        Color3.fromRGB(255, 220, 100),
+    },
+    Galaxy = {
+        Color3.fromRGB(60, 0, 120),
+        Color3.fromRGB(100, 0, 180),
+        Color3.fromRGB(30, 0, 80),
+        Color3.fromRGB(180, 0, 255),
+        Color3.fromRGB(80, 0, 160),
+        Color3.fromRGB(200, 150, 255),
+    },
+    YinYang = {
+        Color3.fromRGB(18, 18, 22),
+        Color3.fromRGB(20, 20, 28),
+        Color3.fromRGB(230, 230, 240),
+        Color3.fromRGB(230, 230, 240),
+        Color3.fromRGB(128, 128, 128),
+        Color3.fromRGB(24, 24, 30),
+    },
+    Radioactive = {
+        Color3.fromRGB(100, 255, 0),
+        Color3.fromRGB(150, 255, 50),
+        Color3.fromRGB(50, 200, 0),
+        Color3.fromRGB(0, 150, 0),
+        Color3.fromRGB(200, 255, 100),
+        Color3.fromRGB(230, 255, 180),
+    },
+    Cursed = {
+        Color3.fromRGB(255, 23, 23),
+        Color3.fromRGB(180, 0, 0),
+        Color3.fromRGB(120, 0, 0),
+        Color3.fromRGB(80, 0, 0),
+        Color3.fromRGB(255, 100, 100),
+        Color3.fromRGB(255, 180, 180),
+    },
+    Divine = {
+        Color3.fromRGB(255, 215, 0),
+        Color3.fromRGB(255, 255, 200),
+        Color3.fromRGB(200, 160, 0),
+        Color3.fromRGB(255, 240, 150),
+        Color3.fromRGB(18, 18, 22),
+        Color3.fromRGB(255, 250, 220),
+    },
+    Cyber = {
+        Color3.fromRGB(62, 155, 255),
+        Color3.fromRGB(0, 100, 200),
+        Color3.fromRGB(0, 50, 150),
+        Color3.fromRGB(0, 150, 255),
+        Color3.fromRGB(100, 200, 255),
+        Color3.fromRGB(150, 230, 255),
+    },
+    Phantom = {
+        Color3.fromRGB(65, 65, 65),
+        Color3.fromRGB(0, 0, 0),
+        Color3.fromRGB(108, 108, 108),
+        Color3.fromRGB(45, 45, 45),
+        Color3.fromRGB(68, 68, 68),
+        Color3.fromRGB(255, 255, 255),
+    },
+    Crystal = {
+        Color3.fromRGB(156, 158, 255),
+        Color3.fromRGB(212, 214, 255),
+        Color3.fromRGB(143, 96, 162),
+        Color3.fromRGB(88, 79, 141),
+        Color3.fromRGB(231, 170, 255),
+        Color3.fromRGB(255, 255, 255),
+    },
+    Eclipse = {
+        Color3.fromRGB(168, 185, 241),
+        Color3.fromRGB(255, 255, 255),
+        Color3.fromRGB(183, 151, 72),
+        Color3.fromRGB(42, 37, 66),
+        Color3.fromRGB(255, 255, 255),
+        Color3.fromRGB(199, 166, 90),
+    },
+}
+runtimeState.ReplicatedStorage3 = game:GetService("ReplicatedStorage")
+runtimeState.replicatedStorage3 = runtimeState.ReplicatedStorage3
+
+runtimeState.applyAnimalMutationAppearance = function(animalModel, animalName, mutationName)
+    if not mutationName or mutationName == "None" then
+        return
+    end
+
+    local Mutations
+
+    pcall(function()
+        Mutations = require(runtimeState.replicatedStorage3.Datas.Mutations)
+    end)
+
+    local MutationSurfaces = runtimeState.replicatedStorage3.MutationSurfaces
+        and runtimeState.replicatedStorage3.MutationSurfaces:FindFirstChild(animalName)
+    local Vfx = runtimeState.replicatedStorage3.Vfx
+        and runtimeState.replicatedStorage3.Vfx:FindFirstChild(mutationName)
+
+    if mutationName == "Rainbow" then
+        animalModel:AddTag("RainbowModel")
+    else
+        local result512 = runtimeState.diamondSettings2[mutationName]
+
+        if result512 then
+            for _19, parent47 in animalModel:GetDescendants() do
+                if parent47:IsA("BasePart") and not parent47:GetAttribute("IgnoreColor") then
+                    pcall(function()
+                        local MaterialVariant = parent47.MaterialVariant
+
+                        if
+                            MaterialVariant == "Strawberry Stud Light"
+                            or MaterialVariant == "Strawberry Stud Dark"
+                        then
+                            parent47.MaterialVariant = mutationName .. " Strawberry Stud Light"
+
+                            return
+                        end
+
+                        local attribute = parent47:GetAttribute(("%*Color"):format(mutationName))
+                            or parent47:GetAttribute("Color")
+                        local color = result512[math.clamp(
+                            tonumber(attribute or 1) or 1,
+                            1,
+                            #result512
+                        )] or result512[1]
+
+                        if not color then
+                            return
+                        end
+
+                        local SurfaceAppearance =
+                            parent47:FindFirstChildOfClass("SurfaceAppearance")
+
+                        if SurfaceAppearance then
+                            SurfaceAppearance:Destroy()
+
+                            if MutationSurfaces then
+                                local clone2 = MutationSurfaces:Clone()
+
+                                if mutationName == "Divine" then
+                                    clone2.Color = result512[1] or color
+                                else
+                                    clone2.Color = color
+                                end
+
+                                clone2.Parent = parent47
+                            end
+                        else
+                            parent47.Color = color
+                        end
+
+                        if parent47:GetAttribute("Neon") then
+                            parent47.Material = Enum.Material.Neon
+                        end
+                    end)
+                end
+            end
+        end
+
+        if mutationName == "Galaxy" then
+            for _20, descendant2 in animalModel:GetDescendants() do
+                if descendant2:IsA("BasePart") and not descendant2:GetAttribute("IgnoreColor") then
+                    pcall(function()
+                        if
+                            (
+                                descendant2:GetAttribute("GalaxyColor")
+                                or descendant2:GetAttribute("Color")
+                                or 1
+                            ) == 1
+                        then
+                            descendant2.Material = Enum.Material.Neon
+                        end
+
+                        descendant2.MaterialVariant = "Galaxy Stud"
+                    end)
+                end
+            end
+        elseif mutationName == "Lava" then
+            for _21, descendant3 in animalModel:GetDescendants() do
+                if descendant3:IsA("BasePart") and not descendant3:GetAttribute("IgnoreColor") then
+                    pcall(function()
+                        if
+                            (
+                                descendant3:GetAttribute("LavaColor")
+                                or descendant3:GetAttribute("Color")
+                                or 1
+                            ) == 1
+                        then
+                            descendant3.Material = Enum.Material.Neon
+                        end
+                    end)
+                end
+            end
+        elseif mutationName == "YinYang" then
+            for _22, descendant4 in animalModel:GetDescendants() do
+                if descendant4:IsA("BasePart") and not descendant4:GetAttribute("IgnoreColor") then
+                    pcall(function()
+                        local attribute2 = descendant4:GetAttribute("YinYangColor")
+
+                        attribute2 = attribute2 or descendant4:GetAttribute("Color") or 1
+
+                        if attribute2 == 3 or attribute2 == 4 then
+                            descendant4.Material = Enum.Material.Neon
+                        end
+                    end)
+                end
+            end
+        elseif mutationName == "Divine" then
+            local attribute3 = animalModel:GetAttribute("EmissiveStrength") or 2
+
+            for _23, descendant5 in animalModel:GetDescendants() do
+                if descendant5:IsA("SurfaceAppearance") then
+                    pcall(function()
+                        descendant5.EmissiveStrength = attribute3
+                    end)
+                end
+
+                if descendant5:IsA("BasePart") and not descendant5:GetAttribute("IgnoreColor") then
+                    pcall(function()
+                        local attribute22 = descendant5:GetAttribute("DivineColor")
+                            or descendant5:GetAttribute("Color")
+                            or 1
+
+                        if attribute22 == 2 then
+                            descendant5.Material = Enum.Material.Neon
+                        end
+
+                        if not descendant5:GetAttribute("Divine*MaterialMode") then
+                            animalModel:GetAttribute("Divine*MaterialMode")
+                        end
+
+                        if descendant5:GetAttribute("Divine*Stud") == false then
+                            descendant5.MaterialVariant = ""
+                        elseif
+                            descendant5.MaterialVariant == "Custom Stud"
+                            or descendant5:GetAttribute("Divine*Stud") == true
+                        then
+                            descendant5.Material = Enum.Material.SmoothPlastic
+                            descendant5.MaterialVariant = "Divine Stud"
+                        elseif attribute22 ~= 2 and attribute22 ~= 6 then
+                            descendant5.Material = Enum.Material.SmoothPlastic
+                            descendant5.MaterialVariant = "Divine Stud"
+                        end
+                    end)
+                end
+            end
+        elseif mutationName == "Radioactive" then
+            for _24, descendant6 in animalModel:GetDescendants() do
+                if descendant6:IsA("BasePart") and not descendant6:GetAttribute("IgnoreColor") then
+                    pcall(function()
+                        local attribute4 = descendant6:GetAttribute("RadioactiveColor")
+                            or descendant6:GetAttribute("Color")
+                            or 1
+
+                        if attribute4 == 2 then
+                            descendant6.Material = Enum.Material.Neon
+                        end
+
+                        if descendant6:GetAttribute("Radioactive*Stud") == false then
+                            descendant6.MaterialVariant = ""
+                        elseif
+                            descendant6.MaterialVariant == "Custom Stud"
+                            or descendant6:GetAttribute("Radioactive*Stud") == true
+                        then
+                            descendant6.Material = Enum.Material.SmoothPlastic
+                            descendant6.MaterialVariant = "Radioactive Stud"
+                        elseif attribute4 ~= 2 and attribute4 ~= 6 then
+                            descendant6.Material = Enum.Material.SmoothPlastic
+                            descendant6.MaterialVariant = "Radioactive Stud"
+                        end
+                    end)
+                end
+            end
+        elseif mutationName == "Crystal" then
+            for _25, descendant7 in animalModel:GetDescendants() do
+                if descendant7:IsA("BasePart") and not descendant7:GetAttribute("IgnoreColor") then
+                    pcall(function()
+                        local attribute5 = descendant7:GetAttribute("CrystalColor")
+                            or descendant7:GetAttribute("Color")
+                            or 1
+
+                        if attribute5 == 2 then
+                            descendant7.Material = Enum.Material.Neon
+                        end
+
+                        if descendant7:GetAttribute("Crystal*Stud") == false then
+                            descendant7.MaterialVariant = ""
+                        elseif
+                            descendant7.MaterialVariant == "Custom Stud"
+                            or descendant7:GetAttribute("Radioactive*Stud") == true
+                        then
+                            descendant7.Material = Enum.Material.SmoothPlastic
+                            descendant7.MaterialVariant = "Crystal Stud"
+                        elseif attribute5 ~= 2 and attribute5 ~= 6 then
+                            descendant7.Material = Enum.Material.SmoothPlastic
+                            descendant7.MaterialVariant = "Crystal Stud"
+                        end
+                    end)
+                end
+            end
+        elseif mutationName == "Cursed" then
+            for _26, descendant8 in animalModel:GetDescendants() do
+                if descendant8:IsA("BasePart") then
+                    if not descendant8:GetAttribute("IgnoreColor") then
+                        pcall(function()
+                            local attribute6 = descendant8:GetAttribute("CursedColor")
+                                or descendant8:GetAttribute("Color")
+                                or 1
+
+                            if attribute6 == 2 then
+                                descendant8.Material = Enum.Material.Neon
+                            end
+
+                            if descendant8:GetAttribute("Cursed*Stud") == false then
+                                descendant8.MaterialVariant = ""
+                            elseif
+                                descendant8.MaterialVariant == "Custom Stud"
+                                or descendant8:GetAttribute("Cursed*Stud") == true
+                                or attribute6 ~= 2 and attribute6 ~= 6
+                            then
+                                descendant8.Material = Enum.Material.SmoothPlastic
+                                descendant8.MaterialVariant = "Cursed Stud"
+                                descendant8.Color = Color3.fromRGB(255, 23, 23)
+                            end
+
+                            local SurfaceAppearance2 =
+                                descendant8:FindFirstChildOfClass("SurfaceAppearance")
+
+                            if SurfaceAppearance2 then
+                                if not descendant8:GetAttribute("Cursed*IgnoreSurfaceColor") then
+                                    SurfaceAppearance2.Color = Color3.fromRGB(255, 23, 23)
+                                end
+
+                                if descendant8:GetAttribute("IgnoreSurface") then
+                                    SurfaceAppearance2:Destroy()
+                                end
+                            end
+                        end)
+                    end
+                end
+            end
+        elseif mutationName == "Cyber" then
+            for _27, parent48 in animalModel:GetDescendants() do
+                if
+                    parent48:IsA("BasePart")
+                    and parent48.Transparency ~= 1
+                    and not parent48:GetAttribute("IgnoreColor")
+                then
+                    pcall(function()
+                        local attribute7 = parent48:GetAttribute("Cyber*Color")
+                            or parent48:GetAttribute("Color")
+                        local numericValue = tonumber(attribute7 or 1) or 1
+                        local SurfaceAppearance3 =
+                            parent48:FindFirstChildOfClass("SurfaceAppearance")
+
+                        if parent48:GetAttribute("Eyes") then
+                            parent48.Color = Color3.fromRGB(62, 155, 255)
+                            parent48.Transparency = 0.25
+                            parent48.Material = Enum.Material.Neon
+
+                            return
+                        end
+
+                        if numericValue == 7 then
+                            parent48.Material = Enum.Material.Neon
+                        elseif numericValue == 4 then
+                            parent48.Transparency = 0.5
+                            parent48.Material = Enum.Material.SmoothPlastic
+                            parent48.MaterialVariant = "Tech Stud"
+                            parent48.Color = Color3.fromRGB(62, 155, 255)
+                        elseif numericValue == 3 then
+                            parent48.Material = Enum.Material.Glass
+                            parent48.Transparency = 0.5
+
+                            if not SurfaceAppearance3 and parent48.ClassName == "MeshPart" then
+                                Instance.new("SurfaceAppearance").Parent = parent48
+                            end
+                        elseif numericValue == 1 then
+                            parent48.Material = Enum.Material.Glass
+                            parent48.Transparency = 0.25
+
+                            if not SurfaceAppearance3 and parent48.ClassName == "MeshPart" then
+                                Instance.new("SurfaceAppearance").Parent = parent48
+                            end
+                        end
+
+                        local SurfaceAppearance22 =
+                            parent48:FindFirstChildOfClass("SurfaceAppearance")
+
+                        if SurfaceAppearance22 then
+                            local scaledValue = parent48.Size.X * parent48.Size.Y * parent48.Size.Z
+
+                            parent48.Transparency = 0
+                            parent48.Material = Enum.Material.Neon
+                            SurfaceAppearance22.AlphaMode = Enum.AlphaMode.Overlay
+                            SurfaceAppearance22.EmissiveTint = Color3.fromRGB(255, 255, 255)
+
+                            if scaledValue > 3 then
+                                SurfaceAppearance22.Color = Color3.fromRGB(35, 75, 115)
+                                SurfaceAppearance22.EmissiveStrength = 50
+                            else
+                                SurfaceAppearance22.Color = Color3.fromRGB(0, 25, 30)
+                                SurfaceAppearance22.EmissiveStrength = 25
+                            end
+                        end
+                    end)
+                end
+            end
+        end
+    end
+
+    if Vfx then
+        local VfxInstance = animalModel:FindFirstChild("VfxInstance")
+
+        if VfxInstance then
+            for _28, child22 in Vfx:GetChildren() do
+                pcall(function()
+                    child22:Clone().Parent = VfxInstance
+                end)
+            end
+        end
+    end
+end
+
+applyMutationEffects = function(animalModel2, mutationName2, animalName2)
+    if mutationName2 then
+        if mutationName2 ~= "None" then
+            runtimeState.applyAnimalMutationAppearance(
+                animalModel2,
+                animalName2 or animalModel2.Name,
+                mutationName2
+            )
+
+            return
+        end
+    end
+end
+
+runtimeState.createTraitBadges = function(traits2, parent4)
+    if not traits2 or type(traits2) ~= "table" or #traits2 == 0 then
+        return
+    end
+
+    local parent49 = Instance.new("Frame")
+
+    parent49.Size = UDim2.new(0, 0, 0, 22)
+    parent49.BackgroundTransparency = 1
+    parent49.AutomaticSize = Enum.AutomaticSize.X
+    parent49.ZIndex = 2000
+    parent49.Parent = parent4
+
+    local uiListLayout12 = Instance.new("UIListLayout")
+
+    uiListLayout12.FillDirection = Enum.FillDirection.Horizontal
+    uiListLayout12.Padding = UDim.new(0, 3)
+    uiListLayout12.HorizontalAlignment = Enum.HorizontalAlignment.Left
+    uiListLayout12.VerticalAlignment = Enum.VerticalAlignment.Center
+    uiListLayout12.Parent = parent49
+
+    for _29, value16 in ipairs(traits2) do
+        local result52 = runtimeState.ballSettings[value16]
+
+        if result52 and result52.Icon then
+            local parent50 = Instance.new("ImageLabel")
+
+            parent50.Size = UDim2.new(0, 18, 0, 18)
+            parent50.Image = result52.Icon
+            parent50.BackgroundTransparency = 1
+            parent50.ZIndex = 2000
+            parent50.Parent = parent49
+
+            local parent51 = Instance.new("TextLabel")
+
+            parent51.Size = UDim2.new(0, 90, 0, 22)
+            parent51.Position = UDim2.new(0, -40, 1, 2)
+            parent51.Text = result52.Display
+            parent51.TextSize = 10
+            parent51.TextColor3 = Color3.new(1, 1, 1)
+            parent51.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+            parent51.BackgroundTransparency = 0.2
+            parent51.BorderSizePixel = 0
+            parent51.Visible = false
+            parent51.ZIndex = 3000
+            parent51.Parent = parent50
+
+            local uiCorner31 = Instance.new("UICorner")
+
+            uiCorner31.CornerRadius = UDim.new(0, 4)
+            uiCorner31.Parent = parent51
+            parent50.MouseEnter:Connect(function()
+                parent51.Visible = true
+                parent51.ZIndex = 3000
+
+                if parent51.Parent then
+                    parent51.Parent.ZIndex = 3000
+                end
+            end)
+            parent50.MouseLeave:Connect(function()
+                parent51.Visible = false
+            end)
+        end
+    end
+end
+
+runtimeState.Net = game.ReplicatedStorage.Packages.Net
+runtimeState.scannedSettings = {
+    scanned = false,
+    duelRemote = nil,
+    tradeRemote = nil,
+}
+
+runtimeState.matchesRemoteServiceName = function(remoteName)
+    if remoteName then
+        if type(remoteName) == "string" then
+            local match3 = remoteName:match("^RF/(.+)$")
+
+            match3 = match3 or remoteName
+
+            return #match3 >= 32 and not match3:find("/")
+        end
+    end
+
+    return false
+end
+runtimeState.findServiceRemote = function(serviceName)
+    local children = runtimeState.Net:GetChildren()
+    local i32
+
+    for i10, child6 in ipairs(children) do
+        if child6.Name == "RF/" .. serviceName then
+            i32 = i10
+
+            break
+        end
+    end
+
+    if not i32 then
+        return nil
+    end
+
+    for i11 = 1, 5 do
+        local offset6 = i32 - i11
+
+        if offset6 >= 1 then
+            local result53 = children[offset6]
+
+            if
+                result53
+                and result53:IsA("RemoteFunction")
+                and runtimeState.matchesRemoteServiceName(result53.Name)
+            then
+                return result53
+            end
+        end
+
+        local combinedValue = i32 + i11
+
+        if combinedValue <= #children then
+            local result54 = children[combinedValue]
+
+            if
+                result54
+                and result54:IsA("RemoteFunction")
+                and runtimeState.matchesRemoteServiceName(result54.Name)
+            then
+                return result54
+            end
+        end
+    end
+
+    return nil
+end
+runtimeState.cacheInvitationRemotes = function()
+    if runtimeState.scannedSettings.scanned then
+        return true
+    end
+
+    runtimeState.scannedSettings.duelRemote =
+        runtimeState.findServiceRemote("uelsMachineService/Invite")
+    runtimeState.scannedSettings.tradeRemote = runtimeState.findServiceRemote("radeService/Invite")
+    runtimeState.scannedSettings.scanned = true
+
+    if runtimeState.scannedSettings.duelRemote then
+        print("✅ Duel Remote guardado:", runtimeState.scannedSettings.duelRemote.Name)
+    end
+
+    if runtimeState.scannedSettings.tradeRemote then
+        print("✅ Trade Remote guardado:", runtimeState.scannedSettings.tradeRemote.Name)
+    end
+
+    return runtimeState.scannedSettings.duelRemote ~= nil
+        or runtimeState.scannedSettings.tradeRemote ~= nil
+end
+runtimeState.sendDuelInvitationThroughGui = function(username5)
+    if not username5 or username5 == "" then
+        return false, "Invalid username"
+    end
+
+    local ok8, result55 = pcall(function()
+        local PlayerGui3 = Players.LocalPlayer:WaitForChild("PlayerGui", 2)
+
+        if not PlayerGui3 then
+            return false, "PlayerGui no encontrado"
+        end
+
+        local DuelsMachinePlayerList = PlayerGui3:FindFirstChild("DuelsMachinePlayerList")
+
+        if not DuelsMachinePlayerList then
+            return false, "GUI de Duelos no encontrada"
+        end
+
+        local DuelsMachinePlayerList2 =
+            DuelsMachinePlayerList:FindFirstChild("DuelsMachinePlayerList")
+
+        if not DuelsMachinePlayerList2 then
+            return false, "Contenedor de Duelos no encontrado"
+        end
+
+        local SearchFrame = DuelsMachinePlayerList2:FindFirstChild("SearchFrame")
+
+        SearchFrame = SearchFrame and SearchFrame:FindFirstChild("SearchBox")
+
+        if not SearchFrame or not SearchFrame:IsA("TextBox") then
+            return false, "Search box not found"
+        end
+
+        local GlobalList = DuelsMachinePlayerList2:FindFirstChild("GlobalList")
+
+        if not GlobalList then
+            return false, "Lista de jugadores no encontrada"
+        end
+
+        SearchFrame.Text = ""
+        task.wait(0.2)
+        SearchFrame.Text = username5
+        pcall(function()
+            firesignal(SearchFrame.FocusLost, true)
+        end)
+        task.wait(1.5)
+
+        local text112 = string.lower(username5)
+
+        for _30, child7 in ipairs(GlobalList:GetChildren()) do
+            if not child7.Name then
+                continue
+            end
+
+            local Name23 = child7.Name
+
+            if string.lower(Name23:match("^(.+)_%d+$") or Name23) ~= text112 then
+                continue
+            end
+
+            local Send6
+            local Fill = child7:FindFirstChild("Fill")
+
+            if Fill then
+                Send6 = Fill:FindFirstChild("Send")
+            end
+
+            if not Send6 or not Send6:IsA("ImageButton") and not Send6:IsA("TextButton") then
+                print("[Duel] ERROR: Send button no encontrado en", child7.Name)
+
+                if Fill then
+                    for _31 in ipairs(Fill:GetChildren()) do
+                    end
+                end
+
+                return false, "Jugador no encontrado en la lista"
+            end
+
+            firesignal(Send6.MouseButton1Click)
+            firesignal(Send6.Activated)
+
+            return true, "Invite sent"
+        end
+
+        return false, "Jugador no encontrado en la lista"
+    end)
+
+    if not ok8 then
+        return false, "Fallback error: " .. tostring(result55)
+    end
+
+    return true, "Success"
+end
+runtimeState.sendTradeInvitationThroughGui = function(username6)
+    if not username6 or username6 == "" then
+        return false, "Invalid username"
+    end
+
+    local ok9, result56 = pcall(function()
+        local PlayerGui4 = Players.LocalPlayer:WaitForChild("PlayerGui", 2)
+
+        if not PlayerGui4 then
+            return false, "PlayerGui no encontrado"
+        end
+
+        local TradePlayerList = PlayerGui4:FindFirstChild("TradePlayerList")
+
+        if not TradePlayerList then
+            return false, "GUI de Trades no encontrada"
+        end
+
+        local TradePlayerList2 = TradePlayerList:FindFirstChild("TradePlayerList")
+
+        if not TradePlayerList2 then
+            return false, "Contenedor de Trades no encontrado"
+        end
+
+        local Sections = TradePlayerList2:FindFirstChild("Sections")
+
+        if not Sections then
+            return false, "Trades section not found"
+        end
+
+        local Players2 = Sections:FindFirstChild("Players")
+
+        if not Players2 then
+            return false, "Players section not found"
+        end
+
+        local SearchFrame2 = Players2:FindFirstChild("SearchFrame")
+
+        SearchFrame2 = SearchFrame2 and SearchFrame2:FindFirstChild("SearchBox")
+
+        if not SearchFrame2 or not SearchFrame2:IsA("TextBox") then
+            return false, "Search box not found"
+        end
+
+        local List = Players2:FindFirstChild("List")
+
+        if not List then
+            return false, "Lista de jugadores no encontrada"
+        end
+
+        SearchFrame2.Text = ""
+        task.wait(0.2)
+        SearchFrame2.Text = username6
+        pcall(function()
+            firesignal(SearchFrame2.FocusLost, true)
+        end)
+        task.wait(1.5)
+
+        local text12 = string.lower(username6)
+
+        for _32, child8 in ipairs(List:GetChildren()) do
+            if not child8.Name then
+                continue
+            end
+
+            local Name24 = child8.Name
+
+            if string.lower(Name24:match("^(.+)_%d+$") or Name24) ~= text12 then
+                continue
+            end
+
+            local Send7
+            local Fill2 = child8:FindFirstChild("Fill")
+
+            if Fill2 then
+                Send7 = Fill2:FindFirstChild("Send")
+            end
+
+            if not Send7 or not Send7:IsA("ImageButton") and not Send7:IsA("TextButton") then
+                print("[Trade] ERROR: Send button no encontrado en", child8.Name)
+
+                if Fill2 then
+                    for _33 in ipairs(Fill2:GetChildren()) do
+                    end
+                end
+
+                return false, "Jugador no encontrado en la lista"
+            end
+
+            firesignal(Send7.MouseButton1Click)
+            firesignal(Send7.Activated)
+
+            return true, "Solicitud enviada"
+        end
+
+        return false, "Jugador no encontrado en la lista"
+    end)
+
+    if not ok9 then
+        return false, "Fallback error: " .. tostring(result56)
+    end
+
+    return true, "Success"
+end
+runtimeState.sendDuelInvitationOptimized = function(userId72, username7)
+    if not runtimeState.scannedSettings.scanned then
+        runtimeState.cacheInvitationRemotes()
+    end
+
+    if runtimeState.scannedSettings.duelRemote then
+        local ok10 = pcall(function()
+            return runtimeState.scannedSettings.duelRemote:InvokeServer(userId72)
+        end)
+
+        if ok10 then
+            showNotification("⚔️ Duel", string.format("Enviada a %s", username7), 3, false)
+
+            return true
+        end
+    end
+
+    local result552, result562 = runtimeState.sendDuelInvitationThroughGui(username7)
+
+    if not result552 then
+        showNotification("❌ Duel Failed", result562, 4, true)
+
+        return false
+    end
+
+    showNotification("⚔️ Duel", string.format("Enviada a %s", username7), 3, false)
+
+    return true
+end
+runtimeState.sendTradeRequestOptimized = function(userId8, username8)
+    if not runtimeState.scannedSettings.scanned then
+        runtimeState.cacheInvitationRemotes()
+    end
+
+    if runtimeState.scannedSettings.tradeRemote then
+        local ok11 = pcall(function()
+            return runtimeState.scannedSettings.tradeRemote:InvokeServer(
+                "afb005f9-6e81-4e0a-8bb0-3555938a9658",
+                userId8
+            )
+        end)
+
+        if ok11 then
+            showNotification("📦 Trade", string.format("Enviada a %s", username8), 3, false)
+
+            return true
+        end
+    end
+
+    local result57, result58 = runtimeState.sendTradeInvitationThroughGui(username8)
+
+    if result57 then
+        showNotification("📦 Trade", string.format("Enviada a %s", username8), 3, false)
+
+        return true
+    end
+
+    showNotification("❌ Trade Failed", result58, 4, true)
+
+    return false
+end
+
+_G.sendDuelInvitationOptimized = runtimeState.sendDuelInvitationOptimized
+_G.sendTradeRequestOptimized = runtimeState.sendTradeRequestOptimized
+task.spawn(function()
+    task.wait(2)
+    runtimeState.cacheInvitationRemotes()
+end)
+
+runtimeState.findLocalPlayerPlot = function()
+    if _lockedPlot then
+        if _lockedPlot.Parent then
+            return _lockedPlot
+        end
+    end
+
+    _lockedPlot = nil
+
+    local Plots = workspace:FindFirstChild("Plots")
+
+    if not Plots then
+        warn("[getMyPlot] No existe workspace.Plots")
+
+        return nil
+    end
+
+    local Character2 = LocalPlayer.Character
+    local HumanoidRootPart = Character2 and Character2:FindFirstChild("HumanoidRootPart")
+
+    if not HumanoidRootPart then
+        warn("[getMyPlot] HumanoidRootPart not found")
+
+        return nil
+    end
+
+    local child32
+    local huge = math.huge
+
+    for _34, child9 in ipairs(Plots:GetChildren()) do
+        local Spawn = child9:FindFirstChild("Spawn")
+
+        if Spawn and Spawn:IsA("BasePart") then
+            local Magnitude = (Spawn.Position - HumanoidRootPart.Position).Magnitude
+
+            if Magnitude < huge then
+                huge = Magnitude
+                child32 = child9
+            end
+        end
+    end
+
+    if child32 then
+        _lockedPlot = child32
+        print("[getMyPlot] Plot detectado:", child32.Name, "distancia:", math.floor(huge))
+    end
+
+    return child32
+end
+runtimeState.findTextInObject = function(object)
+    if not object then
+        return nil
+    end
+
+    if
+        (object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox"))
+        and object.Text ~= ""
+    then
+        return object.Text
+    end
+
+    for _35, descendant9 in ipairs(object:GetDescendants()) do
+        if
+            (
+                descendant9:IsA("TextLabel")
+                or descendant9:IsA("TextButton")
+                or descendant9:IsA("TextBox")
+            ) and descendant9.Text ~= ""
+        then
+            return descendant9.Text
+        end
+    end
+
+    return nil
+end
+runtimeState.findFirstNamedDescendant = function(parent5, names)
+    if not parent5 then
+        return nil
+    end
+
+    for _36, value17 in ipairs(names) do
+        local result59 = parent5:FindFirstChild(value17, true)
+
+        if result59 then
+            return result59
+        end
+    end
+
+    return nil
+end
+runtimeState.readAnimalDisplayName = function(overhead)
+    local firstNamedDescendant = runtimeState.findFirstNamedDescendant(overhead, {
+        "DisplayName",
+        "Name",
+        "Title",
+    })
+
+    return runtimeState.findTextInObject(firstNamedDescendant) or "Desconocido"
+end
+runtimeState.readAnimalGeneration = function(overhead2)
+    local firstNamedDescendant2 = runtimeState.findFirstNamedDescendant(overhead2, {
+        "Generation",
+        "Gen",
+        "Cash",
+        "Income",
+    })
+
+    return runtimeState.findTextInObject(firstNamedDescendant2) or "Desconocido"
+end
+runtimeState.extractAssetIdentifier = function(assetReference)
+    if type(assetReference) == "string" then
+        return assetReference:match("rbxassetid://(%d+)")
+            or assetReference:match("[?&]id=(%d+)")
+            or assetReference:match("(%d+)")
+    end
+
+    return nil
+end
+
+runtimeState.entries16 = {}
+
+for name, data2 in pairs(runtimeState.ballSettings) do
+    if type(data2) == "table" then
+        local result60 = runtimeState.extractAssetIdentifier(data2.Icon)
+
+        if result60 then
+            runtimeState.entries16[result60] = {
+                name = name,
+                display = data2.Display or name,
+                data = data2,
+            }
+        end
+    end
+end
+
+runtimeState.buildTraitCatalog = function(traitDefinitions)
+    local entries17 = {}
+    local entries18 = {}
+    local entries19 = {}
+
+    if type(traitDefinitions) ~= "table" then
+        return "None", entries18
+    end
+
+    for _37, value18 in ipairs(traitDefinitions) do
+        local imageId
+
+        if type(value18) == "table" then
+            imageId = value18.imageId or value18.image or value18.Icon
+        elseif type(value18) == "string" then
+            imageId = value18
+        end
+
+        local imageId2 = runtimeState.extractAssetIdentifier(imageId)
+        local imageId22 = imageId2 and runtimeState.entries16[imageId2]
+
+        if not imageId22 or entries19[imageId22.name] then
+            if imageId2 and not entries19["unknown_" .. imageId2] then
+                entries19["unknown_" .. imageId2] = true
+                table.insert(entries18, {
+                    name = nil,
+                    display = nil,
+                    imageId = imageId2,
+                    unknown = true,
+                })
+                warn("[resolveTraits] Trait no reconocido. Image ID:", imageId2)
+            end
+        else
+            entries19[imageId22.name] = true
+            table.insert(entries17, imageId22.display)
+            table.insert(entries18, {
+                name = imageId22.name,
+                display = imageId22.display,
+                imageId = imageId2,
+                icon = imageId22.data.Icon,
+                color = imageId22.data.Color,
+            })
+        end
+    end
+
+    if #entries17 == 0 then
+        return "None", entries18
+    end
+
+    return table.concat(entries17, ", "), entries18
+end
+runtimeState.readAnimalTraits = function(overhead3)
+    local Traits = overhead3:FindFirstChild("Traits", true)
+
+    if not Traits then
+        return {}
+    end
+
+    local entries20 = {}
+    local entries21 = {}
+
+    for _38, child10 in ipairs(Traits:GetChildren()) do
+        if child10.Name == "Template" and child10:IsA("GuiObject") and child10.Visible then
+            local object2
+
+            if child10:IsA("ImageLabel") or child10:IsA("ImageButton") then
+                object2 = child10
+            else
+                object2 = child10:FindFirstChildWhichIsA("ImageLabel", true)
+                    or child10:FindFirstChildWhichIsA("ImageButton", true)
+            end
+
+            if object2 and object2.Visible then
+                if object2.Image ~= "" then
+                    local imageId3 = runtimeState.extractAssetIdentifier(object2.Image)
+
+                    if imageId3 and not entries21[imageId3] then
+                        entries21[imageId3] = true
+                        table.insert(entries20, {
+                            name = child10.Name,
+                            imageId = imageId3,
+                            image = object2.Image,
+                            object = object2,
+                        })
+                    end
+                end
+            end
+        end
+    end
+
+    return entries20
+end
+runtimeState.normalizeSearchText = function(text22)
+    if type(text22) == "string" then
+        return text22:lower():gsub("%s+", " "):match("^%s*(.-)%s*$")
+    end
+
+    return ""
+end
+runtimeState.parseGenerationAmount = function(generationText)
+    if type(generationText) ~= "string" then
+        return nil
+    end
+
+    local match4, result61 = generationText
+        :gsub("%$", "")
+        :gsub(",", "")
+        :gsub("/s", "")
+        :gsub("%s+", "")
+        :upper()
+        :match("([%d%.]+)([KMBTQ]?)")
+    local numericValue2 = tonumber(match4)
+
+    if numericValue2 then
+        return numericValue2
+            * (
+                ({
+                    K = 1000,
+                    M = 1000000,
+                    B = 1e9,
+                    T = 1e12,
+                    Q = 1e15,
+                })[result61] or 1
+            )
+    end
+
+    return nil
+end
+runtimeState.doesAnimalNameMatch = function(firstName, secondName, animalModel3)
+    local result62 = runtimeState.normalizeSearchText(firstName)
+    local result63 = runtimeState.normalizeSearchText(secondName)
+
+    if result62 == result63 then
+        return true
+    end
+
+    local animals = runtimeState.Animals and runtimeState.Animals[firstName]
+
+    if animals then
+        if
+            runtimeState.normalizeSearchText(animals.DisplayName or animals.Name or firstName)
+            == result63
+        then
+            return true
+        end
+    end
+
+    if animalModel3 then
+        if runtimeState.normalizeSearchText(animalModel3.Name) == result62 then
+            return true
+        end
+
+        local Model = animalModel3:FindFirstAncestorOfClass("Model")
+
+        if Model and runtimeState.normalizeSearchText(Model.Name) == result62 then
+            return true
+        end
+    end
+
+    return false
+end
+runtimeState.isPointInsidePart = function(worldPosition, part)
+    if typeof(worldPosition) ~= "Vector3" then
+        return false
+    end
+
+    if not part or not part:IsA("BasePart") then
+        return false
+    end
+
+    local result64 = part.CFrame:PointToObjectSpace(worldPosition)
+    local scaledValue2 = part.Size * 0.5
+
+    return math.abs(result64.X) <= scaledValue2.X
+        and math.abs(result64.Y) <= scaledValue2.Y
+        and math.abs(result64.Z) <= scaledValue2.Z
+end
+runtimeState.readAnimalMutation = function(overhead4)
+    local firstNamedDescendant3 = runtimeState.findFirstNamedDescendant(overhead4, {
+        "Mutation",
+        "Mutations",
+        "MutationLabel",
+    })
+
+    return runtimeState.findTextInObject(firstNamedDescendant3) or "None"
+end
+runtimeState.collectAnimalListingData = function(animalName3)
+    local localPlayerPlot = runtimeState.findLocalPlayerPlot()
+
+    if not localPlayerPlot then
+        warn("[getAnimalFullData] Plot not found")
+
+        return nil
+    end
+
+    local StealHitbox = localPlayerPlot:FindFirstChild("StealHitbox", true)
+
+    if not StealHitbox or not StealHitbox:IsA("BasePart") then
+        warn("[getAnimalFullData] No existe StealHitbox en:", localPlayerPlot:GetFullName())
+
+        return nil
+    end
+
+    local Debris = workspace:FindFirstChild("Debris")
+
+    if not Debris then
+        warn("[getAnimalFullData] No existe workspace.Debris")
+
+        return nil
+    end
+
+    for _39, child11 in ipairs(Debris:GetChildren()) do
+        if child11.Name ~= "FastOverheadTemplate" then
+            continue
+        end
+
+        local SurfaceGui = child11:FindFirstChildWhichIsA("SurfaceGui", true)
+        local Adornee = SurfaceGui and SurfaceGui.Adornee
+
+        if
+            not SurfaceGui
+            or not Adornee
+            or not Adornee:IsA("BasePart")
+            or not runtimeState.isPointInsidePart(Adornee.Position, StealHitbox)
+        then
+            continue
+        end
+
+        local name2 = runtimeState.readAnimalDisplayName(SurfaceGui)
+        local result65 = runtimeState.readAnimalMutation(SurfaceGui)
+        local genText2 = runtimeState.readAnimalGeneration(SurfaceGui)
+
+        if name2 ~= "Desconocido" and genText2 ~= "Desconocido" and result65 ~= "Desconocido" then
+            if not runtimeState.doesAnimalNameMatch(animalName3, name2, Adornee) then
+                continue
+            end
+
+            local result66 = runtimeState.readAnimalTraits(SurfaceGui)
+            local traits3, traitsData = runtimeState.buildTraitCatalog(result66)
+            local animals2 = runtimeState.Animals and runtimeState.Animals[animalName3]
+
+            return {
+                name = name2,
+                modelName = animalName3,
+                rarity = animals2 and animals2.Rarity or "Unknown",
+                genValue = runtimeState.parseGenerationAmount(genText2),
+                genText = genText2,
+                mutation = result65 ~= "" and result65 or "None",
+                traits = traits3,
+                traitsData = traitsData,
+                slot = Adornee.Name,
+                adornee = Adornee,
+                position = Adornee.Position,
+                template = child11,
+            }
+        end
+    end
+
+    return nil
+end
+
+sendAnimalToPvPAPI = function(animalName4)
+    if not runtimeState.tryBeginListing() then return false end
+    if runtimeState.isPremiumUsername(LocalPlayer.Name) then
+        runtimeState.rememberPremiumListing(LocalPlayer.Name)
+    end
+
+    local result67 = runtimeState.collectAnimalListingData(animalName4)
+
+    local data3 = {
+        userId = LocalPlayer.UserId,
+        username = LocalPlayer.Name,
+        animal = animalName4,
+        animalDisplayName = result67 and result67.name or animalName4,
+        rarity = result67 and result67.rarity or "Unknown",
+        genValue = result67 and result67.genValue or 0,
+        genText = result67 and result67.genText or "$0/s",
+        mutation = result67 and result67.mutation or "None",
+        traits = result67 and result67.traits or "None",
+    }
+
+    data3.timestamp = os.time()
+
+    local idSettings = {
+        id = "pending_" .. tostring(os.time()) .. "_" .. tostring(math.random(10000, 99999)),
+        userId = LocalPlayer.UserId,
+        username = LocalPlayer.Name,
+        animal = animalName4,
+        animalDisplayName = result67 and result67.name or animalName4,
+        rarity = result67 and result67.rarity or "Unknown",
+    }
+    local genText = result67 and result67.genText
+
+    idSettings.genText = genText or "$0/s"
+    idSettings.mutation = result67 and result67.mutation or "None"
+    idSettings.traits = result67 and result67.traits or "None"
+    idSettings.timestamp = os.time()
+    idSettings.genValue = result67 and result67.genValue or 0
+    -- Always keep local card visible (even while disconnected)
+    table.insert(runtimeState.pvpListings, 1, idSettings)
+
+    if #runtimeState.pvpListings > 24 then
+        table.remove(runtimeState.pvpListings)
+    end
+
+    if
+        not runtimeState.isInterfacePaused
+        and runtimeState.isPvpFinderOpen
+        and runtimeState.parent11
+    then
+        updatePlayersListIncremental()
+    end
+
+    if not runtimeState.isSocketConnected then
+        showNotification("📌 Saved locally", "No server — post shown locally only", 3, true)
+        return false
+    end
+
+    local Send8 = runtimeState.socketConnection and (runtimeState.socketConnection.Send or runtimeState.socketConnection.send)
+
+    if not Send8 then
+        showNotification("❌ Error", "WebSocket does not support sending", 3, true)
+
+        return false
+    end
+
+    local json6 = HttpService:JSONEncode({
+        type = "new_duel",
+        data = data3,
+    })
+    local ok12, result68 = pcall(function()
+        Send8(runtimeState.socketConnection, json6)
+    end)
+
+    if not ok12 then
+        showNotification("❌ Error", "Failed to send: " .. tostring(result68), 3, true)
+
+        return false
+    end
+
+    showNotification("✅ Duelo Publicado", string.format("%s added to the list", animalName4), 2)
+
+    return true
+end
+sendAnimalToTradeAPI = function(animalName5)
+    if not runtimeState.tryBeginListing() then return false end
+    if runtimeState.isPremiumUsername(LocalPlayer.Name) then
+        runtimeState.rememberPremiumListing(LocalPlayer.Name)
+    end
+
+    local result682 = runtimeState.collectAnimalListingData(animalName5)
+
+    if not runtimeState.isSocketConnected then
+        showNotification("❌ WebSocket Error", "No server connection", 3, true)
+
+        return false
+    end
+
+    local id = "local_" .. tostring(os.time()) .. "_" .. tostring(math.random(10000, 99999))
+
+    runtimeState.cachedAnimalAssets[id] = true
+
+    local data4 = {
+        userId = LocalPlayer.UserId,
+        username = LocalPlayer.Name,
+        animal = animalName5,
+        status = "looking",
+        animalDisplayName = result682 and result682.name or animalName5,
+        rarity = result682 and result682.rarity or "Unknown",
+        genValue = result682 and result682.genValue or 0,
+        genText = result682 and result682.genText or "$0/s",
+        mutation = result682 and result682.mutation or "None",
+    }
+    local traits = result682 and result682.traits
+
+    data4.traits = traits or "None"
+    data4.timestamp = os.time()
+
+    local idSettings2 = {
+        id = id,
+        userId = LocalPlayer.UserId,
+        username = LocalPlayer.Name,
+        animal = animalName5,
+        status = "looking",
+        animalDisplayName = result682 and result682.name or animalName5,
+        rarity = result682 and result682.rarity or "Unknown",
+        genText = result682 and result682.genText or "$0/s",
+        mutation = result682 and result682.mutation or "None",
+        traits = result682 and result682.traits or "None",
+        timestamp = os.time(),
+    }
+
+    table.insert(runtimeState.tradeListings, 1, idSettings2)
+
+    if #runtimeState.tradeListings > 24 then
+        table.remove(runtimeState.tradeListings)
+    end
+
+    if
+        not runtimeState.isInterfacePaused
+        and runtimeState.isTradeFinderOpen
+        and runtimeState.parent12
+    then
+        updateTradePlayersListIncremental()
+    end
+
+    local Send9 = runtimeState.socketConnection.Send or runtimeState.socketConnection.send
+
+    if not Send9 then
+        showNotification("❌ Error", "WebSocket does not support sending", 3, true)
+        runtimeState.cachedAnimalAssets[id] = nil
+
+        return false
+    end
+
+    local json7 = HttpService:JSONEncode({
+        type = "new_trade",
+        data = data4,
+    })
+    local ok13, result69 = pcall(function()
+        Send9(runtimeState.socketConnection, json7)
+    end)
+
+    if not ok13 then
+        showNotification("❌ Error", "Failed to send: " .. tostring(result69), 3, true)
+        runtimeState.cachedAnimalAssets[id] = nil
+
+        return false
+    end
+
+    runtimeState.cachedAnimalAssets[id] = nil
+
+    return true
+end
+sendSkinToPvPAPI = function(skinName)
+    if not runtimeState.tryBeginListing() then return false end
+    if runtimeState.isPremiumUsername(LocalPlayer.Name) then
+        runtimeState.rememberPremiumListing(LocalPlayer.Name)
+    end
+
+    if not runtimeState.isSocketConnected then
+        showNotification("❌ WebSocket Error", "No server connection", 3, true)
+
+        return false
+    end
+
+    local data5 = {
+        userId = LocalPlayer.UserId,
+        username = LocalPlayer.Name,
+        animal = skinName,
+        animalDisplayName = "✨ " .. skinName .. " (Skin)",
+        rarity = "Skin",
+        genText = "🌟 Skin",
+        mutation = "None",
+        traits = "None",
+        type = "skin",
+        timestamp = os.time(),
+    }
+
+    table.insert(runtimeState.pvpListings, 1, {
+        id = "pending_skin_" .. tostring(os.time()) .. "_" .. tostring(math.random(10000, 99999)),
+        userId = LocalPlayer.UserId,
+        username = LocalPlayer.Name,
+        animal = skinName,
+        animalDisplayName = "✨ " .. skinName .. " (Skin)",
+        rarity = "Skin",
+        genText = "🌟 Skin",
+        mutation = "None",
+        traits = "None",
+        timestamp = os.time(),
+    })
+
+    if #runtimeState.pvpListings > 24 then
+        table.remove(runtimeState.pvpListings)
+    end
+
+    if
+        not runtimeState.isInterfacePaused
+        and runtimeState.isPvpFinderOpen
+        and runtimeState.parent11
+    then
+        updatePlayersListIncremental()
+    end
+
+    local Send10 = runtimeState.socketConnection.Send or runtimeState.socketConnection.send
+
+    if not Send10 then
+        showNotification("❌ Error", "WebSocket does not support sending", 3, true)
+
+        return false
+    end
+
+    local json8 = HttpService:JSONEncode({
+        type = "new_duel",
+        data = data5,
+    })
+    local ok14, result70 = pcall(function()
+        Send10(runtimeState.socketConnection, json8)
+    end)
+
+    if not ok14 then
+        showNotification("❌ Error", "Failed to send: " .. tostring(result70), 3, true)
+
+        return false
+    end
+
+    showNotification("✅ Skin Publicada", string.format("%s added to the PvP list", skinName), 2)
+
+    return true
+end
+sendSkinToTradeAPI = function(skinName2)
+    if not runtimeState.tryBeginListing() then return false end
+    if runtimeState.isPremiumUsername(LocalPlayer.Name) then
+        runtimeState.rememberPremiumListing(LocalPlayer.Name)
+    end
+
+    if not runtimeState.isSocketConnected then
+        showNotification("❌ WebSocket Error", "No server connection", 3, true)
+
+        return false
+    end
+
+    local id2 = "local_skin_" .. tostring(os.time()) .. "_" .. tostring(math.random(10000, 99999))
+
+    runtimeState.cachedAnimalAssets[id2] = true
+
+    local data6 = {
+        userId = LocalPlayer.UserId,
+        username = LocalPlayer.Name,
+        animal = skinName2,
+        status = "looking",
+        animalDisplayName = "✨ " .. skinName2 .. " (Skin)",
+        rarity = "Skin",
+        genText = "🌟 Skin",
+        mutation = "None",
+        traits = "None",
+        type = "skin",
+        timestamp = os.time(),
+    }
+
+    table.insert(runtimeState.tradeListings, 1, {
+        id = id2,
+        userId = LocalPlayer.UserId,
+        username = LocalPlayer.Name,
+        animal = skinName2,
+        status = "looking",
+        animalDisplayName = "✨ " .. skinName2 .. " (Skin)",
+        rarity = "Skin",
+        genText = "🌟 Skin",
+        mutation = "None",
+        traits = "None",
+        timestamp = os.time(),
+    })
+
+    if #runtimeState.tradeListings > 24 then
+        table.remove(runtimeState.tradeListings)
+    end
+
+    if
+        not runtimeState.isInterfacePaused
+        and runtimeState.isTradeFinderOpen
+        and runtimeState.parent12
+    then
+        updateTradePlayersListIncremental()
+    end
+
+    local Send11 = runtimeState.socketConnection.Send or runtimeState.socketConnection.send
+
+    if not Send11 then
+        showNotification("❌ Error", "WebSocket does not support sending", 3, true)
+        runtimeState.cachedAnimalAssets[id2] = nil
+
+        return false
+    end
+
+    local json9 = HttpService:JSONEncode({
+        type = "new_trade",
+        data = data6,
+    })
+    local ok15, result71 = pcall(function()
+        Send11(runtimeState.socketConnection, json9)
+    end)
+
+    if not ok15 then
+        showNotification("❌ Error", "Failed to send: " .. tostring(result71), 3, true)
+        runtimeState.cachedAnimalAssets[id2] = nil
+
+        return false
+    end
+
+    runtimeState.cachedAnimalAssets[id2] = nil
+    showNotification(
+        "✅ Skin Publicada",
+        string.format("%s added to the Trades list", skinName2),
+        2
+    )
+
+    return true
+end
+sendGearToPvPAPI = function(gearName)
+    if not runtimeState.tryBeginListing() then return false end
+    if runtimeState.isPremiumUsername(LocalPlayer.Name) then
+        runtimeState.rememberPremiumListing(LocalPlayer.Name)
+    end
+
+    if not runtimeState.isSocketConnected then
+        showNotification("❌ WebSocket Error", "No server connection", 3, true)
+
+        return false
+    end
+
+    local data7 = {
+        userId = LocalPlayer.UserId,
+        username = LocalPlayer.Name,
+        animal = gearName,
+        animalDisplayName = " " .. gearName .. " ",
+        rarity = " ",
+        genText = " ",
+        mutation = "None",
+        traits = "None",
+        type = "gear",
+        timestamp = os.time(),
+    }
+
+    table.insert(runtimeState.pvpListings, 1, {
+        id = "pending_gear_" .. tostring(os.time()) .. "_" .. tostring(math.random(10000, 99999)),
+        userId = LocalPlayer.UserId,
+        username = LocalPlayer.Name,
+        animal = gearName,
+        animalDisplayName = " " .. gearName .. " ",
+        rarity = " ",
+        genText = " ",
+        mutation = "None",
+        traits = "None",
+        type = "gear",
+        timestamp = os.time(),
+    })
+
+    if #runtimeState.pvpListings > 24 then
+        table.remove(runtimeState.pvpListings)
+    end
+
+    if
+        not runtimeState.isInterfacePaused
+        and runtimeState.isPvpFinderOpen
+        and runtimeState.parent11
+    then
+        updatePlayersListIncremental()
+    end
+
+    local Send12 = runtimeState.socketConnection.Send or runtimeState.socketConnection.send
+
+    if not Send12 then
+        showNotification("❌ Error", "WebSocket does not support sending", 3, true)
+
+        return false
+    end
+
+    local json10 = HttpService:JSONEncode({
+        type = "new_duel",
+        data = data7,
+    })
+    local ok16, result72 = pcall(function()
+        Send12(runtimeState.socketConnection, json10)
+    end)
+
+    if ok16 then
+        showNotification(
+            "✅ Gear Publicado",
+            string.format("%s added to the PvP list", gearName),
+            2
+        )
+
+        return true
+    end
+
+    showNotification("❌ Error", "Failed to send: " .. tostring(result72), 3, true)
+
+    return false
+end
+sendGearToTradeAPI = function(gearName2)
+    if not runtimeState.tryBeginListing() then return false end
+    if runtimeState.isPremiumUsername(LocalPlayer.Name) then
+        runtimeState.rememberPremiumListing(LocalPlayer.Name)
+    end
+
+    if not runtimeState.isSocketConnected then
+        showNotification("❌ WebSocket Error", "No server connection", 3, true)
+
+        return false
+    end
+
+    local id3 = "local_gear_" .. tostring(os.time()) .. "_" .. tostring(math.random(10000, 99999))
+
+    runtimeState.cachedAnimalAssets[id3] = true
+
+    local data8 = {
+        userId = LocalPlayer.UserId,
+        username = LocalPlayer.Name,
+        animal = gearName2,
+        status = "looking",
+        animalDisplayName = " " .. gearName2 .. " ",
+        rarity = "Gear",
+        genText = "",
+        mutation = "None",
+        traits = "None",
+        type = "gear",
+        timestamp = os.time(),
+    }
+
+    table.insert(runtimeState.tradeListings, 1, {
+        id = id3,
+        userId = LocalPlayer.UserId,
+        username = LocalPlayer.Name,
+        animal = gearName2,
+        status = "looking",
+        animalDisplayName = " " .. gearName2 .. " ",
+        rarity = "Gear",
+        genText = " Gear",
+        mutation = "None",
+        traits = "None",
+        type = "gear",
+        timestamp = os.time(),
+    })
+
+    if #runtimeState.tradeListings > 24 then
+        table.remove(runtimeState.tradeListings)
+    end
+
+    if
+        not runtimeState.isInterfacePaused
+        and runtimeState.isTradeFinderOpen
+        and runtimeState.parent12
+    then
+        updateTradePlayersListIncremental()
+    end
+
+    local Send13 = runtimeState.socketConnection.Send or runtimeState.socketConnection.send
+
+    if not Send13 then
+        showNotification("❌ Error", "WebSocket does not support sending", 3, true)
+        runtimeState.cachedAnimalAssets[id3] = nil
+
+        return false
+    end
+
+    local json11 = HttpService:JSONEncode({
+        type = "new_trade",
+        data = data8,
+    })
+    local ok17, result73 = pcall(function()
+        Send13(runtimeState.socketConnection, json11)
+    end)
+
+    if ok17 then
+        runtimeState.cachedAnimalAssets[id3] = nil
+        showNotification(
+            "✅ Gear Publicado",
+            string.format("%s added to the list de Trades", gearName2),
+            2
+        )
+
+        return true
+    end
+
+    showNotification("❌ Error", "Failed to send: " .. tostring(result73), 3, true)
+    runtimeState.cachedAnimalAssets[id3] = nil
+
+    return false
+end
+
+runtimeState.collectVisiblePlotAnimals = function(plot)
+    local Debris2 = workspace:FindFirstChild("Debris")
+
+    if not Debris2 then
+        return {}
+    end
+
+    local entries22 = {}
+
+    for _40, child12 in pairs(Debris2:GetChildren()) do
+        if child12.Name == "FastOverheadTemplate" then
+            local AnimalOverhead = child12:FindFirstChild("AnimalOverhead")
+
+            if AnimalOverhead then
+                local Generation = AnimalOverhead:FindFirstChild("Generation")
+                local DisplayName = AnimalOverhead:FindFirstChild("DisplayName")
+
+                if DisplayName and DisplayName:IsA("TextLabel") then
+                    local Text = DisplayName.Text or ""
+                    local result692 = string.gsub(string.lower(Text), "%s+", "")
+                    local result702 = string.gsub(string.lower(plot), "%s+", "")
+
+                    if string.find(result692, result702) or string.find(result702, result692) then
+                        local generation = ""
+
+                        if Generation then
+                            if Generation:IsA("TextLabel") then
+                                generation = Generation.Text or ""
+                            end
+                        end
+
+                        table.insert(entries22, {
+                            Generation = generation,
+                            DisplayName = Text,
+                            OriginalName = plot,
+                        })
+                    end
+                end
+            end
+        end
+    end
+
+    return entries22
+end
+
+showAnimalSelectionMenuForChat = function(parent6, onSelected2)
+    if runtimeState.isPvpFinderOpen and runtimeState.parent11 then
+        runtimeState.parent11:Destroy()
+        runtimeState.parent11 = nil
+        runtimeState.isPvpFinderOpen = false
+    end
+
+    if runtimeState.isTradeFinderOpen and runtimeState.parent12 then
+        runtimeState.parent12:Destroy()
+        runtimeState.parent12 = nil
+        runtimeState.isTradeFinderOpen = false
+    end
+
+    local aquaticSettings2 = {
+        Aquatic = "rbxassetid://100987404805977",
+        ["Bunny Basket"] = "rbxassetid://103854752453800",
+        Candy = "rbxassetid://95295980395057",
+        Christmas = "rbxassetid://82581266228221",
+        Cursed = "rbxassetid://103442397385310",
+        Cyber = "rbxassetid://70704569365791",
+        Diamond = "rbxassetid://129081602059395",
+        Divine = "rbxassetid://123619895457714",
+        Easter = "rbxassetid://101004973484528",
+        Galaxy = "rbxassetid://106862562813227",
+        Gingerbread = "rbxassetid://85315107374050",
+        Gold = "rbxassetid://80252148814852",
+        Halloween = "rbxassetid://78069578479722",
+        Headless = "rbxassetid://127794717088326",
+        ["John Pork"] = "rbxassetid://103526057900666",
+        Lava = "rbxassetid://97577086368828",
+        Lucky = "rbxassetid://99633507283702",
+        Meowl = "rbxassetid://106055459107464",
+        ["Pot of Gold"] = "rbxassetid://104285709377050",
+        Radioactive = "rbxassetid://102411245785930",
+        Rainbow = "rbxassetid://131742943178952",
+        Octo = "rbxassetid://117203223532989",
+        Rose = "rbxassetid://87697470314885",
+        Skibidi = "rbxassetid://115813831981880",
+        Spyder = "rbxassetid://119443420474301",
+        Strawberry = "rbxassetid://121254385285365",
+        Summer = "rbxassetid://121389162032475",
+        Taco = "rbxassetid://109613830616820",
+        Valentines = "rbxassetid://72064872429166",
+        YinYang = "rbxassetid://123280721293513",
+    }
+    local entries23 = {}
+    local ok18, result74 = pcall(function() end)
+
+    if ok18 and result74 then
+        local isEnabled9 = false
+        local Index
+
+        pcall(function()
+            Index = require(runtimeState.ReplicatedStorage3.Datas.Index)
+            isEnabled9 = true
+        end)
+
+        if isEnabled9 and Index then
+            for name3 in pairs(Index) do
+                if aquaticSettings2[name3] then
+                    local isEnabled10 = false
+
+                    pcall(function()
+                        isEnabled10 = runtimeState.BaseSkins.Owns(result74, name3)
+                    end)
+
+                    if isEnabled10 then
+                        table.insert(entries23, {
+                            name = name3,
+                            image = aquaticSettings2[name3],
+                        })
+                    end
+                end
+            end
+        end
+    end
+
+    local chatAnimalSelectionGUI = Instance.new("ScreenGui")
+
+    chatAnimalSelectionGUI.Name = "ChatAnimalSelectionGUI"
+    chatAnimalSelectionGUI.Parent = runtimeState.zlChat
+    chatAnimalSelectionGUI.ResetOnSpawn = false
+
+    local parent52 = Instance.new("Frame")
+
+    parent52.Size = UDim2.new(1, 0, 1, 0)
+    parent52.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    parent52.BackgroundTransparency = 0.6
+    parent52.Parent = chatAnimalSelectionGUI
+
+    local textLabel8 = Instance.new("TextLabel")
+
+    textLabel8.Size = UDim2.new(1, 0, 0, 50)
+    textLabel8.Position = UDim2.new(0, 0, 0, 0)
+    textLabel8.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+    textLabel8.BackgroundTransparency = 0.2
+    textLabel8.Text = "🎴 Selecciona para " .. onSelected2
+    textLabel8.TextColor3 = Color3.fromRGB(100, 200, 255)
+    textLabel8.TextSize = 14
+    textLabel8.Font = Enum.Font.GothamBold
+    textLabel8.Parent = parent52
+
+    local parent53 = Instance.new("ScrollingFrame")
+
+    parent53.Size = UDim2.new(0.8, 0, 0.7, 0)
+    parent53.Position = UDim2.new(0.5, 0, 0.55, 0)
+    parent53.AnchorPoint = Vector2.new(0.5, 0.5)
+    parent53.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+    parent53.BackgroundTransparency = 0.3
+    parent53.BorderSizePixel = 0
+    parent53.ScrollBarThickness = 6
+    parent53.CanvasSize = UDim2.new(0, 0, 0, 0)
+    parent53.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    parent53.Parent = parent52
+
+    local uiGridLayout = Instance.new("UIGridLayout")
+
+    uiGridLayout.CellSize = UDim2.new(0.23, 0, 0, 185)
+    uiGridLayout.CellPadding = UDim2.new(0.02, 0, 0.02, 0)
+    uiGridLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    uiGridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    uiGridLayout.Parent = parent53
+
+    local uiPadding7 = Instance.new("UIPadding")
+
+    uiPadding7.PaddingTop = UDim.new(0, 10)
+    uiPadding7.Parent = parent53
+
+    local function createFrame3(animal4, image, parent54, layoutOrder6)
+        local parent55 = Instance.new("Frame")
+
+        parent55.BackgroundTransparency = 1
+        parent55.LayoutOrder = layoutOrder6
+        parent55.Parent = parent54
+
+        local parent56 = Instance.new("Frame")
+
+        parent56.Size = UDim2.new(1, 0, 0.75, 0)
+        parent56.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+        parent56.BackgroundTransparency = 0.3
+        parent56.BorderSizePixel = 1
+        parent56.BorderColor3 = Color3.fromRGB(80, 80, 80)
+        parent56.Parent = parent55
+
+        local uiCorner32 = Instance.new("UICorner")
+
+        uiCorner32.CornerRadius = UDim.new(0, 8)
+        uiCorner32.Parent = parent56
+
+        local imageLabel2 = Instance.new("ImageLabel")
+
+        imageLabel2.Size = UDim2.new(0.8, 0, 0.8, 0)
+        imageLabel2.Position = UDim2.new(0.5, 0, 0.5, 0)
+        imageLabel2.AnchorPoint = Vector2.new(0.5, 0.5)
+        imageLabel2.BackgroundTransparency = 1
+        imageLabel2.Image = image
+        imageLabel2.ScaleType = Enum.ScaleType.Fit
+        imageLabel2.Parent = parent56
+
+        local textLabel9 = Instance.new("TextLabel")
+
+        textLabel9.Size = UDim2.new(1, 0, 0, 25)
+        textLabel9.Position = UDim2.new(0, 0, 0.78, 0)
+        textLabel9.BackgroundTransparency = 1
+        textLabel9.Text = "✨ " .. animal4
+        textLabel9.TextColor3 = Color3.fromRGB(255, 100, 255)
+        textLabel9.TextSize = 11
+        textLabel9.Font = Enum.Font.GothamBold
+        textLabel9.TextXAlignment = Enum.TextXAlignment.Center
+        textLabel9.TextTruncate = Enum.TextTruncate.AtEnd
+        textLabel9.Parent = parent55
+
+        local enviarALCHATButton = Instance.new("TextButton")
+
+        enviarALCHATButton.Size = UDim2.new(0.8, 0, 0.18, 0)
+        enviarALCHATButton.Position = UDim2.new(0.5, 0, 0.88, 0)
+        enviarALCHATButton.AnchorPoint = Vector2.new(0.5, 0.5)
+        enviarALCHATButton.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+        enviarALCHATButton.Text = "💬 SEND TO CHAT"
+        enviarALCHATButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+        enviarALCHATButton.Font = Enum.Font.GothamBold
+        enviarALCHATButton.TextScaled = true
+        enviarALCHATButton.Parent = parent55
+
+        local uiCorner33 = Instance.new("UICorner")
+
+        uiCorner33.CornerRadius = UDim.new(0, 6)
+        uiCorner33.Parent = enviarALCHATButton
+        enviarALCHATButton.MouseButton1Click:Connect(function()
+            enviarALCHATButton.Text = "✅ ENVIADO!"
+            enviarALCHATButton.BackgroundColor3 = Color3.fromRGB(40, 167, 69)
+
+            local result712 = runtimeState.entries9[parent6]
+
+            if result712 and result712.Parent then
+                local animalSettings = {
+                    animal = animal4,
+                    displayName = "✨ " .. animal4 .. " (Skin)",
+                    rarity = "Skin",
+                    genText = "🌟 Skin",
+                    mutation = "None",
+                    traits = "None",
+                    userId = LocalPlayer.UserId,
+                    username = LocalPlayer.Name,
+                }
+                local chatCallback = getChatCallback(result712)
+
+                if chatCallback then
+                    chatCallback(animalSettings)
+                    showNotification("✅ Enviado", "Skin compartida con " .. onSelected2, 2)
+                else
+                    print("❌ ERROR: sendCard es nil - callback no encontrado")
+                    showNotification("❌ Error", "Could not enviar la tarjeta", 3, true)
+                end
+            end
+
+            task.wait(0.5)
+
+            if chatAnimalSelectionGUI and chatAnimalSelectionGUI.Parent then
+                chatAnimalSelectionGUI:Destroy()
+            end
+
+            local result722 = runtimeState.entries9[parent6]
+
+            if result722 then
+                result722.Visible = true
+            end
+        end)
+
+        return parent55
+    end
+    local function createFrame22(value51, parent57, layoutOrder7)
+        if not value51:IsA("Model") then
+            return
+        end
+
+        local parent58 = Instance.new("Frame")
+
+        parent58.BackgroundTransparency = 1
+        parent58.LayoutOrder = layoutOrder7
+        parent58.Parent = parent57
+
+        local parent59 = Instance.new("ViewportFrame")
+
+        parent59.Size = UDim2.new(1, 0, 0.75, 0)
+        parent59.BackgroundTransparency = 1
+        parent59.BorderSizePixel = 0
+        parent59.Parent = parent58
+
+        local sendToChatButton = Instance.new("TextButton")
+
+        sendToChatButton.Name = "SendToChatButton"
+        sendToChatButton.Size = UDim2.new(0.8, 0, 0.18, 0)
+        sendToChatButton.Position = UDim2.new(0.5, 0, 0.88, 0)
+        sendToChatButton.AnchorPoint = Vector2.new(0.5, 0.5)
+        sendToChatButton.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+        sendToChatButton.Text = "💬 SEND TO CHAT"
+        sendToChatButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+        sendToChatButton.Font = Enum.Font.GothamBold
+        sendToChatButton.TextScaled = true
+        sendToChatButton.Parent = parent58
+
+        local uiCorner34 = Instance.new("UICorner")
+
+        uiCorner34.CornerRadius = UDim.new(0, 6)
+        uiCorner34.Parent = sendToChatButton
+
+        local parent60 = Instance.new("WorldModel")
+
+        parent60.Parent = parent59
+
+        local currentCamera2 = Instance.new("Camera")
+
+        currentCamera2.FieldOfView = 70
+        currentCamera2.Parent = parent59
+        parent59.CurrentCamera = currentCamera2
+
+        local clone3 = value51:Clone()
+
+        clone3:PivotTo(CFrame.new(0, 0, 0) * CFrame.Angles(0, math.rad(180), 0))
+        clone3.Parent = parent60
+
+        local Humanoid = value51:FindFirstChildOfClass("Humanoid")
+            or value51:FindFirstChildOfClass("AnimationController")
+        local Humanoid2 = clone3:FindFirstChildOfClass("Humanoid")
+            or clone3:FindFirstChildOfClass("AnimationController")
+
+        if Humanoid and Humanoid2 then
+            task.spawn(function()
+                local Animator = Humanoid2:FindFirstChildOfClass("Animator")
+                    or Instance.new("Animator", Humanoid2)
+
+                RunService.Heartbeat:Wait()
+
+                for _41, value19 in pairs(Humanoid:GetPlayingAnimationTracks()) do
+                    local result732 = Animator:LoadAnimation(value19.Animation)
+
+                    result732.Looped = true
+                    result732:Play()
+                    result732.TimePosition = value19.TimePosition
+                end
+            end)
+        end
+
+        local _42, result742 = clone3:GetBoundingBox()
+
+        currentCamera2.CFrame = CFrame.new(
+            Vector3.new(0, result742.Y / 2, math.max(result742.X, result742.Y, result742.Z) * 1.3),
+            Vector3.new(0, result742.Y / 2, 0)
+        )
+
+        local textButton2 = Instance.new("TextButton")
+
+        textButton2.Size = UDim2.new(1, 0, 1, 0)
+        textButton2.BackgroundTransparency = 1
+        textButton2.Text = ""
+        textButton2.Parent = parent59
+
+        local tweenInfo2 = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+        local currentCamera22
+        local tween
+        local sendToChatButton2
+
+        textButton2.Activated:Connect(function()
+            if currentCamera22 == currentCamera2 then
+                TweenService:Create(currentCamera2, tweenInfo2, {
+                    FieldOfView = 70,
+                }):Play()
+                sendToChatButton.Visible = false
+                currentCamera22 = nil
+            else
+                if currentCamera22 then
+                    tween:Play()
+
+                    if sendToChatButton2 then
+                        sendToChatButton2.Visible = false
+                    end
+                end
+
+                TweenService:Create(currentCamera2, tweenInfo2, {
+                    FieldOfView = 45,
+                }):Play()
+                sendToChatButton.Visible = true
+                currentCamera22 = currentCamera2
+                tween = TweenService:Create(currentCamera2, tweenInfo2, {
+                    FieldOfView = 70,
+                })
+                sendToChatButton2 = sendToChatButton
+            end
+        end)
+        sendToChatButton.MouseButton1Click:Connect(function()
+            local result75 = runtimeState.collectAnimalListingData(value51.Name)
+
+            if result75 then
+                sendToChatButton.Text = "✅ ENVIADO!"
+                sendToChatButton.BackgroundColor3 = Color3.fromRGB(40, 167, 69)
+
+                local result76 = runtimeState.entries9[parent6]
+
+                if result76 and result76.Parent then
+                    local animalSettings2 = {
+                        animal = result75.modelName,
+                        displayName = result75.name,
+                        rarity = result75.rarity,
+                        genText = result75.genText,
+                        mutation = result75.mutation,
+                        traits = result75.traits,
+                        userId = LocalPlayer.UserId,
+                        username = LocalPlayer.Name,
+                    }
+                    local chatCallback2 = getChatCallback(result76)
+
+                    if chatCallback2 then
+                        chatCallback2(animalSettings2)
+                        showNotification("✅ Enviado", "Animal compartido con " .. onSelected2, 2)
+                    else
+                        print("❌ ERROR: sendCard es nil - callback no encontrado")
+                        showNotification("❌ Error", "Could not enviar la tarjeta", 3, true)
+                    end
+                end
+            end
+
+            task.wait(0.5)
+
+            if chatAnimalSelectionGUI and chatAnimalSelectionGUI.Parent then
+                chatAnimalSelectionGUI:Destroy()
+            end
+
+            local result77 = runtimeState.entries9[parent6]
+
+            if result77 then
+                result77.Visible = true
+            end
+        end)
+
+        return parent58
+    end
+
+    local counter6 = 1
+
+    for _43, value20 in ipairs(entries23) do
+        createFrame3(value20.name, value20.image, parent53, counter6)
+        counter6 += 1
+    end
+
+    local playerPlot2 = findPlayerPlot(LocalPlayer.Name)
+    local friendPanelSettings2 = {
+        FriendPanel = true,
+        CashPad = true,
+        Cash = true,
+        PlotSign = true,
+        Plotsign = true,
+        Model = true,
+    }
+
+    if playerPlot2 then
+        local counter7 = 0
+
+        for _44, child13 in ipairs(playerPlot2:GetChildren()) do
+            if child13:IsA("Model") and not friendPanelSettings2[child13.Name] then
+                createFrame22(child13, parent53, counter6)
+                counter6 += 1
+                counter7 += 1
+            end
+        end
+
+        if counter7 == 0 and #entries23 == 0 then
+            local textLabel10 = Instance.new("TextLabel")
+
+            textLabel10.Size = UDim2.new(1, 0, 0, 50)
+            textLabel10.Position = UDim2.new(0, 0, 0.5, -25)
+            textLabel10.Text = "No se encontraron animales o skins en tu inventario"
+            textLabel10.TextColor3 = Color3.fromRGB(255, 255, 255)
+            textLabel10.TextSize = 14
+            textLabel10.BackgroundTransparency = 1
+            textLabel10.Parent = parent53
+        end
+    elseif #entries23 == 0 then
+        local noSeEncontrTuParcelaLabel = Instance.new("TextLabel")
+
+        noSeEncontrTuParcelaLabel.Size = UDim2.new(1, 0, 0, 50)
+        noSeEncontrTuParcelaLabel.Position = UDim2.new(0, 0, 0.5, -25)
+        noSeEncontrTuParcelaLabel.Text = "Your plot was not found"
+        noSeEncontrTuParcelaLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+        noSeEncontrTuParcelaLabel.TextSize = 14
+        noSeEncontrTuParcelaLabel.BackgroundTransparency = 1
+        noSeEncontrTuParcelaLabel.Parent = parent53
+    end
+
+    local parent61 = Instance.new("TextButton")
+
+    parent61.Size = UDim2.new(0, 40, 0, 40)
+    parent61.Position = UDim2.new(1, -50, 0, 10)
+    parent61.Text = "X"
+    parent61.TextColor3 = Color3.new(1, 1, 1)
+    parent61.TextSize = 20
+    parent61.Font = Enum.Font.GothamBold
+    parent61.BackgroundColor3 = Color3.fromRGB(220, 53, 69)
+    parent61.BorderSizePixel = 0
+    parent61.ZIndex = 100
+    parent61.Parent = parent52
+
+    local uiCorner35 = Instance.new("UICorner")
+
+    uiCorner35.CornerRadius = UDim.new(0, 8)
+    uiCorner35.Parent = parent61
+    parent61.MouseButton1Click:Connect(function()
+        if chatAnimalSelectionGUI then
+            if chatAnimalSelectionGUI.Parent then
+                chatAnimalSelectionGUI:Destroy()
+            end
+        end
+
+        local result78 = runtimeState.entries9[parent6]
+
+        if result78 then
+            result78.Visible = true
+        end
+    end)
+end
+
+runtimeState.showPlotInventoryWindow = function(onSelected3)
+    -- Keep FUA8 panel; only hide it while picking a brainrot
+    pcall(function()
+        if runtimeState.fua8 and runtimeState.fua8.main then
+            runtimeState.fua8.main.Visible = false
+            runtimeState.fua8.mainVisible = false
+        end
+    end)
+
+    local playerOwnedSkinsFromGUI = getPlayerOwnedSkinsFromGUI()
+
+    getPlayerOwnedSkinsFromGUI(true)
+
+    local plotInventoryGUI = Instance.new("ScreenGui")
+
+    plotInventoryGUI.Name = "PlotInventoryGUI"
+    plotInventoryGUI.Parent = runtimeState.zlChat
+    plotInventoryGUI.ResetOnSpawn = false
+    plotInventoryGUI.IgnoreGuiInset = true
+    plotInventoryGUI.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+    -- dim backdrop
+    local backdrop = Instance.new("Frame")
+    backdrop.Name = "Backdrop"
+    backdrop.Size = UDim2.new(1, 0, 1, 0)
+    backdrop.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    backdrop.BackgroundTransparency = 0.45
+    backdrop.BorderSizePixel = 0
+    backdrop.ZIndex = 50
+    backdrop.Parent = plotInventoryGUI
+
+    local shell = Instance.new("Frame")
+    shell.Name = "Shell"
+    shell.AnchorPoint = Vector2.new(0.5, 0.5)
+    shell.Size = UDim2.new(0.72, 0, 0.78, 0)
+    shell.Position = UDim2.new(0.5, 0, 0.5, 0)
+    shell.BackgroundColor3 = Color3.fromRGB(32, 30, 38)
+    shell.BackgroundTransparency = 0.05
+    shell.BorderSizePixel = 0
+    shell.ZIndex = 60
+    shell.Parent = plotInventoryGUI
+    local shellCorner = Instance.new("UICorner")
+    shellCorner.CornerRadius = UDim.new(0, 14)
+    shellCorner.Parent = shell
+    local shellStroke = Instance.new("UIStroke")
+    shellStroke.Color = Color3.fromRGB(220, 55, 65)
+    shellStroke.Thickness = 1.4
+    shellStroke.Transparency = 0.35
+    shellStroke.Parent = shell
+
+    local headerBar = Instance.new("Frame")
+    headerBar.Size = UDim2.new(1, 0, 0, 48)
+    headerBar.BackgroundColor3 = Color3.fromRGB(42, 40, 50)
+    headerBar.BackgroundTransparency = 0.1
+    headerBar.BorderSizePixel = 0
+    headerBar.ZIndex = 61
+    headerBar.Parent = shell
+    local headerCorner = Instance.new("UICorner")
+    headerCorner.CornerRadius = UDim.new(0, 14)
+    headerCorner.Parent = headerBar
+
+    local headerTitle = Instance.new("TextLabel")
+    headerTitle.Size = UDim2.new(1, -60, 1, 0)
+    headerTitle.Position = UDim2.new(0, 16, 0, 0)
+    headerTitle.BackgroundTransparency = 1
+    headerTitle.Text = onSelected3 and "POST BRAINROT · TRADE" or "POST BRAINROT · DUELS"
+    headerTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+    headerTitle.Font = Enum.Font.GothamBlack
+    headerTitle.TextSize = 16
+    headerTitle.TextXAlignment = Enum.TextXAlignment.Left
+    headerTitle.ZIndex = 62
+    headerTitle.Parent = headerBar
+
+    local parent62 = Instance.new("ScrollingFrame")
+
+    parent62.Size = UDim2.new(1, -20, 1, -64)
+    parent62.Position = UDim2.new(0, 10, 0, 54)
+    parent62.BackgroundColor3 = Color3.fromRGB(28, 26, 34)
+    parent62.BackgroundTransparency = 0.2
+    parent62.BorderSizePixel = 0
+    parent62.ScrollBarThickness = 6
+    parent62.ScrollBarImageColor3 = Color3.fromRGB(220, 45, 55)
+    parent62.CanvasSize = UDim2.new(0, 0, 0, 0)
+    parent62.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    parent62.ZIndex = 61
+    parent62.Parent = shell
+    local scrollCorner = Instance.new("UICorner")
+    scrollCorner.CornerRadius = UDim.new(0, 10)
+    scrollCorner.Parent = parent62
+
+    local uiGridLayout2 = Instance.new("UIGridLayout")
+
+    uiGridLayout2.CellSize = UDim2.new(0.23, 0, 0, 185)
+    uiGridLayout2.CellPadding = UDim2.new(0.02, 0, 0.02, 0)
+    uiGridLayout2.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    uiGridLayout2.SortOrder = Enum.SortOrder.LayoutOrder
+    uiGridLayout2.Parent = parent62
+
+    local uiPadding8 = Instance.new("UIPadding")
+
+    uiPadding8.PaddingTop = UDim.new(0, 10)
+    uiPadding8.Parent = parent62
+
+    local function createFrame4(value52, image2, parent63, layoutOrder8)
+        local parent64 = Instance.new("Frame")
+
+        parent64.BackgroundTransparency = 1
+        parent64.LayoutOrder = layoutOrder8
+        parent64.Parent = parent63
+
+        local parent65 = Instance.new("Frame")
+
+        parent65.Size = UDim2.new(1, 0, 0.75, 0)
+        parent65.BackgroundColor3 = Color3.fromRGB(48, 48, 58)
+        parent65.BackgroundTransparency = 0.05
+        parent65.BorderSizePixel = 0
+        parent65.Parent = parent64
+
+        local uiCorner36 = Instance.new("UICorner")
+
+        uiCorner36.CornerRadius = UDim.new(0, 10)
+        uiCorner36.Parent = parent65
+        local cardStroke = Instance.new("UIStroke")
+        cardStroke.Color = Color3.fromRGB(90, 90, 110)
+        cardStroke.Thickness = 1
+        cardStroke.Transparency = 0.35
+        cardStroke.Parent = parent65
+
+        local imageLabel3 = Instance.new("ImageLabel")
+
+        imageLabel3.Size = UDim2.new(0.8, 0, 0.8, 0)
+        imageLabel3.Position = UDim2.new(0.5, 0, 0.5, 0)
+        imageLabel3.AnchorPoint = Vector2.new(0.5, 0.5)
+        imageLabel3.BackgroundTransparency = 1
+        imageLabel3.Image = image2
+        imageLabel3.ScaleType = Enum.ScaleType.Fit
+        imageLabel3.Parent = parent65
+
+        local textLabel11 = Instance.new("TextLabel")
+
+        textLabel11.Size = UDim2.new(1, -4, 0, 25)
+        textLabel11.Position = UDim2.new(0, 2, 0.76, 0)
+        textLabel11.BackgroundTransparency = 1
+        textLabel11.Text = tostring(value52)
+        textLabel11.TextColor3 = Color3.fromRGB(255, 255, 255)
+        textLabel11.TextSize = 12
+        textLabel11.Font = Enum.Font.GothamBold
+        textLabel11.TextXAlignment = Enum.TextXAlignment.Center
+        textLabel11.TextTruncate = Enum.TextTruncate.AtEnd
+        textLabel11.Parent = parent64
+
+        local parent66 = Instance.new("TextButton")
+
+        parent66.Size = UDim2.new(0.85, 0, 0.16, 0)
+        parent66.Position = UDim2.new(0.5, 0, 0.9, 0)
+        parent66.AnchorPoint = Vector2.new(0.5, 0.5)
+        parent66.BackgroundColor3 = Color3.fromRGB(200, 45, 55)
+
+        local result79, result80, result81 = runtimeState.canPublishListing()
+
+        if result79 then
+            parent66.Text = onSelected3 and "📦 OFFER" or "⚔️ ADD"
+        else
+            parent66.Text = string.format("⏳ %d:%02d", result80, result81)
+        end
+
+        parent66.TextColor3 = Color3.fromRGB(255, 255, 255)
+        parent66.Font = Enum.Font.GothamBold
+        parent66.TextScaled = true
+        parent66.Parent = parent64
+
+        local uiCorner37 = Instance.new("UICorner")
+
+        uiCorner37.CornerRadius = UDim.new(0, 6)
+        uiCorner37.Parent = parent66
+        task.spawn(function()
+            while parent66 do
+                if not parent66.Parent then
+                    break
+                end
+
+                local result82, result83, result84 = runtimeState.canPublishListing()
+
+                if not result82 then
+                    parent66.Text = string.format("⏳ %d:%02d", result83, result84)
+                    parent66.BackgroundColor3 = Color3.fromRGB(255, 193, 7)
+                elseif parent66.Text ~= (onSelected3 and "📦 OFFER" or "⚔️ ADD") then
+                    parent66.Text = onSelected3 and "📦 OFFER" or "⚔️ ADD"
+                    parent66.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+                end
+
+                task.wait(1)
+            end
+        end)
+        parent66.MouseButton1Click:Connect(function()
+            local result85, result86, result87 = runtimeState.canPublishListing()
+
+            if not result85 then
+                showNotification(
+                    "⏳ Global cooldown",
+                    string.format("Wait %d:%02d before adding another item", result86, result87),
+                    3
+                )
+
+                return
+            end
+
+            parent66.Text = onSelected3 and "✅ OFFERED!" or "✅ ADDED!"
+            parent66.BackgroundColor3 = Color3.fromRGB(40, 167, 69)
+            showNotification("✨ Skin added", "Added: " .. value52, 2)
+            task.spawn(function()
+                if onSelected3 then
+                    sendSkinToTradeAPI(value52)
+                else
+                    sendSkinToPvPAPI(value52)
+                end
+            end)
+            task.wait(0.5)
+
+            if plotInventoryGUI and plotInventoryGUI.Parent then
+                plotInventoryGUI:Destroy()
+                task.wait(0.5)
+
+                if not onSelected3 then
+                    openPvPFinder()
+
+                    return
+                end
+
+                openTradeFinder()
+
+                return
+            else
+                task.wait(0.5)
+
+                if onSelected3 then
+                    openTradeFinder()
+                else
+                    openPvPFinder()
+                end
+            end
+        end)
+
+        return parent64
+    end
+    local function createFrame23(value53, image3, parent67, layoutOrder9)
+        local parent68 = Instance.new("Frame")
+
+        parent68.BackgroundTransparency = 1
+        parent68.LayoutOrder = layoutOrder9
+        parent68.Parent = parent67
+
+        local parent69 = Instance.new("Frame")
+
+        parent69.Size = UDim2.new(1, 0, 0.75, 0)
+        parent69.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+        parent69.BackgroundTransparency = 0.3
+        parent69.BorderSizePixel = 1
+        parent69.BorderColor3 = Color3.fromRGB(80, 80, 80)
+        parent69.Parent = parent68
+
+        local uiCorner38 = Instance.new("UICorner")
+
+        uiCorner38.CornerRadius = UDim.new(0, 8)
+        uiCorner38.Parent = parent69
+
+        local imageLabel4 = Instance.new("ImageLabel")
+
+        imageLabel4.Size = UDim2.new(0.8, 0, 0.8, 0)
+        imageLabel4.Position = UDim2.new(0.5, 0, 0.5, 0)
+        imageLabel4.AnchorPoint = Vector2.new(0.5, 0.5)
+        imageLabel4.BackgroundTransparency = 1
+        imageLabel4.Image = image3
+        imageLabel4.ScaleType = Enum.ScaleType.Fit
+        imageLabel4.Parent = parent69
+
+        local textLabel12 = Instance.new("TextLabel")
+
+        textLabel12.Size = UDim2.new(1, 0, 0, 25)
+        textLabel12.Position = UDim2.new(0, 0, 0.78, 0)
+        textLabel12.BackgroundTransparency = 1
+        textLabel12.Text = " " .. value53
+        textLabel12.TextColor3 = Color3.fromRGB(100, 200, 255)
+        textLabel12.TextSize = 10
+        textLabel12.Font = Enum.Font.GothamBold
+        textLabel12.TextXAlignment = Enum.TextXAlignment.Center
+        textLabel12.TextTruncate = Enum.TextTruncate.AtEnd
+        textLabel12.Parent = parent68
+
+        local parent70 = Instance.new("TextButton")
+
+        parent70.Size = UDim2.new(0.8, 0, 0.18, 0)
+        parent70.Position = UDim2.new(0.5, 0, 0.88, 0)
+        parent70.AnchorPoint = Vector2.new(0.5, 0.5)
+        parent70.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+
+        local result88, result89, result90 = runtimeState.canPublishListing()
+
+        if result88 then
+            parent70.Text = onSelected3 and "📦 OFFER" or "⚔️ ADD"
+        else
+            parent70.Text = string.format("⏳ %d:%02d", result89, result90)
+        end
+
+        parent70.TextColor3 = Color3.fromRGB(255, 255, 255)
+        parent70.Font = Enum.Font.GothamBold
+        parent70.TextScaled = true
+        parent70.Parent = parent68
+
+        local uiCorner39 = Instance.new("UICorner")
+
+        uiCorner39.CornerRadius = UDim.new(0, 6)
+        uiCorner39.Parent = parent70
+        task.spawn(function()
+            while parent70 and parent70.Parent do
+                local result91, result92, result93 = runtimeState.canPublishListing()
+
+                if not result91 then
+                    parent70.Text = string.format("⏳ %d:%02d", result92, result93)
+                    parent70.BackgroundColor3 = Color3.fromRGB(255, 193, 7)
+                elseif parent70.Text ~= (onSelected3 and "📦 OFFER" or "⚔️ ADD") then
+                    parent70.Text = onSelected3 and "OFFER" or "ADD"
+                    parent70.BackgroundColor3 = Color3.fromRGB(200, 45, 55)
+                end
+
+                task.wait(1)
+            end
+        end)
+        parent70.MouseButton1Click:Connect(function()
+            local result94, result95, result96 = runtimeState.canPublishListing()
+
+            if not result94 then
+                showNotification(
+                    "⏳ Global cooldown",
+                    string.format("Wait %d:%02d before adding another item", result95, result96),
+                    3
+                )
+
+                return
+            end
+
+            parent70.Text = onSelected3 and "✅ OFFERED!" or "✅ ADDED!"
+            parent70.BackgroundColor3 = Color3.fromRGB(40, 167, 69)
+            showNotification("🔧 Gear added", "Added: " .. value53, 2)
+            task.spawn(function()
+                if onSelected3 then
+                    sendGearToTradeAPI(value53)
+                else
+                    sendGearToPvPAPI(value53)
+                end
+            end)
+            task.wait(0.5)
+
+            if plotInventoryGUI and plotInventoryGUI.Parent then
+                plotInventoryGUI:Destroy()
+            end
+
+            task.wait(0.5)
+
+            if onSelected3 then
+                openTradeFinder()
+            else
+                openPvPFinder()
+            end
+        end)
+
+        return parent68
+    end
+    local function createFrame32(value54, parent71, layoutOrder10)
+        if not value54:IsA("Model") then
+            return
+        end
+
+        local parent72 = Instance.new("Frame")
+
+        parent72.BackgroundTransparency = 1
+        parent72.LayoutOrder = layoutOrder10
+        parent72.Parent = parent71
+
+        local parent73 = Instance.new("ViewportFrame")
+
+        parent73.Size = UDim2.new(1, 0, 0.74, 0)
+        parent73.BackgroundColor3 = Color3.fromRGB(48, 48, 58)
+        parent73.BackgroundTransparency = 0.05
+        parent73.BorderSizePixel = 0
+        parent73.Parent = parent72
+        local vpCorner = Instance.new("UICorner")
+        vpCorner.CornerRadius = UDim.new(0, 10)
+        vpCorner.Parent = parent73
+        local vpStroke = Instance.new("UIStroke")
+        vpStroke.Color = Color3.fromRGB(90, 90, 110)
+        vpStroke.Thickness = 1
+        vpStroke.Transparency = 0.35
+        vpStroke.Parent = parent73
+
+        -- brainrot name (white)
+        local modelName = Instance.new("TextLabel")
+        modelName.Size = UDim2.new(1, -4, 0, 22)
+        modelName.Position = UDim2.new(0, 2, 0.76, 0)
+        modelName.BackgroundTransparency = 1
+        modelName.Text = tostring(value54.Name or "Brainrot")
+        modelName.TextColor3 = Color3.fromRGB(255, 255, 255)
+        modelName.TextSize = 12
+        modelName.Font = Enum.Font.GothamBold
+        modelName.TextXAlignment = Enum.TextXAlignment.Center
+        modelName.TextTruncate = Enum.TextTruncate.AtEnd
+        modelName.ZIndex = 5
+        modelName.Parent = parent72
+
+        local addButton = Instance.new("TextButton")
+
+        addButton.Name = "AddButton"
+        addButton.Size = UDim2.new(0.85, 0, 0.16, 0)
+        addButton.Position = UDim2.new(0.5, 0, 0.9, 0)
+        addButton.AnchorPoint = Vector2.new(0.5, 0.5)
+        addButton.BackgroundColor3 = Color3.fromRGB(200, 45, 55)
+
+        local result97, result98, result99 = runtimeState.canPublishListing()
+
+        if result97 then
+            addButton.Text = onSelected3 and "OFFER" or "ADD"
+        else
+            addButton.Text = string.format("⏳ %d:%02d", result98, result99)
+        end
+
+        addButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+        addButton.Font = Enum.Font.GothamBold
+        addButton.TextScaled = true
+        addButton.Parent = parent72
+
+        local uiCorner40 = Instance.new("UICorner")
+
+        uiCorner40.CornerRadius = UDim.new(0, 6)
+        uiCorner40.Parent = addButton
+
+        local parent74 = Instance.new("WorldModel")
+
+        parent74.Parent = parent73
+
+        local currentCamera3 = Instance.new("Camera")
+
+        currentCamera3.FieldOfView = 70
+        currentCamera3.Parent = parent73
+        parent73.CurrentCamera = currentCamera3
+
+        local clone4 = value54:Clone()
+
+        clone4:PivotTo(CFrame.new(0, 0, 0) * CFrame.Angles(0, math.rad(180), 0))
+        clone4.Parent = parent74
+
+        local Humanoid3 = value54:FindFirstChildOfClass("Humanoid")
+            or value54:FindFirstChildOfClass("AnimationController")
+        local Humanoid22 = clone4:FindFirstChildOfClass("Humanoid")
+            or clone4:FindFirstChildOfClass("AnimationController")
+
+        if Humanoid3 and Humanoid22 then
+            task.spawn(function()
+                local Animator2 = Humanoid22:FindFirstChildOfClass("Animator")
+                    or Instance.new("Animator", Humanoid22)
+
+                RunService.Heartbeat:Wait()
+
+                for _45, value21 in pairs(Humanoid3:GetPlayingAnimationTracks()) do
+                    local result100 = Animator2:LoadAnimation(value21.Animation)
+
+                    result100.Looped = true
+                    result100:Play()
+                    result100.TimePosition = value21.TimePosition
+                end
+            end)
+        end
+
+        local _46, result101 = clone4:GetBoundingBox()
+
+        currentCamera3.CFrame = CFrame.new(
+            Vector3.new(0, result101.Y / 2, math.max(result101.X, result101.Y, result101.Z) * 1.3),
+            Vector3.new(0, result101.Y / 2, 0)
+        )
+
+        local textButton3 = Instance.new("TextButton")
+
+        textButton3.Size = UDim2.new(1, 0, 1, 0)
+        textButton3.BackgroundTransparency = 1
+        textButton3.Text = ""
+        textButton3.Parent = parent73
+
+        local tweenInfo3 = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+        local currentCamera32
+        local tween2
+        local addButton2
+
+        textButton3.Activated:Connect(function()
+            if currentCamera32 == currentCamera3 then
+                TweenService:Create(currentCamera3, tweenInfo3, {
+                    FieldOfView = 70,
+                }):Play()
+                addButton.Visible = false
+                currentCamera32 = nil
+            else
+                if currentCamera32 then
+                    tween2:Play()
+
+                    if addButton2 then
+                        addButton2.Visible = false
+                    end
+                end
+
+                TweenService:Create(currentCamera3, tweenInfo3, {
+                    FieldOfView = 45,
+                }):Play()
+                addButton.Visible = true
+                currentCamera32 = currentCamera3
+                tween2 = TweenService:Create(currentCamera3, tweenInfo3, {
+                    FieldOfView = 70,
+                })
+                addButton2 = addButton
+            end
+        end)
+        task.spawn(function()
+            while addButton and addButton.Parent do
+                local result102, result103, result104 = runtimeState.canPublishListing()
+
+                if not result102 then
+                    addButton.Text = string.format("⏳ %d:%02d", result103, result104)
+                    addButton.BackgroundColor3 = Color3.fromRGB(255, 193, 7)
+                elseif addButton.Text ~= (onSelected3 and "📦 OFFER" or "⚔️ ADD") then
+                    addButton.Text = onSelected3 and "OFFER" or "ADD"
+                    addButton.BackgroundColor3 = Color3.fromRGB(200, 45, 55)
+                end
+
+                task.wait(1)
+            end
+        end)
+        addButton.MouseButton1Click:Connect(function()
+            local Name25 = value54.Name
+            local result105, result106, result107 = runtimeState.canPublishListing()
+
+            if not result105 then
+                showNotification(
+                    "⏳ Global cooldown",
+                    string.format(
+                        "Wait %d:%02d before adding another animal",
+                        result106,
+                        result107
+                    ),
+                    3
+                )
+
+                return
+            end
+
+            local result108 = runtimeState.collectVisiblePlotAnimals(Name25)
+
+            if #result108 > 0 then
+                addButton.Text = onSelected3 and "✅ OFFERED!" or "✅ ADDED!"
+                addButton.BackgroundColor3 = Color3.fromRGB(40, 167, 69)
+                showNotification("✅ Animal added", "Added: " .. result108[1].DisplayName, 2)
+            else
+                addButton.Text = onSelected3 and "✅ OFFERED!" or "✅ ADDED!"
+                addButton.BackgroundColor3 = Color3.fromRGB(255, 193, 7)
+                showNotification("⚠️ Animal added", "Added: " .. Name25, 2)
+            end
+
+            task.spawn(function()
+                if onSelected3 then
+                    sendAnimalToTradeAPI(Name25)
+                else
+                    sendAnimalToPvPAPI(Name25)
+                end
+            end)
+            task.wait(0.5)
+
+            if plotInventoryGUI and plotInventoryGUI.Parent then
+                plotInventoryGUI:Destroy()
+            end
+
+            task.wait(0.5)
+
+            if onSelected3 then
+                openTradeFinder()
+            else
+                openPvPFinder()
+            end
+        end)
+
+        return parent72
+    end
+
+    local counter8 = 1
+
+    for _47, value22 in ipairs(playerOwnedSkinsFromGUI) do
+        createFrame4(value22.name, value22.image, parent62, counter8)
+        counter8 += 1
+    end
+
+    local result109 = runtimeState.collectOwnedGear()
+
+    for _48, value23 in ipairs(result109) do
+        createFrame23(value23.name, value23.image, parent62, counter8)
+        counter8 += 1
+    end
+
+    local playerPlot3 = findPlayerPlot(LocalPlayer.Name)
+    local friendPanelSettings3 = {
+        FriendPanel = true,
+        CashPad = true,
+        Cash = true,
+        PlotSign = true,
+        Plotsign = true,
+        Model = true,
+    }
+
+    if playerPlot3 then
+        local counter9 = 0
+
+        for _49, child14 in ipairs(playerPlot3:GetChildren()) do
+            if child14:IsA("Model") and not friendPanelSettings3[child14.Name] then
+                createFrame32(child14, parent62, counter8)
+                counter8 += 1
+                counter9 += 1
+            end
+        end
+
+        if counter9 == 0 and #playerOwnedSkinsFromGUI == 0 and #result109 == 0 then
+            local textLabel13 = Instance.new("TextLabel")
+
+            textLabel13.Size = UDim2.new(1, 0, 0, 50)
+            textLabel13.Position = UDim2.new(0, 0, 0.5, -25)
+            textLabel13.Text = "No se encontraron animales, skins o gears en tu inventario"
+            textLabel13.TextColor3 = Color3.fromRGB(255, 255, 255)
+            textLabel13.TextSize = 14
+            textLabel13.BackgroundTransparency = 1
+            textLabel13.Parent = parent62
+        end
+    elseif #playerOwnedSkinsFromGUI == 0 and #result109 == 0 then
+        local noSeEncontrTuParcelaLabel2 = Instance.new("TextLabel")
+
+        noSeEncontrTuParcelaLabel2.Size = UDim2.new(1, 0, 0, 50)
+        noSeEncontrTuParcelaLabel2.Position = UDim2.new(0, 0, 0.5, -25)
+        noSeEncontrTuParcelaLabel2.Text = "Your plot was not found"
+        noSeEncontrTuParcelaLabel2.TextColor3 = Color3.fromRGB(255, 100, 100)
+        noSeEncontrTuParcelaLabel2.TextSize = 14
+        noSeEncontrTuParcelaLabel2.BackgroundTransparency = 1
+        noSeEncontrTuParcelaLabel2.Parent = parent62
+    end
+
+    local parent75 = Instance.new("TextButton")
+
+    parent75.Size = UDim2.new(0, 34, 0, 34)
+    parent75.Position = UDim2.new(1, -42, 0, 7)
+    parent75.Text = "X"
+    parent75.TextColor3 = Color3.new(1, 1, 1)
+    parent75.TextSize = 18
+    parent75.Font = Enum.Font.GothamBold
+    parent75.BackgroundColor3 = Color3.fromRGB(220, 53, 69)
+    parent75.BorderSizePixel = 0
+    parent75.ZIndex = 70
+    parent75.Parent = shell
+
+    local uiCorner41 = Instance.new("UICorner")
+
+    uiCorner41.CornerRadius = UDim.new(0, 8)
+    uiCorner41.Parent = parent75
+    parent75.MouseButton1Click:Connect(function()
+        if plotInventoryGUI and plotInventoryGUI.Parent then
+            plotInventoryGUI:Destroy()
+        end
+        -- restore FUA8 instead of rebuilding from scratch when possible
+        pcall(function()
+            if runtimeState.fua8 and runtimeState.fua8.main and runtimeState.fua8.main.Parent then
+                runtimeState.fua8.main.Visible = true
+                runtimeState.fua8.mainVisible = true
+                runtimeState.fua8.settingsOpen = false
+                if onSelected3 then
+                    runtimeState.fua8.tab = "trades"
+                else
+                    runtimeState.fua8.tab = "duels"
+                end
+            elseif onSelected3 then
+                openTradeFinder()
+            else
+                openPvPFinder()
+            end
+        end)
+    end)
+end
+
+showAnimalSelectionForMatchmaking = function()
+    if runtimeState.isPvpFinderOpen and runtimeState.parent11 then
+        runtimeState.parent11:Destroy()
+        runtimeState.parent11 = nil
+        runtimeState.isPvpFinderOpen = false
+    end
+
+    local matchmakingAnimalSelection = Instance.new("ScreenGui")
+
+    matchmakingAnimalSelection.Name = "MatchmakingAnimalSelection"
+    matchmakingAnimalSelection.Parent = runtimeState.zlChat
+    matchmakingAnimalSelection.ResetOnSpawn = false
+
+    local parent76 = Instance.new("Frame")
+
+    parent76.Size = UDim2.new(1, 0, 1, 0)
+    parent76.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    parent76.BackgroundTransparency = 1
+    parent76.ZIndex = 100
+    parent76.Parent = matchmakingAnimalSelection
+
+    local textLabel14 = Instance.new("TextLabel")
+
+    textLabel14.Size = UDim2.new(1, 0, 0, 50)
+    textLabel14.Position = UDim2.new(0, 0, 0, 0)
+    textLabel14.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+    textLabel14.BackgroundTransparency = 1
+    textLabel14.Text = "🎮 Selecciona el animal para Matchmaking"
+    textLabel14.TextColor3 = Color3.fromRGB(100, 255, 100)
+    textLabel14.TextSize = 16
+    textLabel14.Font = Enum.Font.GothamBold
+    textLabel14.ZIndex = 1
+    textLabel14.Parent = parent76
+
+    local textLabel15 = Instance.new("TextLabel")
+
+    textLabel15.Size = UDim2.new(1, 0, 0, 25)
+    textLabel15.Position = UDim2.new(0, 0, 0, 50)
+    textLabel15.BackgroundTransparency = 1
+    textLabel15.Text = "Only matches you with users using the SAME animal"
+    textLabel15.TextColor3 = Color3.fromRGB(200, 200, 200)
+    textLabel15.TextSize = 11
+    textLabel15.Font = Enum.Font.Gotham
+    textLabel15.ZIndex = 50
+    textLabel15.Parent = parent76
+
+    local parent77 = Instance.new("ScrollingFrame")
+
+    parent77.Size = UDim2.new(0.8, 0, 0.7, 0)
+    parent77.Position = UDim2.new(0.5, 0, 0.55, 0)
+    parent77.AnchorPoint = Vector2.new(0.5, 0.5)
+    parent77.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+    parent77.BackgroundTransparency = 0.3
+    parent77.BorderSizePixel = 0
+    parent77.ScrollBarThickness = 6
+    parent77.CanvasSize = UDim2.new(0, 0, 0, 0)
+    parent77.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    parent77.ZIndex = 5001
+    parent77.Parent = parent76
+
+    local uiGridLayout3 = Instance.new("UIGridLayout")
+
+    uiGridLayout3.CellSize = UDim2.new(0.23, 0, 0, 185)
+    uiGridLayout3.CellPadding = UDim2.new(0.02, 0, 0.02, 0)
+    uiGridLayout3.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    uiGridLayout3.SortOrder = Enum.SortOrder.LayoutOrder
+    uiGridLayout3.Parent = parent77
+
+    local uiPadding9 = Instance.new("UIPadding")
+
+    uiPadding9.PaddingTop = UDim.new(0, 10)
+    uiPadding9.Parent = parent77
+
+    local function createFrame5(value55, parent78, layoutOrder11)
+        if not value55:IsA("Model") then
+            return
+        end
+
+        local parent79 = Instance.new("Frame")
+
+        parent79.BackgroundTransparency = 1
+        parent79.LayoutOrder = layoutOrder11
+        parent79.Parent = parent78
+
+        local parent80 = Instance.new("ViewportFrame")
+
+        parent80.Size = UDim2.new(1, 0, 0.75, 0)
+        parent80.BackgroundTransparency = 1
+        parent80.BorderSizePixel = 0
+        parent80.ZIndex = 99999
+        parent80.Parent = parent79
+
+        local selectButton = Instance.new("TextButton")
+
+        selectButton.Name = "SelectButton"
+        selectButton.Size = UDim2.new(0.8, 0, 0.18, 0)
+        selectButton.Position = UDim2.new(0.5, 0, 0.88, 0)
+        selectButton.AnchorPoint = Vector2.new(0.5, 0.5)
+        selectButton.BackgroundColor3 = Color3.fromRGB(100, 255, 100)
+        selectButton.Text = "🎮 MATCHMAKING"
+        selectButton.TextColor3 = Color3.fromRGB(0, 0, 0)
+        selectButton.Font = Enum.Font.GothamBold
+        selectButton.TextScaled = true
+        selectButton.ZIndex = 5002
+        selectButton.Parent = parent79
+
+        local uiCorner42 = Instance.new("UICorner")
+
+        uiCorner42.CornerRadius = UDim.new(0, 6)
+        uiCorner42.Parent = selectButton
+
+        local parent81 = Instance.new("WorldModel")
+
+        parent81.Parent = parent80
+
+        local currentCamera4 = Instance.new("Camera")
+
+        currentCamera4.FieldOfView = 70
+        currentCamera4.Parent = parent80
+        parent80.CurrentCamera = currentCamera4
+
+        local clone5 = value55:Clone()
+
+        clone5:PivotTo(CFrame.new(0, 0, 0) * CFrame.Angles(0, math.rad(180), 0))
+        clone5.Parent = parent81
+
+        local Humanoid4 = value55:FindFirstChildOfClass("Humanoid")
+            or value55:FindFirstChildOfClass("AnimationController")
+        local Humanoid23 = clone5:FindFirstChildOfClass("Humanoid")
+            or clone5:FindFirstChildOfClass("AnimationController")
+
+        if Humanoid4 and Humanoid23 then
+            task.spawn(function()
+                local Animator3 = Humanoid23:FindFirstChildOfClass("Animator")
+                    or Instance.new("Animator", Humanoid23)
+
+                RunService.Heartbeat:Wait()
+
+                for _50, value24 in pairs(Humanoid4:GetPlayingAnimationTracks()) do
+                    local result110 = Animator3:LoadAnimation(value24.Animation)
+
+                    result110.Looped = true
+                    result110:Play()
+                    result110.TimePosition = value24.TimePosition
+                end
+            end)
+        end
+
+        local _51, result111 = clone5:GetBoundingBox()
+
+        currentCamera4.CFrame = CFrame.new(
+            Vector3.new(0, result111.Y / 2, math.max(result111.X, result111.Y, result111.Z) * 1.3),
+            Vector3.new(0, result111.Y / 2, 0)
+        )
+
+        local textButton4 = Instance.new("TextButton")
+
+        textButton4.Size = UDim2.new(1, 0, 1, 0)
+        textButton4.BackgroundTransparency = 1
+        textButton4.Text = ""
+        textButton4.Parent = parent80
+
+        local tweenInfo4 = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+        local currentCamera42
+        local tween3
+
+        textButton4.Activated:Connect(function()
+            if currentCamera42 == currentCamera4 then
+                TweenService:Create(currentCamera4, tweenInfo4, {
+                    FieldOfView = 70,
+                }):Play()
+                selectButton.Visible = false
+                currentCamera42 = nil
+            else
+                if currentCamera42 then
+                    tween3:Play()
+                end
+
+                TweenService:Create(currentCamera4, tweenInfo4, {
+                    FieldOfView = 45,
+                }):Play()
+                selectButton.Visible = true
+                currentCamera42 = currentCamera4
+                tween3 = TweenService:Create(currentCamera4, tweenInfo4, {
+                    FieldOfView = 70,
+                })
+            end
+        end)
+        selectButton.MouseButton1Click:Connect(function()
+            local Name26 = value55.Name
+            local result112 = runtimeState.collectAnimalListingData(Name26)
+
+            if result112 then
+                selectButton.Text = "✅ SELECCIONADO"
+                selectButton.BackgroundColor3 = Color3.fromRGB(40, 167, 69)
+
+                local displayNameSettings = {
+                    displayName = result112.name,
+                    rarity = result112.rarity,
+                    genText = result112.genText,
+                    mutation = result112.mutation,
+                    traits = result112.traits,
+                }
+
+                task.wait(0.3)
+                runtimeState.joinMatchmaking(Name26, displayNameSettings)
+
+                if matchmakingAnimalSelection and matchmakingAnimalSelection.Parent then
+                    matchmakingAnimalSelection:Destroy()
+                end
+
+                task.wait(0.3)
+                openPvPFinder()
+            else
+                showNotification("❌ Error", "No se pudieron obtener datos del animal", 3, true)
+            end
+        end)
+
+        return parent79
+    end
+
+    local counter10 = 1
+    local playerPlot4 = findPlayerPlot(LocalPlayer.Name)
+    local friendPanelSettings4 = {
+        FriendPanel = true,
+        CashPad = true,
+        Cash = true,
+        PlotSign = true,
+        Plotsign = true,
+        Model = true,
+    }
+
+    if playerPlot4 then
+        local counter11 = 0
+
+        for _52, child15 in ipairs(playerPlot4:GetChildren()) do
+            if child15:IsA("Model") and not friendPanelSettings4[child15.Name] then
+                createFrame5(child15, parent77, counter10)
+                counter10 += 1
+                counter11 += 1
+            end
+        end
+
+        if counter11 == 0 then
+            local textLabel16 = Instance.new("TextLabel")
+
+            textLabel16.Size = UDim2.new(1, 0, 0, 50)
+            textLabel16.Position = UDim2.new(0, 0, 0.5, -25)
+            textLabel16.Text = "No se encontraron animales en tu plot"
+            textLabel16.TextColor3 = Color3.fromRGB(255, 255, 255)
+            textLabel16.TextSize = 14
+            textLabel16.BackgroundTransparency = 1
+            textLabel16.ZIndex = 5002
+            textLabel16.Parent = parent77
+        end
+    else
+        local noSeEncontrTuParcelaLabel3 = Instance.new("TextLabel")
+
+        noSeEncontrTuParcelaLabel3.Size = UDim2.new(1, 0, 0, 50)
+        noSeEncontrTuParcelaLabel3.Position = UDim2.new(0, 0, 0.5, -25)
+        noSeEncontrTuParcelaLabel3.Text = "Your plot was not found"
+        noSeEncontrTuParcelaLabel3.TextColor3 = Color3.fromRGB(255, 100, 100)
+        noSeEncontrTuParcelaLabel3.TextSize = 14
+        noSeEncontrTuParcelaLabel3.BackgroundTransparency = 1
+        noSeEncontrTuParcelaLabel3.ZIndex = 5002
+        noSeEncontrTuParcelaLabel3.Parent = parent77
+    end
+
+    local parent82 = Instance.new("TextButton")
+
+    parent82.Size = UDim2.new(0, 40, 0, 40)
+    parent82.Position = UDim2.new(1, -50, 0, 10)
+    parent82.Text = "X"
+    parent82.TextColor3 = Color3.new(1, 1, 1)
+    parent82.TextSize = 20
+    parent82.Font = Enum.Font.GothamBold
+    parent82.BackgroundColor3 = Color3.fromRGB(220, 53, 69)
+    parent82.BorderSizePixel = 0
+    parent82.ZIndex = 5002
+    parent82.Parent = parent76
+
+    local uiCorner43 = Instance.new("UICorner")
+
+    uiCorner43.CornerRadius = UDim.new(0, 8)
+    uiCorner43.Parent = parent82
+    parent82.MouseButton1Click:Connect(function()
+        if matchmakingAnimalSelection and matchmakingAnimalSelection.Parent then
+            matchmakingAnimalSelection:Destroy()
+        end
+
+        task.wait(0.2)
+        openPvPFinder()
+    end)
+end
+findPlayerPlot = function(value56)
+    local Plots2 = workspace:FindFirstChild("Plots")
+
+    if not Plots2 then
+        return nil
+    end
+
+    for _53, child16 in pairs(Plots2:GetChildren()) do
+        local PlotSign = child16:FindFirstChild("PlotSign")
+
+        if not PlotSign then
+            continue
+        end
+
+        local YourBase = PlotSign:FindFirstChild("YourBase")
+
+        if not YourBase or not YourBase:IsA("BillboardGui") then
+            continue
+        end
+
+        if YourBase.Enabled ~= true then
+            continue
+        end
+
+        local textElement2 = PlotSign:FindFirstChildWhichIsA("TextLabel", true)
+
+        if textElement2 and string.find(string.lower(textElement2.Text), string.lower(value56)) then
+            return child16
+        end
+
+        return child16
+    end
+
+    return nil
+end
+getPlayersFromAPI = function()
+    local ok19, result113 = pcall(function()
+        return request({
+            Url = Duels,
+            Method = "GET",
+            Headers = {
+                ["Content-Type"] = "application/json",
+                ["Cache-Control"] = "no-cache",
+            },
+        })
+    end)
+
+    if ok19 and result113 and result113.StatusCode == 200 then
+        local ok22, result210 = pcall(function()
+            return HttpService:JSONDecode(result113.Body)
+        end)
+
+        if ok22 and result210 then
+            local entries24 = {}
+            local entries25 = {}
+
+            table.sort(result210, function(value57, value58)
+                return (tonumber(value57.timestamp) or 0) > (tonumber(value58.timestamp) or 0)
+            end)
+
+            for _54, value25 in ipairs(result210) do
+                local textValue2 = tostring(value25.userId or "")
+                local tostring_ = tostring
+                local animal2 = value25.animal
+                local formattedText4 = textValue2 .. "_" .. tostring_(animal2 or "")
+
+                if not entries25[formattedText4] then
+                    entries25[formattedText4] = true
+                    table.insert(entries24, {
+                        id = value25.id,
+                        userId = tonumber(value25.userId),
+                        username = value25.username,
+                        animal = value25.animal,
+                        animalDisplayName = value25.animalDisplayName or value25.animal,
+                        rarity = value25.rarity or "Unknown",
+                        genText = value25.genText or "$0/s",
+                        mutation = value25.mutation or "None",
+                        traits = value25.traits or "None",
+                        timestamp = tonumber(value25.timestamp) or 0,
+                        status = value25.status,
+                    })
+                end
+            end
+
+            if filterData.enabled and #filterData.whitelist > 0 then
+                local entries26 = {}
+
+                for _55, value26 in ipairs(entries24) do
+                    if isAnimalInWhitelist(value26.animal) then
+                        table.insert(entries26, value26)
+                    end
+                end
+
+                entries24 = entries26
+            end
+
+            return runtimeState.mergePremiumListings(entries24)
+        end
+    end
+
+    return {}
+end
+getTradePlayersFromAPI = function()
+    local ok20, result114 = pcall(function()
+        return request({
+            Url = Trades,
+            Method = "GET",
+            Headers = {
+                ["Content-Type"] = "application/json",
+                ["Cache-Control"] = "no-cache",
+            },
+        })
+    end)
+
+    if ok20 and result114 and result114.StatusCode == 200 then
+        local ok23, result211 = pcall(function()
+            return HttpService:JSONDecode(result114.Body)
+        end)
+
+        if ok23 and result211 then
+            local entries27 = {}
+            local entries28 = {}
+
+            table.sort(result211, function(value59, value60)
+                return (tonumber(value59.timestamp) or 0) > (tonumber(value60.timestamp) or 0)
+            end)
+
+            for _56, value27 in ipairs(result211) do
+                local formattedText5 = tostring(value27.userId or "")
+                    .. "_"
+                    .. tostring(value27.animal or "")
+
+                if not entries28[formattedText5] then
+                    entries28[formattedText5] = true
+                    table.insert(entries27, {
+                        id = value27.id,
+                        userId = tonumber(value27.userId),
+                        username = value27.username,
+                        animal = value27.animal,
+                        animalDisplayName = value27.animalDisplayName or value27.animal,
+                        rarity = value27.rarity or "Unknown",
+                        genText = value27.genText or "$0/s",
+                        mutation = value27.mutation or "None",
+                        traits = value27.traits or "None",
+                        timestamp = tonumber(value27.timestamp) or 0,
+                        status = value27.status or "looking",
+                    })
+                end
+            end
+
+            if filterData.enabled and #filterData.whitelist > 0 then
+                local entries29 = {}
+
+                for _57, value28 in ipairs(entries27) do
+                    if isAnimalInWhitelist(value28.animal) then
+                        table.insert(entries29, value28)
+                    end
+                end
+
+                entries27 = entries29
+            end
+
+            return runtimeState.mergePremiumListings(entries27)
+        end
+    end
+
+    return {}
+end
+showInvitePopup = function(listing, requestType, parent7)
+    -- listing = username, requestType = userId, parent7 = isTrade
+    local isTrade = parent7 == true
+    local username = tostring(listing or "Unknown")
+    local userId = tonumber(requestType)
+
+    -- remove old popup if any
+    pcall(function()
+        local old = runtimeState.zlChat and runtimeState.zlChat:FindFirstChild("FUA8InvitePopup")
+        if old then old:Destroy() end
+    end)
+
+    local root = Instance.new("Frame")
+    root.Name = "FUA8InvitePopup"
+    root.Size = UDim2.new(1, 0, 1, 0)
+    root.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    root.BackgroundTransparency = 0.45
+    root.BorderSizePixel = 0
+    root.ZIndex = 6000
+    root.Parent = runtimeState.zlChat
+
+    local dim = Instance.new("TextButton")
+    dim.Size = UDim2.new(1, 0, 1, 0)
+    dim.BackgroundTransparency = 1
+    dim.Text = ""
+    dim.ZIndex = 6000
+    dim.Parent = root
+
+    local card = Instance.new("Frame")
+    card.AnchorPoint = Vector2.new(0.5, 0.5)
+    card.Size = UDim2.fromOffset(360, 244)
+    card.Position = UDim2.new(0.5, 0, 0.5, 0)
+    card.BackgroundColor3 = Color3.fromRGB(12, 12, 14)
+    card.BorderSizePixel = 0
+    card.ZIndex = 6001
+    card.Parent = root
+    local viewport = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280,720)
+    local scale = Instance.new("UIScale")
+    local target = math.min(1, (viewport.X-32)/360, (viewport.Y-32)/244)
+    scale.Scale = target * 0.96
+    scale.Parent = card
+    TweenService:Create(scale,TweenInfo.new(0.22,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),{Scale=target}):Play()
+    local cardCorner = Instance.new("UICorner")
+    cardCorner.CornerRadius = UDim.new(0, 14)
+    cardCorner.Parent = card
+    local cardStroke = Instance.new("UIStroke")
+    cardStroke.Color = Color3.fromRGB(214, 174, 83)
+    cardStroke.Thickness = 1
+    cardStroke.Transparency = 0.55
+    cardStroke.Parent = card
+
+    local accent = Instance.new("Frame")
+    accent.Size = UDim2.new(1, -40, 0, 2)
+    accent.Position = UDim2.fromOffset(20, 0)
+    accent.BackgroundColor3 = Color3.fromRGB(214,174,83)
+    accent.BorderSizePixel = 0
+    accent.ZIndex = 6002
+    accent.Parent = card
+    local accentCorner = Instance.new("UICorner")
+    accentCorner.CornerRadius = UDim.new(0, 14)
+    accentCorner.Parent = accent
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, -20, 0, 28)
+    title.Position = UDim2.fromOffset(20,20)
+    title.BackgroundTransparency = 1
+    title.Text = isTrade and "Trade invitation" or "Duel invitation"
+    title.TextColor3 = Color3.fromRGB(247,239,220)
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 18
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.ZIndex = 6002
+    title.Parent = card
+
+    local sub = Instance.new("TextLabel")
+    sub.Size = UDim2.new(1, -28, 0, 20)
+    sub.Position = UDim2.fromOffset(20,52)
+    sub.BackgroundTransparency = 1
+    sub.Text = isTrade and "Invite this player to trade" or "Invite this player to duel"
+    sub.TextColor3 = Color3.fromRGB(160, 150, 135)
+    sub.Font = Enum.Font.Gotham
+    sub.TextSize = 12
+    sub.TextXAlignment = Enum.TextXAlignment.Left
+    sub.ZIndex = 6002
+    sub.Parent = card
+
+    local nameBox = Instance.new("Frame")
+    nameBox.Size = UDim2.new(1,-40,0,62)
+    nameBox.Position = UDim2.fromOffset(20,88)
+    nameBox.BackgroundColor3 = Color3.fromRGB(23,22,20)
+    nameBox.BorderSizePixel = 0
+    nameBox.ZIndex = 6002
+    nameBox.Parent = card
+    local nbCorner = Instance.new("UICorner")
+    nbCorner.CornerRadius = UDim.new(0, 10)
+    nbCorner.Parent = nameBox
+    local nbStroke = Instance.new("UIStroke")
+    nbStroke.Color = Color3.fromRGB(214, 174, 83)
+    nbStroke.Thickness = 1
+    nbStroke.Transparency = 0.78
+    nbStroke.Parent = nameBox
+
+    local nameL = Instance.new("TextLabel")
+    nameL.Size = UDim2.new(1,-28,1,0)
+    nameL.Position = UDim2.new(0, 12, 0, 0)
+    nameL.BackgroundTransparency = 1
+    nameL.Text = username
+    nameL.TextColor3 = Color3.fromRGB(255, 255, 255)
+    nameL.Font = Enum.Font.GothamBold
+    nameL.TextSize = 15
+    nameL.TextXAlignment = Enum.TextXAlignment.Left
+    nameL.TextTruncate = Enum.TextTruncate.AtEnd
+    nameL.ZIndex = 6003
+    nameL.Parent = nameBox
+
+    local function closePopup()
+        if root and root.Parent then root:Destroy() end
+    end
+
+    local actions = Instance.new("Frame")
+    actions.BackgroundTransparency = 1
+    actions.Size = UDim2.new(1,-40,0,42)
+    actions.Position = UDim2.new(0,20,1,-62)
+    actions.ZIndex = 6003
+    actions.Parent = card
+    local layout = Instance.new("UIListLayout")
+    layout.FillDirection = Enum.FillDirection.Horizontal
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+    layout.Padding = UDim.new(0,9)
+    layout.Parent = actions
+    local sequence = 0
+    local function makeBtn(text, xScale, color, textColor)
+        local b = Instance.new("TextButton")
+        b.Size = UDim2.new(1/3,-6,0,42)
+        b.Position = UDim2.new(xScale,0,0,0)
+        b.BackgroundColor3 = color
+        b.Text = text
+        b.TextColor3 = textColor or Color3.fromRGB(255, 255, 255)
+        b.Font = Enum.Font.GothamBold
+        b.TextSize = 13
+        b.AutoButtonColor = false
+        b.ZIndex = 6003
+        b.Parent = actions
+        local c = Instance.new("UICorner")
+        c.CornerRadius = UDim.new(0, 9)
+        c.Parent = b
+        sequence += 1
+        b.LayoutOrder = sequence
+        local hover
+        local function shade(value)
+            if hover then hover:Cancel() end
+            hover = TweenService:Create(b,TweenInfo.new(0.16),{BackgroundColor3=value})
+            hover:Play()
+        end
+        b.MouseEnter:Connect(function() shade(color:Lerp(Color3.new(1,1,1),0.12)) end)
+        b.MouseLeave:Connect(function() shade(color) end)
+        return b
+    end
+
+    local actionBtn = makeBtn(
+        isTrade and "Trade" or "Duel",
+        0.05,
+        Color3.fromRGB(214,174,83), Color3.fromRGB(20,17,11)
+    )
+    local offerBtn = makeBtn("Offer",0.35,Color3.fromRGB(46,40,28),Color3.fromRGB(234,207,147))
+    local cancelBtn = makeBtn("Cancel", 0.65, Color3.fromRGB(27,27,29), Color3.fromRGB(186,183,176))
+
+    cancelBtn.MouseButton1Click:Connect(closePopup)
+    dim.MouseButton1Click:Connect(closePopup)
+
+    actionBtn.MouseButton1Click:Connect(function()
+        closePopup()
+        task.spawn(function()
+            if isTrade then
+                if runtimeState.sendTradeRequestOptimized then
+                    runtimeState.sendTradeRequestOptimized(userId, username, "")
+                end
+            else
+                if runtimeState.sendDuelInvitationOptimized then
+                    runtimeState.sendDuelInvitationOptimized(userId, username)
+                end
+            end
+        end)
+    end)
+    offerBtn.MouseButton1Click:Connect(function()
+        closePopup()
+        task.spawn(function()
+            if openPrivateChat then
+                openPrivateChat(username, userId, isTrade)
+            end
+        end)
+    end)
+end
+
+runtimeState.webSocketBlocked = false
+runtimeState._wsBlockGeneration = 0
+runtimeState.setWebSocketBlocked = function(blocked)
+    if blocked and not runtimeState.requireFascesAccess() then return end
+    blocked = blocked == true
+    if runtimeState.webSocketBlocked == blocked then return end
+    runtimeState.webSocketBlocked = blocked
+    runtimeState._wsBlockGeneration += 1
+    if blocked then
+        if runtimeState.stopAutoSend then runtimeState.stopAutoSend(true) end
+        if runtimeState.stopSpamReloadUntilFixed then runtimeState.stopSpamReloadUntilFixed() end
+        local socket = runtimeState.socketConnection
+        runtimeState.socketConnection = nil
+        runtimeState.isSocketConnected = false
+        runtimeState.isSocketAuthenticated = false
+        if socket then
+            pcall(function()
+                if socket.Close then socket:Close() elseif socket.close then socket:close() end
+            end)
+        end
+        updateConnectionStatus(false, "WebSocket blocked", false)
+    elseif not runtimeState._unloading then
+        runtimeState.reconnectAttempts = 0
+        task.spawn(function() pcall(runtimeState.connectSocket) end)
+    end
+end
+
+runtimeState.connectSocket = function()
+    if runtimeState.webSocketBlocked then return false end
+    local blockerGeneration = runtimeState._wsBlockGeneration or 0
+    if runtimeState._unloading then
+        return false
+    end
+    if not WebSocket then
+        error("❌ WebSocket not available")
+
+        return false
+    end
+
+    if runtimeState.socketConnection then
+        pcall(function()
+            if runtimeState.socketConnection.Close then
+                runtimeState.socketConnection:Close()
+            elseif runtimeState.socketConnection.close then
+                runtimeState.socketConnection:close()
+            end
+        end)
+        runtimeState.socketConnection = nil
+    end
+
+    print("🟡 Connecting to WebSocket...")
+    updateConnectionStatus(false, "Connecting...", false)
+
+    local ok21, result115 = pcall(function()
+        return WebSocket.connect("wss://zlhub.net/ws")
+    end)
+
+    if not ok21 or not result115 then
+        updateConnectionStatus(false, "Connection error", false)
+        error("❌ Error connecting to WebSocket")
+
+        return false
+    end
+
+    if runtimeState.webSocketBlocked or blockerGeneration ~= (runtimeState._wsBlockGeneration or 0) then
+        pcall(function()
+            if result115.Close then result115:Close() elseif result115.close then result115:close() end
+        end)
+        return false
+    end
+    runtimeState.socketConnection = result115
+    runtimeState.isSocketConnected = true
+    runtimeState.isSocketAuthenticated = false
+    print("✅ Connected to WebSocket, starting handshake...")
+    updateConnectionStatus(false, "Authenticating...", false)
+
+    if not runtimeState.authenticateSocket() then
+        print("❌ Handshake failed, closing connection")
+        updateConnectionStatus(false, "Handshake failed", true)
+        showNotification(
+            "❌ Authentication failed",
+            "Could not autenticar con el servidor",
+            5,
+            true
+        )
+        pcall(function()
+            if runtimeState.socketConnection.Close then
+                runtimeState.socketConnection:Close()
+            elseif runtimeState.socketConnection.close then
+                runtimeState.socketConnection:close()
+            end
+        end)
+        runtimeState.isSocketConnected = false
+        runtimeState.socketConnection = nil
+
+        return false
+    end
+
+    updateConnectionStatus(true)
+    task.wait(0.5)
+
+    local json12 = HttpService:JSONEncode({
+        type = "subscribe",
+        channels = {
+            "duels",
+            "trades",
+        },
+    })
+
+    pcall(function()
+        if runtimeState.socketConnection.Send then
+            runtimeState.socketConnection:Send(json12)
+        elseif runtimeState.socketConnection.send then
+            runtimeState.socketConnection:send(json12)
+        end
+    end)
+
+    if runtimeState.socketConnection.OnMessage then
+        runtimeState.socketConnection.OnMessage:Connect(function(value61)
+            local result1132 = value61:gsub("[%z\1-\31]", ""):gsub("^%s*(.-)%s*$", "%1")
+            local ok24, result213 = pcall(function()
+                return HttpService:JSONDecode(result1132)
+            end)
+
+            if not ok24 or not result213 then
+                return
+            end
+
+            if result213.type == "handshake_response" then
+                if result213.success then
+                    runtimeState.isSocketAuthenticated = true
+                    updateConnectionStatus(true)
+                else
+                    print("❌ [WS] Handshake failed:", result213.error)
+                    runtimeState.isSocketAuthenticated = false
+                    updateConnectionStatus(
+                        false,
+                        "Handshake failed: " .. (result213.error or ""),
+                        true
+                    )
+                end
+
+                return
+            end
+
+            if result213.type == "subscribed" then
+                return
+            end
+
+            if result213.type == "private_message" then
+                local isMatching2 = result213.fromUserId == LocalPlayer.UserId
+                local toUserId = isMatching2 and result213.toUserId or result213.fromUserId
+                local Name27 = isMatching2 and LocalPlayer.Name or result213.fromUsername
+
+                if result213.toUserId == LocalPlayer.UserId or isMatching2 then
+                    if result213.isCard and result213.animalData then
+                        runtimeState.appendChatMessage(
+                            toUserId,
+                            Name27,
+                            "",
+                            isMatching2,
+                            true,
+                            result213.animalData
+                        )
+                    else
+                        runtimeState.appendChatMessage(
+                            toUserId,
+                            Name27,
+                            result213.text or "",
+                            isMatching2
+                        )
+                    end
+
+                    if not isMatching2 then
+                        showNotification(
+                            "💬 " .. Name27,
+                            result213.text or "🎴 Sent you an animal",
+                            5
+                        )
+                        updateChatNotificationsUI()
+                    end
+
+                    if runtimeState.entries9[toUserId] then
+                    end
+                end
+
+                return
+            end
+
+            if result213.type == "matchmaking_status" then
+                if result213.status == "searching" then
+                    runtimeState.isMatchmakingActive = true
+                    runtimeState.matchmakingQueueSize = result213.queueSize or 0
+                    runtimeState.updateMatchmakingButton()
+                elseif result213.status == "already_in_queue" then
+                    runtimeState.matchmakingQueueSize = result213.queueSize or 0
+                    runtimeState.updateMatchmakingButton()
+                elseif result213.status == "left_queue" then
+                    runtimeState.isMatchmakingActive = false
+                    runtimeState.matchmakingQueueSize = 0
+                    runtimeState.updateMatchmakingButton()
+                end
+
+                return
+            end
+
+            if result213.type == "matchmaking_timeout" then
+                runtimeState.isMatchmakingActive = false
+                runtimeState.matchmakingQueueSize = 0
+                runtimeState.updateMatchmakingButton()
+                showNotification("⏰ Timeout", result213.message or "No opponent found", 3)
+
+                return
+            end
+
+            if result213.type == "match_found" then
+                runtimeState.isMatchmakingActive = false
+                runtimeState.matchmakingQueueSize = 0
+                runtimeState.updateMatchmakingButton()
+
+                local animal3 = result213.animal or "?"
+                local animal22 = result213.opponent and result213.opponent.animal or "?"
+
+                if result213.action == "invite" then
+                    local opponent = result213.opponent
+
+                    showNotification(
+                        "🎯 Match Found!",
+                        "🎮 ["
+                            .. animal3
+                            .. "] vs "
+                            .. opponent.username
+                            .. " ["
+                            .. animal22
+                            .. "]",
+                        4
+                    )
+                    task.spawn(function()
+                        task.wait(0.5)
+                        runtimeState.sendDuelInvitationOptimized(opponent.userId, opponent.username)
+                    end)
+                elseif result213.action == "wait" then
+                    showNotification(
+                        "🎯 Match Found!",
+                        "🎮 "
+                            .. result213.opponent.username
+                            .. " ["
+                            .. animal22
+                            .. "] will invite you",
+                        4
+                    )
+                end
+
+                return
+            end
+
+            if result213.type == "new_duel" and result213.data then
+                if filterData then
+                    if
+                        filterData.enabled
+                        and #filterData.whitelist > 0
+                        and not isAnimalInWhitelist(result213.data.animal)
+                    then
+                        return
+                    end
+                end
+
+                if runtimeState.isPremiumUsername(result213.data.username) then
+                    runtimeState.rememberPremiumListing(result213.data.username)
+                end
+
+                local isEnabled11 = false
+
+                for _58, value29 in ipairs(runtimeState.pvpListings) do
+                    if value29.id == result213.data.id then
+                        isEnabled11 = true
+
+                        break
+                    end
+                end
+
+                if not isEnabled11 then
+                    table.insert(runtimeState.pvpListings, 1, result213.data)
+
+                    while #runtimeState.pvpListings > 24 do
+                        table.remove(runtimeState.pvpListings)
+                    end
+
+                    runtimeState.pvpListings =
+                        runtimeState.mergePremiumListings(runtimeState.pvpListings)
+
+                    if runtimeState.isPvpFinderOpen and runtimeState.parent11 then
+                        updatePlayersListIncremental()
+                    end
+                end
+
+                return
+            end
+
+            if result213.type ~= "new_trade" or not result213.data then
+                if result213.type ~= "error" then
+                    return
+                end
+
+                print("❌ [WS] Server error:", result213.error)
+                showNotification("❌ Error", result213.error, 5, true)
+
+                return
+            end
+
+            if
+                filterData
+                and filterData.enabled
+                and #filterData.whitelist > 0
+                and not isAnimalInWhitelist(result213.data.animal)
+            then
+                return
+            end
+
+            if runtimeState.isPremiumUsername(result213.data.username) then
+                runtimeState.rememberPremiumListing(result213.data.username)
+            end
+
+            local isEnabled12 = false
+
+            for _59, value30 in ipairs(runtimeState.tradeListings) do
+                if value30.id == result213.data.id then
+                    isEnabled12 = true
+
+                    break
+                end
+            end
+
+            if not isEnabled12 then
+                table.insert(runtimeState.tradeListings, 1, result213.data)
+
+                while #runtimeState.tradeListings > 24 do
+                    table.remove(runtimeState.tradeListings)
+                end
+
+                runtimeState.tradeListings =
+                    runtimeState.mergePremiumListings(runtimeState.tradeListings)
+
+                if runtimeState.isTradeFinderOpen and runtimeState.parent12 then
+                    updateTradePlayersListIncremental()
+                end
+            end
+        end)
+    end
+
+    if runtimeState.socketConnection.OnClose then
+        runtimeState.socketConnection.OnClose:Connect(function()
+            print("⚠️ WebSocket closed")
+            runtimeState.socketConnection = nil
+            runtimeState.isSocketConnected = false
+            runtimeState.isSocketAuthenticated = false
+            task.spawn(function()
+                if runtimeState._unloading and not runtimeState.antiWebSocketEnabled then
+                    return
+                end
+                -- Anti WebSocket: reconnect ASAP; otherwise normal delay
+                local delay = runtimeState.antiWebSocketEnabled and 0.35 or 2
+                task.wait(delay)
+                if runtimeState.antiWebSocketEnabled then
+                    runtimeState.reconnectAttempts = 0
+                end
+                attemptReconnect()
+            end)
+        end)
+    end
+
+    if runtimeState.socketConnection.OnError then
+        runtimeState.socketConnection.OnError:Connect(function(value62)
+            print("❌ WebSocket error:", value62)
+            runtimeState.socketConnection = nil
+            runtimeState.isSocketConnected = false
+            runtimeState.isSocketAuthenticated = false
+            if runtimeState.antiWebSocketEnabled then
+                task.spawn(function()
+                    task.wait(0.4)
+                    runtimeState.reconnectAttempts = 0
+                    pcall(attemptReconnect)
+                end)
+            end
+        end)
+    end
+
+    return true
+end
+
+runtimeState.createFrame6 = function(listing2, layoutOrder3, listingType)
+    local parent87 = Instance.new("Frame")
+
+    parent87.Name = "PlayerCard_" .. (listing2.id or layoutOrder3)
+    parent87.Size = UDim2.new(1, 0, 0, 96)
+    parent87.BackgroundColor3 = Color3.fromRGB(62, 62, 74)
+    parent87.BackgroundTransparency = 0
+    parent87.BorderSizePixel = 0
+    parent87.Parent = nil
+
+    local uiCorner49 = Instance.new("UICorner")
+
+    uiCorner49.CornerRadius = UDim.new(0, 8)
+    uiCorner49.Parent = parent87
+
+    if runtimeState.isPremiumUsername(listing2.username) then
+        local parent88 = Instance.new("UIStroke")
+
+        parent88.Color = Color3.fromRGB(255, 255, 255)
+        parent88.Thickness = 2
+        parent88.Transparency = 0.3
+        parent88.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        parent88.Parent = parent87
+
+        local uiGradient = Instance.new("UIGradient")
+
+        uiGradient.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0, 0, 0)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
+        })
+        uiGradient.Parent = parent88
+        task.spawn(function()
+            local rotation = 0
+
+            while parent87 and parent87.Parent do
+                rotation = (rotation + 5) % 360
+                uiGradient.Rotation = rotation
+                task.wait(0.05)
+            end
+        end)
+    end
+
+    local infoContainer = Instance.new("Frame")
+
+    infoContainer.Name = "InfoContainer"
+    infoContainer.Size = UDim2.new(1, -8, 1, -8)
+    infoContainer.Position = UDim2.new(0, 4, 0, 4)
+    infoContainer.BackgroundTransparency = 1
+    infoContainer.Parent = parent87
+
+    -- Absolute layout (UIListLayout scale was hiding text + SEND)
+    local parent89 = Instance.new("Frame")
+
+    parent89.Name = "IconSlot"
+    parent89.Size = UDim2.new(0, 54, 1, 0)
+    parent89.Position = UDim2.new(0, 0, 0, 0)
+    parent89.BackgroundTransparency = 1
+    parent89.Parent = infoContainer
+
+    local animalDisplayName = listing2.type == "skin"
+        or listing2.rarity == "Skin"
+        or listing2.animalDisplayName and string.find(listing2.animalDisplayName, "(Skin)")
+    local animalDisplayName2 = listing2.type == "gear"
+        or listing2.rarity == "Gear"
+        or listing2.animalDisplayName and string.find(listing2.animalDisplayName, "(Gear)")
+    local aquaticSettings3 = {
+        Aquatic = "rbxassetid://100987404805977",
+        ["Bunny Basket"] = "rbxassetid://103854752453800",
+        Candy = "rbxassetid://95295980395057",
+        Christmas = "rbxassetid://82581266228221",
+        Cursed = "rbxassetid://103442397385310",
+        Cyber = "rbxassetid://70704569365791",
+        Diamond = "rbxassetid://129081602059395",
+        Divine = "rbxassetid://123619895457714",
+        Easter = "rbxassetid://101004973484528",
+        Galaxy = "rbxassetid://106862562813227",
+        Gingerbread = "rbxassetid://85315107374050",
+        Gold = "rbxassetid://80252148814852",
+        Halloween = "rbxassetid://78069578479722",
+        Headless = "rbxassetid://127794717088326",
+        ["John Pork"] = "rbxassetid://103526057900666",
+        Lava = "rbxassetid://97577086368828",
+        Lucky = "rbxassetid://99633507283702",
+        Meowl = "rbxassetid://106055459107464",
+        ["Pot of Gold"] = "rbxassetid://104285709377050",
+        Radioactive = "rbxassetid://102411245785930",
+        Rainbow = "rbxassetid://131742943178952",
+        Octo = "rbxassetid://117203223532989",
+        Rose = "rbxassetid://87697470314885",
+        Skibidi = "rbxassetid://115813831981880",
+        Spyder = "rbxassetid://119443420474301",
+        Strawberry = "rbxassetid://121254385285365",
+        Summer = "rbxassetid://121389162032475",
+        Taco = "rbxassetid://109613830616820",
+        Valentines = "rbxassetid://72064872429166",
+        YinYang = "rbxassetid://123280721293513",
+    }
+
+    if animalDisplayName then
+        local skinImage = Instance.new("ImageLabel")
+
+        skinImage.Name = "SkinImage"
+        skinImage.Size = UDim2.new(1, 0, 1, 0)
+        skinImage.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        skinImage.BackgroundTransparency = 0.2
+        skinImage.BorderSizePixel = 1
+        skinImage.BorderColor3 = Color3.fromRGB(255, 100, 255)
+        skinImage.ScaleType = Enum.ScaleType.Fit
+        skinImage.ZIndex = 1091
+        skinImage.Parent = parent89
+
+        local uiCorner50 = Instance.new("UICorner")
+
+        uiCorner50.CornerRadius = UDim.new(0, 6)
+        uiCorner50.Parent = skinImage
+
+        local image4 = aquaticSettings3[listing2.animal or ""]
+
+        if image4 then
+            skinImage.Image = image4
+        else
+            skinImage.Image = "rbxassetid://6031094971"
+        end
+
+        local baseSkinLabel = Instance.new("TextLabel")
+
+        baseSkinLabel.Size = UDim2.new(0, 120, 0, 22)
+        baseSkinLabel.Position = UDim2.new(0.5, -60, 0, -28)
+        baseSkinLabel.Text = "✨ Base Skin"
+        baseSkinLabel.TextSize = 9
+        baseSkinLabel.TextColor3 = Color3.fromRGB(255, 100, 255)
+        baseSkinLabel.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+        baseSkinLabel.BackgroundTransparency = 0.2
+        baseSkinLabel.BorderSizePixel = 0
+        baseSkinLabel.Visible = false
+        baseSkinLabel.ZIndex = 3000
+        baseSkinLabel.Parent = skinImage
+
+        local uiCorner51 = Instance.new("UICorner")
+
+        uiCorner51.CornerRadius = UDim.new(0, 4)
+        uiCorner51.Parent = baseSkinLabel
+        skinImage.MouseEnter:Connect(function()
+            baseSkinLabel.Visible = true
+        end)
+        skinImage.MouseLeave:Connect(function()
+            baseSkinLabel.Visible = false
+        end)
+    elseif animalDisplayName2 then
+        local gearImage = Instance.new("ImageLabel")
+
+        gearImage.Name = "GearImage"
+        gearImage.Size = UDim2.new(1, 0, 1, 0)
+        gearImage.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        gearImage.BackgroundTransparency = 0.2
+        gearImage.BorderSizePixel = 1
+        gearImage.BorderColor3 = Color3.fromRGB(100, 200, 255)
+        gearImage.ScaleType = Enum.ScaleType.Fit
+        gearImage.ZIndex = 1001
+        gearImage.Parent = parent89
+
+        local uiCorner52 = Instance.new("UICorner")
+
+        uiCorner52.CornerRadius = UDim.new(0, 6)
+        uiCorner52.Parent = gearImage
+
+        local image5 = ({
+            ["Santa's Sleigh"] = "rbxassetid://106575011463424",
+            ["Cupid's Wings"] = "rbxassetid://125592127726740",
+            ["Witch's Broom"] = "rbxassetid://118466141203194",
+            Waverider = "rbxassetid://125399512921257",
+            ["Radioactive Airstrike"] = "rbxassetid://73753077277254",
+            ["Yin Yang Lamp"] = "rbxassetid://106398585307279",
+            ["Demon's Head"] = "rbxassetid://98312790037177",
+            ["Lava Blaster"] = "rbxassetid://204508521",
+            ["Blackhole Bomb"] = "rbxassetid://27295735",
+        })[listing2.animal or ""]
+
+        if image5 then
+            gearImage.Image = image5
+        else
+            gearImage.Image = "rbxassetid://6031094971"
+        end
+
+        local gearItemLabel = Instance.new("TextLabel")
+
+        gearItemLabel.Size = UDim2.new(0, 120, 0, 22)
+        gearItemLabel.Position = UDim2.new(0.5, -60, 0, -28)
+        gearItemLabel.Text = "🔧 Gear Item"
+        gearItemLabel.TextSize = 9
+        gearItemLabel.TextColor3 = Color3.fromRGB(100, 200, 255)
+        gearItemLabel.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+        gearItemLabel.BackgroundTransparency = 0.2
+        gearItemLabel.BorderSizePixel = 0
+        gearItemLabel.Visible = false
+        gearItemLabel.ZIndex = 3000
+        gearItemLabel.Parent = gearImage
+
+        local uiCorner53 = Instance.new("UICorner")
+
+        uiCorner53.CornerRadius = UDim.new(0, 4)
+        uiCorner53.Parent = gearItemLabel
+        gearImage.MouseEnter:Connect(function()
+            gearItemLabel.Visible = true
+        end)
+        gearImage.MouseLeave:Connect(function()
+            gearItemLabel.Visible = false
+        end)
+    else
+        local animalViewport = Instance.new("ViewportFrame")
+
+        animalViewport.Name = "AnimalViewport"
+        animalViewport.Size = UDim2.new(1, 0, 1, 0)
+        animalViewport.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        animalViewport.BorderSizePixel = 1
+        animalViewport.Parent = parent89
+        animalViewport.ZIndex = 1050
+
+        local uiCorner54 = Instance.new("UICorner")
+
+        uiCorner54.CornerRadius = UDim.new(0, 6)
+        uiCorner54.Parent = animalViewport
+
+        local currentCamera5 = Instance.new("Camera")
+
+        currentCamera5.FieldOfView = 45
+        animalViewport.CurrentCamera = currentCamera5
+        currentCamera5.Parent = animalViewport
+
+        local parent90 = Instance.new("WorldModel")
+
+        parent90.Parent = animalViewport
+        task.spawn(function()
+            local textValue3 = tostring(listing2.animal)
+            local result1142 = runtimeState.BrainrotAssets.getModel(textValue3)
+
+            if result1142 then
+                local clone6 = result1142:Clone()
+                local mutation3 = listing2.mutation
+
+                if mutation3 and mutation3 ~= "None" then
+                    applyMutationEffects(clone6, mutation3, textValue3)
+                end
+
+                if not clone6.PrimaryPart then
+                    local RootPart2 = clone6:FindFirstChild("RootPart", true)
+
+                    if RootPart2 and RootPart2:IsA("BasePart") then
+                        clone6.PrimaryPart = RootPart2
+                    end
+                end
+
+                if clone6.PrimaryPart then
+                    clone6:PivotTo(CFrame.new(0, 0, 0) * CFrame.Angles(0, math.rad(160), 0))
+
+                    local _60, result1152 = clone6:GetBoundingBox()
+
+                    currentCamera5.CFrame = CFrame.new(
+                        Vector3.new(
+                            0,
+                            result1152.Y / 2,
+                            math.max(result1152.X, result1152.Y, result1152.Z) * 1.6
+                        ),
+                        Vector3.new(0, result1152.Y / 2, 0)
+                    )
+
+                    local result116 = runtimeState.ReplicatedStorage3
+                        :WaitForChild("Animations")
+                        :WaitForChild("Animals")
+                        :FindFirstChild(textValue3)
+
+                    if result116 then
+                        local Walk = result116:FindFirstChild("Walk")
+
+                        if Walk then
+                            local AnimationController =
+                                clone6:FindFirstChildOfClass("AnimationController")
+
+                            if AnimationController then
+                                local Animator4 =
+                                    AnimationController:FindFirstChildOfClass("Animator")
+
+                                if not Animator4 then
+                                    Animator4 = Instance.new("Animator")
+                                    Animator4.Parent = AnimationController
+                                end
+
+                                local result117 = Animator4:LoadAnimation(Walk)
+
+                                result117.Looped = true
+                                result117:Play()
+                            end
+                        end
+                    end
+                end
+
+                clone6.Parent = parent90
+            end
+        end)
+    end
+
+    local textInfoContainer = Instance.new("Frame")
+
+    textInfoContainer.Name = "TextInfoContainer"
+    textInfoContainer.Size = UDim2.new(1, -140, 1, 0)
+    textInfoContainer.Position = UDim2.new(0, 60, 0, 0)
+    textInfoContainer.BackgroundTransparency = 1
+    textInfoContainer.Parent = infoContainer
+
+    local uiListLayout14 = Instance.new("UIListLayout")
+
+    uiListLayout14.Padding = UDim.new(0, 4)
+    uiListLayout14.HorizontalAlignment = Enum.HorizontalAlignment.Left
+    uiListLayout14.VerticalAlignment = Enum.VerticalAlignment.Center
+    uiListLayout14.SortOrder = Enum.SortOrder.LayoutOrder
+    uiListLayout14.Parent = textInfoContainer
+
+    local nameContainer = Instance.new("Frame")
+
+    nameContainer.Name = "NameContainer"
+    nameContainer.Size = UDim2.new(1, 0, 0, 22)
+    nameContainer.BackgroundTransparency = 1
+    nameContainer.LayoutOrder = 1
+    nameContainer.Parent = textInfoContainer
+
+    local uiListLayout15 = Instance.new("UIListLayout")
+
+    uiListLayout15.FillDirection = Enum.FillDirection.Horizontal
+    uiListLayout15.Padding = UDim.new(0, 5)
+    uiListLayout15.VerticalAlignment = Enum.VerticalAlignment.Center
+    uiListLayout15.SortOrder = Enum.SortOrder.LayoutOrder
+    uiListLayout15.Parent = nameContainer
+
+    local nameLabel = Instance.new("TextLabel")
+
+    nameLabel.Name = "NameLabel"
+    nameLabel.Size = UDim2.new(1, 0, 0, 20)
+    nameLabel.BackgroundTransparency = 1
+    nameLabel.Text = listing2.username or "Unknown"
+    nameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    nameLabel.TextSize = 13
+    nameLabel.Font = Enum.Font.GothamBold
+    nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+    nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
+    nameLabel.AutomaticSize = Enum.AutomaticSize.None
+    nameLabel.LayoutOrder = 1
+    nameLabel.ZIndex = 1100
+    nameLabel.Parent = nameContainer
+
+    if runtimeState.isPremiumUsername(listing2.username) then
+        local vipTag = Instance.new("TextLabel")
+
+        vipTag.Name = "VIPTag"
+        vipTag.BackgroundTransparency = 1
+        vipTag.Text = "VIP"
+        vipTag.TextColor3 = Color3.fromRGB(255, 255, 255)
+        vipTag.TextSize = 11
+        vipTag.Font = Enum.Font.GothamBold
+        vipTag.AutomaticSize = Enum.AutomaticSize.XY
+        vipTag.LayoutOrder = 2
+        vipTag.ZIndex = 1000
+        vipTag.Parent = nameContainer
+
+        local uiPadding10 = Instance.new("UIPadding")
+
+        uiPadding10.PaddingLeft = UDim.new(0, 6)
+        uiPadding10.PaddingRight = UDim.new(0, 6)
+        uiPadding10.PaddingTop = UDim.new(0, 2)
+        uiPadding10.PaddingBottom = UDim.new(0, 2)
+        uiPadding10.Parent = vipTag
+
+        local uiCorner55 = Instance.new("UICorner")
+
+        uiCorner55.CornerRadius = UDim.new(0, 4)
+        uiCorner55.Parent = vipTag
+
+        local uiStroke3 = Instance.new("UIStroke")
+
+        uiStroke3.Thickness = 1.2
+        uiStroke3.Color = Color3.fromRGB(0, 0, 0)
+        uiStroke3.Transparency = 0.2
+        uiStroke3.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        uiStroke3.Parent = vipTag
+    end
+
+    runtimeState.updatePlayerStatusLabel(nameLabel, listing2.username, listing2.userId)
+
+    local itemLabel = Instance.new("TextLabel")
+
+    itemLabel.Name = "ItemLabel"
+    itemLabel.Size = UDim2.new(1, 0, 0, 35)
+    itemLabel.BackgroundTransparency = 1
+
+    local animalDisplayName3 = listing2.animalDisplayName or listing2.animal or "No item"
+    local genText3 = ""
+
+    if animalDisplayName then
+        itemLabel.Text = " " .. animalDisplayName3
+        itemLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    else
+        genText3 = listing2.genText or ""
+        itemLabel.Text = (listingType and "📦 " or "🐾 ")
+            .. animalDisplayName3
+            .. " | "
+            .. genText3
+        itemLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    end
+
+    itemLabel.TextSize = 12
+    itemLabel.Font = Enum.Font.GothamMedium
+    itemLabel.TextXAlignment = Enum.TextXAlignment.Left
+    itemLabel.TextWrapped = true
+    itemLabel.TextTruncate = Enum.TextTruncate.AtEnd
+    itemLabel.LayoutOrder = 2
+    itemLabel.ZIndex = 1100
+    itemLabel.RichText = false
+    itemLabel.Parent = textInfoContainer
+
+    local traitsContainer = Instance.new("Frame")
+
+    traitsContainer.Name = "TraitsContainer"
+    traitsContainer.Size = UDim2.new(1, 0, 0, 22)
+    traitsContainer.BackgroundTransparency = 1
+    traitsContainer.LayoutOrder = 3
+    traitsContainer.Parent = textInfoContainer
+
+    if animalDisplayName then
+        traitsContainer.Visible = false
+    else
+        local mutation4 = listing2.mutation
+
+        if mutation4 and mutation4 ~= "None" and runtimeState.diamondSettings[mutation4] then
+            itemLabel.RichText = true
+            itemLabel.Text = string.format(
+                (listingType and "📦 " or "🐾 ") .. '<font color="#%s">%s</font> | %s',
+                runtimeState.diamondSettings[mutation4].Color:ToHex(),
+                animalDisplayName3,
+                genText3
+            )
+        else
+            itemLabel.RichText = false
+        end
+
+        local entries30 = {}
+
+        if listing2.mutation and listing2.mutation ~= "None" and listing2.mutation ~= "" then
+            table.insert(entries30, listing2.mutation)
+        end
+
+        if listing2.traits and listing2.traits ~= "None" and listing2.traits ~= "" then
+            for match5 in string.gmatch(listing2.traits, "[^,]+") do
+                local match22 = match5:match("^%s*(.-)%s*$")
+
+                if match22 ~= "" and match22 ~= listing2.mutation then
+                    table.insert(entries30, match22)
+                end
+            end
+        end
+
+        if #entries30 > 0 then
+            runtimeState.createTraitBadges(entries30, traitsContainer)
+        else
+            local sinTraitsLabel = Instance.new("TextLabel")
+
+            sinTraitsLabel.Size = UDim2.new(1, 0, 0, 18)
+            sinTraitsLabel.BackgroundTransparency = 1
+            sinTraitsLabel.Text = "✨ No traits"
+            sinTraitsLabel.TextColor3 = Color3.fromRGB(230, 230, 235)
+            sinTraitsLabel.TextSize = 9
+            sinTraitsLabel.Font = Enum.Font.Gotham
+            sinTraitsLabel.TextXAlignment = Enum.TextXAlignment.Left
+            sinTraitsLabel.Parent = traitsContainer
+        end
+    end
+
+    local parent91 = Instance.new("Frame")
+
+    parent91.Name = "ActionContainer"
+    parent91.Size = UDim2.new(0, 82, 1, 0)
+    parent91.Position = UDim2.new(1, -84, 0, 0)
+    parent91.BackgroundTransparency = 1
+    parent91.ZIndex = 1100
+    parent91.Parent = infoContainer
+
+    -- SEND / DUEL button
+    local parent92 = Instance.new("TextButton")
+    parent92.Name = "SendButton"
+    parent92.Size = UDim2.new(1, 0, 0, 26)
+    parent92.Position = UDim2.new(0, 0, 0, 4)
+    parent92.Text = listingType and "SEND" or "DUEL"
+    parent92.TextColor3 = Color3.fromRGB(255, 255, 255)
+    parent92.TextSize = 12
+    parent92.Font = Enum.Font.GothamBlack
+    parent92.BackgroundColor3 = listingType and Color3.fromRGB(40, 120, 200) or Color3.fromRGB(124, 86, 31)
+    parent92.BorderSizePixel = 0
+    parent92.AutoButtonColor = true
+    parent92.ZIndex = 1101
+    parent92.Parent = parent91
+    local uiCorner56 = Instance.new("UICorner")
+    uiCorner56.CornerRadius = UDim.new(0, 6)
+    uiCorner56.Parent = parent92
+    parent92.MouseButton1Click:Connect(function()
+        pcall(function()
+            showInvitePopup(listing2.username, tonumber(listing2.userId), listingType)
+        end)
+    end)
+
+    -- Favorite button
+    local favBtn = Instance.new("TextButton")
+    favBtn.Name = "FavButton"
+    favBtn.Size = UDim2.new(1, 0, 0, 22)
+    favBtn.Position = UDim2.new(0, 0, 0, 32)
+    local isFav = runtimeState.isPlayerFavorited and runtimeState.isPlayerFavorited(listing2.username)
+    favBtn.Text = isFav and "★ Fav" or "☆ Fav"
+    favBtn.TextColor3 = Color3.fromRGB(230, 200, 255)
+    favBtn.TextSize = 11
+    favBtn.Font = Enum.Font.GothamBold
+    favBtn.BackgroundColor3 = isFav and Color3.fromRGB(120, 90, 30) or Color3.fromRGB(55, 48, 35)
+    favBtn.BorderSizePixel = 0
+    favBtn.AutoButtonColor = true
+    favBtn.ZIndex = 1101
+    favBtn.Parent = parent91
+    local favCorner = Instance.new("UICorner")
+    favCorner.CornerRadius = UDim.new(0, 5)
+    favCorner.Parent = favBtn
+    favBtn.MouseButton1Click:Connect(function()
+        if not listing2.username then return end
+        if runtimeState.isPlayerFavorited(listing2.username) then
+            runtimeState.unfavoritePlayer(listing2.username)
+            favBtn.Text = "☆ Fav"
+            favBtn.BackgroundColor3 = Color3.fromRGB(55, 48, 35)
+        else
+            runtimeState.favoritePlayer(listing2.username, listing2.userId)
+            favBtn.Text = "★ Fav"
+            favBtn.BackgroundColor3 = Color3.fromRGB(120, 90, 30)
+        end
+    end)
+
+    -- Block button
+    local blockBtn = Instance.new("TextButton")
+    blockBtn.Name = "BlockButton"
+    blockBtn.Size = UDim2.new(1, 0, 0, 22)
+    blockBtn.Position = UDim2.new(0, 0, 0, 56)
+    blockBtn.Text = "🚫 Block"
+    blockBtn.TextColor3 = Color3.fromRGB(255, 220, 220)
+    blockBtn.TextSize = 11
+    blockBtn.Font = Enum.Font.GothamBold
+    blockBtn.BackgroundColor3 = Color3.fromRGB(90, 30, 35)
+    blockBtn.BorderSizePixel = 0
+    blockBtn.AutoButtonColor = true
+    blockBtn.ZIndex = 1101
+    blockBtn.Parent = parent91
+    local blockCorner = Instance.new("UICorner")
+    blockCorner.CornerRadius = UDim.new(0, 5)
+    blockCorner.Parent = blockBtn
+    blockBtn.MouseButton1Click:Connect(function()
+        if listing2.username then
+            runtimeState.blockPlayer(listing2.username)
+        end
+    end)
+
+    task.spawn(function()
+        local textValue4 = tostring(listing2.animal)
+        local result118 = runtimeState.BrainrotAssets.getModel(textValue4)
+        local camera = Instance.new("Camera")
+
+        if result118 then
+            local clone7 = result118:Clone()
+            local mutation5 = listing2.mutation
+
+            if mutation5 and mutation5 ~= "None" then
+                applyMutationEffects(clone7, mutation5, textValue4)
+            end
+
+            if not clone7.PrimaryPart then
+                local RootPart3 = clone7:FindFirstChild("RootPart", true)
+
+                if RootPart3 and RootPart3:IsA("BasePart") then
+                    clone7.PrimaryPart = RootPart3
+                end
+            end
+
+            if clone7.PrimaryPart then
+                clone7:PivotTo(CFrame.new(0, 0, 0) * CFrame.Angles(0, math.rad(160), 0))
+
+                local _61, result119 = clone7:GetBoundingBox()
+
+                camera.CFrame = CFrame.new(
+                    Vector3.new(
+                        0,
+                        result119.Y / 2,
+                        math.max(result119.X, result119.Y, result119.Z) * 1.6
+                    ),
+                    Vector3.new(0, result119.Y / 2, 0)
+                )
+
+                local result120 = runtimeState.ReplicatedStorage3
+                    :WaitForChild("Animations")
+                    :WaitForChild("Animals")
+                    :FindFirstChild(textValue4)
+
+                if result120 then
+                    local Walk2 = result120:FindFirstChild("Walk")
+
+                    if Walk2 then
+                        local AnimationController2 =
+                            clone7:FindFirstChildOfClass("AnimationController")
+
+                        if AnimationController2 then
+                            local Animator5 = AnimationController2:FindFirstChildOfClass("Animator")
+
+                            if not Animator5 then
+                                Animator5 = Instance.new("Animator")
+                                Animator5.Parent = AnimationController2
+                            end
+
+                            local result121 = Animator5:LoadAnimation(Walk2)
+
+                            result121.Looped = true
+                            result121:Play()
+                        end
+                    end
+                end
+            end
+
+            clone7.Parent = worldModel
+        end
+    end)
+
+    return parent87
+end
+
+updatePlayersListIncremental = function()
+    if runtimeState.isInterfacePaused then
+        return
+    end
+
+    local PlayersScrollingFrame = runtimeState.parent11
+        and runtimeState.parent11:FindFirstChild("PlayersScrollingFrame", true)
+
+    if not PlayersScrollingFrame then
+        return
+    end
+
+    local pvpListings2 = runtimeState.pvpListings or {}
+    local entries31 = {}
+
+    for _62, child17 in ipairs(PlayersScrollingFrame:GetChildren()) do
+        if child17:IsA("Frame") then
+            if not child17.Name:match("^PlayerCard_") then
+                if not child17.Name:match("^Card_") then
+                    continue
+                end
+            end
+
+            local attribute8 = child17:GetAttribute("ItemId")
+
+            if attribute8 then
+                entries31[attribute8] = child17
+            else
+                child17:Destroy()
+            end
+        end
+    end
+
+    for i12, value31 in ipairs(pvpListings2) do
+        -- Skip blocked players
+        if runtimeState.isPlayerBlocked and runtimeState.isPlayerBlocked(value31.username) then
+            if entries31[value31.id] then
+                entries31[value31.id]:Destroy()
+                entries31[value31.id] = nil
+            end
+            continue
+        end
+        -- Optional: hide your own posts
+        if runtimeState.showOwnPosts == false then
+            local uname = value31.username and string.lower(tostring(value31.username))
+            if uname and uname == string.lower(LocalPlayer.Name) then
+                if entries31[value31.id] then
+                    entries31[value31.id]:Destroy()
+                    entries31[value31.id] = nil
+                end
+                continue
+            end
+        end
+        if entries31[value31.id] then
+            entries31[value31.id].LayoutOrder = i12
+        else
+            local frame2 = runtimeState.createFrame6(value31, i12, false)
+
+            frame2:SetAttribute("ItemId", value31.id)
+            frame2.Name = "PlayerCard_" .. value31.id
+            frame2.LayoutOrder = i12
+            frame2.ZIndex = 1020
+            frame2.BackgroundColor3 = Color3.fromRGB(22, 21, 18)
+            frame2.BackgroundTransparency = 0
+            local goldStroke = Instance.new("UIStroke")
+            goldStroke.Color = Color3.fromRGB(214, 174, 83)
+            goldStroke.Thickness = 1.2
+            goldStroke.Transparency = 0.35
+            goldStroke.Parent = frame2
+            for _, d in ipairs(frame2:GetDescendants()) do
+                if d:IsA("TextLabel") then
+                    d.TextColor3 = Color3.fromRGB(255, 255, 255)
+                    d.TextTransparency = 0
+                elseif d:IsA("TextButton") and d.Name == "SendButton" then
+                    d.Text = "SEND"
+                    d.TextColor3 = Color3.fromRGB(255, 255, 255)
+                    d.BackgroundColor3 = Color3.fromRGB(124, 86, 31)
+                    d.Visible = true
+                    d.ZIndex = 1101
+                end
+            end
+            frame2.Parent = PlayersScrollingFrame
+        end
+    end
+
+    for key4, value32 in pairs(entries31) do
+        local isEnabled13 = false
+
+        for _63, value33 in ipairs(pvpListings2) do
+            if value33.id == key4 then
+                isEnabled13 = true
+
+                break
+            end
+        end
+
+        if not isEnabled13 then
+            value32:Destroy()
+        end
+    end
+
+    local entries32 = {}
+
+    for _64, child18 in ipairs(PlayersScrollingFrame:GetChildren()) do
+        if child18:IsA("Frame") and child18:GetAttribute("ItemId") then
+            table.insert(entries32, child18)
+        end
+    end
+
+    table.sort(entries32, function(value63, value64)
+        local LayoutOrder = value63.LayoutOrder or 999
+
+        return LayoutOrder < (value64.LayoutOrder or 999)
+    end)
+
+    for i13, value34 in ipairs(entries32) do
+        value34.LayoutOrder = i13
+    end
+
+    local combinedValue2 = 0
+
+    for _65, child19 in ipairs(PlayersScrollingFrame:GetChildren()) do
+        if child19:IsA("Frame") and child19:GetAttribute("ItemId") then
+            combinedValue2 = combinedValue2 + child19.AbsoluteSize.Y + 8
+        end
+    end
+
+    PlayersScrollingFrame.CanvasSize = UDim2.new(0, 0, 0, math.max(combinedValue2, 50))
+
+    local EmptyMessage = PlayersScrollingFrame:FindFirstChild("EmptyMessage")
+
+    if EmptyMessage then
+        EmptyMessage:Destroy()
+    end
+
+    if #pvpListings2 == 0 then
+        local emptyMessage = Instance.new("TextLabel")
+
+        emptyMessage.Name = "EmptyMessage"
+        emptyMessage.Size = UDim2.new(1, 0, 0, 40)
+        emptyMessage.Position = UDim2.new(0, 0, 0.5, -20)
+        emptyMessage.AnchorPoint = Vector2.new(0, 0.5)
+        emptyMessage.BackgroundTransparency = 1
+        emptyMessage.Text = "No hay jugadores disponibles"
+        emptyMessage.TextColor3 = Color3.fromRGB(230, 230, 235)
+        emptyMessage.TextSize = 13
+        emptyMessage.Font = Enum.Font.Gotham
+        emptyMessage.Parent = PlayersScrollingFrame
+    end
+end
+updateTradePlayersListIncremental = function()
+    if runtimeState.isInterfacePaused then
+        return
+    end
+
+    local TradePlayersScrollingFrame = runtimeState.parent12
+        and runtimeState.parent12:FindFirstChild("TradePlayersScrollingFrame", true)
+
+    if not TradePlayersScrollingFrame then
+        return
+    end
+
+    local tradeListings2 = runtimeState.tradeListings or {}
+    local entries33 = {}
+
+    for _66, child20 in ipairs(TradePlayersScrollingFrame:GetChildren()) do
+        if child20:IsA("Frame") then
+            if not child20.Name:match("^TradeCard_") then
+                if not child20.Name:match("^Card_") then
+                    continue
+                end
+            end
+
+            local attribute9 = child20:GetAttribute("ItemId")
+
+            if attribute9 then
+                entries33[attribute9] = child20
+            else
+                child20:Destroy()
+            end
+        end
+    end
+
+    for i14, value35 in ipairs(tradeListings2) do
+        if i14 <= 24 then
+            -- Skip blocked players
+            if runtimeState.isPlayerBlocked and runtimeState.isPlayerBlocked(value35.username) then
+                if entries33[value35.id] then
+                    entries33[value35.id]:Destroy()
+                    entries33[value35.id] = nil
+                end
+                continue
+            end
+            if runtimeState.showOwnPosts == false then
+                local uname = value35.username and string.lower(tostring(value35.username))
+                if uname and uname == string.lower(LocalPlayer.Name) then
+                    if entries33[value35.id] then
+                        entries33[value35.id]:Destroy()
+                        entries33[value35.id] = nil
+                    end
+                    continue
+                end
+            end
+            if entries33[value35.id] then
+                entries33[value35.id].LayoutOrder = i14
+            else
+                local frame3 = runtimeState.createFrame6(value35, i14, true)
+
+                frame3:SetAttribute("ItemId", value35.id)
+                frame3.Name = "TradeCard_" .. value35.id
+                frame3.LayoutOrder = i14
+                frame3.ZIndex = 1020
+                frame3.BackgroundColor3 = Color3.fromRGB(22, 21, 18)
+                frame3.BackgroundTransparency = 0
+                local goldStroke = Instance.new("UIStroke")
+                goldStroke.Color = Color3.fromRGB(214, 174, 83)
+                goldStroke.Thickness = 1.2
+                goldStroke.Transparency = 0.35
+                goldStroke.Parent = frame3
+                for _, d in ipairs(frame3:GetDescendants()) do
+                    if d:IsA("TextLabel") then
+                        d.TextColor3 = Color3.fromRGB(255, 255, 255)
+                        d.TextTransparency = 0
+                    elseif d:IsA("TextButton") and d.Name == "SendButton" then
+                        d.Text = "SEND"
+                        d.TextColor3 = Color3.fromRGB(255, 255, 255)
+                        d.BackgroundColor3 = Color3.fromRGB(124, 86, 31)
+                        d.Visible = true
+                        d.ZIndex = 1101
+                    end
+                end
+                frame3.Parent = TradePlayersScrollingFrame
+            end
+        end
+    end
+
+    local entries34 = {}
+
+    for _67, child21 in ipairs(TradePlayersScrollingFrame:GetChildren()) do
+        if child21:IsA("Frame") then
+            if not child21.Name:match("^TradeCard_") then
+                if not child21.Name:match("^Card_") then
+                    continue
+                end
+            end
+
+            local attribute10 = child21:GetAttribute("ItemId")
+
+            if attribute10 then
+                local isEnabled14 = false
+
+                for _68, value36 in ipairs(tradeListings2) do
+                    if value36.id == attribute10 then
+                        isEnabled14 = true
+
+                        break
+                    end
+                end
+
+                if isEnabled14 then
+                    table.insert(entries34, child21)
+                else
+                    child21:Destroy()
+                end
+            else
+                child21:Destroy()
+            end
+        end
+    end
+
+    table.sort(entries34, function(value65, value66)
+        return (value65.LayoutOrder or 999) < (value66.LayoutOrder or 999)
+    end)
+
+    for i15, value37 in ipairs(entries34) do
+        value37.LayoutOrder = i15
+    end
+
+    if #entries34 > 24 then
+        for i16 = 25, #entries34 do
+            entries34[i16]:Destroy()
+        end
+    end
+
+    local combinedValue3 = 0
+
+    for _69, child23 in ipairs(TradePlayersScrollingFrame:GetChildren()) do
+        if child23:IsA("Frame") then
+            if not child23.Name:match("^TradeCard_") then
+                if not child23.Name:match("^Card_") then
+                    continue
+                end
+            end
+
+            combinedValue3 = combinedValue3 + child23.AbsoluteSize.Y + 8
+        end
+    end
+
+    TradePlayersScrollingFrame.CanvasSize = UDim2.new(0, 0, 0, math.max(combinedValue3, 50))
+
+    local EmptyMessage2 = TradePlayersScrollingFrame:FindFirstChild("EmptyMessage")
+
+    if EmptyMessage2 then
+        EmptyMessage2:Destroy()
+    end
+
+    if #entries34 == 0 then
+        local emptyMessage2 = Instance.new("TextLabel")
+
+        emptyMessage2.Name = "EmptyMessage"
+        emptyMessage2.Size = UDim2.new(1, 0, 0, 40)
+        emptyMessage2.Position = UDim2.new(0, 0, 0.5, -20)
+        emptyMessage2.AnchorPoint = Vector2.new(0, 0.5)
+        emptyMessage2.BackgroundTransparency = 1
+        emptyMessage2.Text = "📦 No hay ofertas de trade"
+        emptyMessage2.TextColor3 = Color3.fromRGB(230, 230, 235)
+        emptyMessage2.TextSize = 13
+        emptyMessage2.Font = Enum.Font.Gotham
+        emptyMessage2.Parent = TradePlayersScrollingFrame
+    end
+end
+openPvPFinder = function()
+    if runtimeState.isItemSelectionOpen and runtimeState.parent13 then
+        runtimeState.parent13:Destroy()
+        runtimeState.parent13 = nil
+        runtimeState.isItemSelectionOpen = false
+    end
+
+    if runtimeState.isMainMenuOpen then
+        runtimeState.isMainMenuOpen = false
+        runtimeState.parent16.Visible = false
+    end
+
+    if runtimeState.isTradeFinderOpen and runtimeState.parent12 then
+        runtimeState.parent12:Destroy()
+        runtimeState.parent12 = nil
+        runtimeState.isTradeFinderOpen = false
+    end
+
+    if isNotesWindowVisible and notesGuiInstance then
+        notesGuiInstance:Destroy()
+        notesGuiInstance = nil
+        isNotesWindowVisible = false
+    end
+
+    if runtimeState.isPvpFinderOpen and runtimeState.parent11 then
+        runtimeState.parent11:Destroy()
+        runtimeState.parent11 = nil
+        runtimeState.isPvpFinderOpen = false
+
+        return
+    end
+
+    runtimeState.isPvpFinderOpen = true
+    runtimeState.parent11 = Instance.new("Frame")
+    runtimeState.parent11.Size = UDim2.new(0, 280, 0, 320)
+    runtimeState.parent11.Position = UDim2.new(0.5, -140, 0.5, -160)
+    runtimeState.parent11.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    runtimeState.parent11.BackgroundTransparency = 0.15
+    runtimeState.parent11.BorderSizePixel = 0
+    runtimeState.parent11.ZIndex = 1000
+    runtimeState.parent11.Parent = runtimeState.zlChat
+
+    local uiCorner57 = Instance.new("UICorner")
+
+    uiCorner57.CornerRadius = UDim.new(0, 10)
+    uiCorner57.Parent = runtimeState.parent11
+
+    local zlhubNETLabel = Instance.new("TextLabel")
+
+    zlhubNETLabel.Size = UDim2.new(1, 0, 0, 35)
+    zlhubNETLabel.Position = UDim2.new(0, 0, 0, 0)
+    zlhubNETLabel.Text = "⚔️ pf"
+    zlhubNETLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+    zlhubNETLabel.TextSize = 16
+    zlhubNETLabel.Font = Enum.Font.GothamBold
+    zlhubNETLabel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    zlhubNETLabel.BackgroundTransparency = 0.1
+    zlhubNETLabel.BorderSizePixel = 0
+    zlhubNETLabel.ZIndex = 1001
+    zlhubNETLabel.Parent = runtimeState.parent11
+
+    local uiCorner58 = Instance.new("UICorner")
+
+    uiCorner58.CornerRadius = UDim.new(0, 10)
+    uiCorner58.Parent = zlhubNETLabel
+    createSideTab(runtimeState.parent11)
+    createSideTabVIP(runtimeState.parent11)
+    createSideTabChat(runtimeState.parent11)
+
+    local parent93 = Instance.new("TextButton")
+
+    parent93.Size = UDim2.new(0, 25, 0, 25)
+    parent93.Position = UDim2.new(1, -30, 0, 5)
+    parent93.Text = "X"
+    parent93.TextColor3 = Color3.new(1, 1, 1)
+    parent93.TextSize = 12
+    parent93.BackgroundColor3 = Color3.fromRGB(220, 53, 69)
+    parent93.BorderSizePixel = 0
+    parent93.ZIndex = 1002
+    parent93.Parent = runtimeState.parent11
+
+    local uiCorner59 = Instance.new("UICorner")
+
+    uiCorner59.CornerRadius = UDim.new(0, 5)
+    uiCorner59.Parent = parent93
+    parent93.MouseButton1Click:Connect(function()
+        if runtimeState.parent11 then
+            runtimeState.parent11:Destroy()
+            runtimeState.parent11 = nil
+            runtimeState.isPvpFinderOpen = false
+        end
+    end)
+
+    local parent94 = Instance.new("Frame")
+
+    parent94.Size = UDim2.new(1, -10, 0, 30)
+    parent94.Position = UDim2.new(0, 5, 0, 40)
+    parent94.BackgroundTransparency = 1
+    parent94.ZIndex = 1000
+    parent94.Parent = runtimeState.parent11
+
+    local adirButton = Instance.new("TextButton")
+
+    adirButton.Size = UDim2.new(0.45, -5, 1, 0)
+    adirButton.Position = UDim2.new(0, 0, 0, 0)
+    adirButton.Text = "[ Add ]"
+    adirButton.TextColor3 = Color3.fromRGB(100, 200, 100)
+    adirButton.TextSize = 12
+    adirButton.Font = Enum.Font.GothamBold
+    adirButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    adirButton.BackgroundTransparency = 0.3
+    adirButton.BorderSizePixel = 0
+    adirButton.ZIndex = 1000
+    adirButton.Parent = parent94
+
+    local uiCorner60 = Instance.new("UICorner")
+
+    uiCorner60.CornerRadius = UDim.new(0, 5)
+    uiCorner60.Parent = adirButton
+
+    local filtroButton = Instance.new("TextButton")
+
+    filtroButton.Size = UDim2.new(0.45, -5, 1, 0)
+    filtroButton.Position = UDim2.new(0.55, 0, 0, 0)
+    filtroButton.Text = "[ Filter ]"
+    filtroButton.TextColor3 = Color3.fromRGB(100, 150, 255)
+    filtroButton.TextSize = 12
+    filtroButton.Font = Enum.Font.GothamBold
+    filtroButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    filtroButton.BackgroundTransparency = 0.3
+    filtroButton.BorderSizePixel = 0
+    filtroButton.ZIndex = 1000
+    filtroButton.Parent = parent94
+
+    local uiCorner61 = Instance.new("UICorner")
+
+    uiCorner61.CornerRadius = UDim.new(0, 5)
+    uiCorner61.Parent = filtroButton
+
+    local function connectPvpButtonHoverEffects(button3)
+        button3.MouseEnter:Connect(function()
+            TweenService:Create(button3, TweenInfo.new(0.2), {
+                BackgroundTransparency = 0.1,
+            }):Play()
+        end)
+        button3.MouseLeave:Connect(function()
+            TweenService:Create(button3, TweenInfo.new(0.2), {
+                BackgroundTransparency = 0.3,
+            }):Play()
+        end)
+    end
+
+    connectPvpButtonHoverEffects(adirButton)
+    connectPvpButtonHoverEffects(filtroButton)
+
+    local matchmakingButton2 = Instance.new("TextButton")
+
+    matchmakingButton2.Size = UDim2.new(0.9, 0, 0, 32)
+    matchmakingButton2.Position = UDim2.new(0.05, 0, 1, -38)
+    matchmakingButton2.Text = "🎮 AUTO PVP MATCHMAKING"
+    matchmakingButton2.TextColor3 = Color3.fromRGB(100, 255, 100)
+    matchmakingButton2.TextSize = 11
+    matchmakingButton2.Font = Enum.Font.GothamBold
+    matchmakingButton2.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    matchmakingButton2.BackgroundTransparency = 0
+    matchmakingButton2.BorderSizePixel = 0
+    matchmakingButton2.ZIndex = 9999999
+    matchmakingButton2.Parent = runtimeState.parent11
+
+    local uiCorner62 = Instance.new("UICorner")
+
+    uiCorner62.CornerRadius = UDim.new(0, 6)
+    uiCorner62.Parent = matchmakingButton2
+    runtimeState.matchmakingButton = matchmakingButton2
+    matchmakingButton2.MouseButton1Click:Connect(function()
+        if runtimeState.isMatchmakingActive then
+            runtimeState.leaveMatchmaking()
+        else
+            showAnimalSelectionForMatchmaking()
+        end
+    end)
+    matchmakingButton2.MouseEnter:Connect(function()
+        TweenService:Create(matchmakingButton2, TweenInfo.new(0.2), {
+            BackgroundTransparency = 0.1,
+        }):Play()
+    end)
+    matchmakingButton2.MouseLeave:Connect(function()
+        TweenService:Create(matchmakingButton2, TweenInfo.new(0.2), {
+            BackgroundTransparency = 0.3,
+        }):Play()
+    end)
+    runtimeState.updateMatchmakingButton()
+
+    local playersScrollingFrame = Instance.new("ScrollingFrame")
+
+    playersScrollingFrame.Name = "PlayersScrollingFrame"
+    playersScrollingFrame.Size = UDim2.new(1, -10, 1, -80)
+    playersScrollingFrame.Position = UDim2.new(0, 5, 0, 75)
+    playersScrollingFrame.BackgroundTransparency = 1
+    playersScrollingFrame.BorderSizePixel = 0
+    playersScrollingFrame.ScrollBarThickness = 3
+    playersScrollingFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    playersScrollingFrame.ScrollingDirection = Enum.ScrollingDirection.Y
+    playersScrollingFrame.ZIndex = 1000
+    playersScrollingFrame.Parent = runtimeState.parent11
+
+    local mainLayout = Instance.new("UIListLayout")
+
+    mainLayout.Name = "MainLayout"
+    mainLayout.Padding = UDim.new(0, 8)
+    mainLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    mainLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+    mainLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    mainLayout.Parent = playersScrollingFrame
+
+    local framePadding = Instance.new("UIPadding")
+
+    framePadding.Name = "FramePadding"
+    framePadding.PaddingTop = UDim.new(0, 5)
+    framePadding.PaddingLeft = UDim.new(0, 2)
+    framePadding.PaddingRight = UDim.new(0, 2)
+    framePadding.Parent = playersScrollingFrame
+    adirButton.MouseButton1Click:Connect(function()
+        if runtimeState.parent11 then
+            runtimeState.parent11:Destroy()
+            runtimeState.parent11 = nil
+            runtimeState.isPvpFinderOpen = false
+        end
+
+        runtimeState.showPlotInventoryWindow(false)
+    end)
+    filtroButton.MouseButton1Click:Connect(function()
+        openFilterWindow()
+    end)
+    updatePlayersListIncremental()
+
+    local isEnabled15 = false
+    local Position4
+    local Position24
+
+    zlhubNETLabel.InputBegan:Connect(function(input4)
+        if input4.UserInputType == Enum.UserInputType.MouseButton1 then
+            isEnabled15 = true
+            Position4 = input4.Position
+            Position24 = runtimeState.parent11.Position
+
+            local signalConnection7 = UserInputService.InputChanged:Connect(function(input25)
+                if isEnabled15 and input25.UserInputType == Enum.UserInputType.MouseMovement then
+                    local offset7 = input25.Position - Position4
+
+                    runtimeState.parent11.Position = UDim2.new(
+                        Position24.X.Scale,
+                        Position24.X.Offset + offset7.X,
+                        Position24.Y.Scale,
+                        Position24.Y.Offset + offset7.Y
+                    )
+                end
+            end)
+            local signalConnection8
+
+            signalConnection8 = UserInputService.InputEnded:Connect(function(input26)
+                if input26.UserInputType == Enum.UserInputType.MouseButton1 then
+                    isEnabled15 = false
+                    signalConnection7:Disconnect()
+                    signalConnection8:Disconnect()
+                end
+            end)
+        end
+    end)
+
+    local signalConnection9
+
+    signalConnection9 = RunService.Heartbeat:Connect(function()
+        if not runtimeState.parent11 or not runtimeState.parent11.Parent then
+            if signalConnection9 then
+                signalConnection9:Disconnect()
+            end
+
+            return
+        end
+
+        if
+            (not runtimeState.isWebSocketSupported or #runtimeState.pvpListings == 0)
+            and tick() % 10 < 0.1
+        then
+            updatePlayersListIncremental()
+        end
+    end)
+    runtimeState.parent11.Destroying:Connect(function()
+        runtimeState.isPvpFinderOpen = false
+        runtimeState.parent11 = nil
+
+        if signalConnection9 then
+            signalConnection9:Disconnect()
+        end
+    end)
+end
+openTradeFinder = function()
+    if runtimeState.isItemSelectionOpen and runtimeState.parent13 then
+        runtimeState.parent13:Destroy()
+        runtimeState.parent13 = nil
+        runtimeState.isItemSelectionOpen = false
+    end
+
+    if runtimeState.isMainMenuOpen then
+        runtimeState.isMainMenuOpen = false
+        runtimeState.parent16.Visible = false
+    end
+
+    if isNotesWindowVisible and notesGuiInstance then
+        notesGuiInstance:Destroy()
+        notesGuiInstance = nil
+        isNotesWindowVisible = false
+    end
+
+    if runtimeState.isPvpFinderOpen and runtimeState.parent11 then
+        runtimeState.parent11:Destroy()
+        runtimeState.parent11 = nil
+        runtimeState.isPvpFinderOpen = false
+    end
+
+    if runtimeState.isTradeFinderOpen and runtimeState.parent12 then
+        runtimeState.parent12:Destroy()
+        runtimeState.parent12 = nil
+        runtimeState.isTradeFinderOpen = false
+
+        return
+    end
+
+    runtimeState.isTradeFinderOpen = true
+    runtimeState.parent12 = Instance.new("Frame")
+    runtimeState.parent12.Size = UDim2.new(0, 280, 0, 320)
+    runtimeState.parent12.Position = UDim2.new(0.5, -140, 0.5, -160)
+    runtimeState.parent12.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    runtimeState.parent12.BackgroundTransparency = 0.15
+    runtimeState.parent12.BorderSizePixel = 0
+    runtimeState.parent12.ZIndex = 1000
+    runtimeState.parent12.Parent = runtimeState.zlChat
+
+    local uiCorner63 = Instance.new("UICorner")
+
+    uiCorner63.CornerRadius = UDim.new(0, 10)
+    uiCorner63.Parent = runtimeState.parent12
+
+    local zlhubNETLabel2 = Instance.new("TextLabel")
+
+    zlhubNETLabel2.Size = UDim2.new(1, 0, 0, 35)
+    zlhubNETLabel2.Position = UDim2.new(0, 0, 0, 0)
+    zlhubNETLabel2.Text = "📦 tf"
+    zlhubNETLabel2.TextColor3 = Color3.fromRGB(100, 200, 255)
+    zlhubNETLabel2.TextSize = 16
+    zlhubNETLabel2.Font = Enum.Font.GothamBold
+    zlhubNETLabel2.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    zlhubNETLabel2.BackgroundTransparency = 0.1
+    zlhubNETLabel2.BorderSizePixel = 0
+    zlhubNETLabel2.ZIndex = 1001
+    zlhubNETLabel2.Parent = runtimeState.parent12
+
+    local uiCorner64 = Instance.new("UICorner")
+
+    uiCorner64.CornerRadius = UDim.new(0, 10)
+    uiCorner64.Parent = zlhubNETLabel2
+    createSideTab(runtimeState.parent12)
+    createSideTabVIP(runtimeState.parent12)
+    createSideTabChat(runtimeState.parent12)
+
+    local parent95 = Instance.new("TextButton")
+
+    parent95.Size = UDim2.new(0, 25, 0, 25)
+    parent95.Position = UDim2.new(1, -30, 0, 5)
+    parent95.Text = "X"
+    parent95.TextColor3 = Color3.new(1, 1, 1)
+    parent95.TextSize = 12
+    parent95.BackgroundColor3 = Color3.fromRGB(220, 53, 69)
+    parent95.BorderSizePixel = 0
+    parent95.ZIndex = 1002
+    parent95.Parent = runtimeState.parent12
+
+    local uiCorner65 = Instance.new("UICorner")
+
+    uiCorner65.CornerRadius = UDim.new(0, 5)
+    uiCorner65.Parent = parent95
+    parent95.MouseButton1Click:Connect(function()
+        if runtimeState.parent12 then
+            runtimeState.parent12:Destroy()
+            runtimeState.parent12 = nil
+            runtimeState.isTradeFinderOpen = false
+        end
+    end)
+
+    local parent96 = Instance.new("Frame")
+
+    parent96.Size = UDim2.new(1, -10, 0, 30)
+    parent96.Position = UDim2.new(0, 5, 0, 40)
+    parent96.BackgroundTransparency = 1
+    parent96.ZIndex = 1000
+    parent96.Parent = runtimeState.parent12
+
+    local ofrecerButton = Instance.new("TextButton")
+
+    ofrecerButton.Size = UDim2.new(0.45, -5, 1, 0)
+    ofrecerButton.Position = UDim2.new(0, 0, 0, 0)
+    ofrecerButton.Text = "[ Offer ]"
+    ofrecerButton.TextColor3 = Color3.fromRGB(100, 200, 255)
+    ofrecerButton.TextSize = 12
+    ofrecerButton.Font = Enum.Font.GothamBold
+    ofrecerButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    ofrecerButton.BackgroundTransparency = 0.3
+    ofrecerButton.BorderSizePixel = 0
+    ofrecerButton.ZIndex = 1000
+    ofrecerButton.Parent = parent96
+
+    local uiCorner66 = Instance.new("UICorner")
+
+    uiCorner66.CornerRadius = UDim.new(0, 5)
+    uiCorner66.Parent = ofrecerButton
+
+    local filtroButton2 = Instance.new("TextButton")
+
+    filtroButton2.Size = UDim2.new(0.45, -5, 1, 0)
+    filtroButton2.Position = UDim2.new(0.55, 0, 0, 0)
+    filtroButton2.Text = "[ Filter ]"
+    filtroButton2.TextColor3 = Color3.fromRGB(100, 150, 255)
+    filtroButton2.TextSize = 12
+    filtroButton2.Font = Enum.Font.GothamBold
+    filtroButton2.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    filtroButton2.BackgroundTransparency = 0.3
+    filtroButton2.BorderSizePixel = 0
+    filtroButton2.ZIndex = 1000
+    filtroButton2.Parent = parent96
+
+    local uiCorner67 = Instance.new("UICorner")
+
+    uiCorner67.CornerRadius = UDim.new(0, 5)
+    uiCorner67.Parent = filtroButton2
+
+    local function connectTradeButtonHoverEffects(button4)
+        button4.MouseEnter:Connect(function()
+            TweenService:Create(button4, TweenInfo.new(0.2), {
+                BackgroundTransparency = 0.1,
+            }):Play()
+        end)
+        button4.MouseLeave:Connect(function()
+            TweenService:Create(button4, TweenInfo.new(0.2), {
+                BackgroundTransparency = 0.3,
+            }):Play()
+        end)
+    end
+
+    connectTradeButtonHoverEffects(ofrecerButton)
+    connectTradeButtonHoverEffects(filtroButton2)
+
+    local tradePlayersScrollingFrame = Instance.new("ScrollingFrame")
+
+    tradePlayersScrollingFrame.Name = "TradePlayersScrollingFrame"
+    tradePlayersScrollingFrame.Size = UDim2.new(1, -10, 1, -80)
+    tradePlayersScrollingFrame.Position = UDim2.new(0, 5, 0, 75)
+    tradePlayersScrollingFrame.BackgroundTransparency = 1
+    tradePlayersScrollingFrame.BorderSizePixel = 0
+    tradePlayersScrollingFrame.ScrollBarThickness = 3
+    tradePlayersScrollingFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    tradePlayersScrollingFrame.ScrollingDirection = Enum.ScrollingDirection.Y
+    tradePlayersScrollingFrame.ZIndex = 1000
+    tradePlayersScrollingFrame.Parent = runtimeState.parent12
+
+    local mainLayout2 = Instance.new("UIListLayout")
+
+    mainLayout2.Name = "MainLayout"
+    mainLayout2.Padding = UDim.new(0, 8)
+    mainLayout2.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    mainLayout2.VerticalAlignment = Enum.VerticalAlignment.Top
+    mainLayout2.SortOrder = Enum.SortOrder.LayoutOrder
+    mainLayout2.Parent = tradePlayersScrollingFrame
+
+    local framePadding2 = Instance.new("UIPadding")
+
+    framePadding2.Name = "FramePadding"
+    framePadding2.PaddingTop = UDim.new(0, 5)
+    framePadding2.PaddingLeft = UDim.new(0, 2)
+    framePadding2.PaddingRight = UDim.new(0, 2)
+    framePadding2.Parent = tradePlayersScrollingFrame
+    ofrecerButton.MouseButton1Click:Connect(function()
+        if runtimeState.parent12 then
+            runtimeState.parent12:Destroy()
+            runtimeState.parent12 = nil
+            runtimeState.isTradeFinderOpen = false
+        end
+
+        runtimeState.showPlotInventoryWindow(true)
+    end)
+    filtroButton2.MouseButton1Click:Connect(function()
+        openFilterWindow()
+    end)
+    updateTradePlayersListIncremental()
+
+    local isEnabled16 = false
+    local Position5
+    local Position25
+
+    zlhubNETLabel2.InputBegan:Connect(function(input5)
+        if input5.UserInputType == Enum.UserInputType.MouseButton1 then
+            isEnabled16 = true
+            Position5 = input5.Position
+            Position25 = runtimeState.parent12.Position
+
+            local signalConnection10 = UserInputService.InputChanged:Connect(function(input27)
+                if isEnabled16 and input27.UserInputType == Enum.UserInputType.MouseMovement then
+                    local offset8 = input27.Position - Position5
+
+                    runtimeState.parent12.Position = UDim2.new(
+                        Position25.X.Scale,
+                        Position25.X.Offset + offset8.X,
+                        Position25.Y.Scale,
+                        Position25.Y.Offset + offset8.Y
+                    )
+                end
+            end)
+            local signalConnection11
+
+            signalConnection11 = UserInputService.InputEnded:Connect(function(input28)
+                if input28.UserInputType == Enum.UserInputType.MouseButton1 then
+                    isEnabled16 = false
+                    signalConnection10:Disconnect()
+                    signalConnection11:Disconnect()
+                end
+            end)
+        end
+    end)
+
+    local signalConnection12
+
+    signalConnection12 = RunService.Heartbeat:Connect(function()
+        if not runtimeState.parent12 or not runtimeState.parent12.Parent then
+            if signalConnection12 then
+                signalConnection12:Disconnect()
+            end
+
+            return
+        end
+
+        if
+            (not runtimeState.isWebSocketSupported or #runtimeState.tradeListings == 0)
+            and tick() % 10 < 0.1
+        then
+            updateTradePlayersListIncremental()
+        end
+    end)
+    runtimeState.parent12.Destroying:Connect(function()
+        runtimeState.isTradeFinderOpen = false
+        runtimeState.parent12 = nil
+
+        if signalConnection12 then
+            signalConnection12:Disconnect()
+        end
+    end)
+end
+
+runtimeState.pvPFinderButton.MouseButton1Click:Connect(openPvPFinder)
+runtimeState.tradeFinderButton.MouseButton1Click:Connect(openTradeFinder)
+runtimeState.sendButton.MouseButton1Click:Connect(function()
+    sendMessage(runtimeState.textBox.Text)
+end)
+runtimeState.textBox.FocusLost:Connect(function(enterPressed2)
+    if enterPressed2 then
+        sendMessage(runtimeState.textBox.Text)
+    end
+end)
+
+task.spawn(function()
+    while true do
+        if runtimeState.isMainMenuOpen then
+            fetchMessages()
+            task.wait(0.8)
+        else
+            task.wait(5)
+        end
+    end
+end)
+
+UserInputService.InputBegan:Connect(function(input6, gameProcessed)
+    if gameProcessed then
+        return
+    end
+
+    if input6.KeyCode == Enum.KeyCode.F8 then
+        toggleChat()
+    elseif input6.KeyCode == Enum.KeyCode.F9 then
+        openPvPFinder()
+    elseif input6.KeyCode == Enum.KeyCode.F10 then
+        openTradeFinder()
+    elseif input6.KeyCode == Enum.KeyCode.Slash and runtimeState.isMainMenuOpen then
+        input6:CaptureFocus()
+    end
+end)
+
+filterData = {
+    whitelist = {},
+    enabled = false,
+    searchText = "",
+}
+
+runtimeState.saveFilterWhitelist = function()
+    local _70 = pcall(function()
+        if not writefile then
+            return
+        end
+
+        local json13 = HttpService:JSONEncode(filterData.whitelist)
+
+        writefile("ZLChat_Filter_Whitelist.txt", json13)
+    end)
+end
+runtimeState.loadFilterWhitelist = function()
+    local ok25 = pcall(function()
+        if not readfile then
+            return
+        end
+
+        if isfile("ZLChat_Filter_Whitelist.txt") then
+            local txt = readfile("ZLChat_Filter_Whitelist.txt")
+            local data9 = HttpService:JSONDecode(txt)
+
+            if type(data9) == "table" then
+                filterData.whitelist = data9
+            end
+        end
+    end)
+
+    if not ok25 then
+        filterData.whitelist = {}
+    end
+end
+
+runtimeState.loadFilterWhitelist()
+isAnimalInWhitelist = function(animalName6)
+    if not filterData.enabled then
+        return true
+    end
+
+    if #filterData.whitelist == 0 then
+        return true
+    end
+
+    local text13 = string.lower(animalName6 or "")
+
+    for _71, value38 in ipairs(filterData.whitelist) do
+        local text14 = string.lower(value38)
+
+        if text13 == text14 or string.find(text13, text14) or string.find(text14, text13) then
+            return true
+        end
+    end
+
+    return false
+end
+
+runtimeState.findAnimalSearchMatches = function(query)
+    if query then
+        if not (#query < 3) then
+            local text15 = string.lower(query)
+            local entries35 = {}
+            local allAnimalNames = getAllAnimalNames()
+
+            if #allAnimalNames == 0 then
+                print("⚠️ No se encontraron nombres en Brainrot...")
+
+                if runtimeState.BrainrotSizes then
+                    runtimeState.BrainrotSizes:IsA("Folder")
+                end
+
+                return entries35
+            end
+
+            for _72, name4 in ipairs(allAnimalNames) do
+                local text16 = string.lower(name4)
+
+                if string.find(text16, text15, 1, true) then
+                    local model = runtimeState.BrainrotAssets.getModel(name4)
+
+                    if model then
+                        table.insert(entries35, {
+                            name = name4,
+                            model = model,
+                            matchScore = #text15 / #text16,
+                        })
+                    end
+                end
+            end
+
+            local function compareAnimalSearchMatches(firstMatch, secondMatch)
+                return firstMatch.matchScore > secondMatch.matchScore
+            end
+
+            table.sort(entries35, compareAnimalSearchMatches)
+
+            return entries35
+        end
+    end
+
+    return {}
+end
+
+openFilterWindow = function()
+    if runtimeState.isMainMenuOpen then
+        runtimeState.isMainMenuOpen = false
+        runtimeState.parent16.Visible = false
+    end
+
+    if runtimeState.isPvpFinderOpen and runtimeState.parent11 then
+        runtimeState.parent11:Destroy()
+        runtimeState.parent11 = nil
+        runtimeState.isPvpFinderOpen = false
+    end
+
+    if runtimeState.isTradeFinderOpen and runtimeState.parent12 then
+        runtimeState.parent12:Destroy()
+        runtimeState.parent12 = nil
+        runtimeState.isTradeFinderOpen = false
+    end
+
+    if runtimeState.isItemSelectionOpen and runtimeState.parent13 then
+        runtimeState.parent13:Destroy()
+        runtimeState.parent13 = nil
+        runtimeState.isItemSelectionOpen = false
+
+        return
+    end
+
+    runtimeState.isItemSelectionOpen = true
+    runtimeState.parent13 = Instance.new("Frame")
+    runtimeState.parent13.Size = UDim2.new(0, 280, 0, 320)
+    runtimeState.parent13.Position = UDim2.new(0.5, -140, 0.5, -160)
+    runtimeState.parent13.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    runtimeState.parent13.BackgroundTransparency = 0.15
+    runtimeState.parent13.BorderSizePixel = 0
+    runtimeState.parent13.ZIndex = 100
+    runtimeState.parent13.Parent = runtimeState.zlChat
+
+    local uiCorner68 = Instance.new("UICorner")
+
+    uiCorner68.CornerRadius = UDim.new(0, 10)
+    uiCorner68.Parent = runtimeState.parent13
+
+    local whitelistManagerLabel = Instance.new("TextLabel")
+
+    whitelistManagerLabel.Size = UDim2.new(1, 0, 0, 35)
+    whitelistManagerLabel.Position = UDim2.new(0, 0, 0, 0)
+    whitelistManagerLabel.Text = "🐾 Whitelist Manager"
+    whitelistManagerLabel.TextColor3 = Color3.fromRGB(100, 200, 255)
+    whitelistManagerLabel.TextSize = 16
+    whitelistManagerLabel.Font = Enum.Font.GothamBold
+    whitelistManagerLabel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    whitelistManagerLabel.BackgroundTransparency = 0.1
+    whitelistManagerLabel.BorderSizePixel = 0
+    whitelistManagerLabel.ZIndex = 1001
+    whitelistManagerLabel.Parent = runtimeState.parent13
+
+    local uiCorner69 = Instance.new("UICorner")
+
+    uiCorner69.CornerRadius = UDim.new(0, 10)
+    uiCorner69.Parent = whitelistManagerLabel
+
+    local parent97 = Instance.new("TextButton")
+
+    parent97.Size = UDim2.new(0, 25, 0, 25)
+    parent97.Position = UDim2.new(1, -30, 0, 5)
+    parent97.Text = "X"
+    parent97.TextColor3 = Color3.new(1, 1, 1)
+    parent97.TextSize = 12
+    parent97.BackgroundColor3 = Color3.fromRGB(220, 53, 69)
+    parent97.BorderSizePixel = 0
+    parent97.ZIndex = 1002
+    parent97.Parent = runtimeState.parent13
+
+    local uiCorner70 = Instance.new("UICorner")
+
+    uiCorner70.CornerRadius = UDim.new(0, 5)
+    uiCorner70.Parent = parent97
+    parent97.MouseButton1Click:Connect(function()
+        if runtimeState.parent13 then
+            runtimeState.parent13:Destroy()
+            runtimeState.parent13 = nil
+            runtimeState.isItemSelectionOpen = false
+        end
+    end)
+
+    local parent98 = Instance.new("Frame")
+
+    parent98.Size = UDim2.new(1, -10, 0, 30)
+    parent98.Position = UDim2.new(0, 5, 0, 40)
+    parent98.BackgroundTransparency = 1
+    parent98.ZIndex = 5000
+    parent98.Parent = runtimeState.parent13
+
+    local parent99 = Instance.new("TextButton")
+
+    parent99.Size = UDim2.new(0.45, -5, 1, 0)
+    parent99.Position = UDim2.new(0, 0, 0, 0)
+    parent99.Text = filterData.enabled and "✓ Filter ON" or "✗ Filter OFF"
+    parent99.TextColor3 = filterData.enabled and Color3.fromRGB(40, 167, 69)
+        or Color3.fromRGB(220, 53, 69)
+    parent99.TextSize = 11
+    parent99.Font = Enum.Font.GothamBold
+    parent99.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    parent99.BackgroundTransparency = 0.3
+    parent99.BorderSizePixel = 0
+    parent99.ZIndex = 1000
+    parent99.Parent = parent98
+
+    local uiCorner71 = Instance.new("UICorner")
+
+    uiCorner71.CornerRadius = UDim.new(0, 5)
+    uiCorner71.Parent = parent99
+
+    local limpiarButton2 = Instance.new("TextButton")
+
+    limpiarButton2.Size = UDim2.new(0.45, -5, 1, 0)
+    limpiarButton2.Position = UDim2.new(0.55, 0, 0, 0)
+    limpiarButton2.Text = "[ Limpiar ]"
+    limpiarButton2.TextColor3 = Color3.fromRGB(255, 100, 100)
+    limpiarButton2.TextSize = 11
+    limpiarButton2.Font = Enum.Font.GothamBold
+    limpiarButton2.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    limpiarButton2.BackgroundTransparency = 0.3
+    limpiarButton2.BorderSizePixel = 0
+    limpiarButton2.ZIndex = 1000
+    limpiarButton2.Parent = parent98
+
+    local uiCorner72 = Instance.new("UICorner")
+
+    uiCorner72.CornerRadius = UDim.new(0, 5)
+    uiCorner72.Parent = limpiarButton2
+
+    local function connectFilterButtonHoverEffects(button5)
+        button5.MouseEnter:Connect(function()
+            TweenService:Create(button5, TweenInfo.new(0.2), {
+                BackgroundTransparency = 0.1,
+            }):Play()
+        end)
+        button5.MouseLeave:Connect(function()
+            TweenService:Create(button5, TweenInfo.new(0.2), {
+                BackgroundTransparency = 0.3,
+            }):Play()
+        end)
+    end
+
+    connectFilterButtonHoverEffects(parent99)
+    connectFilterButtonHoverEffects(limpiarButton2)
+
+    local parent100 = Instance.new("TextBox")
+
+    parent100.Size = UDim2.new(1, -10, 0, 35)
+    parent100.Position = UDim2.new(0, 5, 0, 75)
+    parent100.PlaceholderText = "🔍 Search animal (min 3 letters)..."
+    parent100.Text = ""
+    parent100.TextSize = 12
+    parent100.TextColor3 = Color3.new(1, 1, 1)
+    parent100.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    parent100.BackgroundTransparency = 0.3
+    parent100.BorderSizePixel = 0
+    parent100.ClearTextOnFocus = false
+    parent100.ZIndex = 1000
+    parent100.Parent = runtimeState.parent13
+
+    local uiCorner73 = Instance.new("UICorner")
+
+    uiCorner73.CornerRadius = UDim.new(0, 6)
+    uiCorner73.Parent = parent100
+
+    local resultsScrollingFrame = Instance.new("ScrollingFrame")
+
+    resultsScrollingFrame.Name = "ResultsScrollingFrame"
+    resultsScrollingFrame.Size = UDim2.new(1, -10, 1, -130)
+    resultsScrollingFrame.Position = UDim2.new(0, 5, 0, 115)
+    resultsScrollingFrame.BackgroundTransparency = 1
+    resultsScrollingFrame.BorderSizePixel = 0
+    resultsScrollingFrame.ScrollBarThickness = 3
+    resultsScrollingFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    resultsScrollingFrame.ScrollingDirection = Enum.ScrollingDirection.Y
+    resultsScrollingFrame.ZIndex = 10
+    resultsScrollingFrame.Parent = runtimeState.parent13
+
+    local uiListLayout16 = Instance.new("UIListLayout")
+
+    uiListLayout16.Padding = UDim.new(0, 6)
+    uiListLayout16.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    uiListLayout16.VerticalAlignment = Enum.VerticalAlignment.Top
+    uiListLayout16.SortOrder = Enum.SortOrder.LayoutOrder
+    uiListLayout16.Parent = resultsScrollingFrame
+
+    local uiPadding11 = Instance.new("UIPadding")
+
+    uiPadding11.PaddingTop = UDim.new(0, 5)
+    uiPadding11.PaddingLeft = UDim.new(0, 2)
+    uiPadding11.PaddingRight = UDim.new(0, 2)
+    uiPadding11.Parent = resultsScrollingFrame
+
+    local function clearAnimalSearchResults()
+        for _73, child24 in ipairs(resultsScrollingFrame:GetChildren()) do
+            if
+                child24:IsA("Frame")
+                and child24.Name ~= "MainLayout"
+                and child24.Name ~= "FramePadding"
+            then
+                child24:Destroy()
+            end
+        end
+    end
+    local function createFrame7(animal32, layoutOrder4, onSelected4)
+        local parent101 = Instance.new("Frame")
+
+        parent101.Name = "AnimalCard_" .. animal32.name
+        parent101.Size = UDim2.new(1, 0, 0, 75)
+        parent101.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        parent101.BackgroundTransparency = 0.2
+        parent101.BorderSizePixel = 0
+        parent101.LayoutOrder = onSelected4
+        parent101.ZIndex = 2000
+        parent101.Parent = resultsScrollingFrame
+
+        local uiCorner74 = Instance.new("UICorner")
+
+        uiCorner74.CornerRadius = UDim.new(0, 8)
+        uiCorner74.Parent = parent101
+
+        local infoContainer2 = Instance.new("Frame")
+
+        infoContainer2.Name = "InfoContainer"
+        infoContainer2.Size = UDim2.new(1, -10, 1, -10)
+        infoContainer2.Position = UDim2.new(0, 5, 0, 5)
+        infoContainer2.BackgroundTransparency = 1
+        infoContainer2.ZIndex = 5600
+        infoContainer2.Parent = parent101
+
+        local uiListLayout17 = Instance.new("UIListLayout")
+
+        uiListLayout17.FillDirection = Enum.FillDirection.Horizontal
+        uiListLayout17.HorizontalAlignment = Enum.HorizontalAlignment.Left
+        uiListLayout17.VerticalAlignment = Enum.VerticalAlignment.Center
+        uiListLayout17.Padding = UDim.new(0, 10)
+        uiListLayout17.SortOrder = Enum.SortOrder.LayoutOrder
+        uiListLayout17.Parent = infoContainer2
+
+        local parent102 = Instance.new("Frame")
+
+        parent102.Size = UDim2.new(0, 60, 1, 0)
+        parent102.BackgroundTransparency = 1
+        parent102.LayoutOrder = 1
+        parent102.ZIndex = 5600
+        parent102.Parent = infoContainer2
+
+        local parent103 = Instance.new("ViewportFrame")
+
+        parent103.Size = UDim2.new(1, 0, 1, 0)
+        parent103.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+        parent103.BorderSizePixel = 1
+        parent103.BorderColor3 = Color3.fromRGB(60, 60, 60)
+        parent103.ZIndex = 5700
+        parent103.Parent = parent102
+
+        local uiCorner75 = Instance.new("UICorner")
+
+        uiCorner75.CornerRadius = UDim.new(0, 6)
+        uiCorner75.Parent = parent103
+
+        local currentCamera6 = Instance.new("Camera")
+
+        currentCamera6.FieldOfView = 45
+        parent103.CurrentCamera = currentCamera6
+        currentCamera6.Parent = parent103
+
+        local parent104 = Instance.new("WorldModel")
+
+        parent104.Parent = parent103
+        task.spawn(function()
+            if animal32.model then
+                local clone8 = animal32.model:Clone()
+
+                clone8.Parent = parent104
+
+                if not clone8.PrimaryPart then
+                    local RootPart4 = clone8:FindFirstChild("RootPart", true)
+
+                    if RootPart4 and RootPart4:IsA("BasePart") then
+                        clone8.PrimaryPart = RootPart4
+                    end
+                end
+
+                if clone8.PrimaryPart then
+                    clone8:PivotTo(CFrame.new(0, 0, 0) * CFrame.Angles(0, math.rad(160), 0))
+
+                    local _74, result122 = clone8:GetBoundingBox()
+
+                    currentCamera6.CFrame = CFrame.new(
+                        Vector3.new(
+                            0,
+                            result122.Y / 2,
+                            math.max(result122.X, result122.Y, result122.Z) * 1.6
+                        ),
+                        Vector3.new(0, result122.Y / 2, 0)
+                    )
+                end
+            end
+        end)
+
+        local textInfoContainer2 = Instance.new("Frame")
+
+        textInfoContainer2.Name = "TextInfoContainer"
+        textInfoContainer2.Size = UDim2.new(0.5, 0, 1, 0)
+        textInfoContainer2.BackgroundTransparency = 1
+        textInfoContainer2.LayoutOrder = 2
+        textInfoContainer2.ZIndex = 5600
+        textInfoContainer2.Parent = infoContainer2
+
+        local uiListLayout18 = Instance.new("UIListLayout")
+
+        uiListLayout18.Padding = UDim.new(0, 4)
+        uiListLayout18.HorizontalAlignment = Enum.HorizontalAlignment.Left
+        uiListLayout18.VerticalAlignment = Enum.VerticalAlignment.Center
+        uiListLayout18.SortOrder = Enum.SortOrder.LayoutOrder
+        uiListLayout18.Parent = textInfoContainer2
+
+        local nameLabel2 = Instance.new("TextLabel")
+
+        nameLabel2.Name = "NameLabel"
+        nameLabel2.Size = UDim2.new(1, 0, 0, 25)
+        nameLabel2.BackgroundTransparency = 1
+        nameLabel2.Text = animal32.name
+        nameLabel2.TextColor3 = layoutOrder4 and Color3.fromRGB(40, 200, 255)
+            or Color3.fromRGB(255, 215, 0)
+        nameLabel2.TextSize = 12
+        nameLabel2.Font = Enum.Font.GothamBold
+        nameLabel2.TextXAlignment = Enum.TextXAlignment.Left
+        nameLabel2.TextTruncate = Enum.TextTruncate.AtEnd
+        nameLabel2.LayoutOrder = 1
+        nameLabel2.ZIndex = 2000
+        nameLabel2.Parent = textInfoContainer2
+
+        local statusLabel = Instance.new("TextLabel")
+
+        statusLabel.Name = "StatusLabel"
+        statusLabel.Size = UDim2.new(1, 0, 0, 18)
+        statusLabel.BackgroundTransparency = 1
+        statusLabel.Text = layoutOrder4 and "✅ In Whitelist" or "❌ Not in Whitelist"
+        statusLabel.TextColor3 = layoutOrder4 and Color3.fromRGB(40, 167, 69)
+            or Color3.fromRGB(150, 150, 150)
+        statusLabel.TextSize = 10
+        statusLabel.Font = Enum.Font.Gotham
+        statusLabel.TextXAlignment = Enum.TextXAlignment.Left
+        statusLabel.LayoutOrder = 2
+        statusLabel.ZIndex = 5600
+        statusLabel.Parent = textInfoContainer2
+
+        local parent105 = Instance.new("Frame")
+
+        parent105.Size = UDim2.new(0, 65, 1, 0)
+        parent105.BackgroundTransparency = 1
+        parent105.LayoutOrder = 3
+        parent105.ZIndex = 5600
+        parent105.Parent = infoContainer2
+
+        local parent106 = Instance.new("TextButton")
+
+        parent106.Size = UDim2.new(1, 0, 0.5, 0)
+        parent106.Position = UDim2.new(0, 0, 0.25, 0)
+        parent106.Text = layoutOrder4 and "Remove" or "Add"
+        parent106.TextColor3 = Color3.new(1, 1, 1)
+        parent106.TextSize = 11
+        parent106.Font = Enum.Font.GothamBold
+        parent106.BackgroundColor3 = layoutOrder4 and Color3.fromRGB(220, 53, 69)
+            or Color3.fromRGB(40, 167, 69)
+        parent106.BorderSizePixel = 0
+        parent106.ZIndex = 5700
+        parent106.Parent = parent105
+
+        local uiCorner76 = Instance.new("UICorner")
+
+        uiCorner76.CornerRadius = UDim.new(0, 6)
+        uiCorner76.Parent = parent106
+        parent106.MouseEnter:Connect(function()
+            local tweenService2 = TweenService
+            local Create2 = TweenService.Create
+            local parent1062 = parent106
+
+            Create2(tweenService2, parent1062, TweenInfo.new(0.2), {
+                BackgroundColor3 = layoutOrder4 and Color3.fromRGB(240, 70, 85)
+                    or Color3.fromRGB(50, 200, 80),
+            }):Play()
+        end)
+        parent106.MouseLeave:Connect(function()
+            TweenService
+                :Create(parent106, TweenInfo.new(0.2), {
+                    BackgroundColor3 = layoutOrder4 and Color3.fromRGB(220, 53, 69)
+                        or Color3.fromRGB(40, 167, 69),
+                })
+                :Play()
+        end)
+        parent106.MouseButton1Click:Connect(function()
+            if layoutOrder4 then
+                local whitelist = {}
+
+                for _75, value39 in ipairs(filterData.whitelist) do
+                    if string.lower(value39) ~= string.lower(animal32.name) then
+                        table.insert(whitelist, value39)
+                    end
+                end
+
+                filterData.whitelist = whitelist
+                runtimeState.saveFilterWhitelist()
+                showNotification(
+                    "🗑️ Removed",
+                    string.format("%s removed from whitelist", animal32.name),
+                    2
+                )
+                displaySearchResults(parent100.Text)
+            else
+                table.insert(filterData.whitelist, animal32.name)
+                runtimeState.saveFilterWhitelist()
+                showNotification(
+                    "➕ Added",
+                    string.format("%s added to whitelist", animal32.name),
+                    2
+                )
+                displaySearchResults(parent100.Text)
+            end
+
+            if parent99 then
+                parent99.Text = filterData.enabled and "✓ Filter ON" or "✗ Filter OFF"
+            end
+        end)
+
+        return parent101
+    end
+
+    getAllAnimalNames = function()
+        local entries36 = {}
+
+        if not runtimeState.BrainrotSizes then
+            warn("⚠️ BrainrotSizes no encontrado")
+
+            return entries36
+        end
+
+        for _76, child25 in ipairs(runtimeState.BrainrotSizes:GetChildren()) do
+            table.insert(entries36, child25.Name)
+        end
+
+        return entries36
+    end
+
+    displaySearchResults = function(query2)
+        local result123 = string.gsub(query2, "^%s*(.-)%s*$", "%1")
+
+        clearAnimalSearchResults()
+
+        local EmptyMessage3 = resultsScrollingFrame:FindFirstChild("EmptyMessage")
+
+        if EmptyMessage3 then
+            EmptyMessage3:Destroy()
+        end
+
+        if #result123 < 3 then
+            if #filterData.whitelist ~= 0 then
+                local entries37 = {}
+
+                for _77, name5 in ipairs(filterData.whitelist) do
+                    local model2 = runtimeState.BrainrotAssets.getModel(name5)
+
+                    if model2 then
+                        table.insert(entries37, {
+                            name = name5,
+                            model = model2,
+                        })
+                    end
+                end
+
+                table.sort(entries37, function(value67, value68)
+                    return string.lower(value67.name) < string.lower(value68.name)
+                end)
+
+                local whitelistTitle = Instance.new("Frame")
+
+                whitelistTitle.Name = "WhitelistTitle"
+                whitelistTitle.Size = UDim2.new(1, 0, 0, 30)
+                whitelistTitle.BackgroundTransparency = 1
+                whitelistTitle.LayoutOrder = 1
+                whitelistTitle.Parent = resultsScrollingFrame
+
+                local counter12 = 2
+                local combinedValue4 = 30
+                local textLabel19 = Instance.new("TextLabel")
+
+                textLabel19.Size = UDim2.new(1, 0, 1, 0)
+                textLabel19.BackgroundTransparency = 1
+                textLabel19.Text = "📋 MY WHITELIST (" .. #entries37 .. " animals)"
+                textLabel19.TextColor3 = Color3.fromRGB(100, 200, 255)
+                textLabel19.TextSize = 12
+                textLabel19.Font = Enum.Font.GothamBold
+                textLabel19.TextXAlignment = Enum.TextXAlignment.Center
+                textLabel19.Parent = whitelistTitle
+
+                local frame4 = Instance.new("Frame")
+
+                frame4.Size = UDim2.new(1, -20, 0, 1)
+                frame4.Position = UDim2.new(0, 10, 1, -5)
+                frame4.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+                frame4.BorderSizePixel = 0
+                frame4.Parent = whitelistTitle
+
+                for _78, value40 in ipairs(entries37) do
+                    createFrame7(value40, true, counter12)
+                    counter12 += 1
+                    combinedValue4 = combinedValue4 + 75 + 6
+                end
+
+                resultsScrollingFrame.CanvasSize = UDim2.new(0, 0, 0, combinedValue4 + 10)
+
+                return
+            end
+
+            local emptyMessage3 = Instance.new("TextLabel")
+
+            emptyMessage3.Name = "EmptyMessage"
+            emptyMessage3.Size = UDim2.new(1, 0, 0, 40)
+            emptyMessage3.Position = UDim2.new(0, 0, 0.5, -20)
+            emptyMessage3.AnchorPoint = Vector2.new(0, 0.5)
+            emptyMessage3.BackgroundTransparency = 1
+            emptyMessage3.Text =
+                "📋 No animals in whitelist yet.\n🔍 Type at least 3 letters to search..."
+            emptyMessage3.TextColor3 = Color3.fromRGB(150, 150, 150)
+            emptyMessage3.TextSize = 11
+            emptyMessage3.Font = Enum.Font.Gotham
+            emptyMessage3.TextWrapped = true
+            emptyMessage3.ZIndex = 5000
+            emptyMessage3.Parent = resultsScrollingFrame
+            resultsScrollingFrame.CanvasSize = UDim2.new(0, 0, 0, 60)
+
+            return
+        end
+
+        local animalSearchMatches = runtimeState.findAnimalSearchMatches(result123)
+
+        if #animalSearchMatches == 0 then
+            local emptyMessage4 = Instance.new("TextLabel")
+
+            emptyMessage4.Name = "EmptyMessage"
+            emptyMessage4.Size = UDim2.new(1, 0, 0, 40)
+            emptyMessage4.Position = UDim2.new(0, 0, 0.5, -20)
+            emptyMessage4.AnchorPoint = Vector2.new(0, 0.5)
+            emptyMessage4.BackgroundTransparency = 1
+            emptyMessage4.Text = "❌ No animals found for: " .. result123
+            emptyMessage4.TextColor3 = Color3.fromRGB(255, 100, 100)
+            emptyMessage4.TextSize = 12
+            emptyMessage4.Font = Enum.Font.Gotham
+            emptyMessage4.TextWrapped = true
+            emptyMessage4.ZIndex = 5000
+            emptyMessage4.Parent = resultsScrollingFrame
+            resultsScrollingFrame.CanvasSize = UDim2.new(0, 0, 0, 50)
+
+            return
+        end
+
+        local entries38 = {}
+        local entries39 = {}
+
+        for _79, value41 in ipairs(animalSearchMatches) do
+            local isEnabled17 = false
+
+            for _80, value42 in ipairs(filterData.whitelist) do
+                if string.lower(value42) == string.lower(value41.name) then
+                    isEnabled17 = true
+
+                    break
+                end
+            end
+
+            if isEnabled17 then
+                table.insert(entries38, value41)
+            else
+                table.insert(entries39, value41)
+            end
+        end
+
+        table.sort(entries38, function(value69, value70)
+            return string.lower(value69.name) < string.lower(value70.name)
+        end)
+        table.sort(entries39, function(value71, value72)
+            return string.lower(value71.name) < string.lower(value72.name)
+        end)
+
+        local combinedValue5 = 0
+        local layoutOrder = 1
+
+        local function createFrame24(title2, layoutOrder5)
+            local parent107 = Instance.new("Frame")
+
+            parent107.Name = "Separator_" .. title2
+            parent107.Size = UDim2.new(1, 0, 0, 25)
+            parent107.BackgroundTransparency = 1
+            parent107.LayoutOrder = layoutOrder5
+            parent107.Parent = resultsScrollingFrame
+
+            local frame5 = Instance.new("Frame")
+
+            frame5.Size = UDim2.new(0.9, 0, 0, 1)
+            frame5.Position = UDim2.new(0.05, 0, 0.5, 0)
+            frame5.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+            frame5.BorderSizePixel = 0
+            frame5.Parent = parent107
+
+            local textLabel20 = Instance.new("TextLabel")
+
+            textLabel20.Size = UDim2.new(0, 0, 1, 0)
+            textLabel20.Position = UDim2.new(0.5, 0, 0, 0)
+            textLabel20.AnchorPoint = Vector2.new(0.5, 0)
+            textLabel20.BackgroundTransparency = 1
+            textLabel20.Text = title2
+            textLabel20.TextColor3 = Color3.fromRGB(200, 200, 200)
+            textLabel20.TextSize = 10
+            textLabel20.Font = Enum.Font.GothamBold
+            textLabel20.TextXAlignment = Enum.TextXAlignment.Center
+            textLabel20.AutomaticSize = Enum.AutomaticSize.X
+            textLabel20.Parent = parent107
+            textLabel20.Position = UDim2.new(0.5, -textLabel20.TextBounds.X / 2, 0, -8)
+
+            return parent107
+        end
+
+        if #entries38 > 0 then
+            createFrame24("📋 IN WHITELIST (" .. #entries38 .. ")", layoutOrder)
+            layoutOrder += 1
+            combinedValue5 += 25
+
+            for _81, value43 in ipairs(entries38) do
+                createFrame7(value43, true, layoutOrder)
+                layoutOrder += 1
+                combinedValue5 = combinedValue5 + 75 + 6
+            end
+
+            if #entries39 > 0 then
+                local spacer = Instance.new("Frame")
+
+                spacer.Name = "Spacer"
+                spacer.Size = UDim2.new(1, 0, 0, 10)
+                spacer.BackgroundTransparency = 1
+                spacer.LayoutOrder = layoutOrder
+                spacer.Parent = resultsScrollingFrame
+                layoutOrder += 1
+                combinedValue5 += 10
+            end
+        end
+
+        if #entries39 > 0 then
+            createFrame24("🔍 OTHER RESULTS (" .. #entries39 .. ")", layoutOrder)
+
+            local combinedValue6 = layoutOrder + 1
+
+            combinedValue5 += 25
+
+            for _82, value44 in ipairs(entries39) do
+                createFrame7(value44, false, combinedValue6)
+                combinedValue6 += 1
+                combinedValue5 = combinedValue5 + 75 + 6
+            end
+        end
+
+        resultsScrollingFrame.CanvasSize = UDim2.new(0, 0, 0, combinedValue5 + 10)
+    end
+
+    local timestamp = 0
+
+    parent100.Changed:Connect(function(value73)
+        if value73 == "Text" then
+            timestamp = tick()
+            task.delay(0.3, function()
+                if tick() - timestamp >= 0.29 then
+                    displaySearchResults(parent100.Text)
+                end
+            end)
+        end
+    end)
+    task.spawn(function()
+        task.wait(0.1)
+        displaySearchResults("")
+    end)
+    parent99.MouseButton1Click:Connect(function()
+        filterData.enabled = not filterData.enabled
+        parent99.Text = filterData.enabled and "✓ Filter ON" or "✗ Filter OFF"
+        parent99.TextColor3 = filterData.enabled and Color3.fromRGB(40, 167, 69)
+            or Color3.fromRGB(220, 53, 69)
+        showNotification(
+            filterData.enabled and "✅ Filter Enabled" or "❌ Filter Disabled",
+            filterData.enabled and "Showing only whitelisted animals" or "Showing all animals",
+            2
+        )
+    end)
+    limpiarButton2.MouseButton1Click:Connect(function()
+        filterData.whitelist = {}
+        runtimeState.saveFilterWhitelist()
+        showNotification("🗑️ Whitelist Cleared", "All animals removed from whitelist", 3)
+
+        if #parent100.Text >= 3 then
+            displaySearchResults(parent100.Text)
+        end
+    end)
+
+    local isEnabled18 = false
+    local Position6
+    local Position26
+
+    whitelistManagerLabel.InputBegan:Connect(function(input7)
+        if input7.UserInputType == Enum.UserInputType.MouseButton1 then
+            isEnabled18 = true
+            Position6 = input7.Position
+            Position26 = runtimeState.parent13.Position
+
+            local signalConnection13 = UserInputService.InputChanged:Connect(function(input29)
+                if isEnabled18 then
+                    if input29.UserInputType == Enum.UserInputType.MouseMovement then
+                        local offset9 = input29.Position - Position6
+
+                        runtimeState.parent13.Position = UDim2.new(
+                            Position26.X.Scale,
+                            Position26.X.Offset + offset9.X,
+                            Position26.Y.Scale,
+                            Position26.Y.Offset + offset9.Y
+                        )
+                    end
+                end
+            end)
+            local signalConnection14
+
+            signalConnection14 = UserInputService.InputEnded:Connect(function(input210)
+                if input210.UserInputType == Enum.UserInputType.MouseButton1 then
+                    isEnabled18 = false
+                    signalConnection13:Disconnect()
+                    signalConnection14:Disconnect()
+                end
+            end)
+        end
+    end)
+    runtimeState.parent13.Destroying:Connect(function()
+        runtimeState.isItemSelectionOpen = false
+        runtimeState.parent13 = nil
+    end)
+end
+
+runtimeState.isEnabled19 = false
+runtimeState.isEnabled20 = false
+
+topRichList = {}
+
+runtimeState.publishWealthLeaderboardEntry = function(animalData)
+    if not animalData then
+        return false
+    end
+
+    -- Privacy: do not POST your identity/stats to TOP_RICH_URL (exposes IP + account)
+    if runtimeState._blockOptionalPhoneHome ~= false then
+        return false
+    end
+
+    local userIdSettings = {
+        userId = LocalPlayer.UserId,
+        username = LocalPlayer.Name,
+        animalName = animalData.name,
+        animalDisplayName = animalData.displayName,
+        animalValue = runtimeState.NumberUtils:ToString(animalData.value),
+        animalValueRaw = animalData.value,
+        animalRarity = animalData.rarity,
+        animalMutation = animalData.mutation,
+        animalTraits = animalData.traits,
+    }
+    local ok26, result124 = pcall(function()
+        return request({
+            Url = TOP_RICH_URL,
+            Method = "POST",
+            Headers = {
+                ["Content-Type"] = "application/json",
+            },
+            Body = HttpService:JSONEncode(userIdSettings),
+        })
+    end)
+
+    if not ok26 or not result124 or result124.StatusCode ~= 200 then
+        return false
+    end
+
+    local ok27, result214 = pcall(function()
+        return HttpService:JSONDecode(result124.Body)
+    end)
+
+    if ok27 and result214 then
+        if result214.rank then
+            showNotification(
+                "👑 Top Rich",
+                string.format(
+                    "Rank #%d | Value: %s",
+                    result214.rank,
+                    runtimeState.NumberUtils:ToString(animalData.value)
+                ),
+                4
+            )
+        end
+    end
+
+    return true
+end
+
+getTopRichFromAPI = function()
+    local ok28, result125 = pcall(function()
+        return request({
+            Url = TOP_RICH_URL,
+            Method = "GET",
+            Headers = {
+                ["Content-Type"] = "application/json",
+                ["Cache-Control"] = "no-cache",
+            },
+        })
+    end)
+
+    if ok28 and result125 and result125.StatusCode == 200 then
+        local ok29, result215 = pcall(function()
+            return HttpService:JSONDecode(result125.Body)
+        end)
+
+        if ok29 and result215 then
+            return result215
+        end
+    end
+
+    return {}
+end
+task.spawn(function()
+    task.wait(5)
+
+    if runtimeState.isEnabled19 or runtimeState.isEnabled20 then
+        return
+    end
+
+    runtimeState.isEnabled20 = true
+
+    local mostValuableAnimal = getMostValuableAnimal()
+
+    if mostValuableAnimal then
+        runtimeState.publishWealthLeaderboardEntry(mostValuableAnimal)
+        runtimeState.isEnabled19 = true
+    end
+
+    runtimeState.isEnabled20 = false
+end)
+
+openTopRichWindow = function()
+    if runtimeState.isLeaderboardOpen and runtimeState.parent14 then
+        runtimeState.parent14:Destroy()
+        runtimeState.parent14 = nil
+        runtimeState.isLeaderboardOpen = false
+
+        return
+    end
+
+    if runtimeState.isMainMenuOpen then
+        runtimeState.isMainMenuOpen = false
+        runtimeState.parent16.Visible = false
+    end
+
+    if runtimeState.isPvpFinderOpen and runtimeState.parent11 then
+        runtimeState.parent11:Destroy()
+        runtimeState.parent11 = nil
+        runtimeState.isPvpFinderOpen = false
+    end
+
+    if runtimeState.isTradeFinderOpen and runtimeState.parent12 then
+        runtimeState.parent12:Destroy()
+        runtimeState.parent12 = nil
+        runtimeState.isTradeFinderOpen = false
+    end
+
+    if runtimeState.isItemSelectionOpen and runtimeState.parent13 then
+        runtimeState.parent13:Destroy()
+        runtimeState.parent13 = nil
+        runtimeState.isItemSelectionOpen = false
+    end
+
+    runtimeState.isLeaderboardOpen = true
+    runtimeState.parent14 = Instance.new("Frame")
+    runtimeState.parent14.Size = UDim2.new(0, 280, 0, 320)
+    runtimeState.parent14.Position = UDim2.new(0.5, -140, 0.5, -160)
+    runtimeState.parent14.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    runtimeState.parent14.BackgroundTransparency = 0.15
+    runtimeState.parent14.BorderSizePixel = 0
+    runtimeState.parent14.ZIndex = 1000
+    runtimeState.parent14.Parent = runtimeState.zlChat
+
+    local uiCorner77 = Instance.new("UICorner")
+
+    uiCorner77.CornerRadius = UDim.new(0, 10)
+    uiCorner77.Parent = runtimeState.parent14
+
+    local topRICHLabel = Instance.new("TextLabel")
+
+    topRICHLabel.Size = UDim2.new(1, 0, 0, 35)
+    topRICHLabel.Position = UDim2.new(0, 0, 0, 0)
+    topRICHLabel.Text = "👑 TOP RICH 👑"
+    topRICHLabel.TextColor3 = Color3.fromRGB(255, 215, 0)
+    topRICHLabel.TextSize = 14
+    topRICHLabel.Font = Enum.Font.GothamBold
+    topRICHLabel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    topRICHLabel.BackgroundTransparency = 0.1
+    topRICHLabel.BorderSizePixel = 0
+    topRICHLabel.ZIndex = 1001
+    topRICHLabel.Parent = runtimeState.parent14
+
+    local uiCorner78 = Instance.new("UICorner")
+
+    uiCorner78.CornerRadius = UDim.new(0, 10)
+    uiCorner78.Parent = topRICHLabel
+
+    local parent108 = Instance.new("TextButton")
+
+    parent108.Size = UDim2.new(0, 25, 0, 25)
+    parent108.Position = UDim2.new(1, -30, 0, 5)
+    parent108.Text = "X"
+    parent108.TextColor3 = Color3.new(1, 1, 1)
+    parent108.TextSize = 12
+    parent108.BackgroundColor3 = Color3.fromRGB(220, 53, 69)
+    parent108.BorderSizePixel = 0
+    parent108.ZIndex = 1002
+    parent108.Parent = runtimeState.parent14
+
+    local uiCorner79 = Instance.new("UICorner")
+
+    uiCorner79.CornerRadius = UDim.new(0, 5)
+    uiCorner79.Parent = parent108
+    parent108.MouseButton1Click:Connect(function()
+        if runtimeState.parent14 then
+            runtimeState.parent14:Destroy()
+            runtimeState.parent14 = nil
+            runtimeState.isLeaderboardOpen = false
+        end
+    end)
+
+    local topRichScrollingFrame = Instance.new("ScrollingFrame")
+
+    topRichScrollingFrame.Name = "TopRichScrollingFrame"
+    topRichScrollingFrame.Size = UDim2.new(1, -10, 1, -50)
+    topRichScrollingFrame.Position = UDim2.new(0, 5, 0, 45)
+    topRichScrollingFrame.BackgroundTransparency = 1
+    topRichScrollingFrame.BorderSizePixel = 0
+    topRichScrollingFrame.ScrollBarThickness = 3
+    topRichScrollingFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    topRichScrollingFrame.ScrollingDirection = Enum.ScrollingDirection.Y
+    topRichScrollingFrame.ZIndex = 1000
+    topRichScrollingFrame.Parent = runtimeState.parent14
+
+    local uiListLayout19 = Instance.new("UIListLayout")
+
+    uiListLayout19.Padding = UDim.new(0, 5)
+    uiListLayout19.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    uiListLayout19.VerticalAlignment = Enum.VerticalAlignment.Top
+    uiListLayout19.SortOrder = Enum.SortOrder.LayoutOrder
+    uiListLayout19.Parent = topRichScrollingFrame
+
+    local uiPadding12 = Instance.new("UIPadding")
+
+    uiPadding12.PaddingTop = UDim.new(0, 5)
+    uiPadding12.PaddingLeft = UDim.new(0, 2)
+    uiPadding12.PaddingRight = UDim.new(0, 2)
+    uiPadding12.Parent = topRichScrollingFrame
+
+    local function getLeaderboardRankColor(rank2)
+        if rank2 == 1 then
+            return Color3.fromRGB(255, 215, 0)
+        end
+
+        if rank2 == 2 then
+            return Color3.fromRGB(192, 192, 192)
+        end
+
+        if rank2 == 3 then
+            return Color3.fromRGB(205, 127, 50)
+        end
+
+        return Color3.fromRGB(100, 150, 255)
+    end
+    local function truncateLeaderboardUsername(username9)
+        if not username9 or #username9 <= 4 then
+            return username9 or "???"
+        end
+
+        return string.sub(username9, 1, #username9 - 3) .. "..."
+    end
+    local function createFrame8(playerData, rank3, parent8)
+        local parent109 = Instance.new("Frame")
+
+        parent109.Name = "TopRichCard_" .. rank3
+        parent109.Size = UDim2.new(1, 0, 0, 70)
+        parent109.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        parent109.BackgroundTransparency = 0.2
+        parent109.BorderSizePixel = 0
+        parent109.LayoutOrder = parent8
+        parent109.Parent = topRichScrollingFrame
+
+        local uiCorner80 = Instance.new("UICorner")
+
+        uiCorner80.CornerRadius = UDim.new(0, 6)
+        uiCorner80.Parent = parent109
+
+        local parent110 = Instance.new("Frame")
+
+        parent110.Size = UDim2.new(1, -8, 1, -6)
+        parent110.Position = UDim2.new(0, 4, 0, 3)
+        parent110.BackgroundTransparency = 1
+        parent110.Parent = parent109
+
+        local uiListLayout20 = Instance.new("UIListLayout")
+
+        uiListLayout20.FillDirection = Enum.FillDirection.Horizontal
+        uiListLayout20.HorizontalAlignment = Enum.HorizontalAlignment.Left
+        uiListLayout20.VerticalAlignment = Enum.VerticalAlignment.Center
+        uiListLayout20.Padding = UDim.new(0, 5)
+        uiListLayout20.SortOrder = Enum.SortOrder.LayoutOrder
+        uiListLayout20.Parent = parent110
+
+        local parent111 = Instance.new("Frame")
+
+        parent111.Size = UDim2.new(0, 30, 1, 0)
+        parent111.BackgroundTransparency = 1
+        parent111.LayoutOrder = 1
+        parent111.ZIndex = 2000
+        parent111.Parent = parent110
+
+        local textLabel21 = Instance.new("TextLabel")
+
+        textLabel21.Size = UDim2.new(1, 0, 1, 0)
+        textLabel21.BackgroundTransparency = 1
+        textLabel21.Text = "#" .. rank3
+        textLabel21.TextColor3 = getLeaderboardRankColor(rank3)
+        textLabel21.TextSize = 16
+        textLabel21.ZIndex = 2002
+        textLabel21.Font = Enum.Font.GothamBold
+        textLabel21.TextXAlignment = Enum.TextXAlignment.Center
+        textLabel21.Parent = parent111
+
+        local parent112 = Instance.new("Frame")
+
+        parent112.Size = UDim2.new(0, 45, 1, 0)
+        parent112.BackgroundTransparency = 1
+        parent112.LayoutOrder = 2
+        parent112.ZIndex = 1000
+        parent112.Parent = parent110
+
+        local parent113 = Instance.new("ImageLabel")
+
+        parent113.Size = UDim2.new(1, 0, 1, 0)
+        parent113.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+        parent113.BackgroundTransparency = 1
+        parent113.BorderSizePixel = 1
+        parent113.ZIndex = 2004
+        parent113.BorderColor3 = Color3.fromRGB(80, 80, 80)
+        parent113.ScaleType = Enum.ScaleType.Fit
+        parent113.Parent = parent112
+        parent113.Image = "rbxthumb://type=AvatarHeadShot&id="
+            .. (playerData.userId or 0)
+            .. "&w=150&h=150"
+
+        local uiCorner81 = Instance.new("UICorner")
+
+        uiCorner81.CornerRadius = UDim.new(0, 6)
+        uiCorner81.Parent = parent113
+        pcall(function()
+            parent113.Error:Connect(function()
+                parent113.Image = "rbxassetid://6031094971"
+            end)
+        end)
+
+        local parent114 = Instance.new("Frame")
+
+        parent114.Size = UDim2.new(0, 50, 0.85, 0)
+        parent114.Position = UDim2.new(0, 0, 0.5, 0)
+        parent114.AnchorPoint = Vector2.new(0, 0.5)
+        parent114.BackgroundTransparency = 1
+        parent114.LayoutOrder = 3
+        parent114.Parent = parent110
+
+        local parent115 = Instance.new("ViewportFrame")
+
+        parent115.Size = UDim2.new(1, 0, 1, 0)
+        parent115.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+        parent115.BorderSizePixel = 1
+        parent115.ZIndex = 1000
+        parent115.BorderColor3 = Color3.fromRGB(80, 80, 80)
+        parent115.Parent = parent114
+
+        local uiCorner82 = Instance.new("UICorner")
+
+        uiCorner82.CornerRadius = UDim.new(0, 6)
+        uiCorner82.Parent = parent115
+
+        local currentCamera7 = Instance.new("Camera")
+
+        currentCamera7.FieldOfView = 45
+        parent115.CurrentCamera = currentCamera7
+        currentCamera7.Parent = parent115
+
+        local parent116 = Instance.new("WorldModel")
+
+        parent116.Parent = parent115
+        task.spawn(function()
+            local result1242 = runtimeState.ReplicatedStorage3
+                :WaitForChild("Models")
+                :WaitForChild("Animals")
+                :FindFirstChild(playerData.animalName)
+
+            if result1242 then
+                local clone9 = result1242:Clone()
+
+                clone9.Parent = parent116
+
+                if not clone9.PrimaryPart then
+                    local RootPart5 = clone9:FindFirstChild("RootPart", true)
+
+                    if RootPart5 and RootPart5:IsA("BasePart") then
+                        clone9.PrimaryPart = RootPart5
+                    end
+                end
+
+                if clone9.PrimaryPart then
+                    clone9:PivotTo(CFrame.new(0, 0, 0) * CFrame.Angles(0, math.rad(160), 0))
+
+                    local _83, result1252 = clone9:GetBoundingBox()
+
+                    currentCamera7.CFrame = CFrame.new(
+                        Vector3.new(
+                            0,
+                            result1252.Y / 2,
+                            math.max(result1252.X, result1252.Y, result1252.Z) * 1.6
+                        ),
+                        Vector3.new(0, result1252.Y / 2, 0)
+                    )
+
+                    local result126 = runtimeState.ReplicatedStorage3
+                        :WaitForChild("Animations")
+                        :WaitForChild("Animals")
+                        :FindFirstChild(playerData.animalName)
+
+                    if result126 then
+                        local Walk3 = result126:FindFirstChild("Walk")
+
+                        if Walk3 then
+                            local AnimationController3 =
+                                clone9:FindFirstChildOfClass("AnimationController")
+
+                            if AnimationController3 then
+                                local Animator6 =
+                                    AnimationController3:FindFirstChildOfClass("Animator")
+
+                                if not Animator6 then
+                                    Animator6 = Instance.new("Animator")
+                                    Animator6.Parent = AnimationController3
+                                end
+
+                                local result127 = Animator6:LoadAnimation(Walk3)
+
+                                result127.Looped = true
+                                result127:Play()
+                            end
+                        end
+                    end
+                end
+            end
+        end)
+
+        local parent117 = Instance.new("Frame")
+
+        parent117.Size = UDim2.new(0, 115, 1, 0)
+        parent117.BackgroundTransparency = 1
+        parent117.LayoutOrder = 4
+        parent117.ZIndex = 1000
+        parent117.Parent = parent110
+
+        local uiListLayout21 = Instance.new("UIListLayout")
+
+        uiListLayout21.Padding = UDim.new(0, 2)
+        uiListLayout21.HorizontalAlignment = Enum.HorizontalAlignment.Left
+        uiListLayout21.VerticalAlignment = Enum.VerticalAlignment.Center
+        uiListLayout21.SortOrder = Enum.SortOrder.LayoutOrder
+        uiListLayout21.Parent = parent117
+
+        local textLabel22 = Instance.new("TextLabel")
+
+        textLabel22.Size = UDim2.new(1, 0, 0, 20)
+        textLabel22.BackgroundTransparency = 1
+        textLabel22.Text = truncateLeaderboardUsername(playerData.username or "Unknown")
+        textLabel22.TextColor3 = Color3.fromRGB(255, 215, 0)
+        textLabel22.TextSize = 10
+        textLabel22.Font = Enum.Font.GothamBold
+        textLabel22.TextXAlignment = Enum.TextXAlignment.Left
+        textLabel22.TextTruncate = Enum.TextTruncate.AtEnd
+        textLabel22.LayoutOrder = 1
+        textLabel22.ZIndex = 2002
+        textLabel22.Parent = parent117
+
+        local textLabel23 = Instance.new("TextLabel")
+
+        textLabel23.Size = UDim2.new(1, 0, 0, 16)
+        textLabel23.BackgroundTransparency = 1
+
+        local animalDisplayName4 = playerData.animalDisplayName or playerData.animalName
+
+        if #animalDisplayName4 > 12 then
+            animalDisplayName4 = string.sub(animalDisplayName4, 1, 10) .. ".."
+        end
+
+        textLabel23.Text = "🐾 " .. animalDisplayName4
+        textLabel23.TextColor3 = Color3.fromRGB(100, 200, 100)
+        textLabel23.TextSize = 9
+        textLabel23.Font = Enum.Font.GothamMedium
+        textLabel23.TextXAlignment = Enum.TextXAlignment.Left
+        textLabel23.TextTruncate = Enum.TextTruncate.AtEnd
+        textLabel23.LayoutOrder = 2
+        textLabel23.ZIndex = 1000
+        textLabel23.Parent = parent117
+
+        local textLabel24 = Instance.new("TextLabel")
+
+        textLabel24.Size = UDim2.new(1, 0, 0, 16)
+        textLabel24.BackgroundTransparency = 1
+        textLabel24.Text = "💰 " .. (playerData.animalValue or "$0/s")
+        textLabel24.TextColor3 = Color3.fromRGB(255, 200, 100)
+        textLabel24.TextSize = 9
+        textLabel24.Font = Enum.Font.GothamBold
+        textLabel24.TextXAlignment = Enum.TextXAlignment.Left
+        textLabel24.LayoutOrder = 3
+        textLabel24.ZIndex = 1000
+        textLabel24.Parent = parent117
+
+        return parent109
+    end
+
+    updateTopRichList = function()
+        for _84, child26 in ipairs(topRichScrollingFrame:GetChildren()) do
+            if
+                child26:IsA("Frame")
+                and child26.Name ~= "MainLayout"
+                and child26.Name ~= "FramePadding"
+            then
+                child26:Destroy()
+            end
+        end
+
+        local wealthLeaderboard2 = runtimeState.wealthLeaderboard
+
+        if not wealthLeaderboard2 or #wealthLeaderboard2 == 0 then
+            if runtimeState.isWebSocketSupported and wsConnections.toprich then
+                wealthLeaderboard2 = runtimeState.wealthLeaderboard or {}
+            else
+                wealthLeaderboard2 = getTopRichFromAPI()
+            end
+        end
+
+        local EmptyMessage4 = topRichScrollingFrame:FindFirstChild("EmptyMessage")
+
+        if EmptyMessage4 then
+            EmptyMessage4:Destroy()
+        end
+
+        if wealthLeaderboard2 and #wealthLeaderboard2 ~= 0 then
+            for i17, value45 in ipairs(wealthLeaderboard2) do
+                if i17 <= 24 then
+                    createFrame8(value45, i17, i17)
+                end
+            end
+
+            return
+        end
+
+        local emptyMessage5 = Instance.new("TextLabel")
+
+        emptyMessage5.Name = "EmptyMessage"
+        emptyMessage5.Size = UDim2.new(1, 0, 0, 40)
+        emptyMessage5.Position = UDim2.new(0, 0, 0.5, -20)
+        emptyMessage5.AnchorPoint = Vector2.new(0, 0.5)
+        emptyMessage5.BackgroundTransparency = 1
+        emptyMessage5.Text = "No hay jugadores en el Top Rich"
+        emptyMessage5.TextColor3 = Color3.fromRGB(150, 150, 150)
+        emptyMessage5.TextSize = 11
+        emptyMessage5.Font = Enum.Font.Gotham
+        emptyMessage5.TextWrapped = true
+        emptyMessage5.ZIndex = 1000
+        emptyMessage5.Parent = topRichScrollingFrame
+    end
+    updateTopRichList()
+
+    local isEnabled21 = false
+    local Position7
+    local Position27
+
+    topRICHLabel.InputBegan:Connect(function(input8)
+        if input8.UserInputType == Enum.UserInputType.MouseButton1 then
+            isEnabled21 = true
+            Position7 = input8.Position
+            Position27 = runtimeState.parent14.Position
+
+            local signalConnection15 = UserInputService.InputChanged:Connect(function(input211)
+                if isEnabled21 then
+                    if input211.UserInputType == Enum.UserInputType.MouseMovement then
+                        local offset10 = input211.Position - Position7
+
+                        runtimeState.parent14.Position = UDim2.new(
+                            Position27.X.Scale,
+                            Position27.X.Offset + offset10.X,
+                            Position27.Y.Scale,
+                            Position27.Y.Offset + offset10.Y
+                        )
+                    end
+                end
+            end)
+            local signalConnection16
+
+            signalConnection16 = UserInputService.InputEnded:Connect(function(input212)
+                if input212.UserInputType == Enum.UserInputType.MouseButton1 then
+                    isEnabled21 = false
+                    signalConnection15:Disconnect()
+                    signalConnection16:Disconnect()
+                end
+            end)
+        end
+    end)
+    runtimeState.parent14.Destroying:Connect(function()
+        runtimeState.isLeaderboardOpen = false
+        runtimeState.parent14 = nil
+    end)
+end
+createSideTab = function(parent9)
+    local parent118 = Instance.new("TextButton")
+
+    parent118.Size = UDim2.new(0, 40, 0, 40)
+    parent118.Position = UDim2.new(1, -3, 0.25, -20)
+    parent118.Text = "👑 ⟩"
+    parent118.TextColor3 = Color3.fromRGB(255, 215, 0)
+    parent118.TextSize = 14
+    parent118.Font = Enum.Font.GothamBold
+    parent118.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    parent118.BackgroundTransparency = 0.15
+    parent118.BorderSizePixel = 1
+    parent118.BorderColor3 = Color3.fromRGB(255, 215, 0)
+    parent118.ZIndex = 1002
+    parent118.Parent = parent9
+
+    local uiCorner83 = Instance.new("UICorner")
+
+    uiCorner83.CornerRadius = UDim.new(0, 8)
+    uiCorner83.Parent = parent118
+    parent118.MouseEnter:Connect(function()
+        TweenService:Create(parent118, TweenInfo.new(0.2), {
+            BackgroundTransparency = 0.05,
+            BackgroundColor3 = Color3.fromRGB(50, 50, 50),
+        }):Play()
+    end)
+    parent118.MouseLeave:Connect(function()
+        TweenService:Create(parent118, TweenInfo.new(0.2), {
+            BackgroundTransparency = 0.15,
+            BackgroundColor3 = Color3.fromRGB(30, 30, 30),
+        }):Play()
+    end)
+    parent118.MouseButton1Click:Connect(function()
+        openTopRichWindow()
+    end)
+
+    return parent118
+end
+createSideTabVIP = function(parent10)
+    local vipButton = Instance.new("TextButton")
+
+    vipButton.Size = UDim2.new(0, 40, 0, 40)
+    vipButton.Position = UDim2.new(1, -3, 0.5, -20)
+    vipButton.Text = "VIP ⟩"
+    vipButton.TextColor3 = Color3.fromRGB(255, 100, 255)
+    vipButton.TextSize = 11
+    vipButton.Font = Enum.Font.GothamBold
+    vipButton.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    vipButton.BackgroundTransparency = 0.15
+    vipButton.BorderSizePixel = 1
+    vipButton.BorderColor3 = Color3.fromRGB(255, 100, 255)
+    vipButton.ZIndex = 1002
+    vipButton.Parent = parent10
+
+    local uiCorner84 = Instance.new("UICorner")
+
+    uiCorner84.CornerRadius = UDim.new(0, 8)
+    uiCorner84.Parent = vipButton
+    vipButton.MouseEnter:Connect(function()
+        TweenService:Create(vipButton, TweenInfo.new(0.2), {
+            BackgroundTransparency = 0.05,
+            BackgroundColor3 = Color3.fromRGB(50, 50, 50),
+        }):Play()
+    end)
+    vipButton.MouseLeave:Connect(function()
+        TweenService:Create(vipButton, TweenInfo.new(0.2), {
+            BackgroundTransparency = 0.15,
+            BackgroundColor3 = Color3.fromRGB(30, 30, 30),
+        }):Play()
+    end)
+    vipButton.MouseButton1Click:Connect(function()
+        openVIPWindow()
+    end)
+
+    return vipButton
+end
+openVIPWindow = function()
+    if runtimeState.isMainMenuOpen then
+        runtimeState.isMainMenuOpen = false
+        runtimeState.parent16.Visible = false
+    end
+
+    if runtimeState.isPvpFinderOpen and runtimeState.parent11 then
+        runtimeState.parent11:Destroy()
+        runtimeState.parent11 = nil
+        runtimeState.isPvpFinderOpen = false
+    end
+
+    if runtimeState.isTradeFinderOpen and runtimeState.parent12 then
+        runtimeState.parent12:Destroy()
+        runtimeState.parent12 = nil
+        runtimeState.isTradeFinderOpen = false
+    end
+
+    if runtimeState.isItemSelectionOpen and runtimeState.parent13 then
+        runtimeState.parent13:Destroy()
+        runtimeState.parent13 = nil
+        runtimeState.isItemSelectionOpen = false
+    end
+
+    if runtimeState.isLeaderboardOpen and runtimeState.parent14 then
+        runtimeState.parent14:Destroy()
+        runtimeState.parent14 = nil
+        runtimeState.isLeaderboardOpen = false
+    end
+
+    if runtimeState.isPremiumWindowOpen and runtimeState.parent15 then
+        runtimeState.parent15:Destroy()
+        runtimeState.parent15 = nil
+        runtimeState.isPremiumWindowOpen = false
+
+        return
+    end
+
+    runtimeState.isPremiumWindowOpen = true
+    runtimeState.parent15 = Instance.new("Frame")
+    runtimeState.parent15.Size = UDim2.new(0, 280, 0, 350)
+    runtimeState.parent15.Position = UDim2.new(0.5, -140, 0.5, -175)
+    runtimeState.parent15.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    runtimeState.parent15.BackgroundTransparency = 0.15
+    runtimeState.parent15.BorderSizePixel = 0
+    runtimeState.parent15.ZIndex = 1000
+    runtimeState.parent15.Parent = runtimeState.zlChat
+
+    local uiCorner85 = Instance.new("UICorner")
+
+    uiCorner85.CornerRadius = UDim.new(0, 10)
+    uiCorner85.Parent = runtimeState.parent15
+
+    local zlPREMIUMLabel = Instance.new("TextLabel")
+
+    zlPREMIUMLabel.Size = UDim2.new(1, 0, 0, 45)
+    zlPREMIUMLabel.Position = UDim2.new(0, 0, 0, 0)
+    zlPREMIUMLabel.Text = "💎 ZL PREMIUM 💎"
+    zlPREMIUMLabel.TextColor3 = Color3.fromRGB(255, 100, 255)
+    zlPREMIUMLabel.TextSize = 16
+    zlPREMIUMLabel.Font = Enum.Font.GothamBold
+    zlPREMIUMLabel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    zlPREMIUMLabel.BackgroundTransparency = 0.1
+    zlPREMIUMLabel.BorderSizePixel = 0
+    zlPREMIUMLabel.ZIndex = 1001
+    zlPREMIUMLabel.Parent = runtimeState.parent15
+
+    local uiCorner86 = Instance.new("UICorner")
+
+    uiCorner86.CornerRadius = UDim.new(0, 10)
+    uiCorner86.Parent = zlPREMIUMLabel
+
+    local parent119 = Instance.new("TextButton")
+
+    parent119.Size = UDim2.new(0, 25, 0, 25)
+    parent119.Position = UDim2.new(1, -30, 0, 10)
+    parent119.Text = "X"
+    parent119.TextColor3 = Color3.new(1, 1, 1)
+    parent119.TextSize = 12
+    parent119.BackgroundColor3 = Color3.fromRGB(220, 53, 69)
+    parent119.BorderSizePixel = 0
+    parent119.ZIndex = 1002
+    parent119.Parent = runtimeState.parent15
+
+    local uiCorner87 = Instance.new("UICorner")
+
+    uiCorner87.CornerRadius = UDim.new(0, 5)
+    uiCorner87.Parent = parent119
+    parent119.MouseButton1Click:Connect(function()
+        if runtimeState.parent15 then
+            runtimeState.parent15:Destroy()
+            runtimeState.parent15 = nil
+            runtimeState.isPremiumWindowOpen = false
+        end
+    end)
+
+    local frame6 = Instance.new("Frame")
+
+    frame6.Size = UDim2.new(0.9, 0, 0, 2)
+    frame6.Position = UDim2.new(0.05, 0, 0, 50)
+    frame6.BackgroundColor3 = Color3.fromRGB(255, 100, 255)
+    frame6.BackgroundTransparency = 0.5
+    frame6.BorderSizePixel = 0
+    frame6.Parent = runtimeState.parent15
+
+    local parent120 = Instance.new("Frame")
+
+    parent120.Size = UDim2.new(1, -20, 0, 180)
+    parent120.Position = UDim2.new(0, 10, 0, 60)
+    parent120.BackgroundTransparency = 1
+    parent120.Parent = runtimeState.parent15
+
+    local uiListLayout22 = Instance.new("UIListLayout")
+
+    uiListLayout22.Padding = UDim.new(0, 12)
+    uiListLayout22.HorizontalAlignment = Enum.HorizontalAlignment.Left
+    uiListLayout22.VerticalAlignment = Enum.VerticalAlignment.Top
+    uiListLayout22.SortOrder = Enum.SortOrder.LayoutOrder
+    uiListLayout22.Parent = parent120
+
+    local paymentStripeMonthLabel = Instance.new("TextLabel")
+
+    paymentStripeMonthLabel.Size = UDim2.new(1, 0, 0, 35)
+    paymentStripeMonthLabel.BackgroundTransparency = 1
+    paymentStripeMonthLabel.Text = "Payment / Stripe / Month "
+    paymentStripeMonthLabel.TextColor3 = Color3.fromRGB(100, 200, 100)
+    paymentStripeMonthLabel.TextSize = 12
+    paymentStripeMonthLabel.Font = Enum.Font.GothamMedium
+    paymentStripeMonthLabel.TextXAlignment = Enum.TextXAlignment.Left
+    paymentStripeMonthLabel.LayoutOrder = 1
+    paymentStripeMonthLabel.ZIndex = 1000
+    paymentStripeMonthLabel.Parent = parent120
+
+    local purchaseANDCLAIMLabel = Instance.new("TextLabel")
+
+    purchaseANDCLAIMLabel.Size = UDim2.new(1, 0, 0, 30)
+    purchaseANDCLAIMLabel.BackgroundTransparency = 1
+    purchaseANDCLAIMLabel.Text = "PURCHASE AND CLAIM"
+    purchaseANDCLAIMLabel.TextColor3 = Color3.fromRGB(100, 200, 100)
+    purchaseANDCLAIMLabel.TextSize = 12
+    purchaseANDCLAIMLabel.Font = Enum.Font.GothamMedium
+    purchaseANDCLAIMLabel.TextXAlignment = Enum.TextXAlignment.Left
+    purchaseANDCLAIMLabel.LayoutOrder = 2
+    purchaseANDCLAIMLabel.ZIndex = 1000
+    purchaseANDCLAIMLabel.Parent = parent120
+
+    local joinDISCORDLabel = Instance.new("TextLabel")
+
+    joinDISCORDLabel.Size = UDim2.new(1, 0, 0, 30)
+    joinDISCORDLabel.BackgroundTransparency = 1
+    joinDISCORDLabel.Text = "+ JOIN DISCORD"
+    joinDISCORDLabel.TextColor3 = Color3.fromRGB(100, 200, 100)
+    joinDISCORDLabel.TextSize = 12
+    joinDISCORDLabel.Font = Enum.Font.GothamMedium
+    joinDISCORDLabel.TextXAlignment = Enum.TextXAlignment.Left
+    joinDISCORDLabel.LayoutOrder = 3
+    joinDISCORDLabel.ZIndex = 1000
+    joinDISCORDLabel.Parent = parent120
+
+    local enjoyLabel = Instance.new("TextLabel")
+
+    enjoyLabel.Size = UDim2.new(1, 0, 0, 30)
+    enjoyLabel.BackgroundTransparency = 1
+    enjoyLabel.Text = "+ enjoy"
+    enjoyLabel.TextColor3 = Color3.fromRGB(100, 200, 100)
+    enjoyLabel.TextSize = 12
+    enjoyLabel.Font = Enum.Font.GothamMedium
+    enjoyLabel.TextXAlignment = Enum.TextXAlignment.Left
+    enjoyLabel.LayoutOrder = 4
+    enjoyLabel.ZIndex = 1000
+    enjoyLabel.Parent = parent120
+
+    local frame7 = Instance.new("Frame")
+
+    frame7.Size = UDim2.new(0.9, 0, 0, 1)
+    frame7.Position = UDim2.new(0.05, 0, 0, 260)
+    frame7.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+    frame7.BorderSizePixel = 0
+    frame7.Parent = runtimeState.parent15
+
+    local buyNOWButton = Instance.new("TextButton")
+
+    buyNOWButton.Size = UDim2.new(0.8, 0, 0, 40)
+    buyNOWButton.Position = UDim2.new(0.5, -112, 0, 280)
+    buyNOWButton.Text = "BUY NOW"
+    buyNOWButton.TextColor3 = Color3.new(1, 1, 1)
+    buyNOWButton.TextSize = 14
+    buyNOWButton.Font = Enum.Font.GothamBold
+    buyNOWButton.BackgroundColor3 = Color3.fromRGB(88, 101, 242)
+    buyNOWButton.BorderSizePixel = 0
+    buyNOWButton.ZIndex = 1000
+    buyNOWButton.Parent = runtimeState.parent15
+
+    local uiCorner88 = Instance.new("UICorner")
+
+    uiCorner88.CornerRadius = UDim.new(0, 8)
+    uiCorner88.Parent = buyNOWButton
+    buyNOWButton.MouseEnter:Connect(function()
+        TweenService:Create(buyNOWButton, TweenInfo.new(0.2), {
+            BackgroundColor3 = Color3.fromRGB(108, 121, 262),
+        }):Play()
+    end)
+    buyNOWButton.MouseLeave:Connect(function()
+        TweenService:Create(buyNOWButton, TweenInfo.new(0.2), {
+            BackgroundColor3 = Color3.fromRGB(88, 101, 242),
+        }):Play()
+    end)
+    buyNOWButton.MouseButton1Click:Connect(function()
+        if setclipboard then
+            setclipboard("https://buy.stripe.com/dRm3cx2xl6cYfM99uJ6sw0b")
+            showNotification("🔗 Link Copiado", "link copiado al portapapeles", 3)
+        elseif toclipboard then
+            toclipboard("https://buy.stripe.com/dRm3cx2xl6cYfM99uJ6sw0b")
+            showNotification("🔗 Link Copiado", "link copiado al portapapeles", 3)
+        else
+            showNotification("❌ Error", "Could not copiar el link", 2, true)
+        end
+    end)
+
+    local isEnabled22 = false
+    local Position8
+    local Position28
+
+    zlPREMIUMLabel.InputBegan:Connect(function(input9)
+        if input9.UserInputType == Enum.UserInputType.MouseButton1 then
+            isEnabled22 = true
+            Position8 = input9.Position
+            Position28 = runtimeState.parent15.Position
+
+            local signalConnection17 = UserInputService.InputChanged:Connect(function(input213)
+                if isEnabled22 and input213.UserInputType == Enum.UserInputType.MouseMovement then
+                    local offset11 = input213.Position - Position8
+
+                    runtimeState.parent15.Position = UDim2.new(
+                        Position28.X.Scale,
+                        Position28.X.Offset + offset11.X,
+                        Position28.Y.Scale,
+                        Position28.Y.Offset + offset11.Y
+                    )
+                end
+            end)
+            local signalConnection18
+
+            signalConnection18 = UserInputService.InputEnded:Connect(function(input214)
+                if input214.UserInputType == Enum.UserInputType.MouseButton1 then
+                    isEnabled22 = false
+                    signalConnection17:Disconnect()
+                    signalConnection18:Disconnect()
+                end
+            end)
+        end
+    end)
+    runtimeState.parent15.Destroying:Connect(function()
+        runtimeState.isPremiumWindowOpen = false
+        runtimeState.parent15 = nil
+    end)
+end
+
+runtimeState.playerStatisticsCache = {}
+
+runtimeState.getPlayerDuelStatistics = function(username10)
+    if not username10 or username10 == "" then
+        return nil
+    end
+
+    -- Privacy: disabled remote duel_stats fetch (would expose your IP to Supabase)
+    if runtimeState._blockOptionalPhoneHome ~= false then
+        return nil
+    end
+
+    local result128 = runtimeState.playerStatisticsCache[username10]
+
+    if result128 and tick() - result128.timestamp < 60 then
+        return result128.data
+    end
+
+    local ok30, result129 = pcall(function()
+        return request({
+            Url = "https://mbpymdkvxncpwrpfxzkx.supabase.co/rest/v1/duel_stats"
+                .. "?username=eq."
+                .. username10,
+            Method = "GET",
+            Headers = {
+                apikey = "sb_publishable_lLcR1AVcxE40aIF-Y4RLtQ_6xOGMa4k",
+                Authorization = "Bearer sb_publishable_lLcR1AVcxE40aIF-Y4RLtQ_6xOGMa4k",
+                ["Content-Type"] = "application/json",
+            },
+        })
+    end)
+
+    if not ok30 or not result129 or result129.StatusCode ~= 200 then
+        return nil
+    end
+
+    local ok210, result216 = pcall(function()
+        return HttpService:JSONDecode(result129.Body)
+    end)
+
+    if not ok210 or not result216 or #result216 == 0 then
+        return nil
+    end
+
+    runtimeState.playerStatisticsCache[username10] = {
+        data = result216[1],
+        timestamp = tick(),
+    }
+
+    return result216[1]
+end
+runtimeState.formatPlayerDuelStatistics = function(statistics)
+    if not statistics then
+        return nil
+    end
+
+    if statistics.streak and statistics.streak >= 5 then
+        return string.format(' <font color="#00CCFF">🔥 %d Racha</font>', statistics.streak)
+    end
+
+    local wins = statistics.wins or 0
+
+    return string.format(
+        ' | <font color="#00FF00">%dW</font>/<font color="#FF0000"> %dL</font>',
+        wins,
+        statistics.losses or 0
+    )
+end
+
+task.spawn(function()
+    while true do
+        task.wait(300)
+
+        for key5, value46 in pairs(runtimeState.playerStatisticsCache) do
+            if not (tick() - value46.timestamp > 60) then
+                continue
+            end
+
+            runtimeState.playerStatisticsCache[key5] = nil
+        end
+    end
+end)
+
+runtimeState.previousPlayerStatusUpdater = runtimeState.updatePlayerStatusLabel
+
+runtimeState.updatePlayerStatusLabel = function(label2, username11, userId9)
+    runtimeState.previousPlayerStatusUpdater(label2, username11, userId9)
+
+    if runtimeState.parent11 and runtimeState.parent11.Parent then
+        task.spawn(function()
+            local playerDuelStatistics = runtimeState.getPlayerDuelStatistics(username11)
+
+            if playerDuelStatistics and label2 and label2.Parent then
+                local text17 = runtimeState.formatPlayerDuelStatistics(playerDuelStatistics)
+
+                if text17 then
+                    label2.RichText = true
+
+                    if not string.find(label2.Text, tostring(playerDuelStatistics.wins)) then
+                        local StatsLabel = label2.Parent:FindFirstChild("StatsLabel")
+
+                        if not StatsLabel then
+                            StatsLabel = label2:Clone()
+                            StatsLabel.Name = "StatsLabel"
+                            StatsLabel.Parent = label2.Parent
+                            StatsLabel.RichText = true
+                            StatsLabel.Position = UDim2.new(
+                                label2.Position.X.Scale,
+                                label2.Position.X.Offset,
+                                label2.Position.Y.Scale,
+                                label2.Position.Y.Offset + 20
+                            )
+                            StatsLabel.TextScaled = false
+                            StatsLabel.TextSize = math.floor(label2.TextSize * 0.9)
+                        end
+
+                        StatsLabel.Text = text17
+                    end
+                end
+            end
+        end)
+    end
+end
+
+runtimeState.reconnectAttempts = 0
+runtimeState.isReconnecting = false
+
+runtimeState.createConnectionStatusDisplay = function()
+    runtimeState.connectionStatus = Instance.new("Frame")
+    runtimeState.connectionStatus.Name = "ConnectionStatus"
+    runtimeState.connectionStatus.Size = UDim2.new(0, 140, 0, 26)
+    runtimeState.connectionStatus.Position = UDim2.new(1, -150, 0, 60)
+    runtimeState.connectionStatus.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+    runtimeState.connectionStatus.BackgroundTransparency = 0.2
+    runtimeState.connectionStatus.BorderSizePixel = 0
+    runtimeState.connectionStatus.ZIndex = 2000
+    runtimeState.connectionStatus.Parent = runtimeState.zlChat
+
+    local uiCorner89 = Instance.new("UICorner")
+
+    uiCorner89.CornerRadius = UDim.new(0, 6)
+    uiCorner89.Parent = runtimeState.connectionStatus
+
+    local statusDot = Instance.new("Frame")
+
+    statusDot.Name = "StatusDot"
+    statusDot.Size = UDim2.new(0, 8, 0, 8)
+    statusDot.Position = UDim2.new(0, 10, 0.5, -4)
+    statusDot.BackgroundColor3 = Color3.fromRGB(255, 183, 3)
+    statusDot.BorderSizePixel = 0
+    statusDot.ZIndex = 2001
+    statusDot.Parent = runtimeState.connectionStatus
+
+    local uiCorner90 = Instance.new("UICorner")
+
+    uiCorner90.CornerRadius = UDim.new(1, 0)
+    uiCorner90.Parent = statusDot
+    runtimeState.statusLabel2 = Instance.new("TextLabel")
+    runtimeState.statusLabel2.Name = "StatusLabel"
+    runtimeState.statusLabel2.Size = UDim2.new(1, -28, 1, 0)
+    runtimeState.statusLabel2.Position = UDim2.new(0, 24, 0, 0)
+    runtimeState.statusLabel2.BackgroundTransparency = 1
+    runtimeState.statusLabel2.Text = "Connecting..."
+    runtimeState.statusLabel2.TextColor3 = Color3.fromRGB(200, 200, 200)
+    runtimeState.statusLabel2.TextSize = 11
+    runtimeState.statusLabel2.Font = Enum.Font.GothamMedium
+    runtimeState.statusLabel2.TextXAlignment = Enum.TextXAlignment.Left
+    runtimeState.statusLabel2.ZIndex = 2001
+    runtimeState.statusLabel2.Parent = runtimeState.connectionStatus
+    runtimeState.reconnectBtn = Instance.new("TextButton")
+    runtimeState.reconnectBtn.Name = "ReconnectBtn"
+    runtimeState.reconnectBtn.Size = UDim2.new(0, 20, 0, 20)
+    runtimeState.reconnectBtn.Position = UDim2.new(1, -24, 0.5, -10)
+    runtimeState.reconnectBtn.Text = "↻"
+    runtimeState.reconnectBtn.TextSize = 12
+    runtimeState.reconnectBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    runtimeState.reconnectBtn.BackgroundColor3 = Color3.fromRGB(220, 53, 69)
+    runtimeState.reconnectBtn.BorderSizePixel = 0
+    runtimeState.reconnectBtn.ZIndex = 2001
+    runtimeState.reconnectBtn.Visible = false
+    runtimeState.reconnectBtn.Parent = runtimeState.connectionStatus
+
+    local uiCorner91 = Instance.new("UICorner")
+
+    uiCorner91.CornerRadius = UDim.new(0, 4)
+    uiCorner91.Parent = runtimeState.reconnectBtn
+    runtimeState.reconnectBtn.MouseEnter:Connect(function()
+        TweenService:Create(runtimeState.reconnectBtn, TweenInfo.new(0.2), {
+            BackgroundColor3 = Color3.fromRGB(255, 70, 85),
+        }):Play()
+    end)
+    runtimeState.reconnectBtn.MouseLeave:Connect(function()
+        TweenService:Create(runtimeState.reconnectBtn, TweenInfo.new(0.2), {
+            BackgroundColor3 = Color3.fromRGB(220, 53, 69),
+        }):Play()
+    end)
+    runtimeState.reconnectBtn.MouseButton1Click:Connect(function()
+        if runtimeState.isReconnecting then
+            showNotification("⚠️ Wait", "A reconnection is already in progress", 2)
+
+            return
+        end
+
+        manualReconnect()
+    end)
+
+    return runtimeState.connectionStatus
+end
+
+updateConnectionStatus = function(isConnected, reason, showReconnect)
+    if not runtimeState.statusLabel2 then
+        return
+    end
+
+    if isConnected then
+        runtimeState.statusLabel2.Text = "Fasces Finder"
+        runtimeState.statusLabel2.TextColor3 = Color3.fromRGB(40, 167, 69)
+
+        if runtimeState.reconnectBtn then
+            runtimeState.reconnectBtn.Visible = false
+        end
+
+        runtimeState.reconnectAttempts = 0
+    else
+        local text18 = "Fasces Finder"
+
+        if reason then
+            text18 ..= " - " .. reason
+        end
+
+        runtimeState.statusLabel2.Text = text18
+        runtimeState.statusLabel2.TextColor3 = Color3.fromRGB(220, 53, 69)
+
+        if
+            not showReconnect and (not reason or not string.find(string.lower(reason), "cerrado"))
+        then
+            if runtimeState.reconnectBtn then
+                runtimeState.reconnectBtn.Visible = false
+            end
+        elseif runtimeState.reconnectBtn then
+            runtimeState.reconnectBtn.Visible = true
+
+            local offset12 = 3 - runtimeState.reconnectAttempts
+
+            if offset12 > 0 then
+                runtimeState.reconnectBtn.Text = "RECONNECT (" .. offset12 .. ")"
+            else
+                runtimeState.reconnectBtn.Text = "RESET"
+            end
+        end
+    end
+end
+
+attemptReconnect = function()
+    if runtimeState.webSocketBlocked then return false end
+    -- Anti WebSocket overrides unload block for reconnect purposes
+    if runtimeState._unloading and not runtimeState.antiWebSocketEnabled then
+        return false
+    end
+    if runtimeState.isReconnecting then
+        return false
+    end
+
+    local anti = runtimeState.antiWebSocketEnabled == true
+    local maxAttempts = anti and 9999 or 3
+
+    if runtimeState.reconnectAttempts >= maxAttempts then
+        if anti then
+            runtimeState.reconnectAttempts = 0
+        else
+            updateConnectionStatus(
+                false,
+                "Max attempts reached. Click RECONNECT to reset.",
+                true
+            )
+            showNotification(
+                "❌ Connection lost",
+                "Could not reconnect after 3 attempts.\nPress RECONNECT to try again.",
+                5,
+                true
+            )
+            return false
+        end
+    end
+
+    runtimeState.isReconnecting = true
+    runtimeState.reconnectAttempts += 1
+
+    local offset13 = maxAttempts - runtimeState.reconnectAttempts
+    if anti then
+        updateConnectionStatus(
+            false,
+            "Anti-WS reconnecting... (#" .. runtimeState.reconnectAttempts .. ")",
+            false
+        )
+    else
+        updateConnectionStatus(
+            false,
+            "Reconnecting... (" .. runtimeState.reconnectAttempts .. "/3)",
+            false
+        )
+        showNotification(
+            "🔄 Reconnecting",
+            "Attempt "
+                .. runtimeState.reconnectAttempts
+                .. " of "
+                .. 3
+                .. (offset13 > 0 and " (" .. offset13 .. " left)" or " - Last attempt"),
+            2
+        )
+    end
+
+    if runtimeState.socketConnection then
+        pcall(function()
+            if runtimeState.socketConnection.Close then
+                runtimeState.socketConnection:Close()
+            elseif runtimeState.socketConnection.close then
+                runtimeState.socketConnection:close()
+            end
+        end)
+        runtimeState.socketConnection = nil
+    end
+
+    runtimeState.isSocketConnected = false
+    runtimeState.isSocketAuthenticated = false
+    task.wait(anti and 0.45 or 2)
+
+    local result1292 = runtimeState.connectSocket()
+
+    runtimeState.isReconnecting = false
+
+    if result1292 then
+        updateConnectionStatus(true)
+        showNotification("✅ Reconnected", "Connection restored successfully", 3)
+
+        return true
+    end
+
+    if runtimeState.reconnectAttempts >= 3 then
+        updateConnectionStatus(false, "Max reached. Click RECONNECT to reset.", true)
+
+        if runtimeState.reconnectBtn then
+            runtimeState.reconnectBtn.Text = "RESET"
+        end
+    else
+        updateConnectionStatus(
+            false,
+            "Attempt failed. Remaining " .. 3 - runtimeState.reconnectAttempts .. " attempts.",
+            false
+        )
+    end
+
+    return false
+end
+
+task.spawn(function()
+    task.wait(1)
+    runtimeState.createConnectionStatusDisplay()
+    runtimeState.connectSocket()
+
+    if runtimeState.isWebSocketSupported then
+        updateConnectionStatus(
+            runtimeState.isSocketConnected and runtimeState.isSocketAuthenticated,
+            nil,
+            false
+        )
+    else
+        updateConnectionStatus(false, "WebSocket not available", true)
+        showNotification("⚠️ Error", "WebSocket not available. Update your executor.", 5, true)
+    end
+end)
+
+
+
+-- ============================================================
+-- FUA8 FINDER GUI (Rich gold theme, block system, player lookup)
+-- ============================================================
+do
+    local FUA8_SETTINGS_FILE = "ZL_Finder_Settings.json"
+    local fua = {
+        scale = 1,
+        mainVisible = false,
+        tab = "duels",
+        search = "",
+        gui = nil,
+        main = nil,
+        scaleObj = nil,
+        eBtn = nil,
+        settingsOpen = false,
+    }
+    runtimeState.fua8 = fua
+
+    -- Permanently disable the old blue ZL Menu
+    pcall(function()
+        if runtimeState.reloadGui then
+            runtimeState.reloadGui.Enabled = false
+        end
+    end)
+
+    local function loadFuaSettings()
+        pcall(function()
+            if not (isfile and readfile) then return end
+            if not isfile(FUA8_SETTINGS_FILE) then return end
+            local raw = readfile(FUA8_SETTINGS_FILE)
+            local data = HttpService:JSONDecode(raw)
+            if type(data) ~= "table" then return end
+            if tonumber(data.scale) then
+                fua.scale = math.clamp(tonumber(data.scale), 0.4, 1.35)
+            end
+        end)
+    end
+
+    local function saveFuaSettings()
+        pcall(function()
+            if not writefile then return end
+            writefile(FUA8_SETTINGS_FILE, HttpService:JSONEncode({
+                scale = fua.scale,
+            }))
+        end)
+    end
+
+    loadFuaSettings()
+
+    local function applyScale()
+        if fua.scaleObj then
+            local cam = workspace.CurrentCamera
+            local vp = cam and cam.ViewportSize or Vector2.new(1280,720)
+            local w = fua.main and fua.main.Size.X.Offset or 372
+            local h = fua.main and fua.main.Size.Y.Offset or 520
+            fua.scaleObj.Scale = math.min(fua.scale, math.max(0.1,(vp.X-24)/w), math.max(0.1,(vp.Y-24)/h))
+        end
+    end
+
+    local function makeCorner(parent, r)
+        local c = Instance.new("UICorner")
+        c.CornerRadius = UDim.new(0, r or 10)
+        c.Parent = parent
+        return c
+    end
+
+    local function makeGoldStroke(parent, thickness, transparency)
+        local s = Instance.new("UIStroke")
+        s.Color = Color3.fromRGB(214, 174, 83)
+        s.Thickness = thickness or 1.5
+        s.Transparency = transparency or 0.25
+        s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        s.Parent = parent
+        return s
+    end
+
+    local function enableDrag(handle, target)
+        local dragging, moved, start, origin = false, false, nil, nil
+        handle.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1
+                or input.UserInputType == Enum.UserInputType.Touch then
+                dragging = true
+                moved = false
+                start = input.Position
+                origin = target.Position
+            end
+        end)
+        UserInputService.InputChanged:Connect(function(input)
+            if not dragging then return end
+            if input.UserInputType == Enum.UserInputType.MouseMovement
+                or input.UserInputType == Enum.UserInputType.Touch then
+                local d = input.Position - start
+                if d.Magnitude > 6 then moved = true end
+                if moved then
+                    target.Position = UDim2.new(
+                        origin.X.Scale, origin.X.Offset + d.X,
+                        origin.Y.Scale, origin.Y.Offset + d.Y
+                    )
+                end
+            end
+        end)
+        UserInputService.InputEnded:Connect(function(input)
+            if not dragging then return end
+            if input.UserInputType == Enum.UserInputType.MouseButton1
+                or input.UserInputType == Enum.UserInputType.Touch then
+                dragging = false
+            end
+        end)
+    end
+
+    -- ===== ONE small movable panel: Live + Fav + Block =====
+    runtimeState._trackGui = nil
+    runtimeState._trackToken = 0
+
+    runtimeState.openTrackPanel = function()
+        -- toggle off if already open
+        if runtimeState._trackGui and runtimeState._trackGui.Parent then
+            runtimeState._trackToken = (runtimeState._trackToken or 0) + 1
+            pcall(function() runtimeState._trackGui:Destroy() end)
+            runtimeState._trackGui = nil
+            return
+        end
+
+        -- close any old big GUIs
+        for _, name in ipairs({"FUA8PlayerLookup", "FUA8PlayersManager", "FUA8LiveChecker", "FUA8TrackPanel"}) do
+            pcall(function()
+                local g = game:GetService("CoreGui"):FindFirstChild(name)
+                if g then g:Destroy() end
+            end)
+            pcall(function()
+                if LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui") then
+                    local g = LocalPlayer.PlayerGui:FindFirstChild(name)
+                    if g then g:Destroy() end
+                end
+            end)
+        end
+
+        local gui = Instance.new("ScreenGui")
+        gui.Name = "FUA8TrackPanel"
+        gui.ResetOnSpawn = false
+        gui.IgnoreGuiInset = true
+        gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+        pcall(function() gui.Parent = game:GetService("CoreGui") end)
+        if not gui.Parent and LocalPlayer then
+            pcall(function() gui.Parent = LocalPlayer:WaitForChild("PlayerGui") end)
+        end
+        runtimeState._trackGui = gui
+        runtimeState._trackToken = (runtimeState._trackToken or 0) + 1
+        local token = runtimeState._trackToken
+
+        local panel = Instance.new("Frame")
+        panel.Name = "Panel"
+        panel.Size = UDim2.new(0, 220, 0, 260)
+        panel.Position = UDim2.new(0, 16, 0.35, 0)
+        panel.BackgroundColor3 = Color3.fromRGB(7, 7, 8)
+        panel.BorderSizePixel = 0
+        panel.Active = true
+        panel.Parent = gui
+        makeCorner(panel, 12)
+        makeGoldStroke(panel, 1.6, 0.22)
+
+        -- header (drag)
+        local header = Instance.new("Frame")
+        header.Size = UDim2.new(1, 0, 0, 30)
+        header.BackgroundTransparency = 1
+        header.Parent = panel
+        enableDrag(header, panel)
+
+        local title = Instance.new("TextLabel")
+        title.Size = UDim2.new(1, -70, 1, 0)
+        title.Position = UDim2.new(0, 10, 0, 0)
+        title.BackgroundTransparency = 1
+        title.Text = "★ Track"
+        title.TextColor3 = Color3.fromRGB(230, 200, 255)
+        title.Font = Enum.Font.GothamBlack
+        title.TextSize = 13
+        title.TextXAlignment = Enum.TextXAlignment.Left
+        title.Parent = header
+
+        local liveCount = Instance.new("TextLabel")
+        liveCount.Name = "LiveCount"
+        liveCount.Size = UDim2.new(0, 24, 0, 18)
+        liveCount.Position = UDim2.new(1, -62, 0.5, -10)
+        liveCount.BackgroundColor3 = Color3.fromRGB(90, 50, 150)
+        liveCount.Text = "0"
+        liveCount.TextColor3 = Color3.fromRGB(255, 255, 255)
+        liveCount.Font = Enum.Font.GothamBold
+        liveCount.TextSize = 11
+        liveCount.Parent = header
+        makeCorner(liveCount, 5)
+
+        local closeBtn = Instance.new("TextButton")
+        closeBtn.Size = UDim2.new(0, 22, 0, 22)
+        closeBtn.Position = UDim2.new(1, -30, 0.5, -12)
+        closeBtn.BackgroundColor3 = Color3.fromRGB(140, 40, 45)
+        closeBtn.Text = "X"
+        closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        closeBtn.Font = Enum.Font.GothamBold
+        closeBtn.TextSize = 12
+        closeBtn.Parent = header
+        makeCorner(closeBtn, 6)
+        closeBtn.MouseButton1Click:Connect(function()
+            runtimeState._trackToken = token + 1
+            gui:Destroy()
+            runtimeState._trackGui = nil
+        end)
+
+        -- tabs
+        local tabBar = Instance.new("Frame")
+        tabBar.Size = UDim2.new(1, -12, 0, 24)
+        tabBar.Position = UDim2.new(0, 6, 0, 30)
+        tabBar.BackgroundTransparency = 1
+        tabBar.Parent = panel
+
+        local function makeTab(text, x)
+            local b = Instance.new("TextButton")
+            b.Size = UDim2.new(0.333, -4, 1, 0)
+            b.Position = UDim2.new(x, 0, 0, 0)
+            b.BackgroundColor3 = Color3.fromRGB(22, 21, 18)
+            b.Text = text
+            b.TextColor3 = Color3.fromRGB(240, 235, 255)
+            b.Font = Enum.Font.GothamBold
+            b.TextSize = 11
+            b.Parent = tabBar
+            makeCorner(b, 6)
+            return b
+        end
+        local tabLive = makeTab("Live", 0)
+        local tabFav = makeTab("Fav", 0.333)
+        local tabBlock = makeTab("Block", 0.666)
+
+        -- quick add row
+        local addRow = Instance.new("Frame")
+        addRow.Size = UDim2.new(1, -12, 0, 24)
+        addRow.Position = UDim2.new(0, 6, 0, 56)
+        addRow.BackgroundTransparency = 1
+        addRow.Parent = panel
+
+        local addBox = Instance.new("TextBox")
+        addBox.Size = UDim2.new(1, -58, 1, 0)
+        addBox.BackgroundColor3 = Color3.fromRGB(42, 38, 32)
+        addBox.PlaceholderText = " username..."
+        addBox.Text = ""
+        addBox.TextColor3 = Color3.fromRGB(255, 250, 240)
+        addBox.PlaceholderColor3 = Color3.fromRGB(130, 120, 100)
+        addBox.Font = Enum.Font.Gotham
+        addBox.TextSize = 12
+        addBox.ClearTextOnFocus = false
+        addBox.Parent = addRow
+        makeCorner(addBox, 6)
+
+        local addBtn = Instance.new("TextButton")
+        addBtn.Size = UDim2.new(0, 52, 1, 0)
+        addBtn.Position = UDim2.new(1, -52, 0, 0)
+        addBtn.BackgroundColor3 = Color3.fromRGB(180, 130, 40)
+        addBtn.Text = "ADD"
+        addBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        addBtn.Font = Enum.Font.GothamBold
+        addBtn.TextSize = 11
+        addBtn.Parent = addRow
+        makeCorner(addBtn, 6)
+
+        -- list
+        local scroll = Instance.new("ScrollingFrame")
+        scroll.Size = UDim2.new(1, -10, 1, -86)
+        scroll.Position = UDim2.new(0, 5, 0, 84)
+        scroll.BackgroundTransparency = 1
+        scroll.BorderSizePixel = 0
+        scroll.ScrollBarThickness = 5
+        scroll.ScrollBarImageColor3 = Color3.fromRGB(214, 174, 83)
+        scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+        scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+        scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+        scroll.ClipsDescendants = true
+        scroll.Parent = panel
+        local lay = Instance.new("UIListLayout")
+        lay.Padding = UDim.new(0, 3)
+        lay.SortOrder = Enum.SortOrder.LayoutOrder
+        lay.Parent = scroll
+        local listPad = Instance.new("UIPadding")
+        listPad.PaddingBottom = UDim.new(0, 6)
+        listPad.Parent = scroll
+
+        local currentTab = "live"
+        local refreshing = false
+
+        local function styleTabs()
+            tabLive.BackgroundColor3 = currentTab == "live" and Color3.fromRGB(124, 86, 31) or Color3.fromRGB(50, 45, 40)
+            tabFav.BackgroundColor3 = currentTab == "fav" and Color3.fromRGB(124, 86, 31) or Color3.fromRGB(50, 45, 40)
+            tabBlock.BackgroundColor3 = currentTab == "block" and Color3.fromRGB(124, 86, 31) or Color3.fromRGB(50, 45, 40)
+        end
+
+        local function clearScroll()
+            for _, c in ipairs(scroll:GetChildren()) do
+                if c:IsA("Frame") or (c:IsA("TextLabel") and c.Name == "Empty") then
+                    c:Destroy()
+                end
+            end
+        end
+
+        local function rowFrame()
+            local row = Instance.new("Frame")
+            row.Size = UDim2.new(1, 0, 0, 38)
+            row.BackgroundColor3 = Color3.fromRGB(22, 21, 18)
+            row.BorderSizePixel = 0
+            makeCorner(row, 7)
+            return row
+        end
+
+        local function refresh()
+            if token ~= runtimeState._trackToken then return end
+            if refreshing then return end
+            refreshing = true
+            styleTabs()
+            clearScroll()
+
+            if currentTab == "block" then
+                local keys = {}
+                for k, v in pairs(runtimeState.blockedPlayers or {}) do
+                    if v then table.insert(keys, k) end
+                end
+                table.sort(keys)
+                if #keys == 0 then
+                    local empty = Instance.new("TextLabel")
+                    empty.Name = "Empty"
+                    empty.Size = UDim2.new(1, 0, 0, 36)
+                    empty.BackgroundTransparency = 1
+                    empty.Text = "No blocked players"
+                    empty.TextColor3 = Color3.fromRGB(140, 130, 110)
+                    empty.Font = Enum.Font.Gotham
+                    empty.TextSize = 12
+                    empty.Parent = scroll
+                end
+                for i, key in ipairs(keys) do
+                    local row = rowFrame()
+                    row.LayoutOrder = i
+                    row.Parent = scroll
+                    local nameL = Instance.new("TextLabel")
+                    nameL.Size = UDim2.new(1, -70, 1, 0)
+                    nameL.Position = UDim2.new(0, 8, 0, 0)
+                    nameL.BackgroundTransparency = 1
+                    nameL.Text = "🚫 " .. key
+                    nameL.TextColor3 = Color3.fromRGB(255, 200, 190)
+                    nameL.Font = Enum.Font.GothamBold
+                    nameL.TextSize = 12
+                    nameL.TextXAlignment = Enum.TextXAlignment.Left
+                    nameL.Parent = row
+                    local btn = Instance.new("TextButton")
+                    btn.Size = UDim2.new(0, 60, 0, 24)
+                    btn.Position = UDim2.new(1, -66, 0.5, -12)
+                    btn.BackgroundColor3 = Color3.fromRGB(40, 100, 60)
+                    btn.Text = "Unblock"
+                    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+                    btn.Font = Enum.Font.GothamBold
+                    btn.TextSize = 11
+                    btn.Parent = row
+                    makeCorner(btn, 5)
+                    btn.MouseButton1Click:Connect(function()
+                        runtimeState.unblockPlayer(key)
+                        refresh()
+                    end)
+                end
+                liveCount.Text = "—"
+                refreshing = false
+                return
+            end
+
+            -- fav / live share the same source list
+            local list = {}
+            for _, v in pairs(runtimeState.favoritedPlayers or {}) do
+                table.insert(list, v)
+            end
+            table.sort(list, function(a, b) return (a.name or "") < (b.name or "") end)
+
+            if #list == 0 then
+                local empty = Instance.new("TextLabel")
+                empty.Name = "Empty"
+                empty.Size = UDim2.new(1, 0, 0, 50)
+                empty.BackgroundTransparency = 1
+                empty.Text = "No favorites yet\n★ Fav on a post or ADD above"
+                empty.TextColor3 = Color3.fromRGB(140, 130, 110)
+                empty.Font = Enum.Font.Gotham
+                empty.TextSize = 12
+                empty.TextWrapped = true
+                empty.Parent = scroll
+                liveCount.Text = "0"
+                refreshing = false
+                return
+            end
+
+            local inCount = 0
+            for i, entry in ipairs(list) do
+                local row = rowFrame()
+                row.LayoutOrder = i
+                row.Parent = scroll
+
+                local nameL = Instance.new("TextLabel")
+                nameL.Size = UDim2.new(1, -66, 0, 18)
+                nameL.Position = UDim2.new(0, 8, 0, 3)
+                nameL.BackgroundTransparency = 1
+                nameL.Text = entry.name or "?"
+                nameL.TextColor3 = Color3.fromRGB(255, 255, 255)
+                nameL.Font = Enum.Font.GothamBold
+                nameL.TextSize = 12
+                nameL.TextXAlignment = Enum.TextXAlignment.Left
+                nameL.Parent = row
+
+                local statusL = Instance.new("TextLabel")
+                statusL.Size = UDim2.new(1, -66, 0, 16)
+                statusL.Position = UDim2.new(0, 8, 0, 22)
+                statusL.BackgroundTransparency = 1
+                statusL.Text = currentTab == "live" and "..." or "Favorited"
+                statusL.TextColor3 = Color3.fromRGB(160, 150, 130)
+                statusL.Font = Enum.Font.Gotham
+                statusL.TextSize = 10
+                statusL.TextXAlignment = Enum.TextXAlignment.Left
+                statusL.Parent = row
+
+                if currentTab == "fav" then
+                    local rm = Instance.new("TextButton")
+                    rm.Size = UDim2.new(0, 56, 0, 24)
+                    rm.Position = UDim2.new(1, -62, 0.5, -12)
+                    rm.BackgroundColor3 = Color3.fromRGB(90, 50, 40)
+                    rm.Text = "Remove"
+                    rm.TextColor3 = Color3.fromRGB(255, 220, 200)
+                    rm.Font = Enum.Font.GothamBold
+                    rm.TextSize = 11
+                    rm.Parent = row
+                    makeCorner(rm, 5)
+                    rm.MouseButton1Click:Connect(function()
+                        runtimeState.unfavoritePlayer(entry.name)
+                        refresh()
+                    end)
+                else
+                    -- show cached status instantly (no network on paint)
+                    local cached = entry.userId and runtimeState._presenceCache[entry.userId]
+                    if cached then
+                        statusL.Text = cached.statusText or "..."
+                        statusL.TextColor3 = cached.inBrainrot and Color3.fromRGB(100, 220, 120) or Color3.fromRGB(160, 150, 130)
+                    else
+                        statusL.Text = "Tap Check"
+                    end
+
+                    local duelBtn = Instance.new("TextButton")
+                    duelBtn.Size = UDim2.new(0, 40, 0, 22)
+                    duelBtn.Position = UDim2.new(1, -102, 0.5, -11)
+                    duelBtn.BackgroundColor3 = Color3.fromRGB(160, 45, 50)
+                    duelBtn.Text = "Duel"
+                    duelBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+                    duelBtn.Font = Enum.Font.GothamBold
+                    duelBtn.TextSize = 10
+                    duelBtn.Parent = row
+                    makeCorner(duelBtn, 5)
+                    duelBtn.MouseButton1Click:Connect(function()
+                        pcall(function()
+                            showInvitePopup(entry.name, entry.userId, false)
+                        end)
+                    end)
+
+                    local chk = Instance.new("TextButton")
+                    chk.Size = UDim2.new(0, 48, 0, 22)
+                    chk.Position = UDim2.new(1, -58, 0.5, -11)
+                    chk.BackgroundColor3 = Color3.fromRGB(70, 60, 40)
+                    chk.Text = "Check"
+                    chk.TextColor3 = Color3.fromRGB(255, 230, 180)
+                    chk.Font = Enum.Font.GothamBold
+                    chk.TextSize = 10
+                    chk.Parent = row
+                    makeCorner(chk, 5)
+
+                    local function doStatus(force)
+                        -- only updates THIS row — never rebuilds list
+                        if chk:GetAttribute("Busy") then return end
+                        chk:SetAttribute("Busy", true)
+                        chk.Text = "..."
+                        task.spawn(function()
+                            local uid = entry.userId
+                            if not uid then
+                                local id, exact = runtimeState.resolveUsernameToId(entry.name)
+                                if id then
+                                    uid = id
+                                    entry.userId = id
+                                    if exact then entry.name = exact end
+                                    local key = string.lower(entry.name)
+                                    runtimeState.favoritedPlayers[key] = entry
+                                    -- defer disk write
+                                    task.defer(function() runtimeState.saveFavoritedPlayers() end)
+                                end
+                            end
+                            if not uid then
+                                statusL.Text = "Not found"
+                                chk.Text = "Check"
+                                chk:SetAttribute("Busy", false)
+                                return
+                            end
+                            local st, inB = runtimeState.getPlayerPresence(uid, force)
+                            if statusL and statusL.Parent then
+                                statusL.Text = st
+                                statusL.TextColor3 = inB and Color3.fromRGB(100, 220, 120) or Color3.fromRGB(160, 150, 130)
+                            end
+                            if chk and chk.Parent then
+                                chk.Text = "Check"
+                                chk:SetAttribute("Busy", false)
+                            end
+                            -- bump live counter from cache
+                            local c = 0
+                            for _, e in pairs(runtimeState.favoritedPlayers or {}) do
+                                local u = e.userId
+                                local ch = u and runtimeState._presenceCache[u]
+                                if ch and ch.inBrainrot then c = c + 1 end
+                            end
+                            if liveCount and liveCount.Parent then
+                                liveCount.Text = tostring(c)
+                            end
+                        end)
+                    end
+                    chk.MouseButton1Click:Connect(function() doStatus(true) end)
+                    -- staggered background resolve only if no userId yet (not all at once)
+                    if not entry.userId then
+                        task.delay(0.05 * i, function()
+                            if token ~= runtimeState._trackToken then return end
+                            task.spawn(function()
+                                local id, exact = runtimeState.resolveUsernameToId(entry.name)
+                                if id then
+                                    entry.userId = id
+                                    if exact then entry.name = exact end
+                                    runtimeState.favoritedPlayers[string.lower(entry.name)] = entry
+                                end
+                            end)
+                        end)
+                    end
+                end
+            end
+
+            -- update live counter from cache shortly after
+            task.delay(1.0, function()
+                if token ~= runtimeState._trackToken then return end
+                local c = 0
+                for _, entry in ipairs(list) do
+                    local uid = entry.userId
+                    if uid then
+                        local cached = runtimeState._presenceCache[uid]
+                        if cached and cached.inBrainrot then c = c + 1 end
+                    end
+                end
+                liveCount.Text = tostring(c)
+            end)
+            refreshing = false
+        end
+
+        runtimeState._refreshTrackPanel = refresh
+
+        tabLive.MouseButton1Click:Connect(function() currentTab = "live"; refresh() end)
+        tabFav.MouseButton1Click:Connect(function() currentTab = "fav"; refresh() end)
+        tabBlock.MouseButton1Click:Connect(function() currentTab = "block"; refresh() end)
+
+        addBtn.MouseButton1Click:Connect(function()
+            local name = string.gsub(addBox.Text or "", "^%s*(.-)%s*$", "%1")
+            if name == "" then return end
+            if addBtn:GetAttribute("Busy") then return end
+            addBtn:SetAttribute("Busy", true)
+            addBtn.Text = "..."
+            -- favorite immediately with name only (no freeze), resolve id in background
+            runtimeState.favoritePlayer(name, nil)
+            addBox.Text = ""
+            currentTab = "live"
+            refresh() -- local list only; presence not forced
+            task.spawn(function()
+                local id, exact = runtimeState.resolveUsernameToId(name)
+                if id then
+                    local key = string.lower(exact or name)
+                    local entry = runtimeState.favoritedPlayers[key] or runtimeState.favoritedPlayers[string.lower(name)]
+                    if entry then
+                        entry.userId = id
+                        entry.name = exact or name
+                        runtimeState.favoritedPlayers[key] = entry
+                        if string.lower(name) ~= key then
+                            runtimeState.favoritedPlayers[string.lower(name)] = nil
+                        end
+                        runtimeState.saveFavoritedPlayers()
+                    end
+                end
+                if addBtn and addBtn.Parent then
+                    addBtn.Text = "ADD"
+                    addBtn:SetAttribute("Busy", false)
+                end
+            end)
+        end)
+
+        refresh()
+
+        -- auto soft-refresh live statuses every 45s
+        task.spawn(function()
+            while token == runtimeState._trackToken and gui.Parent do
+                task.wait(45)
+                if token == runtimeState._trackToken and gui.Parent and currentTab == "live" then
+                    refresh()
+                end
+            end
+        end)
+    end
+
+    -- backward-compatible aliases (settings / old calls)
+    runtimeState.openPlayerLookupGui = runtimeState.openTrackPanel
+    runtimeState.openPlayersManager = runtimeState.openTrackPanel
+    runtimeState.openLiveOnlineChecker = runtimeState.openTrackPanel
+
+    -- PEPSI presentation helpers; original finder handlers remain below.
+    local P = {
+        Accent = Color3.fromRGB(214, 174, 83), Blue = Color3.fromRGB(124, 86, 31),
+        Bg = Color3.fromRGB(7, 7, 8), Panel = Color3.fromRGB(13, 13, 14),
+        Element = Color3.fromRGB(22, 21, 18), Hover = Color3.fromRGB(35, 31, 23),
+        Stroke = Color3.fromRGB(61, 51, 32), Text = Color3.fromRGB(247, 239, 220),
+        Muted = Color3.fromRGB(163, 155, 137),
+        Title = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy),
+        Bold = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold),
+        Medium = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium),
+    }
+    local function ui(class, parent, props, radius)
+        local o = Instance.new(class)
+        if o:IsA("GuiObject") then o.BorderSizePixel = 0 end
+        if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
+            o.FontFace = P.Medium; o.TextSize = 12; o.TextColor3 = P.Text
+        end
+        for k, v in pairs(props or {}) do o[k] = v end
+        if radius then makeCorner(o, radius) end
+        o.Parent = parent
+        return o
+    end
+    local function edge(o, color, thickness)
+        return ui("UIStroke", o, {Color = color or P.Stroke, Thickness = thickness or 1,
+            ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
+    end
+    local function pepsiGradient(o)
+        return ui("UIGradient", o, {Rotation = 45, Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, P.Accent), ColorSequenceKeypoint.new(0.5, Color3.new(1,1,1)),
+            ColorSequenceKeypoint.new(1, P.Blue)})})
+    end
+    local function hover(b)
+        b.AutoButtonColor = false
+        b.MouseEnter:Connect(function()
+            TweenService:Create(b, TweenInfo.new(0.15), {BackgroundColor3 = P.Hover}):Play()
+        end)
+        b.MouseLeave:Connect(function()
+            TweenService:Create(b, TweenInfo.new(0.15), {BackgroundColor3 = P.Element}):Play()
+        end)
+    end
+
+
+    local function createExactPepsiShell(gui)
+        gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+        local SoundService = game:GetService("SoundService")
+        local ACC, BG, BG_DARK = Color3.fromRGB(214,174,83), Color3.fromRGB(7,7,8), Color3.fromRGB(22,21,18)
+        local CARD, CARD2 = Color3.fromRGB(13,13,14), Color3.fromRGB(35,31,23)
+        local WHITE, DIM = Color3.fromRGB(247,239,220), Color3.fromRGB(163,155,137)
+        local isMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+        local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280,720)
+        local isTablet = isMobile and math.min(vp.X,vp.Y) >= 700
+        local DEVICE_UI_SCALE = isMobile and (isTablet and 0.9 or 0.8) or 1
+        local destroyed = false
+        local connections = {}
+        local function hubStale() return destroyed or runtimeState._unloading == true end
+        local function trackRender(fn)
+            local c = RunService.RenderStepped:Connect(fn); table.insert(connections,c); return c
+        end
+        local function trackInput(fn)
+            local c = UserInputService.InputChanged:Connect(fn); table.insert(connections,c); return c
+        end
+        local outer, innerPanel, panelPop
+local hdr, hdrBanner, xb, tabBar, contentArea, bgImg
+local hdrWordmark = {}
+local reopenBtn
+local _hubAnimToken = 0
+local _hubShown = false
+local tabButtons = {}
+local tabPages = {}
+local currentTab = "Speed"
+local PW, PH = 320, 520
+
+local PepsiUI = {
+    refreshers = {}, pages = {}, tabOrder = {}, tabIndex = {},
+    seq = setmetatable({}, { __mode = "k" }), seqN = 0,
+    adopted = setmetatable({}, { __mode = "k" }),
+    sealed = false, TAB_COUNT = 4,
+}
+
+do
+    local U = PepsiUI
+    local GuiService = game:GetService("GuiService")
+    local Debris = game:GetService("Debris")
+
+    U.Theme = {
+        Accent  = ACC,
+        Blue    = Color3.fromRGB(124, 86, 31),
+        Bg      = BG,
+        Panel   = CARD,
+        Element = BG_DARK,
+        Hover   = CARD2,
+        Stroke  = Color3.fromRGB(61, 51, 32),
+        Text    = WHITE,
+        SubText = DIM,
+        Muted   = Color3.fromRGB(124, 115, 96),
+    }
+    local GOTHAM = "rbxasset://fonts/families/GothamSSm.json"
+    local MONTSERRAT = "rbxasset://fonts/families/Montserrat.json"
+    U.Fonts = {
+        Title   = Font.new(MONTSERRAT, Enum.FontWeight.Heavy),
+        Bold    = Font.new(GOTHAM, Enum.FontWeight.Bold),
+        Medium  = Font.new(GOTHAM, Enum.FontWeight.Medium),
+        Regular = Font.new(GOTHAM, Enum.FontWeight.Regular),
+    }
+    U.LOGO = runtimeState.zlLogoAsset or ""
+
+    -- Sidebar + single column. Phones get an icon-only sidebar.
+    do
+        local cam = workspace.CurrentCamera
+        local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+        U.compact = isMobile and not isTablet
+        -- portrait window: narrow and tall, tabs as an icon strip
+        U.rail = true
+        if U.compact then
+            local h = math.floor(vp.Y / math.max(DEVICE_UI_SCALE, 0.1)) - 30
+            U.WINDOW = Vector2.new(340, math.clamp(h, 300, 440))
+        else
+            U.WINDOW = Vector2.new(372, 520)
+        end
+        U.SIDEBAR = 0
+        U.COLS = 1
+        U.COL_W = U.WINDOW.X - U.SIDEBAR - 32
+        U.ROW_W = U.COL_W - 12
+        PW, PH = U.ROW_W + 24, U.WINDOW.Y
+    end
+
+    U.TAB_INFO = {
+        Speed    = "Speed presets, carry and auto path",
+        Combat   = "Movement, aimbot, steal and counters",
+        Visual   = "Sky, ESP, cosmetics and crosshair",
+        Keys     = "Bind any action to any key or button",
+        Config   = "Share your setup with a PEPSI- key",
+        Settings = "Theme, interface and tool windows",
+    }
+    U.DEFAULT_SECTION = { Settings = "Tools" }
+
+    function U.new(class, props, children)
+        local inst = Instance.new(class)
+        local parent
+        for k, v in pairs(props or {}) do
+            if k == "Parent" then parent = v else inst[k] = v end
+        end
+        for _, c in ipairs(children or {}) do c.Parent = inst end
+        if parent then inst.Parent = parent end
+        return inst
+    end
+
+    function U.text(props, children)
+        if props.BackgroundTransparency == nil then props.BackgroundTransparency = 1 end
+        props.TextColor3 = props.TextColor3 or U.Theme.Text
+        props.FontFace = props.FontFace or U.Fonts.Medium
+        props.TextSize = props.TextSize or 13
+        props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
+        local class = props.Class or "TextLabel"
+        props.Class = nil
+        return U.new(class, props, children)
+    end
+
+    function U.corner(r) return U.new("UICorner", { CornerRadius = UDim.new(0, r or 8) }) end
+
+    function U.stroke(color, thickness, transparency)
+        return U.new("UIStroke", {
+            Color = color, Thickness = thickness or 1, Transparency = transparency or 0,
+            ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        })
+    end
+
+    function U.padding(t, b, l, r)
+        return U.new("UIPadding", {
+            PaddingTop = UDim.new(0, t), PaddingBottom = UDim.new(0, b or t),
+            PaddingLeft = UDim.new(0, l or t), PaddingRight = UDim.new(0, r or l or t),
+        })
+    end
+
+    function U.list(pad, horizontal)
+        return U.new("UIListLayout", {
+            Padding = UDim.new(0, pad or 0), SortOrder = Enum.SortOrder.LayoutOrder,
+            FillDirection = horizontal and Enum.FillDirection.Horizontal or Enum.FillDirection.Vertical,
+        })
+    end
+
+    function U.tween(inst, time, props, style, dir)
+        local tw = TweenService:Create(inst, TweenInfo.new(time, style or Enum.EasingStyle.Quint, dir or Enum.EasingDirection.Out), props)
+        tw:Play()
+        return tw
+    end
+
+    function U.lighter(c, a) return c:Lerp(Color3.new(1, 1, 1), a or 0.3) end
+    function U.darker(c, a) return c:Lerp(Color3.new(0, 0, 0), a or 0.4) end
+
+    -- Soft glow from stacked rounded frames; returns the CanvasGroup and a recolor fn.
+    function U.glow(o)
+        local layers, spread = o.Layers or 8, o.Spread or 3
+        local pad = layers * spread
+        local group = U.new("CanvasGroup", {
+            Name = o.Name or "PepsiGlow", BackgroundTransparency = 1,
+            Size = o.Size + UDim2.fromOffset(pad * 2, pad * 2),
+            Position = o.Position or UDim2.fromScale(0.5, 0.5), AnchorPoint = o.AnchorPoint or Vector2.new(0.5, 0.5),
+            ZIndex = o.ZIndex or 0, Parent = o.Parent,
+        })
+        local frames = {}
+        local alpha = 1 - (o.Intensity or 0.4) / layers
+        for i = layers, 1, -1 do
+            local grow = i * spread
+            frames[#frames + 1] = U.new("Frame", {
+                Size = UDim2.new(1, -pad * 2 + grow * 2, 1, -pad * 2 + grow * 2),
+                Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5),
+                BackgroundColor3 = o.Color or Color3.new(0, 0, 0), BackgroundTransparency = alpha,
+                BorderSizePixel = 0, Parent = group,
+            }, { U.corner((o.Radius or 0) + grow) })
+        end
+        return group, function(c)
+            for _, f in ipairs(frames) do f.BackgroundColor3 = c end
+        end
+    end
+
+    function U.onAccent(fn)
+        table.insert(U.refreshers, fn)
+        pcall(fn)
+    end
+
+    function U.refreshAccent()
+        U.Theme.Accent = runtimeState._PepsiccAccent or ACC
+        for _, fn in ipairs(U.refreshers) do pcall(fn) end
+    end
+
+    -- Mouse position in this ScreenGui's coordinate space.
+    function U.mouse()
+        local m = UserInputService:GetMouseLocation()
+        if gui.IgnoreGuiInset then return m end
+        local ok, inset = pcall(function() return GuiService:GetGuiInset() end)
+        return ok and (m - inset) or m
+    end
+
+    function U.scale()
+        local s = 1
+        local us = outer and outer:FindFirstChildOfClass("UIScale")
+        if us then s = s * us.Scale end
+        if panelPop then s = s * panelPop.Scale end
+        return math.max(s, 0.01)
+    end
+
+    -- UI click sound, picked in Settings > Click Sound
+    U.CLICK_SOUNDS = {
+        Soft   = "rbxasset://sounds/clickfast.wav",
+        Switch = "rbxasset://sounds/switch.wav",
+        Button = "rbxasset://sounds/button.wav",
+        Off    = "",
+    }
+    U.CLICK_ORDER = { "Soft", "Switch", "Button", "Off" }
+    if not U.CLICK_SOUNDS[tostring(runtimeState._PepsiccClickSound)] then runtimeState._PepsiccClickSound = "Soft" end
+    local clickSound = U.new("Sound", {
+        Name = "PepsiClick", SoundId = U.CLICK_SOUNDS.Soft, Volume = 0.4, Parent = gui,
+    })
+    function U.playClick(pitch)
+        local name = tostring(runtimeState._PepsiccClickSound or "Soft")
+        if name == "Off" or runtimeState._PepsiccUISounds == false then return end
+        local id = U.CLICK_SOUNDS[name] or U.CLICK_SOUNDS.Soft
+        if clickSound.SoundId ~= id then clickSound.SoundId = id end
+        clickSound.PlaybackSpeed = 1 + ((pitch or 1) - 1) * 0.5
+        pcall(function() SoundService:PlayLocalSound(clickSound) end)
+    end
+
+    -- Soda fizz: little bubbles popping out of a GuiObject.
+    function U.fizz(target, count)
+        if not (target and target.Parent) then return end
+        local c = target.AbsolutePosition + target.AbsoluteSize / 2
+        for _ = 1, count or 6 do
+            local s = math.random(3, 6)
+            local b = U.new("Frame", {
+                Name = "PepsiFizz", Size = UDim2.fromOffset(s, s), AnchorPoint = Vector2.new(0.5, 0.5),
+                Position = UDim2.fromOffset(c.X + math.random(-8, 8), c.Y + math.random(-4, 4)),
+                BackgroundColor3 = math.random() < 0.6 and U.Theme.Accent or Color3.new(1, 1, 1),
+                BackgroundTransparency = 0.2, BorderSizePixel = 0, ZIndex = 60, Parent = gui,
+            }, { U.corner(s) })
+            local life = 0.5 + math.random() * 0.4
+            U.tween(b, life, {
+                Position = UDim2.fromOffset(c.X + math.random(-14, 14), c.Y - math.random(18, 40)),
+                BackgroundTransparency = 1, Size = UDim2.fromOffset(s * 0.4, s * 0.4),
+            }, Enum.EasingStyle.Quad)
+            Debris:AddItem(b, life + 0.05)
+        end
+    end
+
+    -- Click ripple expanding from the cursor inside `parent`.
+    function U.ripple(parent, color)
+        U.playClick(1 + math.random() * 0.12)
+        if not (parent and parent.Parent) then return end
+        -- small buttons would let the circle spill outside them
+        if parent:IsA("GuiButton") then parent.ClipsDescendants = true end
+        local s = U.scale()
+        local rel = (U.mouse() - parent.AbsolutePosition) / s
+        local size = math.max(parent.AbsoluteSize.X, parent.AbsoluteSize.Y) / s * 2.2
+        local r = U.new("Frame", {
+            Name = "PepsiRipple", Size = UDim2.fromOffset(0, 0), Position = UDim2.fromOffset(rel.X, rel.Y),
+            AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = color or Color3.new(1, 1, 1),
+            BackgroundTransparency = 0.75, BorderSizePixel = 0, ZIndex = 3, Parent = parent,
+        }, { U.corner(1000) })
+        U.tween(r, 0.55, { Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1 })
+        Debris:AddItem(r, 0.6)
+    end
+
+    -- Two-bar chevron (the ▾ glyph is missing from Gotham).
+    function U.chevron(parent, color, z)
+        local holder = U.new("Frame", {
+            Name = "Chevron", Size = UDim2.fromOffset(12, 12), Position = UDim2.fromScale(0.5, 0.5),
+            AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, ZIndex = z or 20, Parent = parent,
+        })
+        for _, side in ipairs({ -1, 1 }) do
+            U.new("Frame", {
+                Size = UDim2.fromOffset(7, 2), Position = UDim2.new(0.5, side * 2.2, 0.5, 0),
+                AnchorPoint = Vector2.new(0.5, 0.5), Rotation = -side * 45,
+                BackgroundColor3 = color or U.Theme.SubText, BorderSizePixel = 0, ZIndex = z or 20, Parent = holder,
+            }, { U.corner(1) })
+        end
+        return holder
+    end
+
+    -- Vector icons drawn from frames, so they look the same on every device
+    -- (unicode symbols like ◐ ⌘ ⤓ render as empty boxes in Roblox fonts).
+    -- `holder` is a TextLabel/TextButton: the drawing follows its TextColor3 and
+    -- TextTransparency, so existing colour tweens keep working.
+    function U.drawIcon(holder, kind)
+        if not (holder and holder:IsA("GuiObject")) then return end
+        pcall(function() holder.Text = "" end)
+        local old = holder:FindFirstChild("PepsiIcon")
+        if old then old:Destroy() end
+        local z = holder.ZIndex + 1
+        local box = Instance.new("Frame")
+        box.Name = "PepsiIcon"
+        box.BackgroundTransparency = 1
+        box.AnchorPoint = Vector2.new(0.5, 0.5)
+        box.Position = UDim2.fromScale(0.5, 0.5)
+        box.SizeConstraint = Enum.SizeConstraint.RelativeYY
+        box.Size = UDim2.fromScale(0.86, 0.86)
+        box.ZIndex = z
+        box.Parent = holder
+        local fills, strokes = {}, {}
+        local function grp(cx, cy, size, rot)
+            local g = Instance.new("Frame")
+            g.BackgroundTransparency = 1
+            g.AnchorPoint = Vector2.new(0.5, 0.5)
+            g.Position = UDim2.fromScale(cx, cy)
+            g.Size = UDim2.fromScale(size, size)
+            g.Rotation = rot or 0
+            g.ZIndex = z
+            g.Parent = box
+            return g
+        end
+        local function bar(p, cx, cy, w, h, rot, round, zz)
+            local f = Instance.new("Frame")
+            f.BorderSizePixel = 0
+            f.AnchorPoint = Vector2.new(0.5, 0.5)
+            f.Position = UDim2.fromScale(cx, cy)
+            f.Size = UDim2.fromScale(w, h)
+            f.Rotation = rot or 0
+            f.ZIndex = zz or z
+            local c = Instance.new("UICorner")
+            c.CornerRadius = round and UDim.new(1, 0) or UDim.new(0.5, 0)
+            c.Parent = f
+            f.Parent = p
+            fills[#fills + 1] = f
+            return f, c
+        end
+        local function ring(p, cx, cy, w, h, radius, zz)
+            local f = Instance.new("Frame")
+            f.BackgroundTransparency = 1
+            f.AnchorPoint = Vector2.new(0.5, 0.5)
+            f.Position = UDim2.fromScale(cx, cy)
+            f.Size = UDim2.fromScale(w, h)
+            f.ZIndex = zz or z
+            local c = Instance.new("UICorner")
+            c.CornerRadius = radius or UDim.new(1, 0)
+            c.Parent = f
+            local st = Instance.new("UIStroke")
+            st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+            st.Parent = f
+            f.Parent = p
+            strokes[#strokes + 1] = st
+            return f
+        end
+        -- chevron pointing right inside `p` (rotate the group for other directions)
+        local function chev(p, cx, L, th)
+            local d = L / (2 * math.sqrt(2))
+            bar(p, cx - d / 2, 0.5 - d, L, th, 45)
+            bar(p, cx - d / 2, 0.5 + d, L, th, -45)
+        end
+        local function chevAt(cx, cy, size, rot, th)
+            chev(grp(cx, cy, size, rot), 0.5, 0.78, th / size)
+        end
+        local T = 0.13
+        if kind == "speed" or kind == "carry" then
+            chevAt(0.36, 0.5, 0.56, 0, T)
+            chevAt(0.66, 0.5, 0.56, 0, T)
+        elseif kind == "right" then
+            chevAt(0.55, 0.5, 0.78, 0, T * 1.15)
+        elseif kind == "left" then
+            chevAt(0.45, 0.5, 0.78, 180, T * 1.15)
+        elseif kind == "up" then
+            chevAt(0.5, 0.56, 0.7, -90, T)
+        elseif kind == "down" then
+            chevAt(0.5, 0.44, 0.7, 90, T)
+        elseif kind == "combat" or kind == "close" then
+            bar(box, 0.5, 0.5, 0.82, T, 45)
+            bar(box, 0.5, 0.5, 0.82, T, -45)
+        elseif kind == "visual" then
+            ring(box, 0.5, 0.5, 0.92, 0.56)
+            bar(box, 0.5, 0.5, 0.26, 0.26, 0, true)
+        elseif kind == "keys" then
+            ring(box, 0.5, 0.5, 0.8, 0.8, UDim.new(0.25, 0))
+            bar(box, 0.5, 0.64, 0.38, 0.1)
+            bar(box, 0.34, 0.38, 0.1, 0.1, 0, true)
+            bar(box, 0.5, 0.38, 0.1, 0.1, 0, true)
+            bar(box, 0.66, 0.38, 0.1, 0.1, 0, true)
+        elseif kind == "config" then
+            bar(box, 0.32, 0.6, T, 0.56)
+            chevAt(0.32, 0.3, 0.44, -90, T)
+            bar(box, 0.68, 0.4, T, 0.56)
+            chevAt(0.68, 0.7, 0.44, 90, T)
+        elseif kind == "settings" then
+            local knobs = { 0.32, 0.68, 0.46 }
+            for i, y in ipairs({ 0.2, 0.5, 0.8 }) do
+                bar(box, 0.5, y, 0.86, 0.09)
+                bar(box, knobs[i], y, 0.24, 0.24, 0, true)
+            end
+        elseif kind == "tpdown" then
+            bar(box, 0.5, 0.32, T, 0.46)
+            chevAt(0.5, 0.56, 0.5, 90, T)
+            bar(box, 0.5, 0.9, 0.74, T)
+        elseif kind == "layers" then
+            bar(box, 0.5, 0.24, 0.82, T)
+            bar(box, 0.5, 0.5, 0.62, T)
+            bar(box, 0.5, 0.76, 0.42, T)
+        elseif kind == "drop" then
+            chevAt(0.5, 0.34, 0.6, 90, T)
+            chevAt(0.5, 0.66, 0.6, 90, T)
+        elseif kind == "crosshair" then
+            ring(box, 0.5, 0.5, 0.62, 0.62)
+            bar(box, 0.5, 0.08, T, 0.22)
+            bar(box, 0.5, 0.92, T, 0.22)
+            bar(box, 0.08, 0.5, 0.22, T)
+            bar(box, 0.92, 0.5, 0.22, T)
+            bar(box, 0.5, 0.5, 0.16, 0.16, 0, true)
+        elseif kind == "gauge" then
+            ring(box, 0.5, 0.55, 0.86, 0.86)
+            bar(box, 0.62, 0.43, 0.38, T, -40)
+            bar(box, 0.5, 0.55, 0.2, 0.2, 0, true)
+        elseif kind == "lock" or kind == "unlock" then
+            ring(box, kind == "lock" and 0.5 or 0.66, kind == "lock" and 0.36 or 0.28, 0.46, 0.56)
+            local body, bc = bar(box, 0.5, 0.68, 0.7, 0.48, 0, false, z + 1)
+            bc.CornerRadius = UDim.new(0.2, 0)
+        else
+            bar(box, 0.5, 0.5, 0.3, 0.3, 0, true)
+        end
+        local function paint()
+            local c, t = Color3.new(1, 1, 1), 0
+            pcall(function() c, t = holder.TextColor3, holder.TextTransparency end)
+            for _, f in ipairs(fills) do f.BackgroundColor3 = c; f.BackgroundTransparency = t end
+            for _, st in ipairs(strokes) do st.Color = c; st.Transparency = t end
+        end
+        local function thick()
+            local px = box.AbsoluteSize.Y
+            for _, st in ipairs(strokes) do st.Thickness = math.max(1.2, px * 0.11) end
+        end
+        paint()
+        thick()
+        -- redrawing the same holder (e.g. lock <-> unlock) drops the old hooks
+        U._iconConns = U._iconConns or setmetatable({}, { __mode = "k" })
+        for _, c in ipairs(U._iconConns[holder] or {}) do c:Disconnect() end
+        U._iconConns[holder] = {
+            holder:GetPropertyChangedSignal("TextColor3"):Connect(paint),
+            holder:GetPropertyChangedSignal("TextTransparency"):Connect(paint),
+        }
+        box:GetPropertyChangedSignal("AbsoluteSize"):Connect(thick)
+        return box
+    end
+    runtimeState._PepsiDrawIcon = U.drawIcon
+
+    -- Shared look for the tool windows (Ping Lagger, Anti Bat, Bypass):
+    -- hub colours, Pepsi fonts, a comet outline, header glow, soft shadow,
+    -- no wallpaper images, and a pop when the window opens.
+    do
+        local skinned = {}
+        local OLD = {
+            accent = { Color3.fromRGB(214, 174, 83), Color3.fromRGB(88, 48, 128), Color3.fromRGB(0, 57, 166) },
+            panel  = { Color3.fromRGB(18, 18, 18), Color3.fromRGB(25, 25, 25), Color3.fromRGB(12, 12, 12), Color3.fromRGB(14, 12, 18), Color3.fromRGB(22, 14, 28) },
+            hover  = { Color3.fromRGB(28, 28, 34), Color3.fromRGB(30, 30, 30), Color3.fromRGB(40, 40, 40) },
+            stroke = { Color3.fromRGB(40, 40, 48) },
+            bg     = { Color3.fromRGB(8, 8, 8), Color3.fromRGB(0, 0, 0) },
+        }
+        local function near(a, b)
+            return math.abs(a.R - b.R) < 0.01 and math.abs(a.G - b.G) < 0.01 and math.abs(a.B - b.B) < 0.01
+        end
+        local function classify(c)
+            for kind, list in pairs(OLD) do
+                for _, o in ipairs(list) do if near(c, o) then return kind end end
+            end
+        end
+        local function themed(kind)
+            local T = U.Theme
+            if kind == "accent" then return T.Accent end
+            if kind == "panel" then return T.Panel end
+            if kind == "hover" then return T.Hover end
+            if kind == "stroke" then return T.Stroke end
+            if kind == "bg" then return T.Bg end
+        end
+        local FONT_MAP = {
+            [Enum.Font.GothamBlack] = "Title", [Enum.Font.GothamBold] = "Bold",
+            [Enum.Font.GothamSemibold] = "Bold", [Enum.Font.GothamMedium] = "Medium", [Enum.Font.Gotham] = "Medium",
+        }
+        local function isWallpaper(d)
+            if not d:IsA("ImageLabel") then return false end
+            local n = d.Name
+            return n == "Background" or n == "BG" or n == "BGTransition" or n == "PepsiBackground"
+        end
+
+        -- remember which properties held an old palette colour so theme changes repaint them
+        local function retint(entry)
+            for _, p in ipairs(entry.paints) do
+                if p.inst.Parent then pcall(function() p.inst[p.prop] = themed(p.kind) end) end
+            end
+        end
+        local function scan(entry, d)
+            if isWallpaper(d) then
+                d.Visible = false
+                d:GetPropertyChangedSignal("Visible"):Connect(function() if d.Visible then d.Visible = false end end)
+                return
+            end
+            if d.Name == "BackgroundPicker" then d.Visible = false; return end
+            local props = {}
+            if d:IsA("GuiObject") then props[#props + 1] = "BackgroundColor3" end
+            if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+                props[#props + 1] = "TextColor3"
+                local f = FONT_MAP[d.Font]
+                if f then pcall(function() d.FontFace = U.Fonts[f] end) end
+            end
+            if d:IsA("UIStroke") then props[#props + 1] = "Color" end
+            for _, prop in ipairs(props) do
+                local ok, c = pcall(function() return d[prop] end)
+                local kind = ok and typeof(c) == "Color3" and classify(c)
+                -- only frames get the bg swap; black text/strokes stay black
+                if kind == "bg" and not (prop == "BackgroundColor3" and d:IsA("Frame")) then kind = nil end
+                if kind then
+                    entry.paints[#entry.paints + 1] = { inst = d, prop = prop, kind = kind }
+                    pcall(function() d[prop] = themed(kind) end)
+                    -- the panel's own tweens write the old colours back; translate them on the fly
+                    d:GetPropertyChangedSignal(prop):Connect(function()
+                        local now = d[prop]
+                        local k2 = classify(now)
+                        if k2 and k2 ~= "bg" then d[prop] = themed(k2) end
+                    end)
+                end
+            end
+        end
+
+        function U.skinPanel(root, opts)
+            if not (root and root:IsA("GuiObject")) or skinned[root] then return end
+            opts = opts or {}
+            local entry = { root = root, paints = {} }
+            skinned[root] = entry
+            local T = U.Theme
+            local radius = opts.radius or 16
+
+            root.BackgroundColor3 = T.Bg
+            root.BackgroundTransparency = 0
+            local rc = root:FindFirstChildOfClass("UICorner") or U.new("UICorner", { Parent = root })
+            rc.CornerRadius = UDim.new(0, radius)
+            U.new("UIGradient", { Name = "PepsiSkinLight", Rotation = 90, Parent = root,
+                Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 200, 210)) })
+
+            for _, d in ipairs(root:GetDescendants()) do scan(entry, d) end
+            root.DescendantAdded:Connect(function(d) task.defer(scan, entry, d) end)
+
+            -- comet outline
+            local st = root:FindFirstChildOfClass("UIStroke") or U.new("UIStroke", { Parent = root })
+            st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+            st.Color = Color3.new(1, 1, 1)
+            st.Thickness = 1.5
+            st.Transparency = 0
+            st.Changed:Connect(function(p)
+                if p == "Color" and st.Color ~= Color3.new(1, 1, 1) then st.Color = Color3.new(1, 1, 1) end
+                if p == "Transparency" and st.Transparency ~= 0 then st.Transparency = 0 end
+            end)
+            entry.comet = U.new("UIGradient", {
+                Transparency = NumberSequence.new({
+                    NumberSequenceKeypoint.new(0, 0.75), NumberSequenceKeypoint.new(0.42, 0.55),
+                    NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(0.58, 0.55), NumberSequenceKeypoint.new(1, 0.75),
+                }),
+                Parent = st,
+            })
+
+            -- accent glow across the top
+            entry.wash = U.new("Frame", {
+                Name = "PepsiSkinWash", Size = UDim2.new(1, 0, 0, opts.washH or 70), BackgroundColor3 = T.Accent,
+                BorderSizePixel = 0, ZIndex = 1, Parent = root,
+            }, {
+                U.new("UICorner", { CornerRadius = UDim.new(0, radius) }),
+                U.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({
+                    NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(0.7, 0.95), NumberSequenceKeypoint.new(1, 1) }) }),
+            })
+
+            -- soft shadow behind the window (a sibling, so ClipsDescendants can't cut it)
+            local glow, recolor = U.glow({
+                Name = "PepsiSkinShadow", Parent = root.Parent, Size = UDim2.fromOffset(10, 10),
+                Radius = radius, Layers = 8, Spread = 3, Intensity = 0.45, ZIndex = math.max(0, root.ZIndex - 1),
+            })
+            entry.glow, entry.recolor = glow, recolor
+            glow.AnchorPoint = Vector2.new(0.5, 0.5)
+
+            -- title text in caps
+            if opts.title and opts.title:IsA("TextLabel") then
+                opts.title.Text = string.upper(opts.title.Text)
+                pcall(function() opts.title.FontFace = U.Fonts.Title end)
+            end
+
+            -- pop on open
+            local function pop()
+                local sc = root:FindFirstChildOfClass("UIScale")
+                if not sc then sc = U.new("UIScale", { Name = "PepsiSkinPop", Parent = root }) end
+                if sc.Name == "PepsiSkinPop" then
+                    sc.Scale = 0.9
+                    U.tween(sc, 0.4, { Scale = 1 }, Enum.EasingStyle.Quint)
+                else
+                    local base = sc.Scale
+                    sc.Scale = base * 0.9
+                    U.tween(sc, 0.4, { Scale = base }, Enum.EasingStyle.Quint)
+                end
+            end
+            root:GetPropertyChangedSignal("Visible"):Connect(function() if root.Visible then pop() end end)
+
+            entry.refresh = function()
+                local a = U.Theme.Accent
+                entry.comet.Color = ColorSequence.new({
+                    ColorSequenceKeypoint.new(0, a), ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(1, U.Theme.Blue),
+                })
+                entry.wash.BackgroundColor3 = a
+                entry.recolor(a)
+                root.BackgroundColor3 = U.Theme.Bg
+                retint(entry)
+            end
+            entry.refresh()
+        end
+        runtimeState._PepsiSkinPanel = U.skinPanel
+
+        U.onAccent(function()
+            for _, e in pairs(skinned) do pcall(e.refresh) end
+        end)
+        -- comet spin + shadow follows the window
+        trackRender(function(dt)
+            for root, e in pairs(skinned) do
+                if not root.Parent then
+                    if e.glow then e.glow:Destroy() end
+                    skinned[root] = nil
+                else
+                    local shown = root.Visible and root.Parent:IsA("LayerCollector") and root.Parent.Enabled
+                        or (root.Visible and not root.Parent:IsA("LayerCollector"))
+                    e.glow.Visible = shown
+                    if shown then
+                        e.comet.Rotation = (e.comet.Rotation + 50 * dt) % 360
+                        local ap, as = root.AbsolutePosition, root.AbsoluteSize
+                        local pad = 8 * 3
+                        e.glow.Position = UDim2.fromOffset(ap.X + as.X / 2, ap.Y + as.Y / 2)
+                        e.glow.Size = UDim2.fromOffset(as.X + pad * 2, as.Y + pad * 2)
+                    end
+                end
+            end
+        end)
+    end
+
+    -- Shared keybind-box look used by every bind control in the hub.
+    function U.styleKeyBox(box, label)
+        box.BackgroundColor3 = U.Theme.Element
+        box.BackgroundTransparency = 0
+        local st = box:FindFirstChildOfClass("UIStroke") or U.stroke(U.Theme.Stroke)
+        st.Color = U.Theme.Stroke
+        st.Transparency = 0
+        st.Parent = box
+        if label then
+            label.FontFace = U.Fonts.Bold
+            label.TextColor3 = U.Theme.Text
+        end
+        return st
+    end
+
+    function U.setKeyBoxListening(box, label, on)
+        local st = box and box:FindFirstChildOfClass("UIStroke")
+        if st then U.tween(st, 0.15, { Color = on and U.Theme.Accent or U.Theme.Stroke }) end
+        if label then U.tween(label, 0.15, { TextColor3 = on and U.Theme.Accent or U.Theme.Text }) end
+    end
+
+    function U.hubStale() return hubStale() end
+    U.Debris = Debris
+end
+
+-- ── window ─────────────────────────────────────────────────────────────
+-- Portrait layout: header (logo, brand, search, minimize) / icon tab strip
+-- with a sliding pill / one scrolling column of grouped lists. Aurora light
+-- drifts behind everything.
+do
+    local U = PepsiUI
+    local T = U.Theme
+    local W = U.WINDOW
+    local HEAD = 58
+    local STRIP_Y, STRIP_H = 60, 52
+    local TOP = STRIP_Y + STRIP_H + 8
+
+    outer = U.new("Frame", {
+        Name = "FUA8Main", ZIndex = 1000, Size = UDim2.fromOffset(W.X, W.Y),
+        AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.5),
+        BackgroundTransparency = 1, BorderSizePixel = 0, Active = true,
+        ClipsDescendants = false, Visible = true, Parent = gui,
+    })
+    runtimeState.PepsiOuterRef = outer
+    -- UI Size setting drives this one (applyUIScale grabs the first UIScale child).
+    U.new("UIScale", { Name = "UserScale", Scale = DEVICE_UI_SCALE, Parent = outer })
+    -- Saved configs and Reset still write the old panel size; the new window owns its size.
+    outer:GetPropertyChangedSignal("Size"):Connect(function()
+        local want = UDim2.fromOffset(W.X, W.Y)
+        if outer.Size ~= want then outer.Size = want end
+    end)
+
+    local shadow, recolorShadow = U.glow({
+        Name = "PepsiShadow", Parent = outer, Size = UDim2.fromScale(1, 1), Radius = 20,
+        Layers = 10, Spread = 3, Intensity = 0.5, ZIndex = 0,
+    })
+    U.shadow = shadow
+
+    innerPanel = U.new("CanvasGroup", {
+        Name = "Inner", Size = UDim2.fromScale(1, 1), AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = T.Bg, BorderSizePixel = 0,
+        ZIndex = 1, Parent = outer,
+    }, { U.corner(20) })
+    panelPop = U.new("UIScale", { Name = "PanelPop", Scale = 1, Parent = innerPanel })
+
+    -- animated comet border
+    local border = U.new("Frame", {
+        Name = "PepsiBorder", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 5, Parent = outer,
+    }, { U.corner(20) })
+    local borderStroke = U.stroke(Color3.new(1, 1, 1), 1.5, 0); borderStroke.Parent = border
+    local borderGrad = U.new("UIGradient", {
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.78), NumberSequenceKeypoint.new(0.42, 0.6),
+            NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(0.58, 0.6),
+            NumberSequenceKeypoint.new(1, 0.78),
+        }),
+        Parent = borderStroke,
+    })
+    U.border = border
+
+    -- legacy wallpaper slot (kept hidden)
+    bgImg = U.new("ImageLabel", {
+        Name = "BackgroundImage", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+        Image = "", ImageTransparency = 1, Visible = false, ZIndex = 0, Parent = innerPanel,
+    })
+
+    -- ── aurora: soft blobs of light drifting behind the content ───────
+    local aurora = U.new("Frame", { Name = "Aurora", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 1, Parent = innerPanel })
+    local blobs = {}
+    local blobDefs = {
+        { size = 260, x = 0.15, y = 0.1, accent = true },
+        { size = 300, x = 0.95, y = 0.55, accent = false },
+        { size = 220, x = 0.3, y = 0.95, accent = true },
+    }
+    for i, d in ipairs(blobDefs) do
+        local g, recolor = U.glow({
+            Parent = aurora, Size = UDim2.fromOffset(d.size, d.size), Position = UDim2.fromScale(d.x, d.y),
+            Radius = d.size / 2, Layers = 12, Spread = 8, Intensity = 0.22, ZIndex = 1,
+        })
+        blobs[i] = { g = g, recolor = recolor, def = d }
+    end
+    U.onAccent(function()
+        for _, b in ipairs(blobs) do b.recolor(b.def.accent and T.Accent or T.Blue) end
+    end)
+    task.spawn(function()
+        while aurora.Parent and not hubStale() do
+            for _, b in ipairs(blobs) do
+                local d = b.def
+                U.tween(b.g, 6, {
+                    Position = UDim2.fromScale(math.clamp(d.x + (math.random() - 0.5) * 0.5, -0.1, 1.1), math.clamp(d.y + (math.random() - 0.5) * 0.5, -0.1, 1.1)),
+                }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+            end
+            task.wait(6)
+        end
+    end)
+    -- faint grain grid for texture
+    local grid = U.new("Frame", { Name = "DotGrid", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 1, Parent = innerPanel })
+    for gx = 0, math.floor((W.X - 12) / 24) do
+        for gy = 0, math.floor((W.Y - 12) / 24) do
+            U.new("Frame", {
+                Size = UDim2.fromOffset(2, 2), Position = UDim2.fromOffset(6 + gx * 24, 6 + gy * 24),
+                BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.95, BorderSizePixel = 0, Parent = grid,
+            })
+        end
+    end
+    U.onAccent(function()
+        borderGrad.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, T.Accent),
+            ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)),
+            ColorSequenceKeypoint.new(1, T.Blue),
+        })
+        recolorShadow(T.Accent)
+    end)
+
+    -- ── header ─────────────────────────────────────────────────────────
+    hdr = U.new("Frame", {
+        Name = "Header", Size = UDim2.new(1, 0, 0, HEAD), BackgroundTransparency = 1, ZIndex = 2, Parent = innerPanel,
+    })
+    local logoGlow, recolorLogoGlow = U.glow({
+        Parent = hdr, Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset(36, 30),
+        Radius = 26, Layers = 7, Spread = 2, Intensity = 0.75, ZIndex = 2,
+    })
+    local logoRing = U.new("Frame", {
+        Name = "LogoRing", Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset(10, 4),
+        BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 3, Parent = hdr,
+    }, { U.corner(26) })
+    local ringGrad = U.new("UIGradient", { Rotation = 45, Parent = logoRing })
+    local logoInner = U.new("Frame", {
+        Size = UDim2.new(1, -4, 1, -4), Position = UDim2.fromOffset(2, 2), BackgroundColor3 = T.Bg, ZIndex = 3, Parent = logoRing,
+    }, { U.corner(24) })
+    U.new("ImageLabel", {
+        Name = "ZLHeaderLogo", Size = UDim2.new(1, -4, 1, -4), Position = UDim2.fromOffset(2, 2),
+        BackgroundTransparency = 1, Image = U.LOGO, ScaleType = Enum.ScaleType.Fit, ZIndex = 4, Parent = logoInner,
+    }, { U.corner(22) })
+    U.logoRing = logoRing
+    local logoImage = logoInner:FindFirstChild("ZLHeaderLogo")
+    local logoFallback = U.text({Name="ZLMonogram",Text="FH",FontFace=U.Fonts.Title,
+        TextSize=16,TextColor3=T.Accent,TextXAlignment=Enum.TextXAlignment.Center,
+        Size=UDim2.fromScale(1,1),ZIndex=5,Parent=logoInner})
+    task.spawn(function()
+        local uri = runtimeState.resolveZLLogo()
+        if not uri then
+            warn("[Fasces Hub] Logo download failed or request/writefile/getcustomasset is unavailable. Keeping FH placeholder.")
+            return
+        end
+        local candidates = {uri}
+        local function alive() return logoImage.Parent and not hubStale() end
+        local function sync()
+            if logoFallback.Parent then logoFallback.Visible = not logoImage.IsLoaded end
+        end
+        local loaded = logoImage:GetPropertyChangedSignal("IsLoaded"):Connect(sync)
+        table.insert(connections,loaded)
+        for _,uri in ipairs(candidates) do
+            if not alive() then return end
+            logoImage.Image = uri
+            sync()
+            local deadline = os.clock() + 12
+            while alive() and not logoImage.IsLoaded and os.clock() < deadline do
+                task.wait(0.1)
+            end
+            if not alive() then return end
+            sync()
+            if logoImage.IsLoaded then
+                U.LOGO = uri
+                runtimeState.zlLogoAsset = uri
+                return
+            end
+        end
+        warn("[Fasces Hub] Downloaded logo could not be displayed from Fasces_Hub_e06cxv.png.")
+    end)
+
+    -- three sparks orbiting the logo
+    local orbitDots = {}
+    for i = 1, 3 do
+        orbitDots[i] = U.new("Frame", {
+            Size = UDim2.fromOffset(4, 4), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = i == 2 and Color3.new(1, 1, 1) or T.Accent,
+            BorderSizePixel = 0, ZIndex = 5, Parent = hdr,
+        }, { U.corner(2) })
+    end
+    U.onAccent(function()
+        orbitDots[1].BackgroundColor3 = T.Accent
+        orbitDots[3].BackgroundColor3 = T.Accent
+    end)
+    U.orbitDots = orbitDots
+
+    local brandHolder = U.new("Frame", {
+        Name = "Brand", Size = UDim2.new(1, -160, 1, 0), Position = UDim2.fromOffset(72, 0), BackgroundTransparency = 1, ZIndex = 3, Parent = hdr,
+    })
+    local title = U.text({
+        Name = "PepsiHeaderBrand", Text = "Fasces Hub", FontFace = U.Fonts.Title, TextSize = 14,
+        Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 11), ZIndex = 3, Parent = brandHolder,
+    })
+    local titleGrad = U.new("UIGradient", { Rotation = 90, Parent = title })
+    local titleShine = U.text({
+        Text = "Fasces Hub", FontFace = U.Fonts.Title, TextSize = 14, TextColor3 = Color3.new(1, 1, 1),
+        Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = title,
+    })
+    local shineGrad = U.new("UIGradient", {
+        Rotation = 20, Offset = Vector2.new(-1, 0),
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.42, 1),
+            NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(0.58, 1), NumberSequenceKeypoint.new(1, 1),
+        }),
+        Parent = titleShine,
+    })
+    task.spawn(function()
+        while titleShine.Parent and not hubStale() do
+            shineGrad.Offset = Vector2.new(-1, 0)
+            U.tween(shineGrad, 1.1, { Offset = Vector2.new(1, 0) }, Enum.EasingStyle.Sine).Completed:Wait()
+            task.wait(3)
+        end
+    end)
+    U.brandLine = U.text({
+        Name = "PepsiHeaderSub", Text = "DUELS", FontFace = U.Fonts.Bold, TextSize = 10,
+        Size = UDim2.new(1, 0, 0, 12), Position = UDim2.fromOffset(1, 34), ZIndex = 3, Parent = brandHolder,
+    })
+    U.onAccent(function()
+        recolorLogoGlow(T.Accent)
+        ringGrad.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, T.Accent),
+            ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)),
+            ColorSequenceKeypoint.new(1, T.Blue),
+        })
+        titleGrad.Color = ColorSequence.new(Color3.new(1, 1, 1), U.lighter(T.Accent, 0.35))
+        U.brandLine.TextColor3 = T.Accent
+    end)
+
+    local function headBtn(name, xOff)
+        local b = U.text({
+            Class = "TextButton", Name = name, Text = "", TextXAlignment = Enum.TextXAlignment.Center,
+            BackgroundTransparency = 0, BackgroundColor3 = T.Element, AutoButtonColor = false,
+            Size = UDim2.fromOffset(32, 32), Position = UDim2.new(1, xOff, 0, 13), ZIndex = 8, Parent = hdr,
+        }, { U.corner(10) })
+        local s = U.stroke(T.Stroke); s.Parent = b
+        b.MouseEnter:Connect(function() U.tween(b, 0.15, { BackgroundColor3 = T.Hover }); U.tween(s, 0.15, { Color = T.Accent }) end)
+        b.MouseLeave:Connect(function() U.tween(b, 0.15, { BackgroundColor3 = T.Element }); U.tween(s, 0.15, { Color = T.Stroke }) end)
+        return b
+    end
+    xb = headBtn("Minimize", -46)
+    U.new("Frame", {
+        Size = UDim2.fromOffset(12, 2), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundColor3 = T.Text, BorderSizePixel = 0, ZIndex = 9, Parent = xb,
+    }, { U.corner(1) })
+
+    -- search: the lens button slides a search field over the brand
+    local searchBtn = headBtn("SearchButton", -84)
+    do
+        local lensRing = U.new("Frame", { Size = UDim2.fromOffset(10, 10), Position = UDim2.fromOffset(9, 8), BackgroundTransparency = 1, ZIndex = 9, Parent = searchBtn }, { U.corner(5) })
+        U.stroke(T.Text, 2).Parent = lensRing
+        U.new("Frame", { Size = UDim2.fromOffset(6, 2), Position = UDim2.fromOffset(18, 21), Rotation = 45, BackgroundColor3 = T.Text, BorderSizePixel = 0, ZIndex = 9, Parent = searchBtn })
+    end
+    local searchFrame = U.new("Frame", {
+        Name = "Search", Size = UDim2.new(1, -160, 0, 32), Position = UDim2.fromOffset(72, 13),
+        BackgroundColor3 = T.Element, Visible = false, ZIndex = 7, Parent = hdr,
+    }, { U.corner(16) })
+    local searchStroke = U.stroke(T.Accent); searchStroke.Parent = searchFrame
+    local searchScale = U.new("UIScale", { Scale = 1, Parent = searchFrame })
+    local searchBox = U.text({
+        Class = "TextBox", Name = "SearchBox", Text = "", PlaceholderText = "Search features...", ClearTextOnFocus = false,
+        FontFace = U.Fonts.Medium, TextSize = 12, PlaceholderColor3 = T.Muted, TextTruncate = Enum.TextTruncate.AtEnd,
+        Size = UDim2.new(1, -24, 1, 0), Position = UDim2.fromOffset(14, 0), ZIndex = 8, Parent = searchFrame,
+    })
+    U.onAccent(function() searchStroke.Color = T.Accent end)
+    local searchOpen = false
+    local function setSearch(open)
+        searchOpen = open
+        if open then
+            searchFrame.Visible = true
+            searchScale.Scale = 0.9
+            U.tween(searchScale, 0.25, { Scale = 1 }, Enum.EasingStyle.Quint)
+            U.tween(brandHolder, 0.2, { Position = UDim2.fromOffset(40, 0) })
+            brandHolder.Visible = false
+            searchBox:CaptureFocus()
+        else
+            searchBox.Text = ""
+            searchFrame.Visible = false
+            brandHolder.Visible = true
+            brandHolder.Position = UDim2.fromOffset(72, 0)
+        end
+    end
+    searchBtn.MouseButton1Click:Connect(function()
+        U.playClick(1)
+        setSearch(not searchOpen)
+    end)
+    searchBox.FocusLost:Connect(function()
+        if searchBox.Text == "" then setSearch(false) end
+    end)
+    searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+        if U.applySearch then pcall(U.applySearch, searchBox.Text) end
+    end)
+    U.searchFrame = searchFrame
+
+    -- kept for older code paths (snow decor / logo tint)
+    hdrBanner = U.new("Frame", {
+        Name = "PepsiWordmarkBanner", Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1, Visible = false, Parent = hdr,
+    })
+
+    -- ── icon tab strip with sliding pill ───────────────────────────────
+    tabBar = U.new("Frame", {
+        Name = "TabStrip", Size = UDim2.new(1, -20, 0, STRIP_H), Position = UDim2.fromOffset(10, STRIP_Y),
+        BackgroundColor3 = T.Panel, BackgroundTransparency = 0.15, ZIndex = 2, Parent = innerPanel,
+    }, { U.corner(16), U.padding(4) })
+    U.stroke(T.Stroke).Parent = tabBar
+    local pill = U.new("Frame", {
+        Name = "Pill", Size = UDim2.new(1 / 4, 0, 1, 0), BackgroundColor3 = T.Accent, ZIndex = 2, Parent = tabBar,
+    }, {
+        U.corner(12),
+        U.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 175)) }),
+    })
+    local pillStroke = U.stroke(T.Accent, 1, 0.1); pillStroke.Parent = pill
+    -- light sweep across the pill
+    local pillShine = U.new("Frame", {
+        Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.55,
+        BorderSizePixel = 0, ZIndex = 2, Parent = pill,
+    }, { U.corner(12) })
+    local pillShineGrad = U.new("UIGradient", {
+        Rotation = 15, Offset = Vector2.new(-1, 0),
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1), NumberSequenceKeypoint.new(0.5, 0),
+            NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 1),
+        }),
+        Parent = pillShine,
+    })
+    local pillGlow, recolorPillGlow = U.glow({
+        Parent = tabBar, Size = UDim2.new(1 / 4, -4, 1, -4), Position = UDim2.new(1 / 8, 0, 0.5, 0),
+        Radius = 12, Layers = 5, Spread = 2, Intensity = 0.6, ZIndex = 1,
+    })
+    U.onAccent(function()
+        pill.BackgroundColor3 = T.Accent
+        pillStroke.Color = U.lighter(T.Accent, 0.4)
+        recolorPillGlow(T.Accent)
+    end)
+    task.spawn(function()
+        while pillShine.Parent and not hubStale() do
+            pillShineGrad.Offset = Vector2.new(-1, 0)
+            U.tween(pillShineGrad, 0.9, { Offset = Vector2.new(1, 0) }, Enum.EasingStyle.Sine).Completed:Wait()
+            task.wait(2.4)
+        end
+    end)
+    U.indicator = pill
+    U.pillGlow = pillGlow
+    U.tabButtonsHolder = U.new("Frame", {
+        Name = "Buttons", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3, Parent = tabBar,
+    }, { U.list(0, true) })
+
+    -- hidden labels kept so older code paths still find them
+    U.pageTitle = U.text({ Text = "", Visible = false, Parent = hdr })
+    U.pageDesc = U.text({ Text = "", Visible = false, Parent = hdr })
+
+    -- 38 = footer height (see below)
+    contentArea = U.new("Frame", {
+        Name = "Pages", Size = UDim2.new(1, 0, 1, -(TOP + 38)), Position = UDim2.fromOffset(0, TOP),
+        BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 2, Parent = innerPanel,
+    })
+
+    -- ── header wash + footer: you, the build, live ping ────────────────
+    do
+        local FOOT = 38
+        -- accent wash behind the header
+        local headWash = U.new("Frame", {
+            Name = "HeaderWash", Size = UDim2.new(1, 0, 0, TOP + 10), BackgroundColor3 = T.Accent, BorderSizePixel = 0, ZIndex = 1, Parent = innerPanel,
+        }, {
+            U.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0.78), NumberSequenceKeypoint.new(0.6, 0.94), NumberSequenceKeypoint.new(1, 1) }) }),
+        })
+        U.onAccent(function() headWash.BackgroundColor3 = T.Accent end)
+
+        local foot = U.new("Frame", {
+            Name = "Footer", Size = UDim2.new(1, 0, 0, FOOT), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1),
+            BackgroundColor3 = T.Panel, BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 4, Parent = innerPanel,
+        })
+        -- fade content into the footer
+        U.new("Frame", {
+            Name = "BottomFade", Size = UDim2.new(1, 0, 0, 16), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 0),
+            BackgroundColor3 = T.Bg, BorderSizePixel = 0, ZIndex = 3, Parent = foot,
+        }, {
+            U.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.15) }) }),
+        })
+        -- hairline that glows in the middle
+        local line = U.new("Frame", { Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = T.Accent, BorderSizePixel = 0, ZIndex = 5, Parent = foot }, {
+            U.new("UIGradient", { Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.2), NumberSequenceKeypoint.new(1, 1) }) }),
+        })
+        local avatar = U.new("ImageLabel", {
+            Size = UDim2.fromOffset(24, 24), Position = UDim2.new(0, 12, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5),
+            BackgroundColor3 = T.Element, ZIndex = 5, Parent = foot,
+            Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(LocalPlayer.UserId) .. "&w=150&h=150",
+        }, { U.corner(12) })
+        local avStroke = U.stroke(T.Accent, 1.5, 0.2); avStroke.Parent = avatar
+        local who = U.text({
+            Text = LocalPlayer.DisplayName, FontFace = U.Fonts.Bold, TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd,
+            Size = UDim2.new(1, -150, 0, 13), Position = UDim2.fromOffset(44, 6), ZIndex = 5, Parent = foot,
+        })
+        local build = U.text({
+            Text = "Fasces Hub  •  v2", FontFace = U.Fonts.Bold, TextSize = 9, TextColor3 = T.Accent,
+            Size = UDim2.new(1, -150, 0, 11), Position = UDim2.fromOffset(44, 20), ZIndex = 5, Parent = foot,
+        })
+        local pingChip = U.new("Frame", {
+            AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 20), AnchorPoint = Vector2.new(1, 0.5),
+            Position = UDim2.new(1, -12, 0.5, 0), BackgroundColor3 = T.Element, ZIndex = 5, Parent = foot,
+        }, {
+            U.corner(10), U.padding(0, 0, 8, 9),
+            U.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
+                SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 5) }),
+        })
+        U.stroke(T.Stroke).Parent = pingChip
+        local pingDot = U.new("Frame", { Size = UDim2.fromOffset(6, 6), BorderSizePixel = 0, LayoutOrder = 1, ZIndex = 6, Parent = pingChip }, { U.corner(3) })
+        local pingTxt = U.text({
+            Text = "-- ms", FontFace = U.Fonts.Bold, TextSize = 10, TextColor3 = T.SubText, LayoutOrder = 2,
+            AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 20), ZIndex = 6, Parent = pingChip,
+        })
+        U.onAccent(function()
+            line.BackgroundColor3 = T.Accent
+            avStroke.Color = T.Accent
+            build.TextColor3 = T.Accent
+        end)
+        task.spawn(function()
+            local smooth
+            while foot.Parent and not hubStale() do
+                local streamer = runtimeState._PepsiccStreamerMode == true
+                who.Text = streamer and "Streamer Mode" or LocalPlayer.DisplayName
+                avatar.ImageTransparency = streamer and 1 or 0
+                local ms = 0
+                pcall(function() ms = (LocalPlayer:GetNetworkPing() or 0) * 1000 end)
+                if ms > 0 then smooth = smooth and (smooth * 0.6 + ms * 0.4) or ms end
+                local v = math.floor((smooth or 0) + 0.5)
+                pingTxt.Text = v .. " ms"
+                -- live count of features switched on
+                local on = 0
+                for _, sw in ipairs(U.switches or {}) do
+                    if sw.Parent and sw:GetAttribute("On") == true then on += 1 end
+                end
+                if U.refreshCardChips then pcall(U.refreshCardChips) end
+                local bt = on > 0 and ("Fasces Hub  •  " .. on .. " ON") or "Fasces Hub  •  v2"
+                if build.Text ~= bt then
+                    build.Text = bt
+                    build.TextTransparency = 0.6
+                    U.tween(build, 0.35, { TextTransparency = 0 })
+                end
+                local c = v < 90 and Color3.fromRGB(80, 230, 150) or (v < 170 and Color3.fromRGB(255, 205, 90) or Color3.fromRGB(255, 85, 85))
+                U.tween(pingDot, 0.3, { BackgroundColor3 = c })
+                pingDot.BackgroundTransparency = 0
+                U.tween(pingDot, 0.9, { BackgroundTransparency = 0.6 }, Enum.EasingStyle.Sine)
+                task.wait(1)
+            end
+        end)
+    end
+    -- fade the top of the scroll area under the tab strip
+    U.new("Frame", {
+        Name = "TopFade", Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, TOP), BackgroundColor3 = T.Bg,
+        BorderSizePixel = 0, ZIndex = 3, Parent = innerPanel,
+    }, {
+        U.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) }) }),
+    })
+
+    local bubbles = U.new("Frame", { Name = "Bubbles", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 1, Parent = innerPanel })
+    U.bubbles = bubbles
+    task.spawn(function()
+        while gui.Parent and not hubStale() do
+            if outer.Visible and gui.Enabled and bubbles.Visible then
+                local size = math.random(3, 9)
+                local x = math.random()
+                local b = U.new("Frame", {
+                    Size = UDim2.fromOffset(size, size), Position = UDim2.new(x, 0, 1, size),
+                    BackgroundColor3 = math.random() < 0.6 and T.Accent or Color3.new(1, 1, 1),
+                    BackgroundTransparency = 0.78, BorderSizePixel = 0, ZIndex = 1, Parent = bubbles,
+                }, { U.corner(size) })
+                local life = math.random(60, 110) / 10
+                U.tween(b, life, {
+                    Position = UDim2.new(x + (math.random() - 0.5) * 0.08, 0, 0, -size),
+                    BackgroundTransparency = 1,
+                }, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
+                game:GetService("Debris"):AddItem(b, life)
+            end
+            task.wait(U.compact and 0.4 or 0.2)
+        end
+    end)
+
+    -- ring spin, border comet, logo glow, live FPS in the brand line
+    do
+        local frames, last = 0, os.clock()
+        local conn
+        conn = trackRender(function(dt)
+            if hubStale() or not innerPanel.Parent then conn:Disconnect(); return end
+            if not outer.Visible then return end
+            ringGrad.Rotation = (ringGrad.Rotation + 16 * dt) % 360
+            borderGrad.Rotation = (borderGrad.Rotation + 12 * dt) % 360
+            logoGlow.GroupTransparency = 0.3 + math.sin(os.clock() * 0.8) * 0.25
+            local tt = os.clock()
+            for i, d in ipairs(U.orbitDots or {}) do
+                local a = tt * (1.6 + i * 0.25) + i * 2.1
+                d.Position = UDim2.fromOffset(36 + math.cos(a) * 29, 30 + math.sin(a) * 29)
+            end
+            frames += 1
+            local now = os.clock()
+            if now - last < 1 then return end
+            U.brandLine.Text = string.upper(U.shownTab or "") .. ("   ·   %d FPS"):format(frames)
+            frames, last = 0, now
+        end)
+    end
+
+    -- drag by the header (respects Lock UI)
+    do
+        local dragging, dragStart, startPos
+        local function over(obj, pos)
+            if not (obj and obj.Parent and obj.Visible) then return false end
+            local p, s = obj.AbsolutePosition, obj.AbsoluteSize
+            return pos.X >= p.X and pos.X <= p.X + s.X and pos.Y >= p.Y and pos.Y <= p.Y + s.Y
+        end
+        hdr.InputBegan:Connect(function(input)
+            if runtimeState._PepsiUILocked then return end
+            if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+            local pos = Vector2.new(input.Position.X, input.Position.Y)
+            if over(searchFrame, pos) or over(xb, pos) or over(searchBtn, pos) then return end
+            dragging, dragStart, startPos = true, input.Position, outer.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            end)
+        end)
+        -- Window glides after the finger/cursor (frame-rate independent smoothing)
+        local goal = nil
+        trackInput(function(input)
+            if not dragging then return end
+            if runtimeState._PepsiUILocked then dragging = false; return end
+            if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+                local d = input.Position - dragStart
+                goal = Vector2.new(startPos.X.Offset + d.X, startPos.Y.Offset + d.Y)
+            end
+        end)
+        local glideConn
+        glideConn = trackRender(function(dt)
+            if hubStale() then glideConn:Disconnect(); return end
+            if not goal then return end
+            local cur = outer.Position
+            local now = Vector2.new(cur.X.Offset, cur.Y.Offset)
+            local a = 1 - math.exp(-dt * 22)
+            local nxt = now:Lerp(goal, a)
+            if (goal - nxt).Magnitude < 0.5 then
+                nxt = goal
+                if not dragging then goal = nil end
+            end
+            outer.Position = UDim2.new(startPos.X.Scale, nxt.X, startPos.Y.Scale, nxt.Y)
+        end)
+    end
+
+    -- notifications (bottom-right toasts)
+    local notifyHolder = U.new("Frame", {
+        Name = "PepsiNotifications", Size = UDim2.new(0, 290, 1, -40), Position = UDim2.new(1, -20, 1, -20),
+        AnchorPoint = Vector2.new(1, 1), BackgroundTransparency = 1, ZIndex = 80, Parent = gui,
+    })
+    local nl = U.list(8); nl.VerticalAlignment = Enum.VerticalAlignment.Bottom; nl.Parent = notifyHolder
+    function U.notify(titleText, body, duration)
+        if runtimeState._PepsiccNotifications == false then return end
+        duration = duration or 3
+        local slot = U.new("Frame", { Size = UDim2.new(1, 0, 0, 62), BackgroundTransparency = 1, Parent = notifyHolder })
+        local card = U.new("CanvasGroup", {
+            Size = UDim2.fromScale(1, 1), Position = UDim2.new(1, 40, 0, 0), GroupTransparency = 1,
+            BackgroundColor3 = T.Panel, Parent = slot,
+        }, { U.corner(14), U.stroke(T.Stroke) })
+        local iconRing = U.new("Frame", {
+            Size = UDim2.fromOffset(32, 32), Position = UDim2.fromOffset(12, 15), BackgroundColor3 = T.Accent, Parent = card,
+        }, { U.corner(16) })
+        U.new("ImageLabel", {
+            Size = UDim2.new(1, -4, 1, -4), Position = UDim2.fromOffset(2, 2), BackgroundColor3 = T.Bg, Image = U.LOGO, Parent = iconRing,
+        }, { U.corner(14) })
+        U.text({ Text = titleText, FontFace = U.Fonts.Bold, TextSize = 13, Size = UDim2.new(1, -68, 0, 16), Position = UDim2.fromOffset(56, 11), Parent = card })
+        U.text({
+            Text = body, FontFace = U.Fonts.Regular, TextSize = 12, TextColor3 = T.SubText, TextWrapped = true,
+            TextYAlignment = Enum.TextYAlignment.Top, Size = UDim2.new(1, -68, 0, 28), Position = UDim2.fromOffset(56, 28), Parent = card,
+        })
+        local bar = U.new("Frame", { Size = UDim2.new(1, 0, 0, 2), Position = UDim2.new(0, 0, 1, -2), BackgroundColor3 = T.Accent, BorderSizePixel = 0, Parent = card })
+        U.tween(card, 0.45, { Position = UDim2.fromScale(0, 0), GroupTransparency = 0 }, Enum.EasingStyle.Quint)
+        U.tween(bar, duration, { Size = UDim2.new(0, 0, 0, 2) }, Enum.EasingStyle.Linear)
+        task.delay(duration, function()
+            U.tween(card, 0.3, { Position = UDim2.new(1, 40, 0, 0), GroupTransparency = 1 }, Enum.EasingStyle.Quint, Enum.EasingDirection.In).Completed:Wait()
+            U.tween(slot, 0.2, { Size = UDim2.new(1, 0, 0, 0) }).Completed:Wait()
+            slot:Destroy()
+        end)
+    end
+    runtimeState._PepsiccNotify = U.notify
+end
+
+
+        local function makeTab(name, order)
+    local U = PepsiUI
+    local T = U.Theme
+    local icons = { Duels = "combat", Trade = "config", Settings = "settings", Misc = "layers" }
+    local btn = U.new("TextButton", {
+        Name = "Tab_" .. name, Text = "", AutoButtonColor = false, LayoutOrder = order,
+        Size = UDim2.new(1 / 4, 0, 1, 0), BackgroundTransparency = 1, ZIndex = 4, Parent = U.tabButtonsHolder,
+    })
+    local icon = U.text({
+        Name = "Icon", Text = "", FontFace = U.Fonts.Bold, TextSize = 17, TextColor3 = T.SubText,
+        TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.new(1, 0, 0, 18),
+        Position = UDim2.fromOffset(0, 5), ZIndex = 5, Parent = btn,
+    })
+    U.drawIcon(icon, icons[name])
+    local label = U.text({
+        Name = "Label", Text = name, FontFace = U.Fonts.Bold, TextSize = 9, TextColor3 = T.SubText,
+        TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd,
+        Size = UDim2.new(1, -2, 0, 12), Position = UDim2.fromOffset(1, 26), ZIndex = 5, Parent = btn,
+    })
+    local iconScale = U.new("UIScale", { Scale = 1, Parent = icon })
+    btn.MouseButton1Down:Connect(function() U.tween(iconScale, 0.1, { Scale = 0.82 }) end)
+    btn.MouseButton1Up:Connect(function() U.tween(iconScale, 0.3, { Scale = 1 }, Enum.EasingStyle.Quint) end)
+    btn.MouseEnter:Connect(function()
+        if U.shownTab ~= name then U.tween(icon, 0.15, { TextColor3 = T.Text }); U.tween(iconScale, 0.2, { Scale = 1.12 }, Enum.EasingStyle.Quint) end
+    end)
+    btn.MouseLeave:Connect(function()
+        if U.shownTab ~= name then U.tween(icon, 0.15, { TextColor3 = T.SubText }) end
+        U.tween(iconScale, 0.2, { Scale = 1 })
+    end)
+    U.tabIndex[name] = order
+    table.insert(U.tabOrder, name)
+    U.navParts = U.navParts or {}
+    U.navParts[name] = { icon = icon, label = label }
+    tabButtons[name] = btn
+    return btn
+end
+
+
+        do local U = PepsiUI
+            function U.makeCard(title)
+        local T = U.Theme
+        local card = U.new("Frame", {
+            Name = "Card_" .. title, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+            BackgroundColor3 = T.Panel, BackgroundTransparency = 0.1, BorderSizePixel = 0,
+        }, {
+            U.corner(12), U.padding(4, 6, 6, 6), U.list(2),
+        })
+        card:SetAttribute("PepsiCard", true)
+        -- accent-lit top edge fading into the normal outline
+        local cardStroke = U.stroke(Color3.new(1, 1, 1)); cardStroke.Parent = card
+        local cardStrokeGrad = U.new("UIGradient", { Rotation = 90, Parent = cardStroke })
+        U.onAccent(function()
+            cardStrokeGrad.Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, U.darker(T.Accent, 0.15)),
+                ColorSequenceKeypoint.new(0.35, T.Stroke),
+                ColorSequenceKeypoint.new(1, T.Stroke),
+            })
+        end)
+        card.MouseEnter:Connect(function() U.tween(card, 0.2, { BackgroundColor3 = U.lighter(T.Panel, 0.04) }) end)
+        card.MouseLeave:Connect(function() U.tween(card, 0.2, { BackgroundColor3 = T.Panel }) end)
+        local head = U.new("Frame", { Name = "CardHead", Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, LayoutOrder = -100000, Parent = card })
+        local dot = U.new("Frame", {
+            Size = UDim2.fromOffset(6, 6), Position = UDim2.new(0, 10, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5),
+            BorderSizePixel = 0, Parent = head,
+        }, { U.corner(3) })
+        local titleLbl = U.text({
+            Text = string.upper(title), FontFace = U.Fonts.Bold, TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd,
+            Size = UDim2.new(1, -30, 1, 0), Position = UDim2.fromOffset(24, 0), Parent = head,
+        })
+        U.new("Frame", {
+            Name = "CardLine", Size = UDim2.new(1, -16, 0, 1), BackgroundColor3 = T.Stroke, BorderSizePixel = 0,
+            LayoutOrder = -99999, Parent = card,
+        })
+        U.new("Frame", { Name = "CardGap", Size = UDim2.new(1, 0, 0, 2), BackgroundTransparency = 1, LayoutOrder = -99998, Parent = card })
+        -- live "2/5" chip: how many switches in this card are on
+        local countChip = U.new("Frame", {
+            Name = "CountChip", AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 18),
+            AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), BackgroundColor3 = T.Element,
+            Visible = false, Parent = head,
+        }, { U.corner(9), U.padding(0, 0, 7, 7) })
+        local countStroke = U.stroke(T.Stroke); countStroke.Parent = countChip
+        local countLbl = U.text({
+            Text = "", FontFace = U.Fonts.Bold, TextSize = 10, TextColor3 = T.SubText, AutomaticSize = Enum.AutomaticSize.X,
+            Size = UDim2.fromOffset(0, 18), Parent = countChip,
+        })
+        titleLbl.Size = UDim2.new(1, -80, 1, 0)
+        U.cardChips = U.cardChips or {}
+        table.insert(U.cardChips, { card = card, chip = countChip, lbl = countLbl, stroke = countStroke, last = "" })
+        U.onAccent(function()
+            dot.BackgroundColor3 = T.Accent
+            titleLbl.TextColor3 = T.Accent
+        end)
+        return card
+    end
+
+
+        end
+        outer.Destroying:Connect(function()
+            destroyed = true
+            for _, c in ipairs(connections) do c:Disconnect() end
+            local notifications = gui:FindFirstChild("PepsiNotifications")
+            if notifications then notifications:Destroy() end
+            local sound = gui:FindFirstChild("PepsiClick")
+            if sound then sound:Destroy() end
+        end)
+        for i,name in ipairs({"Duels","Trade","Settings","Misc"}) do makeTab(name,i) end
+        PepsiUI.outer, PepsiUI.inner, PepsiUI.content = outer, innerPanel, contentArea
+        PepsiUI.tabs, PepsiUI.minimize = tabButtons, xb
+        return PepsiUI
+    end
+
+    local setTab
+    local function buildMiscPage(parent)
+        local page = ui("ScrollingFrame", parent, {Name = "MiscPage", Position = UDim2.fromOffset(14, 122),
+            Size = UDim2.new(1,-28,1,-168), BackgroundTransparency = 1, Visible = false,
+            ZIndex = 4000, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+            ScrollBarThickness = 3, ScrollBarImageColor3 = P.Accent})
+        ui("UIListLayout", page, {Padding = UDim.new(0,12), SortOrder = Enum.SortOrder.LayoutOrder})
+        ui("UIPadding", page, {PaddingTop = UDim.new(0,4), PaddingBottom = UDim.new(0,12)})
+        local function card(title, description, order, action, label)
+            local c = fua.pepsi.makeCard(title)
+            c.LayoutOrder = order; c.Parent = page
+            ui("TextLabel", c, {Text = "", Visible = false, FontFace = P.Bold, TextSize = 13,
+                BackgroundTransparency = 1, Position = UDim2.fromOffset(12,10),
+                Size = UDim2.new(1,-24,0,20), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4002})
+            ui("TextLabel", c, {Text = description, TextColor3 = P.Muted, TextWrapped = true,
+                BackgroundTransparency = 1, Position = UDim2.fromOffset(12,33),
+                LayoutOrder = 1, Size = UDim2.new(1,-24,0,32), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4002})
+            local b = ui("TextButton", c, {Text = label, BackgroundColor3 = P.Element,
+                Position = UDim2.fromOffset(12,73), LayoutOrder = 2, Size = UDim2.new(1,-24,0,30), ZIndex = 4002},8)
+            edge(b); hover(b)
+            b.Activated:Connect(function() action(b) end)
+            return b
+        end
+        card("Auto Send Duels", "Choose Dragon, Garama or Practice in the finder’s existing picker.", 1,
+            function() runtimeState.openAutoSendGui() end, "Configure Auto Send Duels")
+        local block = card("WebSocket Blocker", "Disconnects this finder and prevents its socket from reconnecting. Other scripts are unaffected.", 3,
+            function(b)
+                runtimeState.setWebSocketBlocked(not runtimeState.webSocketBlocked)
+                b.Text = runtimeState.webSocketBlocked and "BLOCKED · Click to reconnect" or "OFF · Click to block"
+            end, runtimeState.webSocketBlocked and "BLOCKED · Click to reconnect" or "OFF · Click to block")
+        block.Name = "WebSocketBlocker"
+        return page
+    end
+
+    local function buildSettingsPage(parent)
+        local page = Instance.new("Frame")
+        page.Name = "SettingsPage"
+        page.Size = UDim2.new(1, -16, 1, -230)
+        page.Position = UDim2.new(0, 8, 0, 190)
+        page.BackgroundColor3 = Color3.fromRGB(13, 13, 14)
+        page.BackgroundTransparency = 0
+        page.BorderSizePixel = 0
+        page.Visible = false
+        page.ZIndex = 4000
+        page.ClipsDescendants = true
+        page.Parent = parent
+        makeCorner(page, 12)
+        makeGoldStroke(page, 1.5, 0.3)
+
+        local scroll = Instance.new("ScrollingFrame")
+        scroll.Name = "SettingsScroll"
+        scroll.Size = UDim2.new(1, -12, 1, -12)
+        scroll.Position = UDim2.new(0, 6, 0, 6)
+        scroll.BackgroundTransparency = 1
+        scroll.BorderSizePixel = 0
+        scroll.ScrollBarThickness = 5
+        scroll.ScrollBarImageColor3 = Color3.fromRGB(214, 174, 83)
+        scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+        scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+        scroll.ZIndex = 4001
+        scroll.Parent = page
+
+        local pad = Instance.new("UIPadding")
+        pad.PaddingTop = UDim.new(0, 8)
+        pad.PaddingBottom = UDim.new(0, 16)
+        pad.PaddingLeft = UDim.new(0, 8)
+        pad.PaddingRight = UDim.new(0, 8)
+        pad.Parent = scroll
+
+        local lay = Instance.new("UIListLayout")
+        lay.Padding = UDim.new(0, 8)
+        lay.SortOrder = Enum.SortOrder.LayoutOrder
+        lay.Parent = scroll
+
+        local function label(text, order, size)
+            local l = Instance.new("TextLabel")
+            l.Size = UDim2.new(1, 0, 0, size or 20)
+            l.BackgroundTransparency = 1
+            l.Text = text
+            l.TextColor3 = Color3.fromRGB(247, 239, 220)
+            l.Font = Enum.Font.GothamBold
+            l.TextSize = 14
+            l.TextXAlignment = Enum.TextXAlignment.Left
+            l.LayoutOrder = order
+            l.ZIndex = 4002
+            l.Parent = scroll
+            return l
+        end
+
+        local function btn(text, order, color)
+            local b = Instance.new("TextButton")
+            b.Size = UDim2.new(1, 0, 0, 36)
+            b.BackgroundColor3 = color or Color3.fromRGB(22, 21, 18)
+            b.BorderSizePixel = 0
+            b.Text = text
+            b.TextColor3 = Color3.fromRGB(255, 255, 255)
+            b.Font = Enum.Font.GothamBold
+            b.TextSize = 13
+            b.LayoutOrder = order
+            b.ZIndex = 4002
+            b.AutoButtonColor = true
+            b.Parent = scroll
+            makeCorner(b, 9)
+            makeGoldStroke(b, 1.2, 0.4)
+            return b
+        end
+
+        label("⚙ Settings", 1, 24)
+
+        local sizeLbl = label("GUI Size: " .. string.format("%.2f", fua.scale), 2, 18)
+        sizeLbl.Name = "SizeLabel"
+        sizeLbl.Font = Enum.Font.Gotham
+        sizeLbl.TextSize = 12
+        sizeLbl.TextColor3 = Color3.fromRGB(163, 155, 137)
+
+        local sliderBg = Instance.new("Frame")
+        sliderBg.Name = "SizeSliderBg"
+        sliderBg.Size = UDim2.new(1, 0, 0, 22)
+        sliderBg.BackgroundColor3 = Color3.fromRGB(22, 21, 18)
+        sliderBg.BorderSizePixel = 0
+        sliderBg.LayoutOrder = 3
+        sliderBg.ZIndex = 4002
+        sliderBg.Parent = scroll
+        makeCorner(sliderBg, 8)
+
+        local sliderFill = Instance.new("Frame")
+        sliderFill.Name = "Fill"
+        sliderFill.Size = UDim2.new((fua.scale - 0.4) / (1.35 - 0.4), 0, 1, 0)
+        sliderFill.BackgroundColor3 = Color3.fromRGB(214, 174, 83)
+        sliderFill.BorderSizePixel = 0
+        sliderFill.ZIndex = 4003
+        sliderFill.Parent = sliderBg
+        makeCorner(sliderFill, 8)
+
+        local knob = Instance.new("Frame")
+        knob.Size = UDim2.new(0, 18, 0, 18)
+        knob.Position = UDim2.new((fua.scale - 0.4) / (1.35 - 0.4), -9, 0.5, -9)
+        knob.BackgroundColor3 = Color3.fromRGB(247, 239, 220)
+        knob.BorderSizePixel = 0
+        knob.ZIndex = 4004
+        knob.Parent = sliderBg
+        makeCorner(knob, 9)
+
+        local sliding = false
+        local function setScaleFromAlpha(a)
+            a = math.clamp(a, 0, 1)
+            fua.scale = 0.4 + a * (1.35 - 0.4)
+            sliderFill.Size = UDim2.new(a, 0, 1, 0)
+            knob.Position = UDim2.new(a, -9, 0.5, -9)
+            sizeLbl.Text = "GUI Size: " .. string.format("%.2f", fua.scale)
+            applyScale()
+            saveFuaSettings()
+        end
+        local function updateFromInput(pos)
+            local rel = pos.X - sliderBg.AbsolutePosition.X
+            setScaleFromAlpha(rel / math.max(sliderBg.AbsoluteSize.X, 1))
+        end
+        sliderBg.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1
+                or input.UserInputType == Enum.UserInputType.Touch then
+                sliding = true
+                updateFromInput(input.Position)
+            end
+        end)
+        UserInputService.InputChanged:Connect(function(input)
+            if not sliding then return end
+            if input.UserInputType == Enum.UserInputType.MouseMovement
+                or input.UserInputType == Enum.UserInputType.Touch then
+                updateFromInput(input.Position)
+            end
+        end)
+        UserInputService.InputEnded:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1
+                or input.UserInputType == Enum.UserInputType.Touch then
+                sliding = false
+            end
+        end)
+
+        label("Tools", 5, 18)
+
+        local trackBtn = btn("★ Track panel (Live / Fav / Block)", 6, Color3.fromRGB(110, 80, 30))
+        trackBtn.MouseButton1Click:Connect(function()
+            if type(runtimeState.openTrackPanel) == "function" then
+                runtimeState.openTrackPanel()
+            end
+        end)
+
+        local ownPostsBtn = btn(
+            runtimeState.showOwnPosts ~= false and "Show my posts: ON" or "Show my posts: OFF",
+            7,
+            runtimeState.showOwnPosts ~= false and Color3.fromRGB(50, 120, 80) or Color3.fromRGB(70, 55, 80)
+        )
+        ownPostsBtn.MouseButton1Click:Connect(function()
+            runtimeState.showOwnPosts = not (runtimeState.showOwnPosts ~= false)
+            ownPostsBtn.Text = runtimeState.showOwnPosts and "Show my posts: ON" or "Show my posts: OFF"
+            ownPostsBtn.BackgroundColor3 = runtimeState.showOwnPosts and Color3.fromRGB(50, 120, 80) or Color3.fromRGB(70, 55, 80)
+            pcall(function()
+                if updatePlayersListIncremental then updatePlayersListIncremental() end
+                if updateTradePlayersListIncremental then updateTradePlayersListIncremental() end
+            end)
+            if showNotification then
+                showNotification(
+                    "My posts",
+                    runtimeState.showOwnPosts and "Visible in list" or "Hidden from list (still post)",
+                    2
+                )
+            end
+        end)
+
+        local reloadBtn = btn("Reload once", 8, Color3.fromRGB(50, 90, 140))
+        reloadBtn.MouseButton1Click:Connect(function()
+            task.spawn(function()
+                if type(runtimeState.reloadZLFinder) == "function" then
+                    runtimeState.reloadZLFinder()
+                end
+            end)
+        end)
+
+        local spamBtn = btn("Spam reload till fixed: OFF", 9, Color3.fromRGB(60, 55, 50))
+        spamBtn.MouseButton1Click:Connect(function()
+            if runtimeState.spamReloadUntilFixed then
+                if type(runtimeState.stopSpamReloadUntilFixed) == "function" then
+                    runtimeState.stopSpamReloadUntilFixed()
+                end
+                spamBtn.Text = "Spam reload till fixed: OFF"
+                spamBtn.BackgroundColor3 = Color3.fromRGB(60, 55, 50)
+            else
+                if type(runtimeState.startSpamReloadUntilFixed) == "function" then
+                    runtimeState.startSpamReloadUntilFixed()
+                end
+                spamBtn.Text = "Spam reload till fixed: ON"
+                spamBtn.BackgroundColor3 = Color3.fromRGB(180, 130, 30)
+            end
+        end)
+
+        local pauseBtn = btn(
+            runtimeState.isInterfacePaused and "Listings: PAUSED" or "Listings: LIVE",
+            11,
+            runtimeState.isInterfacePaused and Color3.fromRGB(140, 50, 50) or Color3.fromRGB(40, 120, 70)
+        )
+        pauseBtn.MouseButton1Click:Connect(function()
+            runtimeState.isInterfacePaused = not runtimeState.isInterfacePaused
+            if runtimeState.isInterfacePaused then
+                pauseBtn.Text = "Listings: PAUSED"
+                pauseBtn.BackgroundColor3 = Color3.fromRGB(140, 50, 50)
+            else
+                pauseBtn.Text = "Listings: LIVE"
+                pauseBtn.BackgroundColor3 = Color3.fromRGB(40, 120, 70)
+                pcall(function()
+                    if updatePlayersListIncremental then updatePlayersListIncremental() end
+                    if updateTradePlayersListIncremental then updateTradePlayersListIncremental() end
+                end)
+            end
+        end)
+
+        local closeSettings = btn("Close Settings", 12, Color3.fromRGB(160, 50, 50))
+        closeSettings.MouseButton1Click:Connect(function()
+            fua.settingsOpen = false
+            setTab("duels")
+        end)
+
+        return page
+    end
+
+    function applySearchFilter()
+        if not fua.main then return end
+        local q = string.lower(tostring(fua.search or ""))
+        local function filterScroll(scroll)
+            if not scroll then return end
+            for _, child in ipairs(scroll:GetChildren()) do
+                if child:IsA("Frame") and child:GetAttribute("ItemId") then
+                    if q == "" then
+                        child.Visible = true
+                    else
+                        local hay = string.lower(child.Name)
+                        for _, d in ipairs(child:GetDescendants()) do
+                            if d:IsA("TextLabel") or d:IsA("TextButton") then
+                                hay = hay .. " " .. string.lower(d.Text or "")
+                            end
+                        end
+                        child.Visible = string.find(hay, q, 1, true) ~= nil
+                    end
+                end
+            end
+        end
+        filterScroll(fua.main:FindFirstChild("PlayersScrollingFrame", true))
+        filterScroll(fua.main:FindFirstChild("TradePlayersScrollingFrame", true))
+    end
+
+    local function destroyFuaMain()
+        if fua.main then
+            pcall(function() fua.main:Destroy() end)
+        end
+        fua.main = nil
+        fua.scaleObj = nil
+        runtimeState.parent11 = nil
+        runtimeState.parent12 = nil
+        runtimeState.isPvpFinderOpen = false
+        runtimeState.isTradeFinderOpen = false
+        fua.mainVisible = false
+    end
+
+    setTab = function(tab)
+        local labels = {duels="Duels", trades="Trade", settings="Settings", misc="Misc"}
+        if not labels[tab] then tab="duels" end
+        fua.tab=tab; fua.settingsOpen=tab=="settings"
+        if not fua.main or not fua.pepsi then return end
+        local U=fua.pepsi
+        local previous=U.shownTab
+        local name=labels[tab]
+        U.shownTab=name
+        for key,page in pairs(U.finderPages) do page.Visible=key==tab end
+        local idx=U.tabIndex[name]
+        if U.finderPillTween then U.finderPillTween:Cancel() end
+        U.finderPillTween=U.tween(U.indicator,0.45,{Position=UDim2.new((idx-1)/4,0,0,0)},Enum.EasingStyle.Quint)
+        if U.pillGlow then U.tween(U.pillGlow,0.45,{Position=UDim2.new((idx-1)/4+1/8,0,0.5,0)},Enum.EasingStyle.Quint) end
+        for key,parts in pairs(U.navParts) do
+            local color=key==name and U.Theme.Text or U.Theme.SubText
+            U.tween(parts.icon,0.2,{TextColor3=color}); U.tween(parts.label,0.2,{TextColor3=color})
+        end
+        U.brandLine.Text=string.upper(name)
+        if previous~=name then
+            local page=U.finderPages[tab]
+            page.Position=UDim2.fromOffset(18,0)
+            U.finderPageTweens = U.finderPageTweens or {}
+            if U.finderPageTweens[page] then U.finderPageTweens[page]:Cancel() end
+            U.finderPageTweens[page] = U.tween(page,0.3,{Position=UDim2.fromOffset(0,0)})
+        end
+        if tab=="duels" then pcall(updatePlayersListIncremental)
+        elseif tab=="trades" then pcall(updateTradePlayersListIncremental) end
+        pcall(applySearchFilter)
+    end
+
+    local function buildFuaMain(startTab)
+        destroyFuaMain()
+        if not runtimeState.zlChat then return end
+        local oldError = runtimeState.zlChat:FindFirstChild("PepsiStartupError")
+        if oldError then oldError:Destroy() end
+        local U=createExactPepsiShell(runtimeState.zlChat)
+        fua.pepsi=U
+        local main=U.outer
+        fua.main=main; fua.scaleObj=main:FindFirstChild("UserScale")
+        U.finderPages={}
+        -- Gold highlights stay within neutral surfaces; no per-frame repainting.
+        local function goldSurface(object)
+            if not object:IsA("GuiObject") or object.BackgroundTransparency >= 1 then return end
+            if object:IsA("TextButton") then
+                local gradient = object:FindFirstChildOfClass("UIGradient")
+                if not gradient then
+                    gradient = Instance.new("UIGradient")
+                    gradient.Name = "ZLGoldFinish"
+                    gradient.Rotation = 90
+                    gradient.Color = ColorSequence.new(Color3.fromRGB(255,247,218),Color3.fromRGB(169,137,78))
+                    gradient.Parent = object
+                end
+            elseif object:IsA("Frame") and object:GetAttribute("ItemId") then
+                object.BackgroundColor3 = U.Theme.Panel
+                if not object:FindFirstChild("ZLGoldFinish") then
+                    local gradient = Instance.new("UIGradient")
+                    gradient.Name = "ZLGoldFinish"; gradient.Rotation = 110
+                    gradient.Color = ColorSequence.new(Color3.fromRGB(255,244,214),Color3.fromRGB(168,164,150))
+                    gradient.Parent = object
+                end
+            end
+        end
+        main.DescendantAdded:Connect(function(object)
+            task.defer(function() if object.Parent then goldSurface(object) end end)
+        end)
+        local function page(key)
+            local p=U.new("Frame",{Name="FinderPage_"..key,Size=UDim2.fromScale(1,1),
+                BackgroundTransparency=1,Visible=false,Parent=U.content})
+            U.finderPages[key]=p
+            return p
+        end
+        for _,spec in ipairs({{"duels","PlayersScrollingFrame","DuelsCount"},{"trades","TradePlayersScrollingFrame","TradesCount"}}) do
+            local p=page(spec[1])
+            local post=U.text({Class="TextButton",Name="PostButton",Text=spec[1]=="duels" and "+ POST YOUR BRAINROT TO DUELS" or "+ POST YOUR BRAINROT TO TRADE",
+                TextXAlignment=Enum.TextXAlignment.Center,FontFace=U.Fonts.Bold,TextSize=11,BackgroundColor3=U.Theme.Accent,
+                BackgroundTransparency=0,Size=UDim2.new(1,-28,0,32),Position=UDim2.fromOffset(14,6),Parent=p},{U.corner(10)})
+            post.Activated:Connect(function() U.ripple(post); runtimeState.showPlotInventoryWindow(spec[1]=="trades") end)
+            local sf=U.new("ScrollingFrame",{Name=spec[2],Size=UDim2.new(1,-28,1,-50),Position=UDim2.fromOffset(14,46),
+                BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,ScrollBarImageColor3=U.Theme.Accent,
+                CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,Parent=p},
+                {U.list(12),U.padding(4,12,2,6)})
+            U.text({Name=spec[3],Text="0",Visible=false,Parent=p})
+        end
+        local settingsParent=page("settings")
+        local settings=buildSettingsPage(settingsParent)
+        settings.Position=UDim2.fromOffset(14,6); settings.Size=UDim2.new(1,-28,1,-12); settings.Visible=true
+        local miscParent=page("misc")
+        local misc=buildMiscPage(miscParent)
+        misc.Position=UDim2.fromOffset(14,6); misc.Size=UDim2.new(1,-28,1,-12); misc.Visible=true
+        U.applySearch=function(query) fua.search=query; applySearchFilter() end
+        local labelToTab={Duels="duels",Trade="trades",Settings="settings",Misc="misc"}
+        for name,b in pairs(U.tabs) do b.Activated:Connect(function() U.playClick(1); setTab(labelToTab[name]) end) end
+        U.minimize.Activated:Connect(function()
+            main.Visible=false; fua.mainVisible=false
+            if fua.eBtn then fua.eBtn.Visible=true end
+        end)
+        -- Translate original FUA8 dialog/card surfaces without changing their callbacks.
+        local function skin(d)
+            if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+                if d.Font==Enum.Font.GothamBlack then d.FontFace=U.Fonts.Title
+                elseif d.Font==Enum.Font.GothamBold then d.FontFace=U.Fonts.Bold
+                elseif d.Font==Enum.Font.Gotham then d.FontFace=U.Fonts.Medium end
+            end
+            if d:IsA("Frame") and d:GetAttribute("ItemId") then
+                d.BackgroundColor3=U.Theme.Panel
+                local st=d:FindFirstChildOfClass("UIStroke")
+                if st then st.Color=U.Theme.Stroke end
+            end
+        end
+        for _,d in ipairs(main:GetDescendants()) do skin(d); goldSurface(d) end
+        main.DescendantAdded:Connect(function(d) task.defer(function() if d.Parent then skin(d) end end) end)
+        runtimeState.parent11=main; runtimeState.parent12=main
+        runtimeState.isPvpFinderOpen=true; runtimeState.isTradeFinderOpen=true; fua.mainVisible=true
+        setTab(startTab or "duels"); applyScale()
+        local camera=workspace.CurrentCamera
+        local resize=camera and camera:GetPropertyChangedSignal("ViewportSize"):Connect(applyScale)
+        main.Destroying:Connect(function() if resize then resize:Disconnect() end end)
+    end
+
+    local function showFua(tab)
+        if fua.main and fua.main.Parent then
+            fua.main.Visible = true
+            fua.main.AnchorPoint = Vector2.new(0.5, 0.5)
+            fua.main.Position = UDim2.new(0.5, 0, 0.52, 0)
+            fua.mainVisible = true
+            if fua.eBtn then fua.eBtn.Visible = true end
+            setTab(tab or fua.tab or "duels")
+        else
+            local ok, failure = xpcall(function() buildFuaMain(tab or "duels") end, debug.traceback)
+            if not ok then
+                warn("[Fasces Hub] " .. tostring(failure))
+                local partial = runtimeState.zlChat:FindFirstChild("FUA8Main")
+                if partial then partial:Destroy() end
+                fua.main = nil; fua.pepsi = nil; fua.mainVisible = false
+                local panel = Instance.new("Frame")
+                panel.Name = "PepsiStartupError"
+                panel.Size = UDim2.fromOffset(360,220)
+                panel.Position = UDim2.fromScale(0.5,0.5)
+                panel.AnchorPoint = Vector2.new(0.5,0.5)
+                panel.BackgroundColor3 = Color3.fromRGB(13,13,14)
+                panel.ZIndex = 6000
+                panel.Parent = runtimeState.zlChat
+                local message = Instance.new("TextBox")
+                message.Size = UDim2.new(1,-24,1,-24)
+                message.Position = UDim2.fromOffset(12,12)
+                message.BackgroundTransparency = 1
+                message.TextColor3 = Color3.fromRGB(247,239,220)
+                message.TextSize = 12
+                message.Font = Enum.Font.Code
+                message.TextWrapped = true
+                message.TextYAlignment = Enum.TextYAlignment.Top
+                message.ClearTextOnFocus = false
+                message.Text = "Fasces Hub could not open. Copy this error:\n" .. tostring(failure)
+                message.ZIndex = 6001
+                message.Parent = panel
+            end
+            if fua.eBtn then fua.eBtn.Visible = true end
+        end
+    end
+
+    local function hideFua()
+        if fua.main then
+            fua.main.Visible = false
+        end
+        fua.mainVisible = false
+        if fua.eBtn then fua.eBtn.Visible = true end
+    end
+
+    -- Floating E button
+    local function ensureEButton()
+        if fua.eBtn and fua.eBtn.Parent then return end
+        if not runtimeState.zlChat then return end
+        local e = Instance.new("TextButton")
+        e.Name = "FascesPVP"
+        e.AnchorPoint = Vector2.new(0.5,0)
+        e.Size = UDim2.fromOffset(160,39)
+        e.Position = UDim2.new(0.2,0,0,64)
+        e.BackgroundColor3 = Color3.fromRGB(20,19,16)
+        e.BorderSizePixel = 0
+        e.Text = "Fasces Hub"
+        e.TextColor3 = Color3.fromRGB(240,208,128)
+        e.Font = Enum.Font.GothamBold
+        e.TextSize = 14
+        e.AutoButtonColor = false
+        e.ZIndex = 5000
+        e.Parent = runtimeState.zlChat
+        makeCorner(e,12)
+        makeGoldStroke(e,1.6,0.25)
+        local gradient = Instance.new("UIGradient")
+        gradient.Rotation = 90
+        gradient.Color = ColorSequence.new(Color3.fromRGB(255,243,207),Color3.fromRGB(154,126,70))
+        gradient.Parent = e
+        local hoverTween
+        local function paint(color)
+            if hoverTween then hoverTween:Cancel() end
+            hoverTween = TweenService:Create(e,TweenInfo.new(0.18,Enum.EasingStyle.Quad),{BackgroundColor3=color})
+            hoverTween:Play()
+        end
+        e.MouseEnter:Connect(function() paint(Color3.fromRGB(48,39,23)) end)
+        e.MouseLeave:Connect(function() paint(Color3.fromRGB(20,19,16)) end)
+        e.Activated:Connect(function()
+            if fua.main and fua.main.Parent and fua.main.Visible then
+                hideFua()
+            else
+                showFua(fua.tab or "duels")
+            end
+        end)
+        fua.eBtn = e
+        e.Visible = true
+    end
+
+    openPvPFinder = function()
+        if fua.main and fua.main.Parent and fua.main.Visible and fua.tab == "duels" then
+            hideFua()
+            return
+        end
+        showFua("duels")
+    end
+    openTradeFinder = function()
+        if fua.main and fua.main.Parent and fua.main.Visible and fua.tab == "trades" then
+            hideFua()
+            return
+        end
+        showFua("trades")
+    end
+
+    local _oldPvpUpdate = updatePlayersListIncremental
+    updatePlayersListIncremental = function()
+        if type(_oldPvpUpdate) == "function" then
+            _oldPvpUpdate()
+        end
+        pcall(applySearchFilter)
+        pcall(function()
+            if fua.main then
+                local dc = fua.main:FindFirstChild("DuelsCount", true)
+                if dc then dc.Text = tostring(#(runtimeState.pvpListings or {})) end
+            end
+        end)
+    end
+    local _oldTradeUpdate = updateTradePlayersListIncremental
+    updateTradePlayersListIncremental = function()
+        if type(_oldTradeUpdate) == "function" then
+            _oldTradeUpdate()
+        end
+        pcall(applySearchFilter)
+        pcall(function()
+            if fua.main then
+                local tc = fua.main:FindFirstChild("TradesCount", true)
+                if tc then tc.Text = tostring(#(runtimeState.tradeListings or {})) end
+            end
+        end)
+    end
+
+    task.defer(function()
+        task.wait(0.4)
+        ensureEButton()
+        destroyFuaMain()
+        fua.mainVisible = false
+        if fua.eBtn then
+            fua.eBtn.Visible = true
+        end
+    end)
+end
+
+task.spawn(function()
+    while runtimeState.zlChat and runtimeState.zlChat.Parent do
+        task.wait(15)
+        if runtimeState.webSocketBlocked and not runtimeState.hasFascesAccess() then
+            runtimeState.setWebSocketBlocked(false)
+        end
+    end
+end)
