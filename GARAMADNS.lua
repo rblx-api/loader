@@ -1,8 +1,8 @@
 --[[
-    GARAMA DNS
-    Modificado desde MAXXX DNS
-    Colores: azul fuerte / blanco / gris / negro
-    + abre config desde abajo | Unlock/Lock | partículas | animaciones
+    GARAMA DNS  |  Compact + Clean
+    Solo START en la vista principal
+    Config pequeña que sube desde abajo
+    Botones 3D + brillo animado + partículas
 ]]
 
 local Players = game:GetService("Players")
@@ -16,7 +16,7 @@ local HttpService = game:GetService("HttpService")
 local LocalPlayer = Players.LocalPlayer
 
 -- ─────────────────────────────────────────────
--- ENGINE (sin cambios)
+-- ENGINE
 -- ─────────────────────────────────────────────
 local Engine = {}
 Engine.running = false
@@ -289,25 +289,24 @@ function Engine.stop()
 end
 
 -- ─────────────────────────────────────────────
--- COLORES GARAMA
+-- COLORES
 -- ─────────────────────────────────────────────
 local C = {
-	bg          = Color3.fromRGB(8, 10, 16),
-	panel       = Color3.fromRGB(14, 16, 24),
-	input       = Color3.fromRGB(22, 24, 34),
-	accent      = Color3.fromRGB(0, 110, 255),      -- azul fuerte
-	accentDark  = Color3.fromRGB(0, 70, 190),
-	white       = Color3.fromRGB(245, 247, 255),
-	gray        = Color3.fromRGB(140, 148, 165),
-	darkGray    = Color3.fromRGB(35, 38, 50),
-	green       = Color3.fromRGB(60, 220, 140),
-	amber       = Color3.fromRGB(240, 185, 60),
-	red         = Color3.fromRGB(230, 55, 90),
-	shadow      = Color3.fromRGB(0, 0, 0),
+	bg         = Color3.fromRGB(9, 11, 18),
+	panel      = Color3.fromRGB(16, 18, 28),
+	input      = Color3.fromRGB(24, 27, 38),
+	accent     = Color3.fromRGB(0, 120, 255),
+	accentDark = Color3.fromRGB(0, 75, 195),
+	white      = Color3.fromRGB(245, 248, 255),
+	gray       = Color3.fromRGB(130, 140, 160),
+	darkGray   = Color3.fromRGB(32, 36, 48),
+	green      = Color3.fromRGB(55, 220, 140),
+	amber      = Color3.fromRGB(240, 185, 55),
+	red        = Color3.fromRGB(230, 55, 90),
 }
 
 -- ─────────────────────────────────────────────
--- UI
+-- HELPERS
 -- ─────────────────────────────────────────────
 local function protect(gui)
 	if syn and syn.protect_gui then
@@ -322,21 +321,90 @@ end
 
 local function corner(obj, r)
 	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, r or 10)
+	c.CornerRadius = UDim.new(0, r or 9)
 	c.Parent = obj
 	return c
 end
 
-local function stroke(obj, color, thickness, transparency)
+local function stroke(obj, color, thick, trans)
 	local s = Instance.new("UIStroke")
 	s.Color = color or C.accent
-	s.Thickness = thickness or 1.4
-	s.Transparency = transparency or 0.35
+	s.Thickness = thick or 1.3
+	s.Transparency = trans or 0.45
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = obj
 	return s
 end
 
+local function tween(obj, props, t, style, dir)
+	local tw = TweenService:Create(obj, TweenInfo.new(t or 0.25, style or Enum.EasingStyle.Quint, dir or Enum.EasingDirection.Out), props)
+	tw:Play()
+	return tw
+end
+
+local function make3DButton(parent, text, size, pos, bgColor)
+	local btn = Instance.new("TextButton")
+	btn.Size = size
+	btn.Position = pos
+	btn.BackgroundColor3 = bgColor
+	btn.BorderSizePixel = 0
+	btn.Text = text
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 13
+	btn.TextColor3 = C.white
+	btn.AutoButtonColor = false
+	btn.ClipsDescendants = true
+	btn.Parent = parent
+	corner(btn, 9)
+
+	local grad = Instance.new("UIGradient")
+	grad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(220, 220, 230)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(160, 165, 180)),
+	})
+	grad.Rotation = 90
+	grad.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.75),
+		NumberSequenceKeypoint.new(0.4, 0.92),
+		NumberSequenceKeypoint.new(1, 0.55),
+	})
+	grad.Parent = btn
+
+	local shine = Instance.new("Frame")
+	shine.Size = UDim2.new(0.35, 0, 1.4, 0)
+	shine.Position = UDim2.new(-0.5, 0, -0.2, 0)
+	shine.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	shine.BackgroundTransparency = 0.82
+	shine.BorderSizePixel = 0
+	shine.Rotation = 18
+	shine.ZIndex = 2
+	shine.Parent = btn
+	corner(shine, 4)
+
+	local shineGrad = Instance.new("UIGradient")
+	shineGrad.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.4, 0.3),
+		NumberSequenceKeypoint.new(0.6, 0.3),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	shineGrad.Parent = shine
+
+	task.spawn(function()
+		while btn and btn.Parent do
+			shine.Position = UDim2.new(-0.6, 0, -0.2, 0)
+			tween(shine, { Position = UDim2.new(1.2, 0, -0.2, 0) }, 1.6, Enum.EasingStyle.Linear)
+			task.wait(2.8 + math.random() * 1.5)
+		end
+	end)
+
+	return btn, shine
+end
+
+-- ─────────────────────────────────────────────
+-- UI
+-- ─────────────────────────────────────────────
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "GARAMA_DNS"
 ScreenGui.ResetOnSpawn = false
@@ -344,18 +412,17 @@ ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.DisplayOrder = 999
 protect(ScreenGui)
 
-local W, H = 280, 210
-local CONFIG_H = 175
+local W, H = 220, 118
+local CONFIG_H = 148
 
--- Sombra exterior
 local Shadow = Instance.new("ImageLabel")
 Shadow.Name = "Shadow"
-Shadow.Size = UDim2.new(0, W + 50, 0, H + 50)
-Shadow.Position = UDim2.new(0.5, -(W + 50) / 2, 0.5, -(H + 50) / 2)
+Shadow.Size = UDim2.new(0, W + 40, 0, H + 40)
+Shadow.Position = UDim2.new(0.5, -(W + 40) / 2, 0.5, -(H + 40) / 2)
 Shadow.BackgroundTransparency = 1
 Shadow.Image = "rbxassetid://6014261993"
-Shadow.ImageColor3 = C.shadow
-Shadow.ImageTransparency = 0.45
+Shadow.ImageColor3 = Color3.new(0, 0, 0)
+Shadow.ImageTransparency = 0.5
 Shadow.ScaleType = Enum.ScaleType.Slice
 Shadow.SliceCenter = Rect.new(49, 49, 450, 450)
 Shadow.ZIndex = 0
@@ -369,171 +436,109 @@ Main.BackgroundColor3 = C.bg
 Main.BorderSizePixel = 0
 Main.ClipsDescendants = true
 Main.Parent = ScreenGui
-corner(Main, 14)
-stroke(Main, C.accent, 1.6, 0.4)
+corner(Main, 12)
+stroke(Main, C.accent, 1.4, 0.5)
 
--- Partículas (puntos blancos)
 local Particles = Instance.new("Folder")
 Particles.Name = "Particles"
 Particles.Parent = Main
 
 local particleList = {}
-for i = 1, 18 do
+for i = 1, 12 do
 	local p = Instance.new("Frame")
-	p.Size = UDim2.new(0, math.random(2, 4), 0, math.random(2, 4))
-	p.Position = UDim2.new(0, math.random(8, W - 12), 0, math.random(50, H - 20))
+	p.Size = UDim2.new(0, math.random(2, 3), 0, math.random(2, 3))
+	p.Position = UDim2.new(0, math.random(6, W - 10), 0, math.random(42, H - 12))
 	p.BackgroundColor3 = C.white
-	p.BackgroundTransparency = math.random(45, 80) / 100
+	p.BackgroundTransparency = math.random(50, 82) / 100
 	p.BorderSizePixel = 0
 	p.ZIndex = 1
 	p.Parent = Particles
 	corner(p, 99)
-
 	table.insert(particleList, {
 		frame = p,
-		speedX = (math.random() - 0.5) * 18,
-		speedY = (math.random() - 0.5) * 14,
-		baseTrans = p.BackgroundTransparency
+		sx = (math.random() - 0.5) * 16,
+		sy = (math.random() - 0.5) * 12,
 	})
 end
 
--- Header
 local Header = Instance.new("Frame")
 Header.Name = "Header"
-Header.Size = UDim2.new(1, 0, 0, 46)
+Header.Size = UDim2.new(1, 0, 0, 38)
 Header.BackgroundColor3 = C.accentDark
 Header.BorderSizePixel = 0
 Header.Parent = Main
-corner(Header, 14)
+corner(Header, 12)
 
 local HeaderFix = Instance.new("Frame")
-HeaderFix.Size = UDim2.new(1, 0, 0, 16)
-HeaderFix.Position = UDim2.new(0, 0, 1, -16)
+HeaderFix.Size = UDim2.new(1, 0, 0, 12)
+HeaderFix.Position = UDim2.new(0, 0, 1, -12)
 HeaderFix.BackgroundColor3 = C.accentDark
 HeaderFix.BorderSizePixel = 0
 HeaderFix.Parent = Header
 
 local Title = Instance.new("TextLabel")
-Title.Size = UDim2.new(1, -110, 1, 0)
-Title.Position = UDim2.new(0, 14, 0, 0)
+Title.Size = UDim2.new(1, -95, 0, 16)
+Title.Position = UDim2.new(0, 11, 0, 4)
 Title.BackgroundTransparency = 1
 Title.Text = "GARAMA DNS"
 Title.Font = Enum.Font.GothamBold
-Title.TextSize = 16
+Title.TextSize = 13
 Title.TextColor3 = C.white
 Title.TextXAlignment = Enum.TextXAlignment.Left
 Title.Parent = Header
 
--- Status
 local StatusDot = Instance.new("Frame")
-StatusDot.Size = UDim2.new(0, 7, 0, 7)
-StatusDot.Position = UDim2.new(0, 14, 0, 32)
+StatusDot.Size = UDim2.new(0, 6, 0, 6)
+StatusDot.Position = UDim2.new(0, 11, 0, 24)
 StatusDot.BackgroundColor3 = C.green
 StatusDot.BorderSizePixel = 0
 StatusDot.Parent = Header
 corner(StatusDot, 99)
 
 local SubTitle = Instance.new("TextLabel")
-SubTitle.Size = UDim2.new(1, -120, 0, 14)
-SubTitle.Position = UDim2.new(0, 26, 0, 28)
+SubTitle.Size = UDim2.new(1, -100, 0, 12)
+SubTitle.Position = UDim2.new(0, 21, 0, 22)
 SubTitle.BackgroundTransparency = 1
 SubTitle.Text = "0 fps · 0 ms"
 SubTitle.Font = Enum.Font.Gotham
-SubTitle.TextSize = 11
-SubTitle.TextColor3 = Color3.fromRGB(180, 195, 230)
+SubTitle.TextSize = 10
+SubTitle.TextColor3 = Color3.fromRGB(170, 190, 230)
 SubTitle.TextXAlignment = Enum.TextXAlignment.Left
 SubTitle.Parent = Header
 
--- Unlock / Lock (texto, no icono)
 local LockBtn = Instance.new("TextButton")
 LockBtn.Name = "LockBtn"
-LockBtn.Size = UDim2.new(0, 58, 0, 26)
-LockBtn.Position = UDim2.new(1, -100, 0.5, -13)
+LockBtn.Size = UDim2.new(0, 50, 0, 22)
+LockBtn.Position = UDim2.new(1, -86, 0.5, -11)
 LockBtn.BackgroundColor3 = C.darkGray
 LockBtn.BorderSizePixel = 0
 LockBtn.Text = "Unlock"
 LockBtn.Font = Enum.Font.GothamMedium
-LockBtn.TextSize = 12
+LockBtn.TextSize = 11
 LockBtn.TextColor3 = C.white
 LockBtn.AutoButtonColor = false
 LockBtn.Parent = Header
-corner(LockBtn, 7)
+corner(LockBtn, 6)
 
--- Botón +
 local PlusBtn = Instance.new("TextButton")
 PlusBtn.Name = "PlusBtn"
-PlusBtn.Size = UDim2.new(0, 28, 0, 28)
-PlusBtn.Position = UDim2.new(1, -38, 0.5, -14)
+PlusBtn.Size = UDim2.new(0, 24, 0, 24)
+PlusBtn.Position = UDim2.new(1, -32, 0.5, -12)
 PlusBtn.BackgroundColor3 = C.accent
 PlusBtn.BorderSizePixel = 0
 PlusBtn.Text = "+"
 PlusBtn.Font = Enum.Font.GothamBold
-PlusBtn.TextSize = 20
+PlusBtn.TextSize = 17
 PlusBtn.TextColor3 = C.white
 PlusBtn.AutoButtonColor = false
 PlusBtn.Parent = Header
-corner(PlusBtn, 7)
+corner(PlusBtn, 6)
 
--- Contenido principal
-local Content = Instance.new("Frame")
-Content.Name = "Content"
-Content.Size = UDim2.new(1, -20, 1, -60)
-Content.Position = UDim2.new(0, 10, 0, 54)
-Content.BackgroundTransparency = 1
-Content.Parent = Main
-
-local StartBtn = Instance.new("TextButton")
-StartBtn.Size = UDim2.new(1, 0, 0, 38)
-StartBtn.Position = UDim2.new(0, 0, 0, 6)
-StartBtn.BackgroundColor3 = C.accent
-StartBtn.BorderSizePixel = 0
-StartBtn.Text = "START"
-StartBtn.Font = Enum.Font.GothamBold
+local StartBtn = make3DButton(Main, "START", UDim2.new(1, -20, 0, 36), UDim2.new(0, 10, 0, 50), C.accent)
 StartBtn.TextSize = 14
-StartBtn.TextColor3 = C.white
-StartBtn.AutoButtonColor = false
-StartBtn.Parent = Content
-corner(StartBtn, 10)
-stroke(StartBtn, C.white, 1, 0.85)
-
-local PowerDisplay = Instance.new("TextLabel")
-PowerDisplay.Size = UDim2.new(0.5, -6, 0, 28)
-PowerDisplay.Position = UDim2.new(0, 0, 0, 56)
-PowerDisplay.BackgroundColor3 = C.panel
-PowerDisplay.BorderSizePixel = 0
-PowerDisplay.Text = "Power  4.2 MB"
-PowerDisplay.Font = Enum.Font.GothamMedium
-PowerDisplay.TextSize = 12
-PowerDisplay.TextColor3 = C.white
-PowerDisplay.Parent = Content
-corner(PowerDisplay, 8)
-
-local DelayDisplay = Instance.new("TextLabel")
-DelayDisplay.Size = UDim2.new(0.5, -6, 0, 28)
-DelayDisplay.Position = UDim2.new(0.5, 6, 0, 56)
-DelayDisplay.BackgroundColor3 = C.panel
-DelayDisplay.BorderSizePixel = 0
-DelayDisplay.Text = "Delay  0.185s"
-DelayDisplay.Font = Enum.Font.GothamMedium
-DelayDisplay.TextSize = 12
-DelayDisplay.TextColor3 = C.white
-DelayDisplay.Parent = Content
-corner(DelayDisplay, 8)
-
-local KeyDisplay = Instance.new("TextLabel")
-KeyDisplay.Size = UDim2.new(1, 0, 0, 26)
-KeyDisplay.Position = UDim2.new(0, 0, 0, 94)
-KeyDisplay.BackgroundColor3 = C.panel
-KeyDisplay.BorderSizePixel = 0
-KeyDisplay.Text = "Keybind  G"
-KeyDisplay.Font = Enum.Font.GothamMedium
-KeyDisplay.TextSize = 12
-KeyDisplay.TextColor3 = C.gray
-KeyDisplay.Parent = Content
-corner(KeyDisplay, 8)
 
 -- ─────────────────────────────────────────────
--- PANEL DE CONFIGURACIÓN (se abre desde abajo)
+-- CONFIG
 -- ─────────────────────────────────────────────
 local ConfigOpen = false
 
@@ -541,111 +546,115 @@ local ConfigPanel = Instance.new("Frame")
 ConfigPanel.Name = "ConfigPanel"
 ConfigPanel.Size = UDim2.new(1, 0, 0, 0)
 ConfigPanel.Position = UDim2.new(0, 0, 1, 0)
-ConfigPanel.BackgroundColor3 = Color3.fromRGB(12, 14, 22)
+ConfigPanel.BackgroundColor3 = Color3.fromRGB(11, 13, 20)
 ConfigPanel.BorderSizePixel = 0
 ConfigPanel.ClipsDescendants = true
 ConfigPanel.ZIndex = 10
 ConfigPanel.Parent = Main
-corner(ConfigPanel, 14)
+corner(ConfigPanel, 12)
+
+local ConfigShine = Instance.new("Frame")
+ConfigShine.Size = UDim2.new(0.4, 0, 1.5, 0)
+ConfigShine.Position = UDim2.new(-0.5, 0, -0.25, 0)
+ConfigShine.BackgroundColor3 = Color3.fromRGB(80, 140, 255)
+ConfigShine.BackgroundTransparency = 0.88
+ConfigShine.BorderSizePixel = 0
+ConfigShine.Rotation = 20
+ConfigShine.ZIndex = 11
+ConfigShine.Parent = ConfigPanel
+corner(ConfigShine, 6)
+
+task.spawn(function()
+	while ConfigPanel and ConfigPanel.Parent do
+		ConfigShine.Position = UDim2.new(-0.6, 0, -0.25, 0)
+		tween(ConfigShine, { Position = UDim2.new(1.3, 0, -0.25, 0) }, 2.2, Enum.EasingStyle.Linear)
+		task.wait(3.5)
+	end
+end)
 
 local ConfigInner = Instance.new("Frame")
-ConfigInner.Size = UDim2.new(1, -20, 0, CONFIG_H - 16)
-ConfigInner.Position = UDim2.new(0, 10, 0, 10)
+ConfigInner.Size = UDim2.new(1, -16, 0, CONFIG_H - 12)
+ConfigInner.Position = UDim2.new(0, 8, 0, 8)
 ConfigInner.BackgroundTransparency = 1
+ConfigInner.ZIndex = 12
 ConfigInner.Parent = ConfigPanel
 
 local ConfigTitle = Instance.new("TextLabel")
-ConfigTitle.Size = UDim2.new(1, 0, 0, 22)
+ConfigTitle.Size = UDim2.new(1, 0, 0, 18)
 ConfigTitle.BackgroundTransparency = 1
-ConfigTitle.Text = "Configuración"
+ConfigTitle.Text = "Config"
 ConfigTitle.Font = Enum.Font.GothamBold
-ConfigTitle.TextSize = 14
+ConfigTitle.TextSize = 12
 ConfigTitle.TextColor3 = C.white
 ConfigTitle.TextXAlignment = Enum.TextXAlignment.Left
+ConfigTitle.ZIndex = 12
 ConfigTitle.Parent = ConfigInner
 
--- Power
-local function makeConfigRow(parent, label, default, y)
+local function makeRow(parent, label, default, y)
 	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.new(0, 55, 0, 26)
+	lbl.Size = UDim2.new(0, 48, 0, 24)
 	lbl.Position = UDim2.new(0, 0, 0, y)
 	lbl.BackgroundTransparency = 1
 	lbl.Text = label
 	lbl.Font = Enum.Font.Gotham
-	lbl.TextSize = 12
+	lbl.TextSize = 11
 	lbl.TextColor3 = C.gray
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.ZIndex = 12
 	lbl.Parent = parent
 
 	local box = Instance.new("TextBox")
-	box.Size = UDim2.new(1, -60, 0, 28)
-	box.Position = UDim2.new(0, 58, 0, y - 1)
+	box.Size = UDim2.new(1, -52, 0, 26)
+	box.Position = UDim2.new(0, 50, 0, y - 1)
 	box.BackgroundColor3 = C.input
 	box.BorderSizePixel = 0
 	box.Text = default
 	box.Font = Enum.Font.GothamMedium
-	box.TextSize = 13
+	box.TextSize = 12
 	box.TextColor3 = C.white
 	box.ClearTextOnFocus = false
+	box.ZIndex = 12
 	box.Parent = parent
-	corner(box, 8)
+	corner(box, 7)
 	return box
 end
 
-local PowerBox = makeConfigRow(ConfigInner, "Power", "4.2", 32)
-local DelayBox = makeConfigRow(ConfigInner, "Delay", "0.185", 68)
+local PowerBox = makeRow(ConfigInner, "Power", "4.2", 26)
+local DelayBox = makeRow(ConfigInner, "Delay", "0.185", 56)
 
--- Keybind row
 local KeyLabel = Instance.new("TextLabel")
-KeyLabel.Size = UDim2.new(0, 55, 0, 26)
-KeyLabel.Position = UDim2.new(0, 0, 0, 104)
+KeyLabel.Size = UDim2.new(0, 48, 0, 24)
+KeyLabel.Position = UDim2.new(0, 0, 0, 86)
 KeyLabel.BackgroundTransparency = 1
 KeyLabel.Text = "Key"
 KeyLabel.Font = Enum.Font.Gotham
-KeyLabel.TextSize = 12
+KeyLabel.TextSize = 11
 KeyLabel.TextColor3 = C.gray
 KeyLabel.TextXAlignment = Enum.TextXAlignment.Left
+KeyLabel.ZIndex = 12
 KeyLabel.Parent = ConfigInner
 
 local KeyBtn = Instance.new("TextButton")
-KeyBtn.Size = UDim2.new(1, -60, 0, 28)
-KeyBtn.Position = UDim2.new(0, 58, 0, 103)
+KeyBtn.Size = UDim2.new(1, -52, 0, 26)
+KeyBtn.Position = UDim2.new(0, 50, 0, 85)
 KeyBtn.BackgroundColor3 = C.input
 KeyBtn.BorderSizePixel = 0
 KeyBtn.Text = "G"
 KeyBtn.Font = Enum.Font.GothamMedium
-KeyBtn.TextSize = 13
+KeyBtn.TextSize = 12
 KeyBtn.TextColor3 = C.white
 KeyBtn.AutoButtonColor = false
+KeyBtn.ZIndex = 12
 KeyBtn.Parent = ConfigInner
-corner(KeyBtn, 8)
+corner(KeyBtn, 7)
 
--- Apply + Save
-local ApplyBtn = Instance.new("TextButton")
-ApplyBtn.Size = UDim2.new(0.48, 0, 0, 30)
-ApplyBtn.Position = UDim2.new(0, 0, 0, 140)
-ApplyBtn.BackgroundColor3 = C.accent
-ApplyBtn.BorderSizePixel = 0
-ApplyBtn.Text = "Aplicar"
-ApplyBtn.Font = Enum.Font.GothamBold
-ApplyBtn.TextSize = 13
-ApplyBtn.TextColor3 = C.white
-ApplyBtn.AutoButtonColor = false
-ApplyBtn.Parent = ConfigInner
-corner(ApplyBtn, 8)
+local ApplyBtn = make3DButton(ConfigInner, "Apply", UDim2.new(0.48, -2, 0, 26), UDim2.new(0, 0, 0, 118), C.accent)
+ApplyBtn.TextSize = 12
+ApplyBtn.ZIndex = 12
 
-local SaveBtn = Instance.new("TextButton")
-SaveBtn.Size = UDim2.new(0.48, 0, 0, 30)
-SaveBtn.Position = UDim2.new(0.52, 0, 0, 140)
-SaveBtn.BackgroundColor3 = C.darkGray
-SaveBtn.BorderSizePixel = 0
-SaveBtn.Text = "Save"
-SaveBtn.Font = Enum.Font.GothamBold
-SaveBtn.TextSize = 13
-SaveBtn.TextColor3 = C.white
-SaveBtn.AutoButtonColor = false
-SaveBtn.Parent = ConfigInner
-corner(SaveBtn, 8)
+local SaveBtn = make3DButton(ConfigInner, "Save", UDim2.new(0.48, -2, 0, 26), UDim2.new(0.52, 2, 0, 118), C.darkGray)
+SaveBtn.TextSize = 12
+SaveBtn.ZIndex = 12
 
 -- ─────────────────────────────────────────────
 -- ANIMACIONES
@@ -654,21 +663,15 @@ local locked = false
 local keybind = Enum.KeyCode.G
 local capturing = false
 
-local function tween(obj, props, time, style, dir)
-	local t = TweenService:Create(obj, TweenInfo.new(time or 0.28, style or Enum.EasingStyle.Quint, dir or Enum.EasingDirection.Out), props)
-	t:Play()
-	return t
-end
-
 local function openConfig()
 	ConfigOpen = true
 	PlusBtn.Text = "−"
-	tween(Main, { Size = UDim2.new(0, W, 0, H + CONFIG_H) }, 0.32)
-	tween(Shadow, { Size = UDim2.new(0, W + 50, 0, H + CONFIG_H + 50) }, 0.32)
+	tween(Main, { Size = UDim2.new(0, W, 0, H + CONFIG_H) }, 0.28)
+	tween(Shadow, { Size = UDim2.new(0, W + 40, 0, H + CONFIG_H + 40) }, 0.28)
 	tween(ConfigPanel, {
 		Size = UDim2.new(1, 0, 0, CONFIG_H),
 		Position = UDim2.new(0, 0, 1, -CONFIG_H)
-	}, 0.32)
+	}, 0.28)
 end
 
 local function closeConfig()
@@ -677,47 +680,38 @@ local function closeConfig()
 	tween(ConfigPanel, {
 		Size = UDim2.new(1, 0, 0, 0),
 		Position = UDim2.new(0, 0, 1, 0)
-	}, 0.28)
-	tween(Main, { Size = UDim2.new(0, W, 0, H) }, 0.28)
-	tween(Shadow, { Size = UDim2.new(0, W + 50, 0, H + 50) }, 0.28)
+	}, 0.24)
+	tween(Main, { Size = UDim2.new(0, W, 0, H) }, 0.24)
+	tween(Shadow, { Size = UDim2.new(0, W + 40, 0, H + 40) }, 0.24)
 end
 
 PlusBtn.MouseButton1Click:Connect(function()
 	if ConfigOpen then closeConfig() else openConfig() end
-	-- efecto de escala al click
-	tween(PlusBtn, { Size = UDim2.new(0, 24, 0, 24) }, 0.08)
-	task.delay(0.09, function()
-		tween(PlusBtn, { Size = UDim2.new(0, 28, 0, 28) }, 0.12)
+	tween(PlusBtn, { Size = UDim2.new(0, 20, 0, 20) }, 0.07)
+	task.delay(0.08, function()
+		tween(PlusBtn, { Size = UDim2.new(0, 24, 0, 24) }, 0.1)
 	end)
 end)
 
--- Hover effects
 local function addHover(btn, normal, hover)
 	btn.MouseEnter:Connect(function()
-		tween(btn, { BackgroundColor3 = hover }, 0.15)
+		tween(btn, { BackgroundColor3 = hover }, 0.12)
 	end)
 	btn.MouseLeave:Connect(function()
-		tween(btn, { BackgroundColor3 = normal }, 0.15)
+		tween(btn, { BackgroundColor3 = normal }, 0.12)
 	end)
 end
 
-addHover(PlusBtn, C.accent, Color3.fromRGB(40, 140, 255))
-addHover(LockBtn, C.darkGray, Color3.fromRGB(50, 55, 70))
-addHover(StartBtn, C.accent, Color3.fromRGB(40, 140, 255))
-addHover(ApplyBtn, C.accent, Color3.fromRGB(40, 140, 255))
-addHover(SaveBtn, C.darkGray, Color3.fromRGB(50, 55, 70))
-addHover(KeyBtn, C.input, Color3.fromRGB(32, 36, 50))
+addHover(PlusBtn, C.accent, Color3.fromRGB(45, 145, 255))
+addHover(LockBtn, C.darkGray, Color3.fromRGB(48, 54, 68))
+addHover(StartBtn, C.accent, Color3.fromRGB(45, 145, 255))
+addHover(ApplyBtn, C.accent, Color3.fromRGB(45, 145, 255))
+addHover(SaveBtn, C.darkGray, Color3.fromRGB(48, 54, 68))
+addHover(KeyBtn, C.input, Color3.fromRGB(34, 38, 52))
 
 -- ─────────────────────────────────────────────
 -- LÓGICA
 -- ─────────────────────────────────────────────
-local function updateDisplays()
-	PowerDisplay.Text = string.format("Power  %.1f MB", Engine.power / 1000000)
-	DelayDisplay.Text = string.format("Delay  %.3fs", Engine.delay)
-	KeyDisplay.Text = "Keybind  " .. keybind.Name
-	KeyBtn.Text = keybind.Name
-end
-
 local function updateStartVisual()
 	if Engine.running then
 		StartBtn.Text = "STOP"
@@ -738,7 +732,6 @@ PowerBox.FocusLost:Connect(function()
 	else
 		PowerBox.Text = string.format("%.1f", Engine.power / 1000000)
 	end
-	updateDisplays()
 end)
 
 DelayBox.FocusLost:Connect(function()
@@ -749,7 +742,6 @@ DelayBox.FocusLost:Connect(function()
 	else
 		DelayBox.Text = string.format("%.3f", Engine.delay)
 	end
-	updateDisplays()
 end)
 
 ApplyBtn.MouseButton1Click:Connect(function()
@@ -763,10 +755,9 @@ ApplyBtn.MouseButton1Click:Connect(function()
 	if d and d >= 0.01 and d <= 10 then
 		Engine.delay = d
 	end
-	updateDisplays()
-	ApplyBtn.Text = "✓ Aplicado"
-	task.delay(0.9, function()
-		if ApplyBtn and ApplyBtn.Parent then ApplyBtn.Text = "Aplicar" end
+	ApplyBtn.Text = "✓"
+	task.delay(0.7, function()
+		if ApplyBtn and ApplyBtn.Parent then ApplyBtn.Text = "Apply" end
 	end)
 end)
 
@@ -777,17 +768,14 @@ end
 
 StartBtn.MouseButton1Click:Connect(toggleEngine)
 
--- Key capture
 local function beginCapture()
 	capturing = true
 	KeyBtn.Text = "..."
-	KeyDisplay.Text = "Keybind  ..."
 end
 
 local function endCapture()
 	capturing = false
 	KeyBtn.Text = keybind.Name
-	KeyDisplay.Text = "Keybind  " .. keybind.Name
 end
 
 KeyBtn.MouseButton1Click:Connect(beginCapture)
@@ -800,22 +788,20 @@ SaveBtn.MouseButton1Click:Connect(function()
 			key = keybind.Name
 		}))
 	end)
-	SaveBtn.Text = "Saved!"
-	task.delay(0.9, function()
+	SaveBtn.Text = "✓"
+	task.delay(0.7, function()
 		if SaveBtn and SaveBtn.Parent then SaveBtn.Text = "Save" end
 	end)
 end)
 
--- Lock / Unlock
 LockBtn.MouseButton1Click:Connect(function()
 	locked = not locked
 	LockBtn.Text = locked and "Lock" or "Unlock"
 	tween(LockBtn, {
-		BackgroundColor3 = locked and Color3.fromRGB(60, 40, 40) or C.darkGray
-	}, 0.15)
+		BackgroundColor3 = locked and Color3.fromRGB(55, 35, 40) or C.darkGray
+	}, 0.12)
 end)
 
--- Drag (respetando lock)
 local dragging, dragStart, startPos
 Header.InputBegan:Connect(function(input)
 	if locked then return end
@@ -834,7 +820,7 @@ UserInputService.InputChanged:Connect(function(input)
 		local delta = input.Position - dragStart
 		local newPos = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
 		Main.Position = newPos
-		Shadow.Position = UDim2.new(newPos.X.Scale, newPos.X.Offset - 25, newPos.Y.Scale, newPos.Y.Offset - 25)
+		Shadow.Position = UDim2.new(newPos.X.Scale, newPos.X.Offset - 20, newPos.Y.Scale, newPos.Y.Offset - 20)
 	end
 end)
 
@@ -854,21 +840,17 @@ UserInputService.InputBegan:Connect(function(input, gpe)
 	end
 end)
 
--- Partículas animadas
 RunService.RenderStepped:Connect(function(dt)
 	for _, p in ipairs(particleList) do
 		local f = p.frame
-		local x = f.Position.X.Offset + p.speedX * dt
-		local y = f.Position.Y.Offset + p.speedY * dt
-
-		if x < 4 or x > W - 10 then p.speedX = -p.speedX end
-		if y < 48 or y > H - 10 then p.speedY = -p.speedY end
-
-		f.Position = UDim2.new(0, math.clamp(x, 4, W - 10), 0, math.clamp(y, 48, H - 10))
+		local x = f.Position.X.Offset + p.sx * dt
+		local y = f.Position.Y.Offset + p.sy * dt
+		if x < 4 or x > W - 8 then p.sx = -p.sx end
+		if y < 40 or y > H - 8 then p.sy = -p.sy end
+		f.Position = UDim2.new(0, math.clamp(x, 4, W - 8), 0, math.clamp(y, 40, H - 8))
 	end
 end)
 
--- FPS + Ping
 local function getClientPing()
 	local ping = 0
 	pcall(function()
@@ -886,7 +868,6 @@ task.spawn(function()
 			local fps = math.floor(frames / elapsed + 0.5)
 			local clientPing = getClientPing()
 			SubTitle.Text = fps .. " fps · " .. clientPing .. " ms"
-
 			if clientPing < 80 then
 				StatusDot.BackgroundColor3 = C.green
 			elseif clientPing < 150 then
@@ -906,14 +887,11 @@ task.spawn(function()
 	end
 end)
 
--- Entrada suave al iniciar
 Main.Size = UDim2.new(0, 0, 0, 0)
 Main.BackgroundTransparency = 1
 Shadow.ImageTransparency = 1
+tween(Main, { Size = UDim2.new(0, W, 0, H), BackgroundTransparency = 0 }, 0.35, Enum.EasingStyle.Back)
+tween(Shadow, { ImageTransparency = 0.5 }, 0.45)
 
-tween(Main, { Size = UDim2.new(0, W, 0, H), BackgroundTransparency = 0 }, 0.4, Enum.EasingStyle.Back)
-tween(Shadow, { ImageTransparency = 0.45 }, 0.5)
-
-updateDisplays()
 updateStartVisual()
 tryResolveAsync()
