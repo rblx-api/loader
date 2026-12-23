@@ -6,78 +6,80 @@
 ]]
 
 local Players = game:GetService("Players")
-RunService local = juego:GetService("RunService")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local CoreGui = game:GetService("CoreGui")
-local ReplicatedStorage = juego:GetService("ReplicatedStorage")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
 
-local LocalPlayer = Jugadores.LocalPlayer
+local LocalPlayer = Players.LocalPlayer
 
 -- ────────────────────────────────────────────
 -- CONFIG
 -- ────────────────────────────────────────────
 local CONFIG_FILE = "elite_dns_lagger_config.json"
-Valores predeterminados locales = { potencia = 4200000, retardo = 0.185, clave = "G", tamaño = 1.0 }
+local Defaults = { power = 4200000, delay = 0.185, key = "G", size = 1.0 }
 
-función local loadConfig()
-	local ok, datos = pcall(función()
-		Si es archivo y es archivo(CONFIG_FILE) entonces
+local function loadConfig()
+	local ok, data = pcall(function()
+		if isfile and isfile(CONFIG_FILE) then
 			return HttpService:JSONDecode(readfile(CONFIG_FILE))
-		fin
-	fin)
-	Si está bien y type(data) == "table" entonces
+		end
+	end)
+	if ok and type(data) == "table" then
 		return {
-			potencia = tonumber(data.power) o Defaults.power,
-			retraso = tonumber(data.delay) o Defaults.delay,
-			clave = tostring(data.key o Defaults.key),
-			tamaño = tonumber(data.size) o Defaults.size,
+			power = tonumber(data.power) or Defaults.power,
+			delay = tonumber(data.delay) or Defaults.delay,
+			key = tostring(data.key or Defaults.key),
+			size = tonumber(data.size) or Defaults.size,
 		}
-	fin
+	end
 	return { power = Defaults.power, delay = Defaults.delay, key = Defaults.key, size = Defaults.size }
-fin
+end
 
-función local saveConfig(cfg)
+local function saveConfig(cfg)
 	pcall(function()
-		writefile(CONFIG_FILE, HttpService:JSONEncode({
-			potencia = cfg.power, retardo = cfg.delay, clave = cfg.key, tamaño = cfg.size,
-		}))
-	fin)
-fin
+		if writefile then
+			writefile(CONFIG_FILE, HttpService:JSONEncode({
+				power = cfg.power, delay = cfg.delay, key = cfg.key, size = cfg.size,
+			}))
+		end
+	end)
+end
 
-local Guardado = cargarConfiguración()
+local Saved = loadConfig()
 
 -- ────────────────────────────────────────────
 -- MOTOR
 -- ────────────────────────────────────────────
-Motor local = {
+local Engine = {
 	running = false, thread = nil, remote = nil, resolving = false,
-	incendios = 0, últimoError = nil, potencia = Saved.power, retardo = Saved.delay,
-	caché = nulo, cacheKey = nulo, startTime = 0,
+	fires = 0, lastError = nil, power = Saved.power, delay = Saved.delay,
+	cache = nil, cacheKey = nil, startTime = 0,
 }
 
-función local getRemote()
+local function getRemote()
 	local NAME = "c6425381-a7ec-4433-aaf9-4992e641a82c"
 	local KIND = "auto"
-	IDENTIDAD local = 8
+	local IDENTITY = 8
 	local MEMORY_CATEGORY = "Packages.Net"
-	tiempo de espera local = 13
-	local ORDEN = { "EventoRemoto", "FunciónRemota", "EventoRemotoNoReliable" }
+	local TIMEOUT = 13
+	local ORDER = { "RemoteEvent", "UnreliableRemoteEvent", "RemoteFunction" }
 
-	tienda local = getgenv y seleccionar(2, pcall(getgenv)) o nil
-	local cacheKey = NOMBRE .. "/" .. TIPO
-	si type(store) == "table" entonces
+	local store = getgenv and select(2, pcall(getgenv)) or nil
+	local cacheKey = NAME .. "/" .. KIND
+	if type(store) == "table" then
 		local hit = rawget(store, "__getRemoteCache")
-		si type(hit) == "table" y hit[cacheKey] entonces
-			Devuelve hit[cacheKey].name, hit[cacheKey].remote
-		fin
-	fin
+		if type(hit) == "table" and hit[cacheKey] then
+			return hit[cacheKey].name, hit[cacheKey].remote
+		end
+	end
 
-	local setIdentity = setthreadidentity o setidentity o set_thread_identity
-	local getIdentity = getthreadidentity o getidentity o get_thread_identity
+	local setIdentity = setthreadidentity or setidentity or set_thread_identity
+	local getIdentity = getthreadidentity or getidentity or get_thread_identity
 
-	BLOQUE local = {
+	local BLOCK = {
 		"cloneref", "getrenv", "getgenv", "getreg", "getgc", "getupvalues", "getupvalue",
 		"setupvalue", "getconstants", "getproto", "getnamecallmethod", "setnamecallmethod",
 		"superflow_bytecode", "hookfunction", "hookmetamethod", "newcclosure", "clonefunction",
@@ -85,264 +87,298 @@ función local getRemote()
 		"getcallingscript", "getscriptclosure", "getinstances", "getnilinstances",
 		"getloadedmodules", "getconnections", "firesignal", "checkcaller", "islclosure",
 		"iscclosure", "setthreadidentity", "getthreadidentity", "request", "http_request",
-		"establecerportapapeles", "escribirarchivo", "leerarchivo", "listararchivos", "descompilar",
+		"setclipboard", "writefile", "readfile", "listfiles", "decompile",
 		"saveinstance", "gethui", "identifyexecutor", "syn",
 	}
 
-	ESTÁNDAR local = {
+	local STANDARD = {
 		"assert", "error", "pcall", "xpcall", "select", "type", "typeof", "tostring",
 		"tonumber", "ipairs", "pairs", "next", "rawget", "rawset", "rawequal", "setmetatable",
 		"getmetatable", "unpack", "print", "warn", "require", "getfenv", "setfenv", "string",
-		"tabla", "matemáticas", "os", "coroutine", "depuración", "bit32", "búfer", "utf8", "tarea", "juego",
-		"espacio de trabajo", "Instancia", "Enumeración", "Vector2", "Vector3", "CFrame", "Color3", "UDim",
+		"table", "math", "os", "coroutine", "debug", "bit32", "buffer", "utf8", "task", "game",
+		"workspace", "Instance", "Enum", "Vector2", "Vector3", "CFrame", "Color3", "UDim",
 		"UDim2", "Ray", "TweenInfo", "NumberRange", "Random", "DateTime", "tick", "time",
-		"esperar", "generar",
+		"wait", "spawn",
 	}
 
-	función local dirtyNames(env)
-		local encontrado = {}
-		para _, clave en ipairs(BLOQUE) hacer
-			local ok, valor = pcall(function() return env[key] end)
-			Si está bien y el valor es prácticamente nulo, entonces table.insert(found, key)
-		fin
-		devuelto encontrado
-	fin
+	local function dirtyNames(env)
+		local found = {}
+		for _, key in ipairs(BLOCK) do
+			local ok, val = pcall(function() return env[key] end)
+			if ok and val ~= nil then table.insert(found, key) end
+		end
+		return found
+	end
 
 	local cleanEnv
 	do
-		local renv = getrenv y select(2, pcall(getrenv)) o nil
-		si type(renv) == "table" y #dirtyNames(renv) == 0 entonces
+		local renv = getrenv and select(2, pcall(getrenv)) or nil
+		if type(renv) == "table" and #dirtyNames(renv) == 0 then
 			cleanEnv = renv
 		else
-			fuente local = (type(renv) == "table" and renv) or (getgenv and getgenv()) or _G
-			entorno local = {}
+			local source = (type(renv) == "table" and renv) or (getgenv and getgenv()) or _G
+			local env = {}
 			pcall(function() for k, v in pairs(source) do env[k] = v end end)
-			para _, k en ipairs(ESTÁNDAR) hacer
-				si env[k] == nil entonces
+			for _, k in ipairs(STANDARD) do
+				if env[k] == nil then
 					local ok, v = pcall(function() return source[k] end)
-					Si está bien, entonces env[k] = v fin
-				fin
-			fin
-			para _, k en ipairs(BLOCK) hacer env[k] = nil fin
+					if ok then env[k] = v end
+				end
+			end
+			for _, k in ipairs(BLOCK) do env[k] = nil end
 			env._G, env.shared, env.script = env, {}, nil
-			para _, k en ipairs({ "pcall", "getfenv", "type", "typeof", "table", "string" }) hacer
-				Si env[k] == nil entonces env = nil break end
-			fin
+			for _, k in ipairs({ "pcall", "getfenv", "type", "typeof", "table", "string" }) do
+				if env[k] == nil then env = nil; break end
+			end
 			cleanEnv = env
-		fin
-	fin
+		end
+	end
 
-	Si no existe un entorno limpio, entonces devuelve nil, "no hay un entorno limpio utilizable".
+	if not cleanEnv then return nil, "no usable clean environment" end
 
-	función local scrub(fn)
-		Si setfenv entonces pcall(setfenv, fn, cleanEnv) fin
+	local function scrub(fn)
+		if setfenv then pcall(setfenv, fn, cleanEnv) end
 		return fn
-	fin
+	end
 
-	función local onCleanThread(fn)
-		local fuera, fracaso, terminado
-		local callerIdentity = getIdentity y select(2, pcall(getIdentity)) o nil
-		función local restore()
-			si setIdentity y type(callerIdentity) == "number" entonces
+	local function onCleanThread(fn)
+		local result, err, done
+		local callerIdentity = getIdentity and select(2, pcall(getIdentity)) or nil
+		local function restore()
+			if setIdentity and type(callerIdentity) == "number" then
 				pcall(setIdentity, callerIdentity)
-			fin
-		fin
-		cuerpo local = frotar(función()
-			Si setIdentity entonces pcall(setIdentity, IDENTITY) fin
-			Si setfenv entonces pcall(setfenv, 0, cleanEnv) fin
-			Si debug y debug.setmemorycategory, entonces pcall(debug.setmemorycategory, MEMORY_CATEGORY) fin
-			local ok, resultado = pcall(fn)
-			Si está bien, entonces el resultado es igual a la salida; de lo contrario, el resultado es igual al fallo.
-			terminado = verdadero
-		fin)
-		hilo local = corrutina.create(cuerpo)
-		local reanudado, err = coroutine.resume(hilo)
-		restaurar()
-		Si no se reanuda, entonces devuelve nil, tostring(err) fin
-		local esperado = 0
-		mientras no se haya terminado y se haya esperado < TIEMPO DE ESPERA hacer
-			tarea.esperar(0.05); esperado += 0.05; restaurar()
-		fin
-		restaurar()
-		Si no ha terminado, devuelve nil, "tiempo de espera agotado".
-		Devolver, error
-	fin
+			end
+		end
 
-	función local looksLikeNet(valor)
-		Si type(value) ~= "table" entonces devolver falso fin
+		local body = scrub(function()
+			if setIdentity then pcall(setIdentity, IDENTITY) end
+			if setfenv then pcall(setfenv, 0, cleanEnv) end
+			if debug and debug.setmemorycategory then pcall(debug.setmemorycategory, MEMORY_CATEGORY) end
+			local ok, res = pcall(fn)
+			if ok then result = res else err = res end
+			done = true
+		end)
+
+		local thread = coroutine.create(body)
+		local resumed, resumeErr = coroutine.resume(thread)
+		restore()
+		if not resumed then return nil, tostring(resumeErr) end
+
+		local elapsed = 0
+		while not done and elapsed < TIMEOUT do
+			task.wait(0.05)
+			elapsed += 0.05
+			restore()
+		end
+		restore()
+		if not done then return nil, "timeout" end
+		return result, err
+	end
+
+	local function looksLikeNet(val)
+		if type(val) ~= "table" then return false end
 		local ok, res = pcall(function()
-			return type(rawget(value, "RemoteEvent")) == "function"
-				y type(rawget(value, "RemoteFunction")) == "function"
-		fin)
-		devolver ok y res == true
-	fin
+			return type(rawget(val, "RemoteEvent")) == "function"
+				and type(rawget(val, "RemoteFunction")) == "function"
+		end)
+		return ok and res == true
+	end
 
-	Red local
-	Si getgc entonces
-		local ok, objetos = pcall(getgc, true)
-		Si está bien y type(objects) == "table" entonces
-			para _, obj en ipairs(objects) hacer
-				Si se parece a Net(obj), entonces Net = obj. Salir.
-			fin
-		fin
-	fin
+	local Net
+	if getgc then
+		local ok, objects = pcall(getgc, true)
+		if ok and type(objects) == "table" then
+			for _, obj in ipairs(objects) do
+				if looksLikeNet(obj) then Net = obj; break end
+			end
+		end
+	end
 
-	si no es Net entonces
-		paquetes locales = ReplicatedStorage:FindFirstChild("Packages")
-		módulo local = paquetes y paquetes:FindFirstChild("Net")
-		Si no es el módulo, entonces devuelve nil, "falta Net" fin
-		resultado local = onCleanThread(scrub(function() return require(module) end))
-		Si no se parece a la red (resultado), entonces devuelve nil, "Red inválida".
-		Neto = resultado
-	fin
+	if not Net then
+		local packages = ReplicatedStorage:FindFirstChild("Packages")
+		local module = packages and packages:FindFirstChild("Net")
+		if not module then return nil, "missing Net" end
+		local result = onCleanThread(scrub(function() return require(module) end))
+		if not looksLikeNet(result) then return nil, "invalid Net" end
+		Net = result
+	end
 
-	tipos locales = (TIPO == "auto") y ORDEN o { TIPO }
-	para _, tipo en ipairs(tipos) hacer
-		getter local = rawget(Net, tipo)
-		si type(getter) == "function" entonces
-			local remoto = onCleanThread(scrub(function() return getter(Net, NAME) end))
-			si remoto ~= nil entonces
-				local completo = tostring(remoto)
+	local types = (KIND == "auto") and ORDER or { KIND }
+	for _, kind in ipairs(types) do
+		local getter = rawget(Net, kind)
+		if type(getter) == "function" then
+			local remote = onCleanThread(scrub(function() return getter(Net, NAME) end))
+			if remote ~= nil then
+				local full = tostring(remote)
 				pcall(function() full = remote.Name end)
-				si type(store) == "table" entonces
-					caché local = rawget(store, "__getRemoteCache")
-					si type(cache) ~= "table" entonces
-						caché = {}
+				if type(store) == "table" then
+					local cache = rawget(store, "__getRemoteCache")
+					if type(cache) ~= "table" then
+						cache = {}
 						pcall(function() store.__getRemoteCache = cache end)
-					fin
-					caché[claveCaché] = { nombre = completo, remoto = remoto }
-				fin
-				devolver completo, remoto
-			fin
-		fin
-	fin
-	Devuelve nulo, "no encontrado"
-fin
+					end
+					cache[cacheKey] = { name = full, remote = remote }
+				end
+				return full, remote
+			end
+		end
+	end
+	return nil, "not found"
+end
 
-función local resolveRemote()
+local function resolveRemote()
 	local okLegacy, rLegacy = pcall(function()
 		return ReplicatedStorage.Packages.Net:GetChildren()[806]
-	fin)
-	Si okLegacy y typeof(rLegacy) == "Instance" entonces devuelve rLegacy.
-	local okHashed, _, rHashed = pcall(getRemote)
-	Si okHashed y typeof(rHashed) == "Instance" entonces devuelve rHashed.
-	devuelve nil
-fin
+	end)
+	if okLegacy and typeof(rLegacy) == "Instance" then return rLegacy end
 
-función local tryResolveAsync()
-	Si Engine.resolving entonces regresar fin
+	local okHashed, _, rHashed = pcall(getRemote)
+	if okHashed and typeof(rHashed) == "Instance" then return rHashed end
+	return nil
+end
+
+local function tryResolveAsync()
+	if Engine.resolving then return end
 	Engine.resolving = true
 	task.spawn(function()
 		local r = resolveRemote()
-		Si r entonces Engine.remote = r fin
+		if r then Engine.remote = r end
 		Engine.resolving = false
-	fin)
-fin
+	end)
+end
 
-función local buildBuffer(n)
+local function buildBuffer(n)
 	local ok, b = pcall(function() return buffer.create(n) end)
-	Si ok y b, entonces devolver b.
+	if ok and b then return b end
 	return string.rep("\0", n)
-fin
+end
 
-función Engine.buildCurrent()
-	local n = Motor.potencia
-	clave local = tostring(n)
-	Si Engine.cache no es nulo y Engine.cacheKey es igual a key, entonces devuelve Engine.cache.
+function Engine.buildCurrent()
+	local n = Engine.power
+	local key = tostring(n)
+	if Engine.cache ~= nil and Engine.cacheKey == key then return Engine.cache end
 	Engine.cache = buildBuffer(n)
-	Engine.cacheKey = clave
+	Engine.cacheKey = key
 	return Engine.cache
-fin
+end
 
-función Engine.fireOnce()
-	Si no hay control remoto, entonces Engine.lastError = "no hay control remoto" y devuelve falso.
-	carga útil local = Engine.buildCurrent()
-	Si payload es nulo, entonces Engine.lastError = "no payload" y devuelve falso.
-	local ok, err = pcall(function() Engine.remote:FireServer(payload) end)
-	Si todo está correcto, entonces Engine.fires += 1; Engine.lastError = nil; return true
-	else Engine.lastError = tostring(err); return false end
-fin
+function Engine.fireOnce()
+	if not Engine.remote then Engine.lastError = "no remote"; return false end
+	local payload = Engine.buildCurrent()
+	if payload == nil then Engine.lastError = "no payload"; return false end
 
-función Engine.start()
-	Si Engine.running, entonces regresar.
+	local ok, err = pcall(function()
+		if Engine.remote.FireServer then
+			Engine.remote:FireServer(payload)
+		elseif Engine.remote.InvokeServer then
+			Engine.remote:InvokeServer(payload)
+		else
+			error("Remote sin método FireServer/InvokeServer")
+		end
+	end)
+
+	if ok then
+		Engine.fires += 1
+		Engine.lastError = nil
+		return true
+	else
+		Engine.lastError = tostring(err)
+		return false
+	end
+end
+
+function Engine.start()
+	if Engine.running then return end
 	Engine.running = true
 	Engine.startTime = os.clock()
 	tryResolveAsync()
 	Engine.thread = task.spawn(function()
-		mientras Engine.running haga
-			Si Engine.remote entonces
+		while Engine.running do
+			if Engine.remote then
 				pcall(Engine.fireOnce)
-				Si Engine.delay > 0, entonces task.wait(Engine.delay)
-				de lo contrario RunService.Heartbeat:Wait() fin
+				if Engine.delay > 0 then
+					task.wait(Engine.delay)
+				else
+					RunService.Heartbeat:Wait()
+				end
 			else
-				tryResolveAsync(); task.wait(0.2)
-			fin
-		fin
-	fin)
-fin
+				tryResolveAsync()
+				task.wait(0.2)
+			end
+		end
+	end)
+end
 
-función Engine.stop()
+function Engine.stop()
 	Engine.running = false
-	Si Engine.thread es nulo, entonces pcall(task.cancel, Engine.thread); Engine.thread = nil
-fin
+	if Engine.thread ~= nil then
+		pcall(task.cancel, Engine.thread)
+		Engine.thread = nil
+	end
+end
 
 -- ────────────────────────────────────────────
 -- COLORES
 -- ────────────────────────────────────────────
 local C = {
 	bg = Color3.fromRGB(0, 0, 0),
-	entrada = Color3.fromRGB(22, 22, 22),
-	acento = Color3.fromRGB(255, 0, 45),
-	acentoOscuro = Color3.fromRGB(120, 0, 20),
-	blanco = Color3.fromRGB(255, 245, 245),
-	gris = Color3.fromRGB(160, 160, 160),
-	gris oscuro = Color3.fromRGB(35, 35, 35),
-	verde = Color3.fromRGB(50, 225, 145),
-	ámbar = Color3.fromRGB(245, 190, 50),
-	rojo = Color3.fromRGB(255, 30, 30),
-	negro = Color3.fromRGB(0, 0, 0),
+	input = Color3.fromRGB(22, 22, 22),
+	accent = Color3.fromRGB(255, 0, 45),
+	accentDark = Color3.fromRGB(120, 0, 20),
+	white = Color3.fromRGB(255, 245, 245),
+	gray = Color3.fromRGB(160, 160, 160),
+	darkGray = Color3.fromRGB(35, 35, 35),
+	green = Color3.fromRGB(50, 225, 145),
+	amber = Color3.fromRGB(245, 190, 50),
+	red = Color3.fromRGB(255, 30, 30),
+	black = Color3.fromRGB(0, 0, 0),
 }
 
 -- ────────────────────────────────────────────
 -- AYUDANTES
 -- ────────────────────────────────────────────
-función local protect(gui)
-	Si syn y syn.protect_gui entonces syn.protect_gui(gui); gui.Parent = CoreGui
-	elseif gethui then gui.Parent = gethui()
-	de lo contrario gui.Parent = CoreGui fin
-fin
+local function protect(gui)
+	if syn and syn.protect_gui then
+		syn.protect_gui(gui)
+		gui.Parent = CoreGui
+	elseif gethui then
+		gui.Parent = gethui()
+	else
+		gui.Parent = CoreGui
+	end
+end
 
-función local corner(obj, r)
-	local c = Instancia.new("UICorner")
-	c.CornerRadius = UDim.new(0, r o 9)
+local function corner(obj, r)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, r or 9)
 	c.Parent = obj
-	devolver c
-fin
+	return c
+end
 
-función local trazo(obj, color, grosor, trans)
-	local s = Instancia.new("UIStroke")
-	s.Color = color o C.accent
-	s.Espesor = grueso o 1.3
-	s.Transparencia = trans o 0,4
+local function stroke(obj, color, thickness, trans)
+	local s = Instance.new("UIStroke")
+	s.Color = color or C.accent
+	s.Thickness = thickness or 1.3
+	s.Transparency = trans or 0.4
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = obj
-	devolver s
-fin
+	return s
+end
 
-función local textStroke(etiqueta, color, grosor)
-	local s = Instancia.new("UIStroke")
-	s.Color = color o Color3.fromRGB(120, 0, 20)
-	s.Espesor = grueso o 1.1
-	s.Transparencia = 0.35
-	s.Parent = etiqueta
-	devolver s
-fin
+local function textStroke(label, color, thickness)
+	local s = Instance.new("UIStroke")
+	s.Color = color or Color3.fromRGB(120, 0, 20)
+	s.Thickness = thickness or 1.1
+	s.Transparency = 0.35
+	s.Parent = label
+	return s
+end
 
-función local tween(obj, props, t, style, dir)
-	local tw = TweenService:Create(obj, TweenInfo.new(t o 0.25, style o Enum.EasingStyle.Quint, dir o Enum.EasingDirection.Out), props)
+local function tween(obj, props, t, style, dir)
+	local tw = TweenService:Create(obj, TweenInfo.new(t or 0.25, style or Enum.EasingStyle.Quint, dir or Enum.EasingDirection.Out), props)
 	tw:Play()
 	return tw
-fin
+end
 
 -- ────────────────────────────────────────────
 -- UI
@@ -352,23 +388,23 @@ ScreenGui.Name = "ELITE_DNS_LAGGER"
 ScreenGui.ResetOnSpawn = false
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.DisplayOrder = 999
-proteger(ScreenGui)
+protect(ScreenGui)
 
-BASE_W local, BASE_H = 210, 110
-BASE_CONFIG_H local = 168
+local BASE_W, BASE_H = 210, 110
+local BASE_CONFIG_H = 168
 local uiScale = math.clamp(Saved.size, 0.75, 1.5)
 
-función local S(n) devuelve math.floor(n * uiScale + 0.5) fin
+local function S(n) return math.floor(n * uiScale + 0.5) end
 
 local W, H, CH = S(BASE_W), S(BASE_H), S(BASE_CONFIG_H)
 
-local Shadow = Instancia.new("ImageLabel")
+local Shadow = Instance.new("ImageLabel")
 Shadow.Name = "Shadow"
 Shadow.Size = UDim2.new(0, W + 36, 0, H + 36)
 Shadow.Position = UDim2.new(0.5, -(W + 36) / 2, 0.5, -(H + 36) / 2)
 Shadow.BackgroundTransparency = 1
 Shadow.Image = "rbxassetid://6014261993"
-Sombra.ImageColor3 = Color3.fromRGB(255, 0, 40)
+Shadow.ImageColor3 = Color3.fromRGB(255, 0, 40)
 Shadow.ImageTransparency = 0.48
 Shadow.ScaleType = Enum.ScaleType.Slice
 Shadow.SliceCenter = Rect.new(49, 49, 450, 450)
@@ -380,38 +416,34 @@ Main.Name = "Main"
 Main.Size = UDim2.new(0, W, 0, H)
 Main.Position = UDim2.new(0.5, -W / 2, 0.5, -H / 2)
 Main.BackgroundColor3 = C.bg
-Main.BackgroundTransparency = 1 -- ★ TRANSPARENTE ★
+Main.BackgroundTransparency = 1
 Main.BorderSizePixel = 0
 Main.ClipsDescendants = true
 Main.ZIndex = 1
 Main.Parent = ScreenGui
 corner(Main, S(11))
-trazo(Principal, C.accent, 1.5, 0.35)
+stroke(Main, C.accent, 1.5, 0.35)
 
--- ★ IMAGEN DE FONDO (visible al 100%) ★
 local BgImage = Instance.new("ImageLabel")
 BgImage.Name = "BackgroundImage"
 BgImage.Size = UDim2.new(1, 0, 1, 0)
 BgImage.BackgroundTransparency = 1
 BgImage.Image = "rbxassetid://97257996297642"
-BgImage.ImageTransparency = 0.0 -- ★ totalmente visible ★
+BgImage.ImageTransparency = 0.0
 BgImage.ScaleType = Enum.ScaleType.Crop
 BgImage.ZIndex = 1
 BgImage.Parent = Main
 corner(BgImage, S(11))
 
--- Sin superposición oscura para que la imagen se vea limpia
--- (si quieres texto más legible, sube BgOverlay.BackgroundTransparency)
-
 -- ENCABEZADO
-local Encabezado = Instancia.new("Marco")
+local Header = Instance.new("Frame")
 Header.Name = "Header"
 Header.Size = UDim2.new(1, 0, 0, S(36))
 Header.BackgroundColor3 = C.accentDark
-Header.BackgroundTransparency = 0.25 -- ★ semitransparente ★
+Header.BackgroundTransparency = 0.25
 Header.BorderSizePixel = 0
 Header.ZIndex = 10
-Encabezado.Padre = Principal
+Header.Parent = Main
 corner(Header, S(11))
 
 local HeaderFix = Instance.new("Frame")
@@ -423,20 +455,20 @@ HeaderFix.BorderSizePixel = 0
 HeaderFix.ZIndex = 10
 HeaderFix.Parent = Header
 
-local Título = Instancia.new("Etiqueta de texto")
-Título.Tamaño = UDim2.new(1, -S(90), 0, S(16))
-Título.Posición = UDim2.new(0, S(10), 0, S(3))
-Título.TransparenciaDeFondo = 1
-Título.Texto = "ELITE DNS LAGGER"
-Título.Fuente = Enum.Fuente.GothamBlack
-Título.Tamaño del texto = S(11)
-Título.ColorTexto3 = C.blanco
-Título.AlineaciónXTexto = Enumeración.AlineaciónXTexto.Izquierda
-Título.ZIndex = 11
-Título.Padre = Encabezado
-trazo de texto(Título, Color3.deRGB(60, 0, 10), 1.3)
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -S(90), 0, S(16))
+Title.Position = UDim2.new(0, S(10), 0, S(3))
+Title.BackgroundTransparency = 1
+Title.Text = "ELITE DNS LAGGER"
+Title.Font = Enum.Font.GothamBlack
+Title.TextSize = S(11)
+Title.TextColor3 = C.white
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.ZIndex = 11
+Title.Parent = Header
+textStroke(Title, Color3.fromRGB(60, 0, 10), 1.3)
 
-local StatusDot = Instancia.new("Marco")
+local StatusDot = Instance.new("Frame")
 StatusDot.Size = UDim2.new(0, S(6), 0, S(6))
 StatusDot.Position = UDim2.new(0, S(10), 0, S(22))
 StatusDot.BackgroundColor3 = C.green
@@ -445,17 +477,17 @@ StatusDot.ZIndex = 11
 StatusDot.Parent = Header
 corner(StatusDot, 99)
 
-local Subtítulo = Instancia.new("Etiqueta de texto")
-Subtítulo.Tamaño = UDim2.new(1, -S(95), 0, S(12))
-Subtítulo.Posición = UDim2.new(0, S(20), 0, S(20))
-Subtítulo.TransparenciaDeFondo = 1
-Subtítulo.Texto = "0 fps · 0 ms"
-Subtítulo.Fuente = Enum.Fuente.GothamMedium
-Subtítulo.Tamaño del texto = S(10)
-Subtítulo.TextColor3 = Color3.fromRGB(255, 160, 160)
-Subtítulo.AlineaciónXTexto = Enumeración.AlineaciónXTexto.Izquierda
-Subtítulo.ZIndex = 11
-Subtítulo.Padre = Encabezado
+local Subtitle = Instance.new("TextLabel")
+Subtitle.Size = UDim2.new(1, -S(95), 0, S(12))
+Subtitle.Position = UDim2.new(0, S(20), 0, S(20))
+Subtitle.BackgroundTransparency = 1
+Subtitle.Text = "0 fps · 0 ms"
+Subtitle.Font = Enum.Font.GothamMedium
+Subtitle.TextSize = S(10)
+Subtitle.TextColor3 = Color3.fromRGB(255, 160, 160)
+Subtitle.TextXAlignment = Enum.TextXAlignment.Left
+Subtitle.ZIndex = 11
+Subtitle.Parent = Header
 
 local LockBtn = Instance.new("TextButton")
 LockBtn.Size = UDim2.new(0, S(48), 0, S(20))
@@ -472,7 +504,7 @@ LockBtn.ZIndex = 11
 LockBtn.Parent = Header
 corner(LockBtn, 6)
 
-local PlusBtn = Instancia.new("Botón de texto")
+local PlusBtn = Instance.new("TextButton")
 PlusBtn.Size = UDim2.new(0, S(22), 0, S(22))
 PlusBtn.Position = UDim2.new(1, -S(30), 0.5, -S(11))
 PlusBtn.BackgroundColor3 = C.accent
@@ -493,7 +525,7 @@ StartBtn.Name = "StartBtn"
 StartBtn.Size = UDim2.new(1, -S(18), 0, S(34))
 StartBtn.Position = UDim2.new(0, S(9), 0, S(46))
 StartBtn.BackgroundColor3 = C.accent
-StartBtn.BackgroundTransparency = 0.15 -- ★ semitransparente ★
+StartBtn.BackgroundTransparency = 0.15
 StartBtn.BorderSizePixel = 0
 StartBtn.Text = "INICIO"
 StartBtn.Font = Enum.Font.GothamBlack
@@ -504,9 +536,9 @@ StartBtn.ClipsDescendants = true
 StartBtn.ZIndex = 30
 StartBtn.Parent = Main
 corner(StartBtn, 9)
-textStroke(InicioBtn, Color3.fromRGB(0, 0, 0), 1.2)
+textStroke(StartBtn, Color3.fromRGB(0, 0, 0), 1.2)
 
-local StartShine = Instancia.new("Marco")
+local StartShine = Instance.new("Frame")
 StartShine.Size = UDim2.new(0.32, 0, 1.5, 0)
 StartShine.Position = UDim2.new(-0.5, 0, -0.25, 0)
 StartShine.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
@@ -518,23 +550,23 @@ StartShine.Parent = StartBtn
 corner(StartShine, 4)
 
 task.spawn(function()
-	mientras que StartBtn y StartBtn.Parent lo hacen
+	while StartBtn and StartBtn.Parent do
 		StartShine.Position = UDim2.new(-0.55, 0, -0.25, 0)
 		tween(StartShine, { Position = UDim2.new(1.25, 0, -0.25, 0) }, 1.5, Enum.EasingStyle.Linear)
-		tarea.espera(2.6 + math.random() * 1.4)
-	fin
-fin)
+		task.wait(2.6 + math.random() * 1.4)
+	end
+end)
 
 -- ────────────────────────────────────────────
 -- PANEL DE CONFIGURACIÓN
 -- ────────────────────────────────────────────
 local ConfigOpen = false
 
-local ConfigPanel = Instancia.new("Marco")
+local ConfigPanel = Instance.new("Frame")
 ConfigPanel.Size = UDim2.new(1, 0, 0, 0)
 ConfigPanel.Position = UDim2.new(0, 0, 1, 0)
 ConfigPanel.BackgroundColor3 = Color3.fromRGB(8, 8, 8)
-ConfigPanel.BackgroundTransparency = 0.15 -- ★ semitransparente ★
+ConfigPanel.BackgroundTransparency = 0.15
 ConfigPanel.BorderSizePixel = 0
 ConfigPanel.ClipsDescendants = true
 ConfigPanel.ZIndex = 40
@@ -548,7 +580,7 @@ ConfigInner.BackgroundTransparency = 1
 ConfigInner.ZIndex = 42
 ConfigInner.Parent = ConfigPanel
 
-local ConfigTitle = Instancia.new("Etiqueta de texto")
+local ConfigTitle = Instance.new("TextLabel")
 ConfigTitle.Size = UDim2.new(1, 0, 0, S(16))
 ConfigTitle.BackgroundTransparency = 1
 ConfigTitle.Text = "CONFIG"
@@ -559,12 +591,12 @@ ConfigTitle.TextXAlignment = Enum.TextXAlignment.Left
 ConfigTitle.ZIndex = 42
 ConfigTitle.Parent = ConfigInner
 
-función local makeRow(parent, label, default, y)
-	local lbl = Instancia.new("Etiqueta de texto")
+local function makeRow(parent, label, default, y)
+	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.new(0, S(46), 0, S(22))
 	lbl.Position = UDim2.new(0, 0, 0, y)
 	lbl.BackgroundTransparency = 1
-	lbl.Text = etiqueta
+	lbl.Text = label
 	lbl.Font = Enum.Font.GothamBold
 	lbl.TextSize = S(11)
 	lbl.TextColor3 = C.gray
@@ -586,8 +618,8 @@ función local makeRow(parent, label, default, y)
 	box.ZIndex = 42
 	box.Parent = parent
 	corner(box, 7)
-	cuadro de retorno
-fin
+	return box
+end
 
 local PowerBox = makeRow(ConfigInner, "Power", string.format("%.1f", Engine.power / 1000000), S(24))
 local DelayBox = makeRow(ConfigInner, "Retraso", string.format("%.3f", Engine.delay), S(52))
@@ -642,17 +674,17 @@ local SizeMinus = Instance.new("TextButton")
 SizeMinus.Size = UDim2.new(0, S(28), 1, 0)
 SizeMinus.BackgroundColor3 = C.darkGray
 SizeMinus.BackgroundTransparency = 0.1
-TamañoMinus.BorderSizePixel = 0
+SizeMinus.BorderSizePixel = 0
 SizeMinus.Text = "−"
 SizeMinus.Font = Enum.Font.GothamBlack
-TamañoMinus.TextSize = S(16)
+SizeMinus.TextSize = S(16)
 SizeMinus.TextColor3 = C.white
 SizeMinus.AutoButtonColor = false
 SizeMinus.ZIndex = 42
 SizeMinus.Parent = SizeRow
 corner(SizeMinus, 6)
 
-local SizeValue = Instancia.new("Etiqueta de texto")
+local SizeValue = Instance.new("TextLabel")
 SizeValue.Size = UDim2.new(1, -S(60), 1, 0)
 SizeValue.Position = UDim2.new(0, S(30), 0, 0)
 SizeValue.BackgroundColor3 = C.input
@@ -666,7 +698,7 @@ SizeValue.ZIndex = 42
 SizeValue.Parent = SizeRow
 corner(SizeValue, 6)
 
-local SizePlus = Instancia.new("TextButton")
+local SizePlus = Instance.new("TextButton")
 SizePlus.Size = UDim2.new(0, S(28), 1, 0)
 SizePlus.Position = UDim2.new(1, -S(28), 0, 0)
 SizePlus.BackgroundColor3 = C.darkGray
@@ -684,130 +716,157 @@ corner(SizePlus, 6)
 -- ────────────────────────────────────────────
 -- LÓGICA
 -- ────────────────────────────────────────────
-local bloqueado = falso
-enlace de tecla local = Enum.KeyCode[Saved.key] o Enum.KeyCode.G
-captura local = falso
-dimensionamiento local = falso
+local locked = false
+local keybind = Enum.KeyCode[Saved.key] or Enum.KeyCode.G
+local capturing = false
+local resizing = false
 
-función local persist()
+local function persist()
 	saveConfig({ power = Engine.power, delay = Engine.delay, key = keybind.Name, size = uiScale })
-fin
+end
 
-función local applySize(newScale)
-	Si se trata de un ajuste de tamaño, entonces regresar al final.
-	objetivo local = math.clamp(newScale, 0.75, 1.5)
-	Si math.abs(target - uiScale) < 0.01, entonces regresar.
-	dimensionamiento = verdadero
+local function applySize(newScale)
+	if resizing then return end
+	local target = math.clamp(newScale, 0.75, 1.5)
+	if math.abs(target - uiScale) < 0.01 then return end
+	resizing = true
 	uiScale = target
 	local newW, newH, newCH = S(BASE_W), S(BASE_H), S(BASE_CONFIG_H)
 	local wasOpen = ConfigOpen
-	local targetMainH = wasOpen y (newH + newCH) o newH
+	local targetMainH = wasOpen and (newH + newCH) or newH
 	tween(Main, { Size = UDim2.new(0, newW, 0, targetMainH) }, 0.32)
 	tween(Shadow, { Size = UDim2.new(0, newW + 36, 0, targetMainH + 36) }, 0.32)
-	W, H, CH = nuevoW, nuevoH, nuevoCH
+	W, H, CH = newW, newH, newCH
 	SizeValue.Text = string.format("%.0f%%", uiScale * 100)
 	StartBtn.Size = UDim2.new(1, -S(18), 0, S(34))
 	StartBtn.Position = UDim2.new(0, S(9), 0, S(46))
 	StartBtn.TextSize = S(14)
 	StartBtn.TextColor3 = C.black
 	persist()
-	tarea.retraso(0.35, función() dimensionamiento = falso fin)
-fin
+	task.delay(0.35, function() resizing = false end)
+end
 
-función local openConfig()
+local function openConfig()
 	ConfigOpen = true
 	PlusBtn.Text = "−"
 	CH = S(BASE_CONFIG_H)
 	tween(Main, { Size = UDim2.new(0, W, 0, H + CH) }, 0.28)
 	tween(Shadow, { Size = UDim2.new(0, W + 36, 0, H + CH + 36) }, 0.28)
 	tween(ConfigPanel, { Size = UDim2.new(1, 0, 0, CH), Position = UDim2.new(0, 0, 1, -CH) }, 0.28)
-fin
+end
 
-función local closeConfig()
+local function closeConfig()
 	ConfigOpen = false
 	PlusBtn.Text = "+"
-	tween(ConfigPanel, { Tamaño = UDim2.new(1, 0, 0, 0), Posición = UDim2.new(0, 0, 1, 0) }, 0.24)
+	tween(ConfigPanel, { Size = UDim2.new(1, 0, 0, 0), Position = UDim2.new(0, 0, 1, 0) }, 0.24)
 	tween(Main, { Size = UDim2.new(0, W, 0, H) }, 0.24)
 	tween(Shadow, { Size = UDim2.new(0, W + 36, 0, H + 36) }, 0.24)
-fin
+end
 
 PlusBtn.MouseButton1Click:Connect(function()
-	Si ConfigOpen, entonces closeConfig(); de lo contrario, openConfig().
-fin)
+	if ConfigOpen then closeConfig() else openConfig() end
+end)
 
-función local updateStartVisual()
-	Si Engine.running entonces
+local function updateStartVisual()
+	if Engine.running then
 		StartBtn.Text = "STOP"
 		StartBtn.BackgroundColor3 = C.red
 	else
 		StartBtn.Text = "INICIO"
 		StartBtn.BackgroundColor3 = C.accent
-	fin
+	end
 	StartBtn.TextColor3 = C.black
 	StartBtn.Visible = true
 	StartBtn.ZIndex = 30
-fin
+end
 
 StartBtn.MouseButton1Click:Connect(function()
-	Si Engine.running, entonces Engine.stop(); de lo contrario, Engine.start().
+	if Engine.running then Engine.stop() else Engine.start() end
 	updateStartVisual()
-fin)
+end)
 
 KeyBtn.MouseButton1Click:Connect(function()
-	capturando = verdadero
+	capturing = true
 	KeyBtn.Text = "..."
-fin)
+end)
 
 LockBtn.MouseButton1Click:Connect(function()
-	bloqueado = no bloqueado
-	LockBtn.Text = bloqueado y "Bloquear" o "Desbloquear"
-fin)
+	locked = not locked
+	LockBtn.Text = locked and "Bloquear" or "Desbloquear"
+end)
+
+PowerBox.FocusLost:Connect(function()
+	local val = tonumber(PowerBox.Text)
+	if val then
+		Engine.power = math.clamp(math.floor(val * 1000000), 1000, 10000000)
+	end
+	PowerBox.Text = string.format("%.1f", Engine.power / 1000000)
+	Engine.cache = nil
+	persist()
+end)
+
+DelayBox.FocusLost:Connect(function()
+	local val = tonumber(DelayBox.Text)
+	if val then
+		Engine.delay = math.clamp(val, 0, 5)
+	end
+	DelayBox.Text = string.format("%.3f", Engine.delay)
+	persist()
+end)
+
+SizeMinus.MouseButton1Click:Connect(function()
+	applySize(uiScale - 0.05)
+end)
+
+SizePlus.MouseButton1Click:Connect(function()
+	applySize(uiScale + 0.05)
+end)
 
 UserInputService.InputBegan:Connect(function(input, gpe)
-	Si se captura entonces
-		Si input.KeyCode ~= Enum.KeyCode.Unknown y input.KeyCode ~= Enum.KeyCode.Escape entonces
+	if capturing then
+		if input.KeyCode ~= Enum.KeyCode.Unknown and input.KeyCode ~= Enum.KeyCode.Escape then
 			keybind = input.KeyCode
-		fin
-		capturando = falso
+		end
+		capturing = false
 		KeyBtn.Text = keybind.Name
 		persist()
-		regresar
-	fin
-	si gpe entonces regresar fin
-	Si input.KeyCode == keybind entonces
-		Si Engine.running, entonces Engine.stop(); de lo contrario, Engine.start().
+		return
+	end
+	if gpe then return end
+	if input.KeyCode == keybind then
+		if Engine.running then Engine.stop() else Engine.start() end
 		updateStartVisual()
-	fin
-fin)
+	end
+end)
 
-arrastre local, dragStart, startPos
+local dragging, dragStart, startPos
 Header.InputBegan:Connect(function(input)
-	Si está bloqueado, entonces regresa al final.
-	Si input.UserInputType == Enum.UserInputType.MouseButton1 o input.UserInputType == Enum.UserInputType.Touch entonces
-		arrastrando = verdadero
+	if locked then return end
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
 		dragStart = input.Position
 		startPos = Main.Position
 		input.Changed:Connect(function()
-			Si input.UserInputState == Enum.UserInputState.End entonces dragging = false fin
-		fin)
-	fin
-fin)
+			if input.UserInputState == Enum.UserInputState.End then dragging = false end
+		end)
+	end
+end)
 
 UserInputService.InputChanged:Connect(function(input)
-	si se está arrastrando y no está bloqueado y (input.UserInputType == Enum.UserInputType.MouseMovement o input.UserInputType == Enum.UserInputType.Touch) entonces
-		delta local = input.Position - dragStart
-		newPos local = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+	if dragging and not locked and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local delta = input.Position - dragStart
+		local newPos = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
 		Main.Position = newPos
-		Sombra.Posición = UDim2.new(newPos.X.Escala, newPos.X.Desplazamiento - 18, newPos.Y.Escala, newPos.Y.Desplazamiento - 18)
-	fin
-fin)
+		Shadow.Position = UDim2.new(newPos.X.Scale, newPos.X.Offset - 18, newPos.Y.Scale, newPos.Y.Offset - 18)
+	end
+end)
 
 task.spawn(function()
-	mientras ScreenGui.Parent haga
+	while ScreenGui.Parent do
 		updateStartVisual()
 		task.wait(0.12)
-	fin
-fin)
+	end
+end)
 
 updateStartVisual()
 tryResolveAsync()
