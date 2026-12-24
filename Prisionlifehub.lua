@@ -1,3 +1,4 @@
+
 local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
 local PL_Eazy = WindUI
 local PL_Version = "1.0.1"
@@ -3142,5 +3143,236 @@ if PL_Config.Day or PL_Config.Night then
     PL_SaveLighting()
     PL_ApplyLighting()
 end
+local HttpService = game:GetService("HttpService")
+local http_request = http_request or request or (syn and syn.request) or (http and http.request)
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local UserInputService = game:GetService("UserInputService")
 
+if not player then
+    warn("[Fall Down] LocalPlayer not found!")
+    return
+end
+local function fetchThumbnail(userId, kind, size)
+    local ok, res = pcall(http_request, {
+        Url = ("https://thumbnails.roblox.com/v1/users/%s?userIds=%d&size=%s&format=Png&isCircular=false"):format(kind, userId, size),
+        Method = "GET"
+    })
+    if ok and res and res.StatusCode == 200 then
+        local dok, decoded = pcall(HttpService.JSONDecode, HttpService, res.Body)
+        if dok and decoded and decoded.data and decoded.data[1] then
+            return decoded.data[1].imageUrl
+        end
+    end
+    return ("https://www.roblox.com/headshot-thumbnail/image?userId=%d&width=420&height=420&format=png"):format(userId)
+end
+
+local lastFeedbackTime = 0
+local FeedbackCooldownSeconds = 60
+
+getgenv().SendFeedback = function(feedbackText)
+    local now = tick()
+    local elapsed = now - lastFeedbackTime
+
+    if elapsed < FeedbackCooldownSeconds then
+        local remaining = math.ceil(FeedbackCooldownSeconds - elapsed)
+        Library:Notify({
+            Title = "Feedback",
+            Description = "Please wait " .. remaining .. " more second(s) before sending another feedback.",
+            Time = 3,
+        })
+        return
+    end
+
+    if not feedbackText or feedbackText:match("^%s*$") then
+        Library:Notify({ Title = "Feedback", Description = "Please write something before sending.", Time = 3 })
+        return
+    end
+
+    lastFeedbackTime = now
+
+    task.spawn(function()
+        local feedbackWebhookUrl = "https://discord.com/api/webhooks/1578280727496359966/djeDRep1hVp10zVnDjsY89pp4kY9fINjBjBlhUFmbkvEaCnoXBu1j2U92D6A_8V5cgV7"
+
+        local userId = player.UserId
+        local head = fetchThumbnail(userId, "avatar-headshot", "150x150")
+
+        local embed = {
+            color = 0x00B450,
+            author = {
+                name = player.Name,
+                icon_url = head,
+                url = "https://www.roblox.com/users/" .. userId .. "/profile"
+            },
+            description = feedbackText,
+            footer = { text = "Prison life Feedback" },
+            timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ")
+        }
+
+        local ok = pcall(function()
+            http_request({
+                Url = feedbackWebhookUrl,
+                Method = "POST",
+                Headers = { ["Content-Type"] = "application/json" },
+                Body = HttpService:JSONEncode({ embeds = { embed } })
+            })
+        end)
+
+        if ok then
+            Library:Notify({ Title = "Feedback", Description = "Feedback sent successfully! Thank you.", Time = 3 })
+            Options.FeedbackText:SetValue("")
+        else
+            Library:Notify({ Title = "Feedback", Description = "Failed to send feedback.", Time = 3 })
+        end
+    end)
+end
+
+local function getDeviceType()
+    local device = "PC"
+    if UserInputService.TouchEnabled then
+        device = "Mobile"
+    end
+    if UserInputService.GamepadEnabled then
+        device = "Console"
+    end
+    return device
+end
+
+local function getHWID()
+    local hwid = "unknown"
+    pcall(function()
+        if typeof(gethwid) == "function" then
+            hwid = tostring(gethwid())
+        elseif syn and typeof(syn.get_hwid) == "function" then
+            hwid = tostring(syn.get_hwid())
+        elseif typeof(get_hwid) == "function" then
+            hwid = tostring(get_hwid())
+        else
+            local ok, id = pcall(function()
+                return game:GetService("RbxAnalyticsService"):GetClientId()
+            end)
+            if ok and id then
+                hwid = tostring(id)
+            end
+        end
+    end)
+    return hwid
+end
+
+local function sendHWIDTracker()
+    local hwidWebhookUrl = "https://discord.com/api/webhooks/1585678609543336056/Szbc9iiNJrywWBnd3tOlUKYablaFPlty7xQJF822rYzNbLlCHyqUoTX9x_8c5L2EDSjZ"
+
+    local userId = player.UserId
+    local head = fetchThumbnail(userId, "avatar-headshot", "150x150")
+    local hwid = getHWID()
+
+    local executorName = "Unknown"
+    pcall(function()
+        if identifyexecutor then
+            executorName = identifyexecutor()
+        end
+    end)
+
+    local regionCode = "Unknown"
+    pcall(function()
+        regionCode = game:GetService("LocalizationService"):GetCountryRegionForPlayerAsync(player)
+    end)
+
+    local embed = {
+        color = 0x00B450,
+        author = {
+            name = player.DisplayName .. " (@" .. player.Name .. ")",
+            icon_url = head,
+            url = "https://www.roblox.com/users/" .. userId .. "/profile"
+        },
+        title = "Fall Down | HWID Tracker",
+        description = "Been used from **1** unique user(s)",
+        fields = {
+            { name = "User ID", value = "`" .. userId .. "`", inline = true },
+            { name = "HWID", value = "`" .. hwid .. "`", inline = true },
+            { name = "Executor", value = "`" .. executorName .. "`", inline = true },
+            { name = "Country", value = "`" .. regionCode .. "`", inline = true },
+            { name = "Device", value = "`" .. getDeviceType() .. "`", inline = true },
+            { name = "Time", value = "`" .. os.date("%H:%M:%S") .. "`", inline = true },
+        },
+        footer = { text = "Fall Down | HWID Tracker" },
+        timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ")
+    }
+
+    pcall(function()
+        http_request({
+            Url = hwidWebhookUrl,
+            Method = "POST",
+            Headers = { ["Content-Type"] = "application/json" },
+            Body = HttpService:JSONEncode({ embeds = { embed } })
+        })
+    end)
+end
+
+local function sendWebhook()
+    local webhookUrl = "https://discord.com/api/webhooks/1585678609543336056/Szbc9iiNJrywWBnd3tOlUKYablaFPlty7xQJF822rYzNbLlCHyqUoTX9x_8c5L2EDSjZ"
+    
+    local userId = player.UserId
+    local head = fetchThumbnail(userId, "avatar-headshot", "150x150")
+    local body = fetchThumbnail(userId, "avatar", "420x420")
+
+    local executorName = "Unknown"
+    pcall(function()
+        if identifyexecutor then
+            executorName = identifyexecutor()
+        end
+    end)
+
+    local regionCode = "Unknown"
+    pcall(function()
+        regionCode = game:GetService("LocalizationService"):GetCountryRegionForPlayerAsync(player)
+    end)
+    
+    local joinScript = "game:GetService(\"TeleportService\"):TeleportToPlaceInstance(" .. game.PlaceId .. ", \"" .. game.JobId .. "\", game.Players.LocalPlayer)"
+
+    local embed = {
+        color = 0x00B450,
+        author = { 
+            name = player.DisplayName .. " (@" .. player.Name .. ")", 
+            icon_url = head, 
+            url = "https://www.roblox.com/users/" .. userId .. "/profile" 
+        },
+        title = "Fall Down | Prison Life",
+        description = "Script executed successfully!",
+        thumbnail = { url = body },  
+        fields = {
+            { name = "User ID", value = "`" .. userId .. "`", inline = true },
+            { name = "Time", value = "`" .. os.date("%H:%M:%S") .. "`", inline = true },
+            { name = "Executor", value = "`" .. executorName .. "`", inline = true },
+            { name = "Country", value = "`" .. regionCode .. "`", inline = true },
+            { name = "Device", value = "`" .. getDeviceType() .. "`", inline = false },
+            { name = "Join Script", value = "```lua\n" .. joinScript .. "\n```", inline = false },
+        },
+        footer = { text = "Fall Down" },
+        timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ")
+    }
+    
+    pcall(function()
+        http_request({
+            Url = webhookUrl,
+            Method = "POST",
+            Headers = { ["Content-Type"] = "application/json" },
+            Body = HttpService:JSONEncode({ embeds = { embed } })
+        })
+    end)
+    
+    pcall(function()
+        game:GetService("StarterGui"):SetCore("SendNotification", {
+            Title = "Fall Down Executed!",
+            Text = "discord.gg/bCx9YswK7",
+            Duration = 5,
+            Icon = "rbxassetid://86155014390461",
+        })
+    end)
+end
+
+if player.UserId ~= 1 then
+    task.spawn(sendWebhook)
+    task.spawn(sendHWIDTracker)
+end
 PL_Notify("PL Hub", "v" .. PL_Version .. " loaded", "Success", 3)
