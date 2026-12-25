@@ -1,15471 +1,2007 @@
----- NINE
-
-if _G.VisibleHubRunning then
-    warn("[Visible] Instancia previa detectada. Se recomienda rejoin si hay comportamiento errático.")
-end
-_G.VisibleHubRunning = false
--- Paleta estilo Ace Duels (gris pizarra, sin tonos morados)
-_G.__VisibleAce = {
-    card = Color3.fromRGB(13, 16, 20), hover = Color3.fromRGB(22, 25, 30),
-    line = Color3.fromRGB(48, 55, 65), dim = Color3.fromRGB(138, 142, 148),
-    accent = Color3.fromRGB(45, 125, 235), active = Color3.fromRGB(90, 165, 255),
-    pale = Color3.fromRGB(225, 235, 250), tab = Color3.fromRGB(7, 12, 22),
-    gradTop = Color3.fromRGB(12, 30, 58), gradBottom = Color3.fromRGB(5, 9, 16),
-    control = Color3.fromRGB(18, 21, 26), text = Color3.fromRGB(238, 238, 238),
-    panel = Color3.fromRGB(5, 6, 8),
-}
-_G.__VisibleHubMainOriginalPos = nil
-
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local UIS = game:GetService("UserInputService")
-local TS = game:GetService("TweenService")
-local Lighting = game:GetService("Lighting")
-local HS = game:GetService("HttpService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
-
-local LP = Players.LocalPlayer
-if not LP then
-    local _lpConn
-    _lpConn = Players.PlayerAdded:Connect(function(p) LP = p end)
-    local _t0 = tick()
-    while not LP and tick() - _t0 < 15 do task.wait(0.1) end
-    if _lpConn then _lpConn:Disconnect() end
-end
-if not LP then
-    warn("[Visible] LocalPlayer no disponible en 15s. Abortando.")
-    return
-end
-
-local pgui = LP:WaitForChild("PlayerGui", 20)
-if not pgui then
-    warn("[Visible] PlayerGui no cargó en 20s. Abortando.")
-    return
-end
-
-local camera = Workspace.CurrentCamera
-
-local SoundService = game:GetService("SoundService")
-
-local mvpFullRedrumSound = nil
-local mvpMusicRequest = 0
-local mvpMusicRefreshers = {}
-
-local function stopMVPFullRedrum()
-    mvpMusicRequest = mvpMusicRequest + 1
-    if mvpFullRedrumSound then
-        pcall(function() mvpFullRedrumSound:Stop() end)
-        pcall(function() mvpFullRedrumSound:Destroy() end)
-        mvpFullRedrumSound = nil
-    end
-end
-
-
-_G.VisibleHubRunning = true
-_G.VisibleHubSession = (_G.VisibleHubSession or 0) + 1
-local _mySession = _G.VisibleHubSession
-
--- ===== VISIBLE STYLE: panel normal (bordes blancos) + tema NAVIDAD + intro de Santa =====
--- (solo apariencia; no toca la lógica de los botones)
-_G.VisibleXmasEnabled = false
-
-do
-    local TSv = game:GetService("TweenService")
-    local RSv = game:GetService("RunService")
-    local WHITE = Color3.fromRGB(255, 255, 255)
-    local BLACK = Color3.fromRGB(0, 0, 0)
-    local RED = Color3.fromRGB(214, 40, 57)
-
-    local BULBS = {
-        Color3.fromRGB(255, 255, 255), Color3.fromRGB(34, 170, 90), Color3.fromRGB(130, 80, 40),
-        Color3.fromRGB(230, 40, 50), Color3.fromRGB(255, 205, 60), Color3.fromRGB(95, 105, 115),
-        Color3.fromRGB(90, 225, 120), Color3.fromRGB(255, 120, 205), Color3.fromRGB(135, 135, 140),
-    }
-
-    -- rayas tipo bastón de caramelo (rojo / blanco)
-    local candyPoints = {}
-    local STRIPES = 8
-    for i = 0, STRIPES - 1 do
-        local c = (i % 2 == 0) and RED or WHITE
-        local t0 = i / STRIPES + (i > 0 and 0.002 or 0)
-        local t1 = (i + 1) / STRIPES - (i < STRIPES - 1 and 0.002 or 0)
-        table.insert(candyPoints, ColorSequenceKeypoint.new(t0, c))
-        table.insert(candyPoints, ColorSequenceKeypoint.new(t1, c))
-    end
-    local CANDY = ColorSequence.new(candyPoints)
-
-    local STATE = setmetatable({}, {__mode = "k"})
-
-    local function round(o, px)
-        local c = Instance.new("UICorner")
-        c.CornerRadius = px and UDim.new(0, px) or UDim.new(0.5, 0)
-        c.Parent = o
-        return c
-    end
-
-    local function box(parent, size, pos, color, z, px)
-        local f = Instance.new("Frame")
-        f.Size = size; f.Position = pos
-        f.BackgroundColor3 = color
-        f.BorderSizePixel = 0
-        f.ZIndex = z or 12
-        f.Parent = parent
-        if px ~= nil then round(f, px ~= 0 and px or nil) end
-        return f
-    end
-
-    local BULB_POS = {
-        {0.50, 0.00}, {0.88, 0.12}, {1.00, 0.50}, {0.88, 0.88},
-        {0.50, 1.00}, {0.12, 0.88}, {0.00, 0.50}, {0.12, 0.12},
-    }
-
-    local function decorate(btn)
-        if not btn or STATE[btn] then return STATE[btn] end
-        local st = {bulbs = {}, shift = math.random(0, #BULBS - 1)}
-        STATE[btn] = st
-
-        -- borde principal
-        local stroke = Instance.new("UIStroke")
-        stroke.Name = "VisibleStroke"
-        stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-        stroke.Color = WHITE
-        stroke.Thickness = 1.5
-        stroke.Transparency = 0.55
-        stroke.Parent = btn
-        local grad = Instance.new("UIGradient")
-        grad.Name = "CandyGrad"
-        grad.Color = CANDY
-        grad.Enabled = false
-        grad.Parent = stroke
-        st.stroke, st.grad = stroke, grad
-
-        -- resplandor (solo activo)
-        local glow = Instance.new("Frame")
-        glow.Name = "VisibleGlow"
-        glow.AnchorPoint = Vector2.new(0.5, 0.5)
-        glow.Position = UDim2.fromScale(0.5, 0.5)
-        glow.Size = UDim2.new(1, 8, 1, 8)
-        glow.BackgroundTransparency = 1
-        glow.BorderSizePixel = 0
-        glow.ZIndex = 9
-        glow.Visible = false
-        glow.Parent = btn
-        round(glow, 14)
-        local gs = Instance.new("UIStroke")
-        gs.Color = WHITE; gs.Thickness = 3.2; gs.Transparency = 0.25
-        gs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-        gs.Parent = glow
-        st.glow, st.glowStroke = glow, gs
-
-        -- decoración navideña
-        local deco = Instance.new("Frame")
-        deco.Name = "XmasDeco"
-        deco.Size = UDim2.fromScale(1, 1)
-        deco.BackgroundTransparency = 1
-        deco.ZIndex = 12
-        deco.Visible = false
-        deco.Parent = btn
-        st.deco = deco
-
-        for i, p in ipairs(BULB_POS) do
-            local b = Instance.new("Frame")
-            b.Name = "Bulb" .. i
-            b.AnchorPoint = Vector2.new(0.5, 0.5)
-            b.Size = UDim2.fromOffset(9, 9)
-            b.Position = UDim2.fromScale(p[1], p[2])
-            b.BackgroundColor3 = BULBS[((i + st.shift) % #BULBS) + 1]
-            b.BorderSizePixel = 0
-            b.ZIndex = 13
-            b.Parent = deco
-            round(b)
-            local bs = Instance.new("UIStroke")
-            bs.Color = Color3.fromRGB(40, 40, 45); bs.Thickness = 1; bs.Transparency = 0.2
-            bs.Parent = b
-            st.bulbs[i] = b
-        end
-
-        return st
-    end
-
-    local function style(btn, active)
-        if not btn or not btn.Parent then return end
-        local st = STATE[btn] or decorate(btn)
-        local spec = visibleBtnStyleSpec()
-        local corner = btn:FindFirstChildOfClass("UICorner")
-        if corner then corner.CornerRadius = UDim.new(0, spec.radius) end
-        btn.BackgroundTransparency = spec.trans
-        btn.BackgroundColor3 = (active or spec.alwaysGrad) and spec.onBg or Color3.fromRGB(0, 0, 0)
-        local g = btn:FindFirstChild("BtnGrad")
-        if g then
-            g.Rotation = 90
-            if spec.alwaysGrad and not active then
-                g.Color = ColorSequence.new(spec.offTop, spec.offBot)
-            else
-                g.Color = ColorSequence.new(spec.onTop, spec.onBot)
-            end
-            g.Enabled = (active == true) or spec.alwaysGrad == true
-        end
-        -- brillo superior (solo estilo negro brillante)
-        local gloss = btn:FindFirstChild("BtnGloss")
-        if spec.gloss and not gloss then
-            gloss = Instance.new("Frame")
-            gloss.Name = "BtnGloss"
-            gloss.Position = UDim2.fromOffset(3, 2)
-            gloss.Size = UDim2.new(1, -6, 0.48, 0)
-            gloss.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-            gloss.BorderSizePixel = 0
-            gloss.ZIndex = 10
-            gloss.Active = false
-            gloss.Parent = btn
-            local gc = Instance.new("UICorner"); gc.CornerRadius = UDim.new(0, math.max(spec.radius - 3, 2)); gc.Parent = gloss
-            local gg = Instance.new("UIGradient"); gg.Rotation = 90
-            gg.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(1, 1)})
-            gg.Parent = gloss
-        end
-        if gloss then
-            gloss.Visible = (spec.gloss == true) and (active == true or not spec.glossOnlyOn)
-            local gcr = gloss:FindFirstChildOfClass("UICorner")
-            if gcr then gcr.CornerRadius = UDim.new(0, math.max(spec.radius - 3, 2)) end
-        end
-        local tint = btn:FindFirstChild("ActiveTint")
-        if tint then tint.BackgroundTransparency = 1 end
-        local bgImg = btn:FindFirstChild("StealBgImage")
-        if bgImg then bgImg.ImageTransparency = 1 end
-        local txtCol = active and (spec.txtOn or Color3.fromRGB(14, 14, 16)) or (spec.txtOff or Color3.fromRGB(150, 150, 156))
-        local label = btn:FindFirstChild("TextLabel")
-        if label then
-            label.TextColor3 = txtCol
-            label.TextSize = spec.txtSize or 10
-            if spec.font then label.Font = spec.font; label.TextWrapped = true; label.TextStrokeTransparency = 1 end
-            if btn.Name == "AutoLeft" or btn.Name == "AutoRight" then
-                if spec.noGlyph then
-                    label.Position = UDim2.fromOffset(4, 0); label.Size = UDim2.new(1, -8, 1, 0)
-                else
-                    label.Position = UDim2.fromOffset(4, 20); label.Size = UDim2.new(1, -8, 1, -24)
-                end
-            end
-        end
-        local glyph = btn:FindFirstChild("Glyph")
-        if glyph then glyph.TextColor3 = txtCol; glyph.Visible = not spec.noGlyph end
-        local status = btn:FindFirstChild("Status")
-        if status then
-            status.TextColor3 = txtCol
-            status.Text = active and "ON" or "OFF"
-        end
-        st.deco.Visible = false
-        st.grad.Enabled = false
-        st.stroke.Color = active and spec.onStroke or spec.offStroke
-        st.stroke.Thickness = spec.thick
-        st.stroke.Transparency = active and spec.tOn or spec.tOff
-        st.glow.Visible = false
-        if st.pulse then pcall(function() st.pulse:Cancel() end); st.pulse = nil end
-    end
-    _G.__VisibleXmasDecorate = decorate
-    _G.__VisibleMakeHat = makeHat
-    _G.__VisibleBtnStyle = style
-    _G.__VisibleXmasApply = function(on)
-        _G.VisibleXmasEnabled = false
-        for btn in pairs(STATE) do
-            if btn.Parent then
-                style(btn, btn:GetAttribute("MobActive") == true)
-            end
-        end
-    end
-
-    -- ===== EXTRAS NAVIDEÑOS: panel principal, bordes y toggles del panel normal =====
-    local EXTRA_STROKES = {}
-    local EXTRA_ROWS = setmetatable({}, {__mode = "k"})
-    local MAIN_ST = nil
-    local function xmasOn() return _G.VisibleXmasEnabled ~= false end
-
-    local function bulbDot(parent, pos, size, color, z)
-        local b = Instance.new("Frame")
-        b.AnchorPoint = Vector2.new(0.5, 0.5)
-        b.Size = UDim2.fromOffset(size, size)
-        b.Position = pos
-        b.BackgroundColor3 = color
-        b.BorderSizePixel = 0
-        b.ZIndex = z
-        b.Parent = parent
-        round(b)
-        local bs = Instance.new("UIStroke")
-        bs.Color = Color3.fromRGB(30, 30, 34); bs.Thickness = 1; bs.Transparency = 0.2
-        bs.Parent = b
-        return b
-    end
-
-    local function candyStroke(stroke, xThick, xTrans)
-        if not stroke then return nil end
-        local old = stroke:FindFirstChild("CandyGrad")
-        if old then old:Destroy() end
-        local grad = Instance.new("UIGradient")
-        grad.Name = "CandyGrad"
-        grad.Color = CANDY
-        grad.Enabled = false
-        grad.Parent = stroke
-        local rec = {stroke = stroke, grad = grad, color = stroke.Color, thick = stroke.Thickness,
-            trans = stroke.Transparency, xThick = xThick or 2.6, xTrans = xTrans or 0}
-        table.insert(EXTRA_STROKES, rec)
-        return rec
-    end
-
-    local function applyStrokeRec(rec)
-        if not (rec and rec.stroke and rec.stroke.Parent) then return false end
-        if xmasOn() then
-            rec.grad.Enabled = false
-            rec.stroke.Color = WHITE
-            rec.stroke.Thickness = 0
-            rec.stroke.Transparency = 1
-        else
-            rec.grad.Enabled = false
-            rec.stroke.Color = WHITE
-            rec.stroke.Thickness = 0
-            rec.stroke.Transparency = 1
-        end
-        return true
-    end
-
-    local function makeHat(parent, pos, z, rot)
-        local hat = Instance.new("Frame")
-        hat.Name = "SantaHat"
-        hat.BackgroundTransparency = 1
-        hat.Size = UDim2.fromOffset(40, 34)
-        hat.Position = pos
-        hat.Rotation = rot or -14
-        hat.ZIndex = z
-        hat.Parent = parent
-        box(hat, UDim2.fromOffset(26, 20), UDim2.fromOffset(7, 6), RED, z, 9)
-        box(hat, UDim2.fromOffset(18, 14), UDim2.fromOffset(12, -1), Color3.fromRGB(190, 30, 48), z, 7)
-        local tip = box(hat, UDim2.fromOffset(15, 13), UDim2.fromOffset(24, 0), RED, z, 6)
-        tip.Rotation = 28
-        box(hat, UDim2.fromOffset(11, 11), UDim2.fromOffset(31, 3), WHITE, z + 1, 0)
-        box(hat, UDim2.fromOffset(38, 11), UDim2.fromOffset(0, 19), WHITE, z, 6)
-        return hat
-    end
-
-    local MAIN_BULB_POS = {}
-    for i = 1, 9 do
-        local f = i / 10
-        table.insert(MAIN_BULB_POS, UDim2.new(f, 0, 0, 3))
-        table.insert(MAIN_BULB_POS, UDim2.new(f, 0, 1, -3))
-    end
-    for i = 1, 8 do
-        local f = 0.06 + i * 0.1
-        table.insert(MAIN_BULB_POS, UDim2.new(0, 3, f, 0))
-        table.insert(MAIN_BULB_POS, UDim2.new(1, -3, f, 0))
-    end
-    local ROW_BULB_POS = {
-        UDim2.new(0.16, 0, 0, 0), UDim2.new(0.5, 0, 0, 0), UDim2.new(0.84, 0, 0, 0),
-        UDim2.new(0.16, 0, 1, 0), UDim2.new(0.5, 0, 1, 0), UDim2.new(0.84, 0, 1, 0),
-    }
-
-    local function layer(parent, name, z)
-        local f = Instance.new("Frame")
-        f.Name = name
-        f.Size = UDim2.fromScale(1, 1)
-        f.BackgroundTransparency = 1
-        f.BorderSizePixel = 0
-        f.ZIndex = z
-        f.Visible = false
-        f.Parent = parent
-        return f
-    end
-
-    -- panel principal: fondo nocturno con nieve + luces en el borde + borde de bastón + gorro
-    local function decorateMain(main, border, veil)
-        if not main then return end
-        if MAIN_ST and MAIN_ST.main == main then return end
-        local st = {main = main, veil = veil, bulbs = {}, flakes = {}, shift = math.random(0, #BULBS - 1)}
-        MAIN_ST = st
-        local corner = main:FindFirstChildOfClass("UICorner")
-        local cr = corner and corner.CornerRadius.Offset or 20
-
-        local bgFrame = layer(main, "XmasBg", 1)
-        bgFrame.BackgroundTransparency = 0
-        bgFrame.BackgroundColor3 = WHITE
-        round(bgFrame, cr)
-        local g = Instance.new("UIGradient")
-        g.Rotation = 90
-        g.Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(6, 10, 26)),
-            ColorSequenceKeypoint.new(0.6, Color3.fromRGB(14, 40, 58)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 52, 38)),
-        })
-        g.Parent = bgFrame
-        for i = 1, 16 do
-            local sz = math.random(2, 3)
-            local star = Instance.new("Frame")
-            star.Size = UDim2.fromOffset(sz, sz)
-            star.Position = UDim2.fromScale(math.random(), math.random() * 0.6)
-            star.BackgroundColor3 = WHITE
-            star.BackgroundTransparency = 0.25 + math.random() * 0.5
-            star.BorderSizePixel = 0
-            star.Parent = bgFrame
-            round(star)
-        end
-        for i = 0, 4 do
-            local m = Instance.new("Frame")
-            m.AnchorPoint = Vector2.new(0.5, 1)
-            m.Size = UDim2.fromOffset(90, 44)
-            m.Position = UDim2.new((i + 0.5) / 5, 0, 1, 14)
-            m.BackgroundColor3 = Color3.fromRGB(235, 243, 255)
-            m.BackgroundTransparency = 0.3
-            m.BorderSizePixel = 0
-            m.Parent = bgFrame
-            round(m)
-        end
-        st.bgFrame = bgFrame
-
-        local flakeLayer = layer(main, "XmasSnow", 3)
-        for i = 1, 20 do
-            local s = math.random(2, 5)
-            local f = Instance.new("Frame")
-            f.Size = UDim2.fromOffset(s, s)
-            f.BackgroundColor3 = WHITE
-            f.BackgroundTransparency = 0.15 + math.random() * 0.4
-            f.BorderSizePixel = 0
-            f.Parent = flakeLayer
-            round(f)
-            st.flakes[i] = {f = f, x = math.random(), speed = 0.05 + math.random() * 0.07,
-                phase = math.random() * 6.28, off = math.random()}
-        end
-        st.flakeLayer = flakeLayer
-
-        local light = layer(main, "XmasLights", 5)
-        for i, p in ipairs(MAIN_BULB_POS) do
-            st.bulbs[i] = bulbDot(light, p, 7, BULBS[((i + st.shift) % #BULBS) + 1], 1)
-        end
-        st.light = light
-
-        st.hat = nil -- sin gorro en los botones/paneles
-
-        local rec = candyStroke(border, 3, 0)
-        applyStrokeRec(rec)
-    end
-
-    local function refreshMain()
-        local st = MAIN_ST
-        if not st or not st.main.Parent then return end
-        local on = xmasOn()
-        -- El fondo normal no se mezcla con Navidad: cada modo tiene su propia apariencia.
-        local normalImage = st.main:FindFirstChild("BackgroundImage")
-        if normalImage then
-            normalImage.Visible = not on
-            normalImage.ImageTransparency = (not on and normalImage.Image ~= "") and 0 or 1
-        end
-        st.bgFrame.Visible = on
-        st.bgFrame.BackgroundTransparency = 0
-        st.flakeLayer.Visible = on
-        st.light.Visible = on
-        if st.hat then st.hat.Visible = on end
-        if st.veil and st.veil.Parent then st.veil.BackgroundTransparency = 1 end
-    end
-
-    -- filas de toggles del panel normal: mismo estilo que los botones flotantes
-    local function decorateRow(row)
-        if not row then return nil end
-        if EXTRA_ROWS[row] then return EXTRA_ROWS[row] end
-        local stroke = row:FindFirstChildOfClass("UIStroke")
-        if not stroke then return nil end
-        local st = {stroke = stroke, bulbs = {}, shift = math.random(0, #BULBS - 1)}
-        EXTRA_ROWS[row] = st
-        row:SetAttribute("VisibleToggle", true)
-
-        local grad = Instance.new("UIGradient")
-        grad.Name = "CandyGrad"
-        grad.Color = CANDY
-        grad.Enabled = false
-        grad.Parent = stroke
-        st.grad = grad
-
-        local tint = Instance.new("Frame")
-        tint.Name = "ActiveTint"
-        tint.Size = UDim2.fromScale(1, 1)
-        tint.BackgroundColor3 = WHITE
-        tint.BackgroundTransparency = 1
-        tint.BorderSizePixel = 0
-        tint.ZIndex = 7
-        tint.Parent = row
-        round(tint, 12)
-        st.tint = tint
-
-        local glow = Instance.new("Frame")
-        glow.Name = "VisibleGlow"
-        glow.AnchorPoint = Vector2.new(0.5, 0.5)
-        glow.Position = UDim2.fromScale(0.5, 0.5)
-        glow.Size = UDim2.new(1, 4, 1, 4)
-        glow.BackgroundTransparency = 1
-        glow.BorderSizePixel = 0
-        glow.ZIndex = 6
-        glow.Visible = false
-        glow.Parent = row
-        round(glow, 14)
-        local gs = Instance.new("UIStroke")
-        gs.Color = WHITE; gs.Thickness = 3; gs.Transparency = 0.25
-        gs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-        gs.Parent = glow
-        st.glow, st.glowStroke = glow, gs
-
-        local light = layer(row, "XmasRowLights", 11)
-        for i, p in ipairs(ROW_BULB_POS) do
-            st.bulbs[i] = bulbDot(light, p, 6, BULBS[((i + st.shift) % #BULBS) + 1], 1)
-        end
-        st.light = light
-        return st
-    end
-
-    local function rowStyle(row, active)
-        local st = EXTRA_ROWS[row]
-        if not st or not row.Parent then return end
-        local xmas = xmasOn()
-        local stroke = st.stroke
-        -- Las filas también mantienen el mismo tamaño y borde al cambiar de modo.
-        local ACE = _G.__VisibleAce
-        local corner = row:FindFirstChildOfClass("UICorner")
-        if corner then corner.CornerRadius = UDim.new(0, 16) end
-        row.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-        row.BackgroundTransparency = 0.03
-        st.light.Visible = false
-        if xmas then
-            for i, bulb in ipairs(st.bulbs) do
-                bulb.BackgroundColor3 = BULBS[((i + st.shift) % #BULBS) + 1]
-                local bs = bulb:FindFirstChildOfClass("UIStroke")
-                if bs then bs.Color = Color3.fromRGB(30, 30, 34) end
-            end
-        end
-        -- Activación MVP: el estado lo muestra la pastilla ON/OFF, no un borde brillante.
-        st.grad.Enabled = false
-        stroke.Color = Color3.fromRGB(215, 219, 230)
-        stroke.Thickness = 1.2
-        stroke.Transparency = 0.6
-        local accentBar = row:FindFirstChild("AccentBar")
-        if accentBar then accentBar.BackgroundTransparency = active and 0 or 1 end
-        st.tint.BackgroundColor3 = BLACK
-        st.tint.BackgroundTransparency = 1
-        st.glow.Visible = false
-        if st.pulse then pcall(function() st.pulse:Cancel() end); st.pulse = nil end
-    end
-
-    local function refreshExtras()
-        for i = #EXTRA_STROKES, 1, -1 do
-            if not applyStrokeRec(EXTRA_STROKES[i]) then table.remove(EXTRA_STROKES, i) end
-        end
-        refreshMain()
-        for row in pairs(EXTRA_ROWS) do
-            if row.Parent then rowStyle(row, row:GetAttribute("MVPActive") == true) end
-        end
-    end
-
-    local snowAcc = 0
-    local function tickExtra(dt, rot, blink, step)
-        for i = #EXTRA_STROKES, 1, -1 do
-            local rec = EXTRA_STROKES[i]
-            if rec.stroke and rec.stroke.Parent then
-                if rec.grad.Enabled then
-                    rec.grad.Rotation = rot
-                    if blink and rec.stroke.Color ~= WHITE then rec.stroke.Color = WHITE end
-                end
-            else
-                table.remove(EXTRA_STROKES, i)
-            end
-        end
-        local m = MAIN_ST
-        if m and m.main.Parent and m.main.Visible and m.light.Visible then
-            if blink then
-                for i, b in ipairs(m.bulbs) do
-                    b.BackgroundColor3 = BULBS[((i + m.shift + step) % #BULBS) + 1]
-                end
-            end
-            snowAcc = snowAcc + dt
-            if snowAcc >= 1 / 30 then
-                snowAcc = 0
-                local t = os.clock()
-                for _, fl in ipairs(m.flakes) do
-                    local y = ((t * fl.speed + fl.off) % 1.1) - 0.05
-                    local x = fl.x + math.sin(t * 0.8 + fl.phase) * 0.025
-                    fl.f.Position = UDim2.fromScale(x, y)
-                end
-            end
-        end
-        for row, st in pairs(EXTRA_ROWS) do
-            local page = row.Parent
-            if page and page:IsA("GuiObject") and page.Visible then
-                if st.grad.Enabled then st.grad.Rotation = rot end
-                if blink and st.light.Visible then
-                    for i, b in ipairs(st.bulbs) do
-                        b.BackgroundColor3 = BULBS[((i + st.shift + step) % #BULBS) + 1]
-                    end
-                end
-            end
-        end
-    end
-
-    _G.__VisibleXmasApply = function(on)
-        _G.VisibleXmasEnabled = false
-        for btn in pairs(STATE) do
-            if btn.Parent then
-                style(btn, btn:GetAttribute("MobActive") == true)
-            end
-        end
-        refreshExtras()
-        if applyMainBackground then pcall(applyMainBackground) end
-        if applyBackgroundMode then pcall(applyBackgroundMode, backgroundMode) end
-        if applyStealBackground then pcall(applyStealBackground, stealBgIndex) end
-        if _G.__VisibleScriptNameHat then _G.__VisibleScriptNameHat.Visible = (_G.VisibleXmasEnabled ~= false) end
-        if _G.__VisibleMiniHat then _G.__VisibleMiniHat.Visible = (_G.VisibleXmasEnabled ~= false) end
-        if MVPUI.speedValueLabel and MVPUI.speedValueLabel.Parent then
-            MVPUI.speedValueLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-        end
-    end
-    _G.__VisibleXmasMain = function(main, border, veil) decorateMain(main, border, veil); refreshMain() end
-    _G.__VisibleXmasMainRefresh = refreshMain
-    _G.__VisibleXmasStroke = function(stroke, xThick, xTrans) applyStrokeRec(candyStroke(stroke, xThick, xTrans)) end
-    _G.__VisibleXmasRow = function(row)
-        local st = decorateRow(row)
-        if st then rowStyle(row, row:GetAttribute("MVPActive") == true) end
-    end
-    _G.__VisibleRowStyle = function(row, active) rowStyle(row, active) end
-
-    -- luces parpadeando + rayas del borde girando
-    if _G.__VisibleXmasConn then pcall(function() _G.__VisibleXmasConn:Disconnect() end) end
-    local acc = 0
-    local step = 0
-    _G.__VisibleXmasConn = RSv.Heartbeat:Connect(function(dt)
-        if _G.VisibleXmasEnabled == false then return end
-        acc = acc + dt
-        local rot = (os.clock() * 45) % 360
-        local blink = false
-        if acc >= 0.5 then acc = 0; step = step + 1; blink = true end
-        for btn, st in pairs(STATE) do
-            if btn.Parent and st.deco.Visible then
-                if st.grad.Enabled then st.grad.Rotation = rot end
-                if blink then
-                    for i, b in ipairs(st.bulbs) do
-                        b.BackgroundColor3 = BULBS[((i + st.shift + step) % #BULBS) + 1]
-                    end
-                end
-            end
-        end
-        tickExtra(dt, rot, blink, step)
-    end)
-end
-
--- ===== EXTRAS v5: granizo en pantalla + bases navideñas + sonido de la intro =====
-do
-    local function xmasOn() return _G.VisibleXmasEnabled ~= false end
-    if _G.VisibleHailEnabled == nil then _G.VisibleHailEnabled = true end
-
-    -- ---------- GRANIZO (cae por toda la pantalla; no bloquea clics) ----------
-    local hailGui = nil
-    local hail = {}
-    local HAIL_COUNT = 70
-
-    local function buildHail()
-        pcall(function() local o = pgui:FindFirstChild("VisibleHail"); if o then o:Destroy() end end)
-        local g = Instance.new("ScreenGui")
-        g.Name = "VisibleHail"
-        g.ResetOnSpawn = false
-        g.IgnoreGuiInset = true
-        g.DisplayOrder = 400
-        g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-        g.Parent = pgui
-        hailGui = g
-        hail = {}
-        for i = 1, HAIL_COUNT do
-            local sz = math.random(3, 7)
-            local f = Instance.new("Frame")
-            f.Size = UDim2.fromOffset(sz, sz)
-            f.BackgroundColor3 = Color3.fromRGB(math.random(210, 245), math.random(232, 250), 255)
-            f.BackgroundTransparency = 0.1 + math.random() * 0.3
-            f.BorderSizePixel = 0
-            f.Active = false
-            f.Parent = g
-            local c = Instance.new("UICorner")
-            c.CornerRadius = UDim.new(1, 0)
-            c.Parent = f
-            hail[i] = {
-                f = f, x = math.random() * 1.15, y = math.random(),
-                vy = 0.9 + math.random() * 0.8,          -- fracción de pantalla por segundo (rápido)
-                vx = -(0.10 + math.random() * 0.12),     -- cae en diagonal
-            }
-        end
-    end
-
-    if _G.__VisibleHailConn then pcall(function() _G.__VisibleHailConn:Disconnect() end) end
-    _G.__VisibleHailConn = RunService.Heartbeat:Connect(function(dt)
-        if _mySession ~= _G.VisibleHubSession then
-            if _G.__VisibleHailConn then _G.__VisibleHailConn:Disconnect(); _G.__VisibleHailConn = nil end
-            if hailGui then pcall(function() hailGui:Destroy() end); hailGui = nil end
-            return
-        end
-        local on = xmasOn() and _G.VisibleHailEnabled ~= false
-        if not on then
-            if hailGui and hailGui.Enabled then hailGui.Enabled = false end
-            return
-        end
-        if not (hailGui and hailGui.Parent) then buildHail() end
-        if not hailGui.Enabled then hailGui.Enabled = true end
-        if dt > 0.05 then dt = 0.05 end
-        for i = 1, #hail do
-            local d = hail[i]
-            d.y = d.y + d.vy * dt
-            d.x = d.x + d.vx * dt
-            if d.y > 1.03 or d.x < -0.06 then
-                d.y = -0.04
-                d.x = math.random() * 1.15
-            end
-            d.f.Position = UDim2.fromScale(d.x, d.y)
-        end
-    end)
-
-    -- ---------- BASES NAVIDEÑAS (solo visual, solo en tu cliente) ----------
-    local PLOT_COLORS = {
-        Color3.fromRGB(230, 40, 50), Color3.fromRGB(255, 255, 255), Color3.fromRGB(34, 170, 90),
-        Color3.fromRGB(255, 205, 60), Color3.fromRGB(90, 160, 255),
-    }
-    local SNOW_COLOR = Color3.fromRGB(236, 244, 255)
-    local decoRoot = nil
-    local decorated = setmetatable({}, {__mode = "k"})
-
-    local function getDecoRoot()
-        if decoRoot and decoRoot.Parent then return decoRoot end
-        pcall(function() local o = Workspace:FindFirstChild("VisibleXmasDeco"); if o then o:Destroy() end end)
-        decoRoot = Instance.new("Folder")
-        decoRoot.Name = "VisibleXmasDeco"
-        decoRoot.Parent = Workspace
-        return decoRoot
-    end
-
-    local function mkPart(parent, name, size, cf, color, shape, material)
-        local p = Instance.new("Part")
-        p.Name = name
-        p.Anchored = true
-        p.CanCollide = false
-        p.CanTouch = false
-        p.CanQuery = false
-        p.CastShadow = false
-        p.Size = size
-        p.Color = color
-        p.Material = material or Enum.Material.SmoothPlastic
-        if shape then p.Shape = shape end
-        p.CFrame = cf
-        p.Parent = parent
-        return p
-    end
-
-    local function restoreFloors(rec)
-        for _, fl in ipairs(rec.floors or {}) do
-            if fl.part and fl.part.Parent then
-                pcall(function() fl.part.Color = fl.color; fl.part.Material = fl.mat end)
-            end
-        end
-        rec.floors = {}
-    end
-
-    local function undecoratePlot(plot, rec)
-        restoreFloors(rec)
-        if rec.folder then pcall(function() rec.folder:Destroy() end) end
-        decorated[plot] = nil
-    end
-
-    local function decoratePlot(plot)
-        if not plot:IsA("Model") then return end
-        local okb, cf, size = pcall(function() return plot:GetBoundingBox() end)
-        if not okb or not cf or not size then return end
-        local rec = {bulbs = {}, floors = {}}
-        decorated[plot] = rec
-        local folder = Instance.new("Folder")
-        folder.Name = "Plot_" .. plot.Name
-        folder.Parent = getDecoRoot()
-        rec.folder = folder
-
-        -- suelo nevado (solo piezas grandes y planas directamente dentro de la base)
-        for _, d in ipairs(plot:GetChildren()) do
-            if d:IsA("BasePart") and d.Size.X > 18 and d.Size.Z > 18 and d.Size.Y < 8 and d.Transparency < 0.9 then
-                table.insert(rec.floors, {part = d, color = d.Color, mat = d.Material})
-                pcall(function() d.Color = SNOW_COLOR; d.Material = Enum.Material.Snow end)
-            end
-        end
-
-        -- guirnalda de luces alrededor de la base
-        local hx, hz = size.X / 2 - 1, size.Z / 2 - 1
-        if hx < 4 or hz < 4 then return end
-        local y = -size.Y / 2 + 2.5
-        local perimeter = 4 * (hx + hz)
-        local step = math.max(5, perimeter / 110)
-        local n = 0
-        local function bulb(lx, lz)
-            n = n + 1
-            local p = mkPart(folder, "Bulb", Vector3.new(0.9, 0.9, 0.9), cf * CFrame.new(lx, y, lz),
-                PLOT_COLORS[(n % #PLOT_COLORS) + 1], Enum.PartType.Ball, Enum.Material.Neon)
-            table.insert(rec.bulbs, p)
-        end
-        local x = -hx
-        while x <= hx do bulb(x, -hz); bulb(x, hz); x = x + step end
-        local z = -hz + step
-        while z < hz do bulb(-hx, z); bulb(hx, z); z = z + step end
-
-        -- bastones de caramelo en las 4 esquinas
-        for _, c in ipairs({{-hx, -hz}, {hx, -hz}, {-hx, hz}, {hx, hz}}) do
-            for seg = 0, 6 do
-                mkPart(folder, "Cane", Vector3.new(1, 0.75, 0.75),
-                    cf * CFrame.new(c[1], -size.Y / 2 + 0.5 + seg, c[2]) * CFrame.Angles(0, 0, math.pi / 2),
-                    (seg % 2 == 0) and Color3.fromRGB(220, 35, 50) or Color3.fromRGB(255, 255, 255),
-                    Enum.PartType.Cylinder)
-            end
-            mkPart(folder, "CaneTop", Vector3.new(1.4, 1.4, 1.4),
-                cf * CFrame.new(c[1], -size.Y / 2 + 7.8, c[2]), Color3.fromRGB(255, 205, 60),
-                Enum.PartType.Ball, Enum.Material.Neon)
-        end
-    end
-
-    local function clearAllPlots()
-        for plot, rec in pairs(decorated) do undecoratePlot(plot, rec) end
-        if decoRoot then pcall(function() decoRoot:Destroy() end); decoRoot = nil end
-    end
-
-    task.spawn(function()
-        local step = 0
-        while _mySession == _G.VisibleHubSession do
-            local ok = pcall(function()
-                if xmasOn() then
-                    local plots = Workspace:FindFirstChild("Plots")
-                    if plots then
-                        for _, plot in ipairs(plots:GetChildren()) do
-                            if not decorated[plot] then decoratePlot(plot) end
-                        end
-                    end
-                    step = step + 1
-                    for plot, rec in pairs(decorated) do
-                        if not plot.Parent then
-                            undecoratePlot(plot, rec)
-                        else
-                            for i, b in ipairs(rec.bulbs) do
-                                b.Color = PLOT_COLORS[((i + step) % #PLOT_COLORS) + 1]
-                            end
-                        end
-                    end
-                else
-                    if next(decorated) ~= nil or decoRoot then clearAllPlots() end
-                end
-            end)
-            task.wait(ok and 0.5 or 2)
-        end
-        pcall(clearAllPlots)
-    end)
-
-    -- ---------- SONIDO DE NAVIDAD EN LA INTRO ----------
-    -- Orden: 1) archivo local "visible_xmas_intro.mp3/.ogg" en la carpeta workspace del executor
-    --        2) descarga de _G.VisibleXmasIntroSoundUrl (por defecto: "Jingle Bells (Calm)" de Kevin MacLeod, CC BY 3.0)
-    --        3) _G.VisibleXmasIntroSoundId (id numérico de Roblox) si lo defines
-    local DEFAULT_URL = "https://upload.wikimedia.org/wikipedia/commons/8/8a/Jingle_Bells_%28Calm%29_%28ISRC_USUAN1100188%29.mp3"
-    _G.__VisibleXmasIntroSound = function(introGui)
-        task.spawn(function()
-            local loader = getcustomasset or getsynasset
-            local id = nil
-            local function looksAudio(data)
-                return type(data) == "string" and #data > 2000
-                    and (data:sub(1, 3) == "ID3" or data:byte(1) == 0xFF or data:sub(1, 4) == "OggS")
-            end
-            pcall(function()
-                if type(loader) == "function" and type(isfile) == "function" then
-                    for _, n in ipairs({"visible_xmas_intro.mp3", "visible_xmas_intro.ogg"}) do
-                        if isfile(n) then id = loader(n); return end
-                    end
-                end
-            end)
-            if not id then
-                pcall(function()
-                    assert(type(loader) == "function" and type(writefile) == "function")
-                    local data = game:HttpGet(_G.VisibleXmasIntroSoundUrl or DEFAULT_URL)
-                    assert(looksAudio(data), "descarga inválida")
-                    writefile("visible_xmas_intro.mp3", data)
-                    id = loader("visible_xmas_intro.mp3")
-                end)
-            end
-            if not id and _G.VisibleXmasIntroSoundId then
-                id = "rbxassetid://" .. tostring(_G.VisibleXmasIntroSoundId)
-            end
-            if not id then
-                warn("[Visible] Sin sonido de intro: pon visible_xmas_intro.mp3 en la carpeta workspace del executor o define _G.VisibleXmasIntroSoundUrl / _G.VisibleXmasIntroSoundId")
-                return
-            end
-            if not (introGui and introGui.Parent) then return end
-            local snd = Instance.new("Sound")
-            snd.Name = "VisibleXmasIntroSound"
-            snd.SoundId = id
-            snd.Volume = 0.8
-            snd.Looped = false
-            snd.Parent = SoundService
-            local t0 = tick()
-            while not snd.IsLoaded and tick() - t0 < 6 and snd.Parent do task.wait(0.1) end
-            snd:Play()
-            local startedAt = tick()
-            while snd.Parent and introGui.Parent and (snd.IsPlaying or tick() - startedAt < 2) do
-                task.wait(0.1)
-            end
-            if snd.Parent then
-                pcall(function()
-                    local tw = TS:Create(snd, TweenInfo.new(0.7), {Volume = 0})
-                    tw:Play()
-                    tw.Completed:Wait()
-                end)
-                pcall(function() snd:Destroy() end)
-            end
-        end)
-    end
-end
-
-
--- ===== INTRO DE NAVIDAD VISIBLE: POLO NORTE =====
--- 1) Primero aparece SOLO Santa volando en su trineo sobre la noche oscura.
--- 2) Al aterrizar se revela todo lo demás (árboles, muñecos, regalos, tu personaje).
--- 3) Tu personaje dice en grande "BIENVENIDA A VISIBLE" (con gorro de Santa, nieve y luces).
-do
-    _G.__VisibleXmasIntro = function(hubGui, isDone, signalDone)
-        isDone = isDone or function() return false end
-        signalDone = signalDone or function() end
-        local Players = game:GetService("Players")
-        local RunService = game:GetService("RunService")
-        local Workspace = game:GetService("Workspace")
-        local LP = Players.LocalPlayer
-
-        local V3 = Vector3.new
-        local V2 = Vector2.new
-        local sin, cos, pi, abs, max = math.sin, math.cos, math.pi, math.abs, math.max
-        local rnd = math.random
-        local CSK = ColorSequenceKeypoint.new
-        local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
-
-        local DURATION = 15.0
-
-        local function clamp01(x) return math.clamp(x, 0, 1) end
-        local function lerp(a, b, t) return a + (b - a) * t end
-        local function easeOutCubic(x) return 1 - (1 - x) ^ 3 end
-        local function easeInOut(x)
-            if x < 0.5 then return 4 * x ^ 3 end
-            return 1 - ((-2 * x + 2) ^ 3) / 2
-        end
-        local function easeOutBack(x)
-            local c1 = 1.70158
-            local c3 = c1 + 1
-            return 1 + c3 * (x - 1) ^ 3 + c1 * (x - 1) ^ 2
-        end
-
-        local function make(class, parent, props)
-            local o = Instance.new(class)
-            for k, v in pairs(props or {}) do o[k] = v end
-            if parent then o.Parent = parent end
-            return o
-        end
-
-        local function mountGui(g)
-            pcall(function() if syn and syn.protect_gui then syn.protect_gui(g) end end)
-            local ok = pcall(function() g.Parent = game:GetService("CoreGui") end)
-            if not ok or not g.Parent then
-                g.Parent = LP:WaitForChild("PlayerGui")
-            end
-        end
-
-        -- quitar una intro anterior si existe
-        for _, host in ipairs({game:GetService("CoreGui"), LP and LP:FindFirstChildOfClass("PlayerGui")}) do
-            if host then
-                local old = host:FindFirstChild("VisibleIntro3D")
-                if old then pcall(function() old:Destroy() end) end
-            end
-        end
-
-        -- ---------- paleta / utilidades 3D ----------
-        local okM, MAT_SNOW = pcall(function() return Enum.Material.Snow end)
-        if not okM or not MAT_SNOW then MAT_SNOW = Enum.Material.SmoothPlastic end
-        local SMOOTH = Enum.Material.SmoothPlastic
-        local NEON = Enum.Material.Neon
-        local SNOW  = rgb(244, 248, 255)
-        local RED   = rgb(205, 40, 52)
-        local BROWN = rgb(104, 66, 38)
-        local COAL  = rgb(28, 28, 34)
-        local GOLD  = rgb(255, 208, 70)
-        local LIGHT_COLORS = {rgb(255, 70, 80), rgb(255, 210, 80), rgb(90, 180, 255), rgb(110, 255, 150), rgb(255, 140, 200)}
-        local VERT = CFrame.Angles(0, 0, pi / 2)
-        local NP = {lights = {}}
-
-        -- ---------- constructores de decoración ----------
-        local function mk(parent, kind, size, cf, color, material)
-            local p = Instance.new("Part")
-            p.Anchored = true
-            p.CanCollide = false
-            p.CanTouch = false
-            p.CanQuery = false
-            p.CastShadow = false
-            p.TopSurface = Enum.SurfaceType.Smooth
-            p.BottomSurface = Enum.SurfaceType.Smooth
-            if kind == "ball" then
-                p.Shape = Enum.PartType.Ball
-            elseif kind == "cyl" then
-                p.Shape = Enum.PartType.Cylinder
-            end
-            p.Size = size
-            p.Color = color
-            p.Material = material or SMOOTH
-            p.CFrame = cf
-            p.Parent = parent
-            return p
-        end
-
-        local function vcyl(parent, base, x, y, z, h, d, color, mat)
-            return mk(parent, "cyl", V3(h, d, d), base * CFrame.new(x, y, z) * VERT, color, mat)
-        end
-
-        local function addLight(p)
-            NP.lights[#NP.lights + 1] = {p = p, i = rnd(1, #LIGHT_COLORS)}
-        end
-
-        local function newModel(parent, name)
-            local m = Instance.new("Model")
-            m.Name = name
-            m.Parent = parent
-            return m
-        end
-
-        local function buildTree(parent, base, s)
-            local m = newModel(parent, "XmasTree")
-            vcyl(m, base, 0, 0.35 * s, 0, 0.7 * s, 0.6 * s, BROWN)
-            local G1, G2 = Color3.fromRGB(38, 150, 74), Color3.fromRGB(26, 118, 58)
-            for i = 0, 10 do
-                local f = i / 10
-                local r = (2.1 - f * 1.85) * s
-                local y = (0.85 + i * 0.42) * s
-                vcyl(m, base, 0, y, 0, 0.5 * s, r * 2, (i % 2 == 0) and G1 or G2)
-                vcyl(m, base, 0, y + 0.22 * s, 0, 0.08 * s, r * 1.6, SNOW, MAT_SNOW)
-                if i % 2 == 1 then
-                    local a = i * 2.4
-                    local o = mk(m, "ball", V3(0.28 * s, 0.28 * s, 0.28 * s),
-                        base * CFrame.new(cos(a) * r * 0.97, y - 0.08 * s, sin(a) * r * 0.97),
-                        LIGHT_COLORS[i % #LIGHT_COLORS + 1], NEON)
-                    addLight(o)
-                end
-            end
-            local topY = (0.85 + 10 * 0.42 + 0.55) * s
-            local STAR = Color3.fromRGB(255, 214, 70)
-            mk(m, "block", V3(0.75 * s, 0.75 * s, 0.2 * s), base * CFrame.new(0, topY, 0), STAR, NEON)
-            mk(m, "block", V3(0.75 * s, 0.75 * s, 0.2 * s), base * CFrame.new(0, topY, 0) * CFrame.Angles(0, 0, pi / 4), STAR, NEON)
-            return m
-        end
-
-        local function buildSnowman(parent, base, u, scarfColor, hat)
-            local m = newModel(parent, "Snowman")
-            local r1, r2, r3 = 1.3, 0.95, 0.68
-            local y1 = r1 - 0.15
-            local y2 = y1 + r1 * 0.55 + r2 * 0.62
-            local y3 = y2 + r2 * 0.55 + r3 * 0.62
-            local function B(kind, sx, sy, sz, x, y, z, color, rot, mat)
-                return mk(m, kind, V3(sx * u, sy * u, sz * u), base * CFrame.new(x * u, y * u, z * u) * (rot or CFrame.new()), color, mat)
-            end
-            B("ball", r1 * 2, r1 * 2, r1 * 2, 0, y1, 0, SNOW, nil, MAT_SNOW)
-            B("ball", r2 * 2, r2 * 2, r2 * 2, 0, y2, 0, SNOW, nil, MAT_SNOW)
-            B("ball", r3 * 2, r3 * 2, r3 * 2, 0, y3, 0, SNOW, nil, MAT_SNOW)
-            for _, ex in ipairs({-0.24, 0.24}) do
-                B("ball", 0.13, 0.13, 0.13, ex, y3 + r3 * 0.25, r3 * 0.9, COAL)
-            end
-            for k = -2, 2 do
-                B("ball", 0.07, 0.07, 0.07, k * 0.115, y3 - r3 * 0.2 + abs(k) * 0.03, r3 * 0.92, COAL)
-            end
-            local FRONT = CFrame.Angles(0, -pi / 2, 0)
-            local ORANGE = Color3.fromRGB(255, 130, 30)
-            B("cyl", 0.16, 0.17, 0.17, 0, y3 + r3 * 0.02, r3 * 0.95, ORANGE, FRONT)
-            B("cyl", 0.16, 0.12, 0.12, 0, y3 + r3 * 0.02, r3 * 0.95 + 0.15, ORANGE, FRONT)
-            B("cyl", 0.14, 0.07, 0.07, 0, y3 + r3 * 0.02, r3 * 0.95 + 0.29, ORANGE, FRONT)
-            for k = 0, 2 do
-                local by = y2 + (0.32 - k * 0.3)
-                local bz = math.sqrt(math.max(r2 * r2 - (by - y2) ^ 2, 0.01))
-                B("ball", 0.14, 0.14, 0.14, 0, by, bz, COAL)
-            end
-            local sy = y2 + r2 * 0.78
-            B("cyl", 0.2, r2 * 1.39, r2 * 1.39, 0, sy, 0, scarfColor, VERT)
-            local tdy, tdx = (sy - 0.32) - y2, 0.3
-            local tz = math.sqrt(math.max(r2 * r2 - tdy * tdy - tdx * tdx, 0.05)) + 0.03
-            B("block", 0.22, 0.7, 0.09, tdx, sy - 0.32, tz, scarfColor)
-            for _, side in ipairs({-1, 1}) do
-                B("block", 0.09, 1.15, 0.09, side * (r2 + 0.32), y2 + 0.28, 0, BROWN, CFrame.Angles(0, 0, -side * 0.95))
-            end
-            local hy = y3 + r3 * 0.86
-            if hat == "top" then
-                B("cyl", 0.08, 1.15, 1.15, 0, hy, 0, COAL, VERT)
-                B("cyl", 0.62, 0.76, 0.76, 0, hy + 0.34, 0, COAL, VERT)
-                B("cyl", 0.14, 0.78, 0.78, 0, hy + 0.12, 0, RED, VERT)
-            elseif hat == "santa" then
-                B("cyl", 0.18, 1.0, 1.0, 0, hy - 0.02, 0, SNOW, VERT)
-                B("cyl", 0.22, 0.86, 0.86, 0, hy + 0.16, 0, RED, VERT)
-                B("cyl", 0.22, 0.62, 0.62, 0, hy + 0.36, 0, RED, VERT)
-                B("cyl", 0.22, 0.38, 0.38, 0, hy + 0.56, 0, RED, VERT)
-                B("ball", 0.22, 0.22, 0.22, 0.05, hy + 0.74, 0, SNOW)
-            else
-                local BLUE = Color3.fromRGB(70, 130, 230)
-                B("cyl", 0.2, 1.02, 1.02, 0, hy + 0.02, 0, SNOW, VERT)
-                B("cyl", 0.26, 0.9, 0.9, 0, hy + 0.22, 0, BLUE, VERT)
-                B("cyl", 0.2, 0.62, 0.62, 0, hy + 0.44, 0, BLUE, VERT)
-                B("ball", 0.24, 0.24, 0.24, 0, hy + 0.62, 0, SNOW)
-            end
-            return m
-        end
-
-        local function buildGift(parent, base, s, color, ribbon)
-            local g = newModel(parent, "Gift")
-            mk(g, "block", V3(s, s, s), base * CFrame.new(0, s / 2, 0), color)
-            mk(g, "block", V3(s * 1.03, s * 1.03, s * 0.2), base * CFrame.new(0, s / 2, 0), ribbon)
-            mk(g, "block", V3(s * 0.2, s * 1.03, s * 1.03), base * CFrame.new(0, s / 2, 0), ribbon)
-            mk(g, "ball", V3(s * 0.32, s * 0.32, s * 0.32), base * CFrame.new(0, s * 1.05, 0), ribbon)
-        end
-
-        -- ---------- rig simple ----------
-        local function newRig(parent, S)
-            local rig = {items = {}, S = S or 1, pivots = {}}
-            function rig.pivot(name, v) rig.pivots[name] = v * rig.S end
-            function rig.add(group, kind, size, rel, color, mat)
-                local s = rig.S
-                local p = mk(parent, kind, size * s, CFrame.new(), color, mat)
-                rig.items[#rig.items + 1] = {p = p, g = group, rel = CFrame.new(rel.Position * s) * (rel - rel.Position)}
-                return p
-            end
-            function rig.pose(base, rots)
-                local joints = {}
-                for g, r in pairs(rots or {}) do
-                    local pv = rig.pivots[g] or V3()
-                    joints[g] = CFrame.new(pv) * r * CFrame.new(-pv)
-                end
-                for _, it in ipairs(rig.items) do
-                    local j = joints[it.g]
-                    if j then it.p.CFrame = base * j * it.rel else it.p.CFrame = base * it.rel end
-                end
-            end
-            return rig
-        end
-
-        local function buildSanta(parent)
-            local R = newRig(parent, 0.85)
-            local SKIN, SR, WH, BK = rgb(255, 208, 172), rgb(205, 30, 45), rgb(250, 250, 252), rgb(30, 30, 36)
-            R.pivot("legL", V3(-0.38, 2.0, 0)); R.pivot("legR", V3(0.38, 2.0, 0))
-            R.pivot("armL", V3(-1.1, 4.1, 0)); R.pivot("armR", V3(1.1, 4.1, 0))
-            R.pivot("head", V3(0, 4.5, 0))
-            for _, sx in ipairs({-1, 1}) do
-                local g = (sx < 0) and "legL" or "legR"
-                R.add(g, "block", V3(0.62, 0.5, 1.0), CFrame.new(sx * 0.38, 0.25, -0.12), BK)
-                R.add(g, "cyl", V3(1.5, 0.6, 0.6), CFrame.new(sx * 0.38, 1.3, 0) * VERT, SR)
-                R.add(g, "cyl", V3(0.22, 0.72, 0.72), CFrame.new(sx * 0.38, 0.62, 0) * VERT, WH)
-                local ga = (sx < 0) and "armL" or "armR"
-                R.add(ga, "cyl", V3(1.5, 0.62, 0.62), CFrame.new(sx * 1.2, 3.4, 0) * VERT, SR)
-                R.add(ga, "cyl", V3(0.24, 0.74, 0.74), CFrame.new(sx * 1.2, 2.75, 0) * VERT, WH)
-                R.add(ga, "ball", V3(0.62, 0.62, 0.62), CFrame.new(sx * 1.2, 2.52, 0), BK)
-            end
-            R.add("body", "ball", V3(2.5, 2.5, 2.5), CFrame.new(0, 3.05, 0), SR)
-            R.add("body", "ball", V3(1.9, 1.9, 1.9), CFrame.new(0, 3.95, 0), SR)
-            R.add("body", "cyl", V3(0.28, 1.9, 1.9), CFrame.new(0, 2.1, 0) * VERT, WH)
-            R.add("body", "cyl", V3(0.34, 2.52, 2.52), CFrame.new(0, 3.0, 0) * VERT, BK)
-            R.add("body", "block", V3(0.6, 0.5, 0.14), CFrame.new(0, 3.0, -1.27), GOLD, NEON)
-            R.add("body", "ball", V3(1.9, 1.9, 1.9), CFrame.new(-0.1, 3.2, 1.5), rgb(150, 98, 58))
-            R.add("body", "block", V3(0.6, 0.6, 0.6), CFrame.new(-0.1, 4.3, 1.5), RED)
-            R.add("body", "block", V3(0.65, 0.12, 0.65), CFrame.new(-0.1, 4.3, 1.5), GOLD)
-            R.add("head", "ball", V3(1.35, 1.35, 1.35), CFrame.new(0, 4.95, 0), SKIN)
-            R.add("head", "ball", V3(0.28, 0.28, 0.28), CFrame.new(0, 4.9, -0.7), rgb(240, 140, 130))
-            R.add("head", "ball", V3(1.1, 1.1, 1.1), CFrame.new(0, 4.35, -0.4), WH)
-            for _, sx in ipairs({-1, 1}) do
-                R.add("head", "ball", V3(0.15, 0.15, 0.15), CFrame.new(sx * 0.26, 5.08, -0.62), BK)
-                R.add("head", "block", V3(0.3, 0.07, 0.08), CFrame.new(sx * 0.27, 5.26, -0.62), WH)
-                R.add("head", "ball", V3(0.34, 0.34, 0.34), CFrame.new(sx * 0.42, 4.78, -0.55), rgb(255, 150, 150))
-                R.add("head", "ball", V3(0.62, 0.62, 0.62), CFrame.new(sx * 0.55, 4.45, -0.35), WH)
-                R.add("head", "ball", V3(0.5, 0.5, 0.5), CFrame.new(sx * 0.24, 4.68, -0.68), WH)
-            end
-            R.add("head", "cyl", V3(0.32, 1.6, 1.6), CFrame.new(0, 5.55, 0) * VERT, WH)
-            R.add("head", "cyl", V3(0.5, 1.35, 1.35), CFrame.new(0, 5.9, 0) * VERT, SR)
-            R.add("head", "cyl", V3(0.5, 1.05, 1.05), CFrame.new(0.04, 6.35, 0.05) * VERT, SR)
-            R.add("head", "cyl", V3(0.45, 0.72, 0.72), CFrame.new(0.1, 6.75, 0.12) * VERT, SR)
-            R.add("head", "ball", V3(0.42, 0.42, 0.42), CFrame.new(0.14, 7.1, 0.18), WH)
-            return R
-        end
-
-        local function buildReindeer(parent, lead)
-            local R = newRig(parent, 0.9)
-            local BR, BR2 = rgb(142, 94, 58), rgb(196, 150, 104)
-            local HORN = rgb(200, 180, 150)
-            R.pivot("fl", V3(-0.3, 1.65, -0.85)); R.pivot("fr", V3(0.3, 1.65, -0.85))
-            R.pivot("bl", V3(-0.3, 1.65, 0.85)); R.pivot("br", V3(0.3, 1.65, 0.85))
-            R.add("body", "block", V3(0.95, 1.0, 2.3), CFrame.new(0, 2.1, 0), BR)
-            R.add("body", "block", V3(0.55, 1.1, 0.6), CFrame.new(0, 2.85, -1.1) * CFrame.Angles(-0.5, 0, 0), BR)
-            R.add("body", "block", V3(0.62, 0.62, 0.95), CFrame.new(0, 3.45, -1.55), BR)
-            R.add("body", "block", V3(0.4, 0.4, 0.45), CFrame.new(0, 3.3, -2.05), BR2)
-            R.add("body", "ball", V3(0.32, 0.32, 0.32), CFrame.new(0, 3.38, -2.3), lead and rgb(255, 40, 40) or COAL, lead and NEON or SMOOTH)
-            R.add("body", "ball", V3(0.35, 0.35, 0.35), CFrame.new(0, 2.4, 1.2), SNOW)
-            R.add("body", "block", V3(1.02, 1.07, 0.16), CFrame.new(0, 2.1, -0.55), RED)
-            R.add("body", "ball", V3(0.26, 0.26, 0.26), CFrame.new(0, 1.55, -0.55), GOLD, NEON)
-            for _, sx in ipairs({-1, 1}) do
-                R.add("body", "block", V3(0.12, 0.4, 0.25), CFrame.new(sx * 0.3, 3.85, -1.35) * CFrame.Angles(0, 0, sx * 0.5), BR)
-                R.add("body", "block", V3(0.09, 0.9, 0.09), CFrame.new(sx * 0.25, 4.2, -1.4) * CFrame.Angles(0, 0, -sx * 0.35), HORN)
-                R.add("body", "block", V3(0.09, 0.5, 0.09), CFrame.new(sx * 0.5, 4.55, -1.4) * CFrame.Angles(0, 0, -sx * 0.9), HORN)
-                for _, fz in ipairs({-1, 1}) do
-                    local g = ((sx < 0) and "l" or "r") .. ((fz < 0) and "f" or "b")
-                    R.add(g, "cyl", V3(1.5, 0.3, 0.3), CFrame.new(sx * 0.3, 0.85, fz * 0.85) * VERT, BR)
-                    R.add(g, "ball", V3(0.34, 0.34, 0.34), CFrame.new(sx * 0.3, 0.15, fz * 0.85), COAL)
-                end
-            end
-            return R
-        end
-
-        local function buildSleigh(parent)
-            local R = newRig(parent, 1.0)
-            local SR = rgb(205, 30, 45)
-            R.add("body", "block", V3(1.9, 0.5, 3.6), CFrame.new(0, 0.9, 0), SR)
-            R.add("body", "block", V3(0.2, 0.8, 3.4), CFrame.new(-0.95, 1.4, 0), SR)
-            R.add("body", "block", V3(0.2, 0.8, 3.4), CFrame.new(0.95, 1.4, 0), SR)
-            R.add("body", "block", V3(1.9, 0.8, 0.2), CFrame.new(0, 1.35, -1.7), SR)
-            R.add("body", "block", V3(1.9, 1.5, 0.25), CFrame.new(0, 1.7, 1.75), SR)
-            R.add("body", "block", V3(1.95, 0.18, 0.3), CFrame.new(0, 2.5, 1.75), GOLD, NEON)
-            R.add("body", "block", V3(1.5, 0.25, 1.2), CFrame.new(0, 1.2, 0.5), rgb(30, 110, 60))
-            for _, sx in ipairs({-1, 1}) do
-                R.add("body", "block", V3(0.14, 0.18, 4.2), CFrame.new(sx * 0.8, 0.4, 0.1), GOLD)
-                R.add("body", "block", V3(0.14, 0.18, 0.9), CFrame.new(sx * 0.8, 0.78, -2.15) * CFrame.Angles(0.7, 0, 0), GOLD)
-                R.add("body", "block", V3(0.12, 0.5, 0.12), CFrame.new(sx * 0.8, 0.65, 1.2), GOLD)
-                R.add("body", "block", V3(0.12, 0.5, 0.12), CFrame.new(sx * 0.8, 0.65, -1.0), GOLD)
-            end
-            R.add("body", "block", V3(0.9, 0.9, 0.9), CFrame.new(0.4, 1.7, 1.15), rgb(60, 120, 230))
-            R.add("body", "block", V3(0.95, 0.14, 0.95), CFrame.new(0.4, 1.7, 1.15), GOLD)
-            R.add("body", "block", V3(0.7, 0.7, 0.7), CFrame.new(-0.45, 1.6, 1.0), rgb(40, 170, 90))
-            R.add("body", "ball", V3(0.35, 0.35, 0.35), CFrame.new(0.9, 2.3, -1.5), GOLD, NEON)
-            return R
-        end
-
-        local function buildCane(parent, base, s)
-            local m = newModel(parent, "Cane")
-            for i = 0, 3 do
-                vcyl(m, base, 0, (0.3 + i * 0.6) * s, 0, 0.6 * s, 0.26 * s, (i % 2 == 0) and RED or SNOW)
-            end
-            mk(m, "cyl", V3(0.7 * s, 0.26 * s, 0.26 * s), base * CFrame.new(0.3 * s, 2.5 * s, 0), SNOW)
-            vcyl(m, base, 0.6 * s, 2.35 * s, 0, 0.3 * s, 0.26 * s, RED)
-        end
-
-        -- ---------- tu personaje (clon) ----------
-        local function buildPlayerModel(parent)
-            local char = LP and LP.Character
-            local deadline = os.clock() + 3
-            while (not char or not char:FindFirstChild("HumanoidRootPart")) and os.clock() < deadline do
-                task.wait(0.1)
-                char = LP and LP.Character
-            end
-            local clone
-            if char and char:FindFirstChild("HumanoidRootPart") then
-                pcall(function()
-                    local was = char.Archivable
-                    char.Archivable = true
-                    clone = char:Clone()
-                    char.Archivable = was
-                end)
-            end
-            if clone then
-                for _, d in ipairs(clone:GetDescendants()) do
-                    if d:IsA("BasePart") then
-                        d.Anchored = true
-                        d.CanCollide = false
-                        d.CanTouch = false
-                        d.CanQuery = false
-                        d.CastShadow = false
-                    elseif d:IsA("LuaSourceContainer") or d:IsA("Humanoid") or d:IsA("Sound") or d:IsA("BillboardGui")
-                        or d:IsA("ParticleEmitter") or d:IsA("Trail") or d:IsA("Beam") or d:IsA("Highlight") or d:IsA("ForceField") then
-                        pcall(function() d:Destroy() end)
-                    end
-                end
-                clone.Name = "IntroPlayer"
-                clone.Parent = parent
-                local pcallOk = pcall(function() clone:PivotTo(CFrame.new()) end)
-                local ok, cf, sz = pcall(function() return clone:GetBoundingBox() end)
-                if pcallOk and ok and cf and sz.Y > 1 then
-                    return clone, -(cf.Position.Y - sz.Y / 2), sz.Y
-                end
-                pcall(function() clone:Destroy() end)
-            end
-            local m = newModel(parent, "IntroPlayer")
-            local root = mk(m, "block", V3(0.2, 0.2, 0.2), CFrame.new(0, 2.5, 0), rgb(255, 255, 255))
-            root.Transparency = 1
-            m.PrimaryPart = root
-            local SKIN = rgb(245, 205, 48)
-            mk(m, "block", V3(0.8, 2, 0.8), CFrame.new(-0.4, 1, 0), rgb(50, 90, 170))
-            mk(m, "block", V3(0.8, 2, 0.8), CFrame.new(0.4, 1, 0), rgb(50, 90, 170))
-            mk(m, "block", V3(1.8, 2, 0.9), CFrame.new(0, 3, 0), rgb(40, 150, 90))
-            mk(m, "block", V3(0.7, 2, 0.7), CFrame.new(-1.25, 3, 0), SKIN)
-            mk(m, "block", V3(0.7, 2, 0.7), CFrame.new(1.25, 3, 0), SKIN)
-            mk(m, "block", V3(1.3, 1.3, 1.3), CFrame.new(0, 4.6, 0), SKIN)
-            return m, -2.5, 5.3
-        end
-
-        -- =====================================================================
-        --                              ESCENA
-        -- =====================================================================
-        local cam0 = Workspace.CurrentCamera
-        local vsz = cam0 and cam0.ViewportSize or V2(1280, 720)
-        local SW, SH = vsz.X, vsz.Y
-        if SW < 100 or SH < 100 then SW, SH = 1280, 720 end
-
-        local gui = make("ScreenGui", nil, {
-            Name = "VisibleIntro3D", ResetOnSpawn = false, IgnoreGuiInset = true,
-            DisplayOrder = 10000, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-        })
-        mountGui(gui)
-
-        -- cielo nocturno
-        local sky = make("Frame", gui, {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1),
-            BorderSizePixel = 0, ZIndex = 1, ClipsDescendants = true})
-        make("UIGradient", sky, {Rotation = 90, Color = ColorSequence.new({
-            CSK(0, rgb(5, 9, 30)), CSK(0.5, rgb(18, 36, 84)), CSK(0.8, rgb(64, 102, 156)), CSK(1, rgb(120, 160, 205))})})
-
-        -- velo oscuro: al inicio SOLO se ve a Santa; luego se descubre el resto
-        local veil = make("Frame", gui, {Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(5, 9, 30),
-            BorderSizePixel = 0, ZIndex = 2})
-
-        local stars = {}
-        for i = 1, 55 do
-            local sz = rnd(2, 3)
-            local f = make("Frame", sky, {Position = UDim2.fromScale(rnd(), rnd() * 0.6), Size = UDim2.fromOffset(sz, sz),
-                BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 1})
-            make("UICorner", f, {CornerRadius = UDim.new(1, 0)})
-            stars[i] = {f = f, ph = rnd() * 6.28, sp = 1 + rnd() * 2}
-        end
-
-        local function circle(parent, cx, cy, d, color, transp, z)
-            local f = make("Frame", parent, {AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromScale(cx, cy),
-                Size = UDim2.fromOffset(d, d), BackgroundColor3 = color, BackgroundTransparency = transp,
-                BorderSizePixel = 0, ZIndex = z})
-            make("UICorner", f, {CornerRadius = UDim.new(1, 0)})
-            return f
-        end
-        circle(sky, 0.84, 0.2, SH * 0.36, rgb(255, 246, 210), 0.9, 1)
-        circle(sky, 0.84, 0.2, SH * 0.25, rgb(255, 246, 210), 0.82, 1)
-        local moon = circle(sky, 0.84, 0.2, SH * 0.17, rgb(250, 244, 220), 0, 1)
-        circle(moon, 0.35, 0.38, SH * 0.035, rgb(226, 218, 190), 0, 1)
-        circle(moon, 0.62, 0.58, SH * 0.05, rgb(230, 222, 196), 0, 1)
-        circle(moon, 0.4, 0.72, SH * 0.025, rgb(226, 218, 190), 0, 1)
-
-        local auroras = {}
-        for i, d in ipairs({
-            {y = 0.02, h = 0.40, c1 = rgb(90, 255, 190), c2 = rgb(70, 200, 255), rot = -7, sp = 0.35},
-            {y = 0.10, h = 0.32, c1 = rgb(170, 120, 255), c2 = rgb(80, 255, 200), rot = 5, sp = 0.27},
-        }) do
-            local a = make("Frame", sky, {AnchorPoint = V2(0.5, 0), Position = UDim2.fromScale(0.5, d.y),
-                Size = UDim2.fromScale(1.5, d.h), Rotation = d.rot, BackgroundColor3 = Color3.new(1, 1, 1),
-                BorderSizePixel = 0, ZIndex = 1})
-            make("UIGradient", a, {Rotation = 90, Color = ColorSequence.new(d.c1, d.c2),
-                Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.35, 0.7),
-                    NumberSequenceKeypoint.new(0.7, 0.85), NumberSequenceKeypoint.new(1, 1)})})
-            auroras[i] = {f = a, d = d}
-        end
-
-        -- viewport 3D
-        local vp = make("ViewportFrame", gui, {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3,
-            Ambient = rgb(125, 138, 184), LightColor = rgb(205, 218, 255), LightDirection = V3(-0.45, -0.75, -0.55)})
-        local cam = Instance.new("Camera")
-        cam.FieldOfView = 45
-        cam.Parent = vp
-        vp.CurrentCamera = cam
-        local GROUND = -3.2
-
-        local ground = newModel(vp, "Ground")
-        do
-            mk(ground, "block", V3(120, 2, 60), CFrame.new(0, GROUND - 1, -14), rgb(226, 236, 252), MAT_SNOW)
-            local function mound(x, y, z, sx, sy, sz, color)
-                local p = mk(ground, "block", V3(sx, sy, sz), CFrame.new(x, y, z), color or SNOW, MAT_SNOW)
-                local mesh = Instance.new("SpecialMesh")
-                mesh.MeshType = Enum.MeshType.Sphere
-                mesh.Parent = p
-            end
-            mound(-12, GROUND + 1.0, -17, 38, 8, 12, rgb(210, 222, 244))
-            mound(14, GROUND + 0.6, -19, 42, 9, 12, rgb(206, 218, 242))
-            mound(-1, GROUND + 0.2, -12, 30, 5, 9, rgb(222, 232, 250))
-            mound(-11, GROUND - 0.1, 3, 14, 2.0, 6)
-            mound(12, GROUND - 0.1, 3.5, 14, 2.0, 6)
-            mound(0, GROUND - 0.3, 5.5, 26, 1.6, 5)
-        end
-
-        local decor = newModel(vp, "Decor")
-        for _, tr in ipairs({
-            {-12.8, -1.5, 2.0}, {-8.5, -6, 1.8}, {14.2, -5, 2.2}, {6, -9, 1.6}, {-2, -10, 1.4},
-            {10.5, -9, 1.8}, {-16, -4, 2.0}, {-4.5, -8, 1.3}, {1.5, -12, 1.5}, {-14, -10, 2.0},
-        }) do
-            buildTree(decor, CFrame.new(tr[1], GROUND, tr[2]) * CFrame.Angles(0, rnd() * 6.28, 0), tr[3])
-        end
-        buildSnowman(decor, CFrame.new(-9.8, GROUND, 2.0) * CFrame.Angles(0, 0.5, 0), 1.15, RED, "top")
-        buildSnowman(decor, CFrame.new(13.0, GROUND, 2.6) * CFrame.Angles(0, -0.5, 0), 1.2, rgb(40, 160, 90), "santa")
-        buildSnowman(decor, CFrame.new(-3.4, GROUND, -6.5) * CFrame.Angles(0, 0.3, 0), 1.3, rgb(255, 190, 60), "beanie")
-        buildSnowman(decor, CFrame.new(2.6, GROUND, -7.2) * CFrame.Angles(0, -0.3, 0), 1.2, RED, "top")
-        buildGift(decor, CFrame.new(-11.2, GROUND, 0.2) * CFrame.Angles(0, 0.3, 0), 1.6, RED, GOLD)
-        buildGift(decor, CFrame.new(-10.2, GROUND, 0.9) * CFrame.Angles(0, -0.4, 0), 1.1, rgb(40, 150, 90), SNOW)
-        buildGift(decor, CFrame.new(9.6, GROUND, 3.6) * CFrame.Angles(0, 0.4, 0), 1.4, rgb(70, 130, 230), rgb(255, 120, 150))
-        buildGift(decor, CFrame.new(0.6, GROUND, 5.0) * CFrame.Angles(0, 0.2, 0), 1.0, rgb(255, 150, 60), SNOW)
-        buildCane(decor, CFrame.new(-7.2, GROUND, 3.2), 1.0)
-        buildCane(decor, CFrame.new(11.4, GROUND, 4.6) * CFrame.Angles(0, pi, 0), 1.0)
-        buildCane(decor, CFrame.new(-1.6, GROUND, 4.4), 0.9)
-        -- más cosas navideñas
-        buildGift(decor, CFrame.new(-12.4, GROUND, 1.2) * CFrame.Angles(0, 0.7, 0), 1.3, rgb(150, 70, 200), GOLD)
-        buildGift(decor, CFrame.new(-8.6, GROUND, 4.4) * CFrame.Angles(0, -0.2, 0), 1.2, rgb(255, 90, 90), SNOW)
-        buildGift(decor, CFrame.new(11.0, GROUND, 4.9) * CFrame.Angles(0, 0.9, 0), 1.0, GOLD, RED)
-        buildGift(decor, CFrame.new(14.6, GROUND, 3.4) * CFrame.Angles(0, -0.6, 0), 1.5, rgb(40, 150, 90), GOLD)
-        buildGift(decor, CFrame.new(-2.6, GROUND, 6.2) * CFrame.Angles(0, 0.5, 0), 0.9, rgb(70, 130, 230), GOLD)
-        buildCane(decor, CFrame.new(-13.4, GROUND, 3.0), 1.1)
-        buildCane(decor, CFrame.new(8.2, GROUND, 5.4) * CFrame.Angles(0, pi, 0), 0.9)
-        buildCane(decor, CFrame.new(3.8, GROUND, 6.0), 1.0)
-        buildSnowman(decor, CFrame.new(-15.5, GROUND, -1.0) * CFrame.Angles(0, 0.6, 0), 1.0, rgb(50, 130, 235), "santa")
-
-        -- Santa, trineo, renos (siempre visibles)
-        local santa = buildSanta(vp)
-        local sleigh = buildSleigh(vp)
-        local deer1 = buildReindeer(vp, true)
-        local deer2 = buildReindeer(vp, false)
-
-        local trail = {}
-        for i = 1, 16 do
-            local p = mk(vp, "ball", V3(0.5, 0.5, 0.5), CFrame.new(0, -50, 0), LIGHT_COLORS[i % #LIGHT_COLORS + 1], NEON)
-            trail[i] = {p = p, pos = V3(0, -50, 0)}
-        end
-
-        local playerModel, footOff, playerH = buildPlayerModel(vp)
-        footOff = footOff or 0
-        playerH = playerH or 5
-
-        -- partes que se revelan DESPUÉS de que aparezca Santa
-        local REVEAL_T, REVEAL_D = 3.0, 1.4
-        local revealParts, revealK = {}, -1
-        for _, root in ipairs({ground, decor, playerModel}) do
-            if root then
-                for _, d in ipairs(root:GetDescendants()) do
-                    if d:IsA("BasePart") or d:IsA("Decal") then
-                        revealParts[#revealParts + 1] = {p = d, o = d.Transparency}
-                    end
-                end
-            end
-        end
-
-        -- ---------- capas 2D encima del 3D ----------
-        local fx = make("Frame", gui, {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 5})
-        local bokeh = {}
-        for i = 1, 14 do
-            local d = SH * (0.08 + rnd() * 0.16)
-            local colr = ({rgb(255, 200, 120), rgb(255, 120, 120), rgb(120, 255, 170), rgb(140, 190, 255), rgb(255, 160, 220)})[rnd(1, 5)]
-            local f = circle(fx, rnd(), rnd(), d, colr, 0.9 + rnd() * 0.07, 5)
-            bokeh[i] = {f = f, x = rnd(), y = rnd(), sx = (rnd() - 0.5) * 0.02, sy = (rnd() - 0.5) * 0.015, ph = rnd() * 6.28}
-        end
-        local flakes = {}
-        do
-            local sizes = {2, 3, 3, 4, 4, 5, 6, 9}
-            for i = 1, 120 do
-                local size = sizes[rnd(1, #sizes)]
-                local f = make("Frame", fx, {AnchorPoint = V2(0.5, 0.5), Size = UDim2.fromOffset(size, size),
-                    BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 6,
-                    BackgroundTransparency = (size >= 9) and 0.7 or (0.55 - size * 0.05)})
-                make("UICorner", f, {CornerRadius = UDim.new(1, 0)})
-                flakes[i] = {f = f, x = rnd(), y = rnd(), sp = 0.06 + size * 0.02 + rnd() * 0.04,
-                    amp = 0.006 + rnd() * 0.015, fq = 0.6 + rnd() * 1.4, ph = rnd() * 6.28}
-            end
-        end
-
-        -- ---------- globos de diálogo ----------
-        local ui = make("Frame", gui, {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 20})
-        local NAVY = rgb(20, 28, 62)
-
-        local function makeBubble(fill, z)
-            local b = {}
-            local dark = make("Frame", ui, {AnchorPoint = V2(0.5, 0.5), Rotation = 45, BackgroundColor3 = NAVY,
-                BorderSizePixel = 0, ZIndex = z, Visible = false})
-            make("UICorner", dark, {CornerRadius = UDim.new(0, 4)})
-            local holder = make("Frame", ui, {AnchorPoint = V2(0.5, 0.5), BackgroundTransparency = 1, ZIndex = z + 1, Visible = false})
-            local sc = make("UIScale", holder, {Scale = 1})
-            local ol = make("Frame", holder, {Size = UDim2.fromScale(1, 1), BackgroundColor3 = NAVY, BorderSizePixel = 0, ZIndex = z + 1})
-            make("UICorner", ol, {CornerRadius = UDim.new(0, math.floor(SH * 0.07))})
-            local fl = make("Frame", holder, {AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-                Size = UDim2.new(1, -10, 1, -10), BackgroundColor3 = fill, BorderSizePixel = 0, ZIndex = z + 2})
-            make("UICorner", fl, {CornerRadius = UDim.new(0, math.floor(SH * 0.06))})
-            local tail = make("Frame", ui, {AnchorPoint = V2(0.5, 0.5), Rotation = 45, BackgroundColor3 = fill,
-                BorderSizePixel = 0, ZIndex = z + 3, Visible = false})
-            make("UICorner", tail, {CornerRadius = UDim.new(0, 3)})
-            b.holder, b.fill, b.scale, b.dark, b.tail = holder, fl, sc, dark, tail
-            function b.place(cx, cy, w, h, tx)
-                holder.Position = UDim2.fromScale(cx, cy)
-                holder.Size = UDim2.fromScale(w, h)
-                local ts = math.floor(SH * 0.055)
-                tail.Size = UDim2.fromOffset(ts, ts)
-                dark.Size = UDim2.fromOffset(ts + 10, ts + 10)
-                local by = cy + h / 2
-                tail.Position = UDim2.fromScale(tx, by)
-                dark.Position = UDim2.fromScale(tx, by)
-            end
-            function b.show(v)
-                holder.Visible = v
-                dark.Visible = v
-                tail.Visible = v
-            end
-            return b
-        end
-
-        -- globo grande (tu personaje)
-        local big = makeBubble(rgb(252, 252, 255), 20)
-        local line1 = make("TextLabel", big.fill, {AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.26),
-            Size = UDim2.fromScale(1, 0.3), BackgroundTransparency = 1, Font = Enum.Font.FredokaOne,
-            Text = "¡BIENVENIDA A", TextSize = math.floor(SH * 0.095), TextColor3 = NAVY, ZIndex = 24, MaxVisibleGraphemes = 0})
-
-        -- luces navideñas parpadeando alrededor del globo grande + adornos en las esquinas
-        local bulbs = {}
-        for row = 0, 1 do
-            for i = 0, 13 do
-                local b = make("Frame", big.holder, {AnchorPoint = V2(0.5, 0.5),
-                    Position = UDim2.fromScale(0.07 + i / 13 * 0.86, row), Size = UDim2.fromOffset(11, 11),
-                    BackgroundColor3 = LIGHT_COLORS[i % #LIGHT_COLORS + 1], BorderSizePixel = 0, ZIndex = 28})
-                make("UICorner", b, {CornerRadius = UDim.new(1, 0)})
-                make("UIStroke", b, {Color = NAVY, Thickness = 1.5})
-                bulbs[#bulbs + 1] = b
-            end
-        end
-        for _, o in ipairs({{0, 0, "🎄"}, {1, 0, "⭐"}, {0, 1, "🎁"}, {1, 1, "❄️"}}) do
-            make("TextLabel", big.holder, {AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromScale(o[1], o[2]),
-                Size = UDim2.fromOffset(SH * 0.1, SH * 0.1), BackgroundTransparency = 1, Text = o[3],
-                TextSize = math.floor(SH * 0.075), ZIndex = 30})
-        end
-
-        local L = math.floor(math.min(SH * 0.2, SW * 0.08))
-        local word = "VISIBLE!"
-        local LETTER_COLORS = {rgb(235, 50, 60), rgb(40, 170, 80), rgb(50, 130, 235), rgb(255, 190, 40)}
-        local letters = {}
-
-        -- decoración navideña de cada letra: gorro de Santa en la "B", nieve encima del resto
-        local function decorate(h, ci, ch)
-            if ch == "!" then return end
-            if ci == 1 then
-                local body = make("Frame", h, {AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromScale(0.42, 0.06),
-                    Size = UDim2.fromScale(0.62, 0.34), Rotation = -14, BackgroundColor3 = RED, BorderSizePixel = 0, ZIndex = 27})
-                make("UICorner", body, {CornerRadius = UDim.new(0.5, 0)})
-                make("UIStroke", body, {Color = NAVY, Thickness = 2})
-                local brim = make("Frame", h, {AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.2),
-                    Size = UDim2.fromScale(0.82, 0.1), Rotation = -4, BackgroundColor3 = SNOW, BorderSizePixel = 0, ZIndex = 28})
-                make("UICorner", brim, {CornerRadius = UDim.new(1, 0)})
-                make("UIStroke", brim, {Color = NAVY, Thickness = 2})
-                local pom = make("Frame", h, {AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromScale(0.1, -0.06),
-                    Size = UDim2.fromOffset(L * 0.17, L * 0.17), BackgroundColor3 = SNOW, BorderSizePixel = 0, ZIndex = 28})
-                make("UICorner", pom, {CornerRadius = UDim.new(1, 0)})
-                make("UIStroke", pom, {Color = NAVY, Thickness = 2})
-            else
-                local cap = make("Frame", h, {AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.2),
-                    Size = UDim2.fromScale(0.68, 0.1), Rotation = (ci % 2 == 0) and -4 or 4,
-                    BackgroundColor3 = SNOW, BorderSizePixel = 0, ZIndex = 27})
-                make("UICorner", cap, {CornerRadius = UDim.new(1, 0)})
-                make("UIStroke", cap, {Color = NAVY, Thickness = 1.5})
-                for k = -1, 1, 2 do
-                    local dr = make("Frame", h, {AnchorPoint = V2(0.5, 0), Position = UDim2.fromScale(0.5 + k * 0.17, 0.24),
-                        Size = UDim2.fromOffset(L * 0.09, L * 0.1), BackgroundColor3 = SNOW, BorderSizePixel = 0, ZIndex = 27})
-                    make("UICorner", dr, {CornerRadius = UDim.new(1, 0)})
-                end
-            end
-        end
-
-        do
-            local widths, total = {}, 0
-            for i = 1, #word do
-                local ch = word:sub(i, i)
-                widths[i] = (ch == " ") and L * 0.38 or ((ch == "!") and L * 0.36 or L * 0.64)
-                total = total + widths[i]
-            end
-            local row = make("Frame", big.fill, {AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.68),
-                Size = UDim2.fromOffset(total, L * 1.15), BackgroundTransparency = 1, ZIndex = 24})
-            local x = 0
-            local ci = 0
-            for i = 1, #word do
-                local ch = word:sub(i, i)
-                if ch ~= " " then
-                    ci = ci + 1
-                    local color = LETTER_COLORS[(ci - 1) % 4 + 1]
-                    local h = make("Frame", row, {AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromOffset(x + widths[i] / 2, L * 0.575),
-                        Size = UDim2.fromOffset(widths[i] + 10, L * 1.15), BackgroundTransparency = 1, ZIndex = 25, Visible = false})
-                    local us = make("UIScale", h, {Scale = 0.01})
-                    for k = 4, 1, -1 do
-                        make("TextLabel", h, {Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(k * L * 0.03, k * L * 0.045),
-                            BackgroundTransparency = 1, Text = ch, Font = Enum.Font.FredokaOne, TextSize = L,
-                            TextColor3 = color:Lerp(Color3.new(0, 0, 0), 0.5), ZIndex = 25})
-                    end
-                    local top = make("TextLabel", h, {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = ch,
-                        Font = Enum.Font.FredokaOne, TextSize = L, TextColor3 = color, ZIndex = 26})
-                    make("UIStroke", top, {Color = NAVY, Thickness = math.max(2, L * 0.05)})
-                    decorate(h, ci, ch)
-                    letters[#letters + 1] = {h = h, us = us, x = x + widths[i] / 2, idx = #letters}
-                end
-                x = x + widths[i]
-            end
-        end
-
-        -- globos pequeños de Santa
-        local function makeSantaBubble(text)
-            local b = makeBubble(rgb(205, 30, 45), 30)
-            local lb = make("TextLabel", b.fill, {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
-                Font = Enum.Font.FredokaOne, Text = text, TextColor3 = Color3.new(1, 1, 1), TextScaled = true, ZIndex = 34})
-            make("UITextSizeConstraint", lb, {MaxTextSize = math.floor(SH * 0.075), MinTextSize = 8})
-            make("UIPadding", lb, {PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6)})
-            make("UIStroke", lb, {Color = rgb(110, 10, 20), Thickness = 1.5})
-            return b
-        end
-        local santaB1 = makeSantaBubble("¡JO JO JO!")
-        local santaB2 = makeSantaBubble("¡FELIZ NAVIDAD VISIBLE!")
-
-        -- confeti
-        local confetti = {}
-        local function burst(cx, cy, n)
-            for i = 1, n do
-                local size = rnd(6, 12)
-                local f = make("Frame", ui, {AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromScale(cx, cy),
-                    Size = UDim2.fromOffset(size, size * (0.5 + rnd())), BackgroundColor3 = LETTER_COLORS[rnd(1, 4)],
-                    BorderSizePixel = 0, ZIndex = 40, Rotation = rnd() * 360})
-                local ang = rnd() * pi * 2
-                local spd = 0.25 + rnd() * 0.55
-                confetti[#confetti + 1] = {f = f, x = cx, y = cy, vx = cos(ang) * spd * 0.6, vy = sin(ang) * spd - 0.25,
-                    vr = (rnd() - 0.5) * 600, life = 1.8 + rnd() * 0.8, age = 0}
-            end
-        end
-
-        -- fundido y botón de saltar
-        local fade = make("Frame", gui, {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0),
-            BorderSizePixel = 0, ZIndex = 200})
-        local skipBtn = make("TextButton", gui, {AnchorPoint = V2(1, 1), Position = UDim2.new(1, -16, 1, -14),
-            Size = UDim2.fromOffset(math.floor(SH * 0.3), math.floor(SH * 0.085)), BackgroundColor3 = Color3.new(0, 0, 0),
-            BackgroundTransparency = 0.45, Text = "SALTAR  ›", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold,
-            TextSize = math.floor(SH * 0.04), AutoButtonColor = true, ZIndex = 210})
-        make("UICorner", skipBtn, {CornerRadius = UDim.new(0, 12)})
-        make("UIStroke", skipBtn, {Color = Color3.new(1, 1, 1), Transparency = 0.6, Thickness = 1.2})
-
-        local function proj(p)
-            local rel = cam.CFrame:PointToObjectSpace(p)
-            local depth = -rel.Z
-            if depth < 0.5 then depth = 0.5 end
-            local tanY = math.tan(math.rad(cam.FieldOfView / 2))
-            local aspect = SW / SH
-            return 0.5 + (rel.X / depth / (tanY * aspect)) * 0.5, 0.5 - (rel.Y / depth / tanY) * 0.5
-        end
-
-        -- ---------- línea de tiempo ----------
-        local T_LAND = 3.7
-        local LAND_X, LAND_Z = 9.0, -3.2
-        local SANTA_END = V3(3.4, GROUND + 0.1, 0.8)
-        local PLAYER_POS = V3(-4.6, GROUND, 1.0)
-        local YAW_SANTA = pi / 2 + 0.4
-        local YAW_PLAYER = -pi / 2 - 0.4
-
-        local t = 0
-        local burst_done = false
-        local done = false
-        local conn
-        local hist, histT = {}, 0
-
-        local function finish()
-            if done then return end
-            done = true
-            if conn then conn:Disconnect() end
-            pcall(function() gui:Destroy() end)
-            pcall(signalDone)
-        end
-        skipBtn.Activated:Connect(finish)
-
-        local function step(dt)
-            if isDone() then finish() return end
-            if dt > 0.1 then dt = 0.1 end
-            t = t + dt
-
-            local fa = 0
-            if t < 0.8 then fa = 1 - t / 0.8 end
-            if t > DURATION - 0.9 then fa = clamp01((t - (DURATION - 0.9)) / 0.9) end
-            fade.BackgroundTransparency = 1 - fa
-
-            -- revelado del mundo (después de Santa)
-            local rk = clamp01((t - REVEAL_T) / REVEAL_D)
-            if rk ~= revealK then
-                revealK = rk
-                for _, rp in ipairs(revealParts) do
-                    rp.p.Transparency = 1 - (1 - rp.o) * rk
-                end
-                veil.BackgroundTransparency = rk
-            end
-            for i, b in ipairs(bulbs) do
-                b.BackgroundColor3 = LIGHT_COLORS[(math.floor(t * 3 + i) % #LIGHT_COLORS) + 1]
-            end
-
-            local zc = lerp(19.5, 16.8, easeInOut(clamp01(t / DURATION)))
-            cam.CFrame = CFrame.lookAt(V3(sin(t * 0.3) * 0.7, 3.0, zc), V3(0, 2.2, 0))
-
-            local u = clamp01((t - 0.3) / 3.4)
-            local sx = lerp(-26, LAND_X, easeOutCubic(u))
-            local sy = GROUND - 0.29 + 9.8 * (1 - u) ^ 2 + sin(t * 3) * 0.15 * (1 - u)
-            local pitch = -0.35 * (1 - u)
-            local sleighBase = CFrame.new(sx, sy, LAND_Z) * CFrame.Angles(0, -pi / 2, 0) * CFrame.Angles(pitch, 0, 0)
-            sleigh.pose(sleighBase, nil)
-            local gal = t * 11
-            local amp = 0.7 * (1 - u)
-            local function deerPose(d, offX, offZ, ph)
-                local pos = V3(sx + offX, sy + 0.31, LAND_Z + offZ)
-                d.pose(CFrame.new(pos) * CFrame.Angles(0, -pi / 2, 0) * CFrame.Angles(pitch, 0, 0), {
-                    fl = CFrame.Angles(sin(gal + ph) * amp, 0, 0), fr = CFrame.Angles(-sin(gal + ph) * amp, 0, 0),
-                    bl = CFrame.Angles(-sin(gal + ph) * amp, 0, 0), br = CFrame.Angles(sin(gal + ph) * amp, 0, 0),
-                })
-            end
-            deerPose(deer1, 4.6, -0.9, 0)
-            deerPose(deer2, 4.6, 0.9, 1.5)
-
-            histT = histT + dt
-            if histT > 0.04 and u < 1 then
-                histT = 0
-                table.insert(hist, 1, V3(sx - 2.5 + (rnd() - 0.5), sy + 0.6 + (rnd() - 0.5) * 0.6, LAND_Z + (rnd() - 0.5)))
-                if #hist > #trail then table.remove(hist) end
-            end
-            for i, tr in ipairs(trail) do
-                local hp = hist[i]
-                if hp and u < 1 then
-                    local sz = 0.55 * (1 - i / (#trail + 2))
-                    tr.p.Size = V3(sz, sz, sz)
-                    tr.p.Position = hp
-                else
-                    tr.p.Position = V3(0, -50, 0)
-                end
-            end
-
-            -- Santa
-            local sPos, sYaw, walkPh, wave, bob = V3(), 0, 0, nil, 0
-            if t < T_LAND then
-                sPos = V3(sx - 0.4, sy + 1.25, LAND_Z)
-                sYaw = -pi / 2
-                wave = "R"
-            elseif t < 4.4 then
-                local k = (t - T_LAND) / 0.7
-                local e = easeInOut(k)
-                local from = V3(LAND_X - 0.4, GROUND + 0.96, LAND_Z)
-                local to = V3(6.6, GROUND + 0.1, -0.6)
-                sPos = from:Lerp(to, e) + V3(0, sin(pi * k) * 1.8, 0)
-                sYaw = lerp(3 * pi / 2, YAW_SANTA, e)
-                wave = "L"
-            elseif t < 6.4 then
-                local k = (t - 4.4) / 2.0
-                local e = easeInOut(k)
-                sPos = V3(lerp(6.6, SANTA_END.X, e), GROUND + 0.1, lerp(-0.6, SANTA_END.Z, e))
-                sYaw = YAW_SANTA
-                walkPh = t * 9
-                bob = abs(sin(t * 9)) * 0.12
-                wave = "L"
-            else
-                sPos = SANTA_END
-                sYaw = YAW_SANTA
-                wave = "L"
-                if t < 7.3 then bob = abs(sin((t - 6.4) * 7)) * 0.35 end
-                if t > 12.3 and t < 13.6 then bob = abs(sin((t - 12.3) * 6)) * 0.3 end
-            end
-            local rots = {
-                legL = CFrame.Angles(sin(walkPh) * 0.6, 0, 0), legR = CFrame.Angles(-sin(walkPh) * 0.6, 0, 0),
-                armL = CFrame.Angles(-sin(walkPh) * 0.5, 0, 0), armR = CFrame.Angles(sin(walkPh) * 0.5, 0, 0),
-                head = CFrame.Angles(sin(t * 2) * 0.05, 0, 0),
-            }
-            if wave == "L" then rots.armL = CFrame.Angles(0, 0, -(2.3 + sin(t * 9) * 0.35)) end
-            if wave == "R" then rots.armR = CFrame.Angles(0, 0, (2.3 + sin(t * 9) * 0.35)) end
-            santa.pose(CFrame.new(sPos + V3(0, bob, 0)) * CFrame.Angles(0, sYaw, 0), rots)
-
-            -- tu personaje
-            local pYaw = pi
-            if t > 5.8 then pYaw = lerp(pi, 2 * pi + YAW_PLAYER, easeInOut(clamp01((t - 5.8) / 0.8))) end
-            local hop = 0
-            if t > 7.4 and t < 12.0 then hop = abs(sin(t * 5)) * 0.28 end
-            if t > 6.3 and t < 7.0 then hop = abs(sin((t - 6.3) * 9)) * 0.4 end
-            if playerModel then
-                pcall(function()
-                    playerModel:PivotTo(CFrame.new(PLAYER_POS.X, GROUND + footOff + hop + 0.05, PLAYER_POS.Z) * CFrame.Angles(0, pYaw, 0))
-                end)
-            end
-
-            for _, l in ipairs(NP.lights) do
-                local idx = (math.floor(t * 2.2 + l.i) % #LIGHT_COLORS) + 1
-                if l.last ~= idx then
-                    l.last = idx
-                    l.p.Color = LIGHT_COLORS[idx]
-                end
-            end
-
-            for _, s in ipairs(stars) do
-                s.f.BackgroundTransparency = 0.15 + 0.7 * (0.5 - 0.5 * sin(t * s.sp + s.ph))
-            end
-            for i, au in ipairs(auroras) do
-                au.f.Position = UDim2.fromScale(0.5 + sin(t * au.d.sp + i * 2) * 0.08, au.d.y + sin(t * 0.5 + i) * 0.02)
-                au.f.Rotation = au.d.rot + sin(t * 0.4 + i * 1.7) * 3
-            end
-            for _, bk in ipairs(bokeh) do
-                bk.x = (bk.x + bk.sx * dt) % 1
-                bk.y = (bk.y + bk.sy * dt) % 1
-                bk.f.Position = UDim2.fromScale(bk.x, bk.y + sin(t * 0.6 + bk.ph) * 0.01)
-            end
-            for _, fl in ipairs(flakes) do
-                fl.y = fl.y + fl.sp * dt
-                fl.x = fl.x + 0.01 * dt
-                if fl.x > 1.03 then fl.x = -0.03 end
-                if fl.y > 1.04 then fl.y = -0.04; fl.x = rnd() end
-                fl.f.Position = UDim2.fromScale(fl.x + sin(t * fl.fq + fl.ph) * fl.amp, fl.y)
-            end
-
-            -- diálogos
-            local sHeadX, sHeadY = proj(sPos + V3(0, 7.4, 0))
-            sHeadX = math.clamp(sHeadX, 0.18, 0.84)
-            local function popScale(b, k)
-                b.scale.Scale = math.max(easeOutBack(clamp01(k)), 0.01)
-            end
-
-            -- Santa: "¡JO JO JO!" (primero solo, volando; luego otra vez al saludar)
-            local b1Start = (t < 3) and 1.0 or 6.2
-            if (t >= 1.0 and t < 2.6) or (t >= 6.2 and t < 7.3) then
-                santaB1.show(true)
-                popScale(santaB1, (t - b1Start) / 0.3)
-                santaB1.place(sHeadX + 0.07, math.max(sHeadY - 0.13, 0.1), 0.27, 0.15, sHeadX)
-            else
-                santaB1.show(false)
-            end
-
-            -- Tu personaje: globo grande
-            local pHeadX, pHeadY = proj(PLAYER_POS + V3(0, playerH + 1.0, 0))
-            if t >= 7.4 and t < 12.0 then
-                big.show(true)
-                local k = clamp01((t - 7.4) / 0.35)
-                local kOut = clamp01((12.0 - t) / 0.25)
-                popScale(big, math.min(k, kOut > 0 and 1 or 0))
-                if kOut < 1 then big.scale.Scale = math.max(kOut, 0.01) end
-                big.place(0.40, 0.27, 0.64, 0.45, math.clamp(pHeadX, 0.16, 0.62))
-                local chars = math.floor(math.max(0, t - 7.6) / 0.07)
-                line1.MaxVisibleGraphemes = math.min(chars, 13)
-                for _, lt in ipairs(letters) do
-                    local at = 8.7 + lt.idx * 0.1
-                    if t >= at then
-                        lt.h.Visible = true
-                        local kk = clamp01((t - at) / 0.35)
-                        lt.us.Scale = math.max(easeOutBack(kk), 0.01)
-                        lt.h.Rotation = (1 - kk) * ((lt.idx % 2 == 0) and -14 or 14)
-                        lt.h.Position = UDim2.fromOffset(lt.x, L * 0.575 + sin(t * 5 + lt.idx) * L * 0.03 * kk)
-                    end
-                end
-            else
-                big.show(false)
-            end
-            if not burst_done and t >= 9.7 then
-                burst_done = true
-                burst(0.40, 0.30, 55)
-            end
-
-            -- Santa: despedida
-            if t >= 12.3 and t < DURATION - 0.8 then
-                santaB2.show(true)
-                popScale(santaB2, (t - 12.3) / 0.3)
-                santaB2.place(sHeadX, math.max(sHeadY - 0.13, 0.1), 0.42, 0.16, sHeadX)
-            else
-                santaB2.show(false)
-            end
-
-            for i = #confetti, 1, -1 do
-                local c = confetti[i]
-                c.age = c.age + dt
-                if c.age >= c.life then
-                    c.f:Destroy()
-                    table.remove(confetti, i)
-                else
-                    c.vy = c.vy + 0.9 * dt
-                    c.x = c.x + c.vx * dt
-                    c.y = c.y + c.vy * dt
-                    c.f.Position = UDim2.fromScale(c.x, c.y)
-                    c.f.Rotation = c.f.Rotation + c.vr * dt
-                    c.f.BackgroundTransparency = clamp01((c.age - (c.life - 0.5)) / 0.5)
-                end
-            end
-
-            if t >= DURATION then finish() end
-        end
-
-        conn = RunService.RenderStepped:Connect(function(dt)
-            local ok, err = pcall(step, dt)
-            if not ok then
-                warn("[Visible Intro] " .. tostring(err))
-                finish()
-            end
-        end)
-    end
-end
-
--- ===== MÚSICA AL EJECUTAR (17.60s, sin GUI) =====
-local function playVisibleIntro(onDone)
-    onDone = onDone or function() end
-    local finished = false
-    local INTRO_DURATION = 17.60
-
-    local function finish()
-        if finished then return end
-        finished = true
-        pcall(function()
-            local s = game:GetService("SoundService"):FindFirstChild("VisibleIntroSound")
-            if s then s:Stop(); s:Destroy() end
-        end)
-        task.defer(onDone)
-    end
-
-    task.spawn(function()
-        local url = "https://mp3tourl.com/audio/1794985247563-86093764-154c-4319-bdfd-0c8c6b1d2590.mp3"
-        local fname = "A_New_king_of_love.mp3"
-        local loader = getcustomasset or getsynasset
-        local asset
-        pcall(function()
-            if type(isfile) == "function" and isfile(fname) and type(loader) == "function" then
-                asset = loader(fname)
-            elseif type(writefile) == "function" and type(loader) == "function" then
-                local data = game:HttpGet(url)
-                if type(data) == "string" and #data > 500 then
-                    writefile(fname, data)
-                    asset = loader(fname)
-                end
-            end
-        end)
-        if asset and not _G.__VisibleIntroClosed then
-            local snd = Instance.new("Sound")
-            snd.Name = "VisibleIntroSound"
-            snd.SoundId = asset
-            snd.Volume = 0.9
-            snd.Looped = true
-            snd.Parent = game:GetService("SoundService")
-            pcall(function() snd:Play() end)
-        end
-    end)
-
-    -- Sin opción de saltar: la canción siempre dura los 17.60 segundos
-    task.delay(INTRO_DURATION, function()
-        finish()
-    end)
-end
-
--- ===== INTRO NINE: emblema N giratorio + título =====
--- La música existente se mantiene mediante playVisibleIntro(). Doble toque/clic para cerrar.
-do
-    _G.__VisibleIntro = function(onDone)
-        local TweenService = game:GetService("TweenService")
-        local UserInputService = game:GetService("UserInputService")
-        local PlayersSvc = game:GetService("Players")
-        local session = _mySession
-        pcall(function()
-            for _, par in ipairs({game:GetService("CoreGui"), PlayersSvc.LocalPlayer:FindFirstChildOfClass("PlayerGui")}) do
-                local old = par and (par:FindFirstChild("NINEIntro") or par:FindFirstChild("VisibleHubIntro"))
-                if old then old:Destroy() end
-            end
-        end)
-
-        local gui = Instance.new("ScreenGui")
-        gui.Name = "NINEIntro"; gui.ResetOnSpawn = false; gui.IgnoreGuiInset = true
-        gui.DisplayOrder = 999; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-        pcall(function() if syn and syn.protect_gui then syn.protect_gui(gui) end end)
-        local okp = pcall(function() gui.Parent = game:GetService("CoreGui") end)
-        if not okp or not gui.Parent then gui.Parent = PlayersSvc.LocalPlayer:WaitForChild("PlayerGui") end
-
-        local blue = Color3.fromRGB(0, 115, 255)
-        local ice = Color3.fromRGB(145, 205, 255)
-        local white = Color3.fromRGB(248, 250, 255)
-        local grey = Color3.fromRGB(125, 135, 150)
-        local function corner(obj, radius)
-            local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, radius); c.Parent = obj
-        end
-        local function stroke(obj, color, thickness, transparency)
-            local st = Instance.new("UIStroke"); st.Color = color; st.Thickness = thickness
-            st.Transparency = transparency or 0; st.Parent = obj; return st
-        end
-        local function tw(obj, duration, style, direction, props, repeats, reverses)
-            local t = TweenService:Create(obj, TweenInfo.new(duration, style or Enum.EasingStyle.Quart,
-                direction or Enum.EasingDirection.Out, repeats or 0, reverses or false), props)
-            t:Play(); return t
-        end
-
-        local backdrop = Instance.new("Frame")
-        backdrop.Name = "NINEBackdrop"; backdrop.Size = UDim2.fromScale(1,1)
-        backdrop.BackgroundColor3 = Color3.fromRGB(3,5,10); backdrop.BackgroundTransparency = 0.08
-        backdrop.BorderSizePixel = 0; backdrop.Parent = gui
-        local bgGrad = Instance.new("UIGradient"); bgGrad.Rotation = 35
-        bgGrad.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(3,7,17)),
-            ColorSequenceKeypoint.new(0.48, Color3.fromRGB(10,32,67)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(2,4,10))}); bgGrad.Parent = backdrop
-
-        local holder = Instance.new("Frame")
-        holder.Name = "NINEHolder"; holder.AnchorPoint = Vector2.new(0.5,0.5)
-        holder.Position = UDim2.fromScale(0.5,0.48); holder.Size = UDim2.fromOffset(440,390)
-        holder.BackgroundTransparency = 1; holder.Parent = backdrop
-        local scale = Instance.new("UIScale"); scale.Parent = holder
-        local function fit()
-            local cam = workspace.CurrentCamera
-            if cam then local v=cam.ViewportSize; scale.Scale=math.min(v.X/620,v.Y/520,1.12) end
-        end
-        fit()
-        local scaleConn
-        if workspace.CurrentCamera then scaleConn=workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit) end
-
-        -- Soft halo behind the emblem.
-        local halo = Instance.new("Frame"); halo.AnchorPoint=Vector2.new(0.5,0.5)
-        halo.Position=UDim2.fromOffset(220,145); halo.Size=UDim2.fromOffset(150,150)
-        halo.BackgroundColor3=blue; halo.BackgroundTransparency=0.82; halo.BorderSizePixel=0
-        halo.ZIndex=1; corner(halo,100); halo.Parent=holder
-        local haloStroke=stroke(halo,ice,2,0.48)
-        tw(halo,1.8,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,{Size=UDim2.fromOffset(205,205),BackgroundTransparency=0.94},-1,true)
-        tw(haloStroke,1.8,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,{Transparency=0.82},-1,true)
-
-        -- Rounded square with a slowly rotating N emblem.
-        local emblemShadow=Instance.new("Frame"); emblemShadow.AnchorPoint=Vector2.new(0.5,0.5)
-        emblemShadow.Position=UDim2.fromOffset(224,151); emblemShadow.Size=UDim2.fromOffset(126,126)
-        emblemShadow.BackgroundColor3=Color3.fromRGB(0,0,0); emblemShadow.BackgroundTransparency=0.28
-        emblemShadow.BorderSizePixel=0; emblemShadow.ZIndex=2; corner(emblemShadow,25); emblemShadow.Parent=holder
-        local emblem=Instance.new("Frame"); emblem.Name="NINEEmblem"; emblem.AnchorPoint=Vector2.new(0.5,0.5)
-        emblem.Position=UDim2.fromOffset(220,143); emblem.Size=UDim2.fromOffset(116,116)
-        emblem.BackgroundColor3=Color3.fromRGB(9,14,24); emblem.BorderSizePixel=0
-        emblem.Rotation=-18; emblem.ZIndex=3; corner(emblem,23); emblem.Parent=holder
-        local emblemGrad=Instance.new("UIGradient"); emblemGrad.Rotation=135
-        emblemGrad.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromRGB(28,49,76)),
-            ColorSequenceKeypoint.new(0.55,Color3.fromRGB(8,14,25)),ColorSequenceKeypoint.new(1,Color3.fromRGB(2,5,12))})
-        emblemGrad.Parent=emblem
-        local emblemStroke=stroke(emblem,blue,2.8,0.05)
-        local inner=Instance.new("Frame"); inner.AnchorPoint=Vector2.new(0.5,0.5)
-        inner.Position=UDim2.fromScale(0.5,0.5); inner.Size=UDim2.new(1,-12,1,-12)
-        inner.BackgroundTransparency=1; inner.ZIndex=4; corner(inner,18); stroke(inner,Color3.fromRGB(105,130,160),1,0.65); inner.Parent=emblem
-        local n=Instance.new("TextLabel"); n.Name="LogoN"; n.AnchorPoint=Vector2.new(0.5,0.5)
-        n.Position=UDim2.fromScale(0.5,0.48); n.Size=UDim2.new(1,-16,1,-12); n.BackgroundTransparency=1
-        n.Text="N"; n.Font=Enum.Font.Fondamento; n.TextScaled=true; n.TextColor3=white
-        n.TextStrokeColor3=Color3.fromRGB(0,0,0); n.TextStrokeTransparency=0.25; n.ZIndex=5; n.Parent=emblem
-        local nGrad=Instance.new("UIGradient"); nGrad.Rotation=90
-        nGrad.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,white),ColorSequenceKeypoint.new(0.5,ice),ColorSequenceKeypoint.new(1,grey)})
-        nGrad.Parent=n
-
-        -- Rotación continua, visible pero suave.
-        tw(emblem,2.8,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,{Rotation=342},-1,false)
-        tw(emblemStroke,1.35,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,{Thickness=4,Transparency=0.22},-1,true)
-        tw(emblemShadow,0.9,Enum.EasingStyle.Back,Enum.EasingDirection.Out,{Size=UDim2.fromOffset(132,132)},0,false)
-        tw(emblem,0.9,Enum.EasingStyle.Back,Enum.EasingDirection.Out,{Size=UDim2.fromOffset(116,116)},0,false)
-
-        -- Thin orbit rings and small light accents.
-        local rings={}
-        for i=1,2 do
-            local ring=Instance.new("Frame"); ring.AnchorPoint=Vector2.new(0.5,0.5)
-            ring.Position=UDim2.fromOffset(220,143); ring.Size=UDim2.fromOffset(145+i*30,145+i*30)
-            ring.BackgroundTransparency=1; ring.BorderSizePixel=0; ring.ZIndex=1; corner(ring,100)
-            local rs=stroke(ring,i==1 and ice or blue,1.4,0.48+i*0.12); ring.Parent=holder
-            rings[#rings+1]={frame=ring,stroke=rs}
-            tw(ring,2.2+i*0.35,Enum.EasingStyle.Quad,Enum.EasingDirection.Out,
-                {Size=UDim2.fromOffset(205+i*35,205+i*35)},-1,false)
-            tw(rs,2.2+i*0.35,Enum.EasingStyle.Quad,Enum.EasingDirection.Out,{Transparency=0.96},-1,false)
-        end
-        local sparkles={}
-        for i=1,12 do
-            local dot=Instance.new("Frame"); dot.Name="LightDot"; dot.AnchorPoint=Vector2.new(0.5,0.5)
-            local angle=(math.pi*2)*(i/12); local radius=112+(i%3)*17
-            dot.Position=UDim2.fromOffset(220+math.cos(angle)*radius,143+math.sin(angle)*radius)
-            dot.Size=UDim2.fromOffset(i%3==0 and 5 or 3,i%3==0 and 5 or 3)
-            dot.BackgroundColor3=i%2==0 and ice or white; dot.BackgroundTransparency=0.25
-            dot.BorderSizePixel=0; dot.ZIndex=6; corner(dot,10); dot.Parent=holder
-            sparkles[#sparkles+1]=dot
-            tw(dot,0.8+(i%4)*0.25,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,{BackgroundTransparency=0.88},-1,true)
-        end
-
-        -- NINE fades and rises in underneath the rotating emblem.
-        local title=Instance.new("TextLabel"); title.Name="NINETitle"; title.AnchorPoint=Vector2.new(0.5,0.5)
-        title.Position=UDim2.fromOffset(220,292); title.Size=UDim2.fromOffset(360,76)
-        title.BackgroundTransparency=1; title.Text="NINE"; title.Font=Enum.Font.Fondamento
-        title.TextSize=62; title.TextColor3=white; title.TextTransparency=1
-        title.TextStrokeColor3=Color3.fromRGB(0,0,0); title.TextStrokeTransparency=0.22
-        title.ZIndex=8; title.Parent=holder
-        local titleGrad=Instance.new("UIGradient"); titleGrad.Rotation=0
-        titleGrad.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,ice),ColorSequenceKeypoint.new(0.5,white),ColorSequenceKeypoint.new(1,grey)})
-        titleGrad.Parent=title
-        local underline=Instance.new("Frame"); underline.AnchorPoint=Vector2.new(0.5,0.5)
-        underline.Position=UDim2.fromOffset(220,337); underline.Size=UDim2.fromOffset(0,2)
-        underline.BackgroundColor3=blue; underline.BorderSizePixel=0; underline.ZIndex=7; underline.Parent=holder
-        corner(underline,4)
-        local subtitle=Instance.new("TextLabel"); subtitle.AnchorPoint=Vector2.new(0.5,0.5)
-        subtitle.Position=UDim2.fromOffset(220,366); subtitle.Size=UDim2.fromOffset(280,24)
-        subtitle.BackgroundTransparency=1; subtitle.Text="EXECUTOR  •  MOBILE READY"
-        subtitle.Font=Enum.Font.GothamMedium; subtitle.TextSize=11; subtitle.TextColor3=grey
-        subtitle.TextTransparency=1; subtitle.ZIndex=8; subtitle.Parent=holder
-
-        local finished,closing=false,false
-        local tapConn
-        local function finish()
-            if finished then return end; finished=true
-            if tapConn then tapConn:Disconnect() end
-            if scaleConn then scaleConn:Disconnect() end
-            _G.__VisibleIntroClosed=true
-            pcall(function() local snd=game:GetService("SoundService"):FindFirstChild("VisibleIntroSound"); if snd then snd:Stop(); snd:Destroy() end end)
-            pcall(function() gui:Destroy() end)
-            if onDone then task.defer(onDone) end
-        end
-        local function closeIntro()
-            if closing or finished then return end; closing=true
-            for _,d in ipairs(gui:GetDescendants()) do
-                if d:IsA("TextLabel") then tw(d,0.35,Enum.EasingStyle.Quart,Enum.EasingDirection.In,{TextTransparency=1,TextStrokeTransparency=1})
-                elseif d:IsA("Frame") then tw(d,0.35,Enum.EasingStyle.Quart,Enum.EasingDirection.In,{BackgroundTransparency=1})
-                elseif d:IsA("UIStroke") then tw(d,0.35,Enum.EasingStyle.Quart,Enum.EasingDirection.In,{Transparency=1}) end
-            end
-            task.delay(0.48,finish)
-        end
-        local lastTap=-10
-        tapConn=UserInputService.InputBegan:Connect(function(input)
-            if finished or closing then return end
-            local ut=input.UserInputType
-            if ut~=Enum.UserInputType.Touch and ut~=Enum.UserInputType.MouseButton1 then return end
-            local now=tick(); if now-lastTap<=0.6 then closeIntro() else lastTap=now end
-        end)
-        task.spawn(function()
-            while not finished do
-                if session~=_G.VisibleHubSession then
-                    finished=true; if tapConn then tapConn:Disconnect() end
-                    if scaleConn then scaleConn:Disconnect() end; pcall(function() gui:Destroy() end); return
-                end
-                task.wait(0.25)
-            end
-        end)
-        task.delay(1.15,function()
-            if finished or closing then return end
-            tw(title,0.82,Enum.EasingStyle.Back,Enum.EasingDirection.Out,{Position=UDim2.fromOffset(220,286),TextTransparency=0})
-            tw(underline,0.65,Enum.EasingStyle.Quart,Enum.EasingDirection.Out,{Size=UDim2.fromOffset(210,2)})
-            task.delay(0.32,function()
-                if finished or closing then return end
-                tw(subtitle,0.55,Enum.EasingStyle.Quad,Enum.EasingDirection.Out,{TextTransparency=0})
-            end)
-        end)
-    end
-end
-
--- La intro aparece PRIMERO; el resto del hub se carga cuando se cierra con doble toque.
-do
-    local introDone = false
-    _G.__VisibleIntroClosed = false
-    task.spawn(function()
-        pcall(playVisibleIntro)
-    end)
-    local okIntro = pcall(_G.__VisibleIntro, function() introDone = true end)
-    if not okIntro then introDone = true end
-    while not introDone and _mySession == _G.VisibleHubSession do
-        task.wait(0.05)
-    end
-end
-if _mySession ~= _G.VisibleHubSession then return end
-
-local VISIBLEHUB_LANGUAGE = "en"
-
-local VISIBLEHUB_TRANSLATIONS = {
-    es = { ["RESET ALL SETTINGS"]="RESTABLECER TODO", ["SETTINGS RESET"]="AJUSTES RESTABLECIDOS", ["CONFIRM?"]="¿CONFIRMAR?", ["ERROR"]="ERROR", ["RESET"]="RESTABLECER", ["Keybinds"]="TECLAS", ["Carry Mode"]="MODO CARGAR", ["Lagger Mode"]="MODO LAG", ["Auto Left"]="AUTO IZQUIERDA", ["Auto Right"]="AUTO DERECHA", ["Auto Bat"]="AUTO BATE", ["TP Down"]="TP ABAJO", ["Drop Brainrot"]="SOLTAR BRAINROT", ["Hide GUI"]="OCULTAR MENÚ", ["Normal Speed"]="VELOCIDAD NORMAL", ["Carry Speed"]="VELOCIDAD CARGAR", ["Current Mode"]="MODO ACTUAL", ["ACTIVATE"]="ACTIVAR" },
-    pt = { ["RESET ALL SETTINGS"]="REDEFINIR TUDO", ["SETTINGS RESET"]="CONFIGURAÇÕES REDEFINIDAS", ["CONFIRM?"]="CONFIRMAR?", ["ERROR"]="ERRO", ["RESET"]="REDEFINIR", ["Keybinds"]="TECLAS", ["Carry Mode"]="MODO CARREGAR", ["Auto Left"]="AUTO ESQUERDA", ["Auto Right"]="AUTO DIREITA", ["Hide GUI"]="OCULTAR MENU", ["Normal Speed"]="VELOCIDADE NORMAL", ["Carry Speed"]="VELOCIDADE CARREGAR", ["ACTIVATE"]="ATIVAR" },
-    fr = { ["RESET ALL SETTINGS"]="RÉINITIALISER", ["SETTINGS RESET"]="PARAMÈTRES RÉINITIALISÉS", ["CONFIRM?"]="CONFIRMER ?", ["ERROR"]="ERREUR", ["RESET"]="RÉINITIALISER", ["Keybinds"]="RACCOURCIS", ["Carry Mode"]="MODE PORTER", ["Auto Left"]="AUTO GAUCHE", ["Auto Right"]="AUTO DROITE", ["Hide GUI"]="MASQUER LE MENU", ["Normal Speed"]="VITESSE NORMALE", ["Carry Speed"]="VITESSE PORTER", ["ACTIVATE"]="ACTIVER" },
-    de = { ["RESET ALL SETTINGS"]="ALLES ZURÜCKSETZEN", ["SETTINGS RESET"]="EINSTELLUNGEN ZURÜCKGESETZT", ["CONFIRM?"]="BESTÄTIGEN?", ["ERROR"]="FEHLER", ["RESET"]="ZURÜCKSETZEN", ["Keybinds"]="TASTEN", ["Carry Mode"]="TRAGEMODUS", ["Auto Left"]="AUTO LINKS", ["Auto Right"]="AUTO RECHTS", ["Hide GUI"]="MENÜ AUSBLENDEN", ["Normal Speed"]="NORMALE GESCHWINDIGKEIT", ["Carry Speed"]="TRAGEGESCHWINDIGKEIT", ["ACTIVATE"]="AKTIVIEREN" },
-}
-
-local function localizeVisibleHubInterface(root)
-    local dictionary = VISIBLEHUB_TRANSLATIONS[VISIBLEHUB_LANGUAGE]
-    if not dictionary or not root then return end
-    for _, object in ipairs(root:GetDescendants()) do
-        if object:IsA("TextLabel") or object:IsA("TextButton") then
-            local source = object:GetAttribute("VisibleHubSourceText") or object.Text
-            object:SetAttribute("VisibleHubSourceText", source)
-            local translated = dictionary[source]
-            if translated then object.Text = translated end
-        end
-    end
-end
-
-local function visibleHubTranslate(source)
-    local dictionary = VISIBLEHUB_TRANSLATIONS[VISIBLEHUB_LANGUAGE]
-    return (dictionary and dictionary[source]) or source
-end
-
-local _tick          = tick
-local _clamp         = math.clamp
-local _floor         = math.floor
-local _abs           = math.abs
-local _huge          = math.huge
-local _sqrt          = math.sqrt
-local _V3new         = Vector3.new
-local _V3zero        = Vector3.zero
-local _CFnew         = CFrame.new
-local _CFlookAt      = CFrame.lookAt
-local _RayParams_new = RaycastParams.new
-
-local _GetPlayersCached
-do
-    local cache, cacheTime = nil, 0
-    _GetPlayersCached = function()
-        local now = _tick()
-        if cache and now - cacheTime < 0.03 then return cache end
-        cache = Players:GetPlayers()
-        cacheTime = now
-        return cache
-    end
-end
-
-local function waitForCharReady(char, timeout)
-    timeout = timeout or 5
-    local deadline = _tick() + timeout
-    while (not char) or (not char.Parent)
-          or (not char:FindFirstChild("HumanoidRootPart"))
-          or (not char:FindFirstChildOfClass("Humanoid")) do
-        if _tick() > deadline then return false end
-        task.wait(0.05)
-    end
-    return true
-end
-
-NS = 70
-CS = 38
-LAGGER_SPEED = 30
-LAGGER_CARRY_SPEED = 36
-MEDUSA_COOLDOWN = 25
-BAT_AIMBOT_SPEED = 55
-BYPASS_AIMBOT_SPEED = 55
-aimbotVersion = 2      -- 1 = Aimbot V1 (dari visible), 2 = Aimbot V2 (Ryzen), 3 = Aimbot V3 (Draku)
-batBypassVersion = 1   -- 1 = Aimbot Bypas V1 (dari visible), 2 = Bat Bypas V2 (dari Fira Duel), 3 = Aimbot Bypas V3 (dari Vape)
-local State = {
-    bypassBatEnabled = false,
-    bypassBatSpeed = BYPASS_AIMBOT_SPEED,
-}
--- Archivo único de configuración, igual que Clean.
-CONFIG_FILE = "VisibleHub_Xmas.json"
-BAT_V2_HIT_DIST = 4.5
-_isDraggingButton = false
-
-backgroundIndex = 1
--- Pon aquí tus propios IDs (solo el número). "" = sin imagen.
-backgroundImages = {"95840824836070", "134365218121900", "94049945480491", "97091481629849", "76690696155277"}
-MVPUI = {effects = true, animated = {}, cards = {}, tweens = {}, backgroundRevision = 0}
-PERSISTED_TOGGLES = {}
-PERSISTED_TOGGLE_SETTERS = {}
-PERSISTED_TOGGLE_CALLBACKS = {}
-
-useVenixCarryEngine = false
-
-backgroundImageTransparency = 0
--- true = latar belakang NINE (hitam + garis ungu), false = gambar lama
-VISIBLE_BG = true
-backgroundMode = "Background 1"
-backgroundSelectorLabel = nil
-miniBackgroundImage = nil
-floatingButtonScale = 1
-floatingButtonShape = "rounded"
--- Solo 2 estilos. Ambos circulares, mismo color del estilo 1 original.
--- Estilo 1 = interfaz tipo Puren (sin glyph). Estilo 2 = clasico.
-floatingButtonStyle = 1
-FLOATING_BUTTON_STYLE_IDS = {1, 2}
-FLOATING_BUTTON_STYLE_NAMES = {"Estilo 1", "Estilo 2"}
-function visibleBtnStyleSpec()
-    local id = tonumber(floatingButtonStyle) or 1
-    local base = {radius = 20, trans = 0, offStroke = Color3.fromRGB(65, 150, 245), onStroke = Color3.fromRGB(120, 195, 255),
-        thick = 1.4, tOff = 0.2, tOn = 0, onTop = Color3.fromRGB(48, 112, 190), onBot = Color3.fromRGB(5, 10, 22),
-        onBg = Color3.fromRGB(255, 255, 255), alwaysGrad = true,
-        offTop = Color3.fromRGB(36, 65, 102), offBot = Color3.fromRGB(5, 10, 22),
-        txtOn = Color3.fromRGB(255, 255, 255), txtOff = Color3.fromRGB(255, 255, 255),
-        gloss = true, noGlyph = true, txtSize = 13, w = 96, h = 62}
-    if id == 1 then
-        base.noGlyph = true
-        base.txtSize = 13
-        base.font = Enum.Font.GothamBlack
-        base.radius = 24
-        base.w, base.h = 88, 74
-        base.thick = 1.8
-        base.onTop, base.onBot = Color3.fromRGB(48, 112, 190), Color3.fromRGB(5, 10, 22)
-        base.offTop, base.offBot = Color3.fromRGB(36, 65, 102), Color3.fromRGB(5, 10, 22)
-        base.onStroke, base.offStroke = Color3.fromRGB(120, 195, 255), Color3.fromRGB(65, 105, 155)
-        base.tOn, base.tOff = 0, 0.35
-    elseif id == 2 then
-        -- Estilo 2: circular
-        base.radius = 34
-        base.w, base.h = 68, 68
-        base.txtSize = 11
-    end
-    return base
-end
-FLOATING_BUTTON_SHAPES = {"rounded", "circle", "square"}
-FLOATING_BUTTON_SHAPE_LABELS = {rounded = "Rounded", circle = "Circle", square = "Square"}
-_floatingUIScales = {}
-
-TPBatState = TPBatState or {
-    enabled = false,
-    connection = nil,
-    hitCooldown = false,
-    antiDieConnections = {},
-}
-TPBatState.enabled = false
-
--- ===== ANTI TEMBUS DINDING =====
--- wallSafeVelocity : kecepatan terbang/kejar dibelokkan menyusur dinding (tidak menembus).
--- wallSafePosition : teleport berhenti sebelum dinding yang menghalangi.
-_wallRayParams = RaycastParams.new()
-_wallRayParams.FilterType = Enum.RaycastFilterType.Exclude
-_wallRayParams.RespectCanCollide = true
-_wallFilterAt = 0
-function _wallFilter()
-    local now = os.clock()
-    if now - _wallFilterAt < 0.5 then return end
-    _wallFilterAt = now
-    local list = {}
-    for _, pl in ipairs(Players:GetPlayers()) do
-        if pl.Character then list[#list + 1] = pl.Character end
-    end
-    _wallRayParams.FilterDescendantsInstances = list
-end
-
-function wallSafeVelocity(root, vel)
-    if not root or not root.Parent or vel.Magnitude < 0.5 then return vel end
-    _wallFilter()
-    local pos = root.Position
-    for _ = 1, 3 do
-        local mag = vel.Magnitude
-        if mag < 0.5 then return Vector3.zero end
-        local dir = vel / mag
-        local reach = math.clamp(mag * 0.12, 3, 10)
-        local hit
-        for _, dy in ipairs({0, 1.5, -1.5}) do
-            local h = Workspace:Raycast(pos + Vector3.new(0, dy, 0), dir * reach, _wallRayParams)
-            if h and (not hit or h.Distance < hit.Distance) then hit = h end
-        end
-        if not hit then break end
-        local n = hit.Normal
-        local into = vel:Dot(n)
-        if into < 0 then vel = vel - n * into end
-    end
-    return vel
-end
-
-function wallSafePosition(root, targetPos)
-    if not root or not root.Parent then return targetPos end
-    _wallFilter()
-    local from = root.Position
-    local delta = targetPos - from
-    if delta.Magnitude < 0.1 then return targetPos end
-    local hit = Workspace:Raycast(from, delta, _wallRayParams)
-    if not hit then return targetPos end
-    local stop = hit.Position - delta.Unit * 1.8
-    if (stop - from):Dot(delta) < 0 then return from end
-    return stop
-end
-
--- ===== BACKGROUND STEAL (dipindahkan dari visible) =====
--- gambar ikut tampil di HUD Steal (bar progres) dan di semua tombol floating.
-STEAL_BG_IMAGES = {
-    { label = "Visual", id = "" },
-}
-stealBgIndex = 1
-stealBgImageTransparency = 0.35
-stealBgSelectorLabel = nil
-stealBgImageHud = nil
-stealBgUpdatePreview = nil
-stealHudScale = 1
-_stealBgButtonImages = {}
-
--- ===== Skin & Suara Bat / Medusa (punya Blaxing: Custom Tools + Custom Sounds) =====
-_G.AmbitiousCustomToolsEnabled = false
-_G.AmbitiousCustomSoundsEnabled = false
-_G.AmbitiousCustomToolSkins = _G.AmbitiousCustomToolSkins or { Bat = "Off", Medusa = "Off" }
-VISIBLE_SKIN_LABELS = { DiamondSword = "Diamond Sword", Katana = "Katana", Skull = "Skull", GoldenDesertEagle = "Golden Desert Eagle" }
-setCustomToolsVisual, setCustomSoundsVisual, setCustomSkinBatLabel, setCustomSkinMedusaLabel = nil, nil, nil, nil
-function visibleApplySkinFlags()
-    if _G.AmbitiousCustomTools then pcall(_G.AmbitiousCustomTools.setEnabled, _G.AmbitiousCustomToolsEnabled == true) end
-    if _G.AmbitiousCustomSounds then pcall(_G.AmbitiousCustomSounds.setEnabled, _G.AmbitiousCustomSoundsEnabled == true) end
-end
-
--- background jendela script (panel utama) ikut gambar background yang dipilih
-function applyMainBackground()
-    if not (main and main.Parent) then return end
-    local veil = main:FindFirstChild("BackgroundVeil")
-    if veil then
-        veil.Visible = true
-        -- velo oscuro suave sobre la imagen de fondo para que no se vea lavada/blanca
-        local id = backgroundImages and backgroundImages[backgroundIndex]
-        local hasImg = backgroundMode ~= "None" and id ~= nil and tostring(id) ~= ""
-        veil.BackgroundTransparency = hasImg and 0.5 or 1
-    end
-end
-
--- tombol tab (sidebar) ikut gambar background yang dipilih
-function applyTabBackground()
-    -- Pestañas sin imagen (solo texto + underline)
-    for _, b in ipairs(tabButtons or {}) do
-        if b.Parent then
-            local im = b:FindFirstChild("TabBgImage")
-            local scrim = b:FindFirstChild("TabBgScrim")
-            if im then im.Image = ""; im.Visible = false end
-            if scrim then scrim.Visible = false end
-        end
-    end
-end
-
-function applyStealBackground(index)
-    stealBgIndex = _clamp(_floor(tonumber(index) or 1), 1, #STEAL_BG_IMAGES)
-    local cfg = STEAL_BG_IMAGES[stealBgIndex]
-    if not cfg then return end
-    -- HUD y botones: sin imagen de fondo
-    local img = ""
-    local trans = 1
-    if stealBgImageHud and stealBgImageHud.Parent then
-        stealBgImageHud.Image = ""
-        stealBgImageHud.ImageTransparency = 1
-    end
-    -- Botones flotantes: sin imagen de fondo
-    for btn, lbl in pairs(_stealBgButtonImages) do
-        if btn.Parent and lbl.Parent then
-            lbl.Image = ""
-            lbl.ImageTransparency = 1
-        else
-            _stealBgButtonImages[btn] = nil
-        end
-    end
-    if pbFrame and pbFrame.Parent then
-        local trk = pbFrame:FindFirstChild("StealProgressTrack")
-        if trk then trk.BackgroundTransparency = 1 end
-        for _, d in ipairs(pbFrame:GetChildren()) do
-            if d:IsA("TextLabel") and d:GetAttribute("StealText") then
-                d.TextColor3 = Color3.fromRGB(255, 255, 255)
-                d.TextStrokeTransparency = 1
-            end
-        end
-        if progressStatus and progressStatus.Parent then
-            progressStatus.TextColor3 = Color3.fromRGB(255, 255, 255)
-            progressStatus.TextStrokeTransparency = 1
-        end
-    end
-    if stealBgSelectorLabel then stealBgSelectorLabel.Text = cfg.label end
-    if stealBgUpdatePreview then pcall(stealBgUpdatePreview, stealBgIndex) end
-    if applyTabBackground then pcall(applyTabBackground) end
-    if applyMainBackground then pcall(applyMainBackground) end
-end
-
-function applyBackgroundMode(mode)
-    if mode == "None" then
-        backgroundMode = "None"
-    else
-        local n = tonumber(string.match(tostring(mode), "^Background%s+(%d+)$")) or backgroundIndex
-        backgroundIndex = _clamp(_floor(n), 1, #backgroundImages)
-        backgroundMode = "Background " .. backgroundIndex
-    end
-    MVPUI.backgroundRevision = MVPUI.backgroundRevision + 1
-    local revision = MVPUI.backgroundRevision
-    if applyMainBackground then task.defer(applyMainBackground) end
-    if main then
-        main.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-        main.BackgroundTransparency = 0
-        local bg = main:FindFirstChild("BackgroundImage")
-        local overlay = main:FindFirstChild("BackgroundIncoming")
-        if overlay then overlay:Destroy() end
-        if MVPUI.backgroundTween then MVPUI.backgroundTween:Cancel() end
-        if bg then
-            bg.Visible = true
-            local asset = ""
-            if backgroundMode ~= "None" and backgroundImages[backgroundIndex] and tostring(backgroundImages[backgroundIndex]) ~= "" then
-                asset = "rbxassetid://" .. tostring(backgroundImages[backgroundIndex])
-            end
-            local opacity = (backgroundMode == "None") and 1 or 0
-            if backgroundMode == "None" or not MVPUI.effects or bg.Image == asset then
-                bg.Image = asset
-                bg.ImageTransparency = opacity
-            else
-                local incoming = bg:Clone()
-                incoming.Name = "BackgroundIncoming"
-                incoming.Image = asset
-                incoming.ImageTransparency = 1
-                incoming.ZIndex = 1
-                incoming.Parent = main
-                MVPUI.backgroundTween = TS:Create(incoming, TweenInfo.new(0.28, Enum.EasingStyle.Quad), {ImageTransparency = opacity})
-                MVPUI.backgroundTween.Completed:Connect(function()
-                    if revision == MVPUI.backgroundRevision and bg.Parent then
-                        bg.Image = asset
-                        bg.ImageTransparency = opacity
-                    end
-                    if incoming.Parent then incoming:Destroy() end
-                end)
-                MVPUI.backgroundTween:Play()
-            end
-        end
-    end
-    if MVPUI.art and MVPUI.art.Parent then
-        MVPUI.art.Image = ""
-        MVPUI.art.Visible = false
-    end
-    if miniBackgroundImage then miniBackgroundImage.Visible = false end
-    if backgroundSelectorLabel then backgroundSelectorLabel.Text = backgroundMode end
-    if applyMainBackground then pcall(applyMainBackground) end
-    for i, card in ipairs(MVPUI.cards) do
-        if card.Parent then
-            local sel
-            if card:GetAttribute("BgNone") then sel = backgroundMode == "None" else sel = backgroundMode ~= "None" and i == backgroundIndex end
-            local badge = card:FindFirstChild("Badge")
-            if badge then
-                badge.BackgroundColor3 = sel and Color3.fromRGB(228, 228, 231) or Color3.fromRGB(0, 0, 0)
-                badge.BackgroundTransparency = sel and 0 or 0.35
-                local bt = badge:FindFirstChildOfClass("TextLabel")
-                if bt then
-                    bt.Text = sel and "✓" or (card:GetAttribute("BgNone") and "—" or string.format("%02d", i))
-                    bt.TextColor3 = sel and Color3.fromRGB(14, 14, 16) or Color3.fromRGB(255, 255, 255)
-                end
-            end
-        end
-    end
-end
-
-local COLOR_THEMES = {
-    ["Orange"] = Color3.fromRGB(200, 40, 255),
-    ["Gray"] = Color3.fromRGB(215, 215, 220),
-    ["Red+Purple"] = Color3.fromRGB(255, 25, 40),
-    ["Yellow+Black"] = Color3.fromRGB(255, 232, 0),
-    ["Green+White"] = Color3.fromRGB(0, 255, 110),
-}
--- warna kedua untuk tema dua warna (merah+ungu, kuning+hitam, hijau+putih)
-COLOR_THEME_SECONDARY = {
-    ["Red+Purple"] = Color3.fromRGB(185, 60, 255),
-    ["Yellow+Black"] = Color3.fromRGB(18, 18, 18),
-    ["Green+White"] = Color3.fromRGB(255, 255, 255),
-}
-COLOR_THEME_LABELS = {
-    ["Orange"] = "Purple",
-    ["Gray"] = "Gray",
-    ["Red+Purple"] = "Red + Purple",
-    ["Yellow+Black"] = "Yellow + Black",
-    ["Green+White"] = "Green + White",
-}
-COLOR_THEME_ORDER = {"Orange", "Red+Purple", "Yellow+Black", "Green+White", "Gray"}
-
-RIVAL_TITLE_THEMES = {
-    ["Orange"] = { top = Color3.fromRGB(245, 225, 255), bottom = Color3.fromRGB(200, 40, 255) },
-    ["Blue"]  = { top = Color3.fromRGB(60, 130, 255),  bottom = Color3.fromRGB(210, 220, 235) },
-    ["Red"]   = { top = Color3.fromRGB(255, 70, 70),   bottom = Color3.fromRGB(215, 215, 215) },
-    ["Green"] = { top = Color3.fromRGB(50, 220, 110),  bottom = Color3.fromRGB(200, 240, 210) },
-    ["Black"] = { top = Color3.fromRGB(35, 35, 40),    bottom = Color3.fromRGB(115, 115, 125) },
-    ["Gray"]  = { top = Color3.fromRGB(230, 230, 235), bottom = Color3.fromRGB(135, 135, 145) },
-    ["Red+Purple"]   = { top = Color3.fromRGB(255, 40, 55),  bottom = Color3.fromRGB(185, 60, 255) },
-    ["Yellow+Black"] = { top = Color3.fromRGB(255, 238, 30), bottom = Color3.fromRGB(35, 35, 35) },
-    ["Green+White"]  = { top = Color3.fromRGB(0, 255, 110),  bottom = Color3.fromRGB(255, 255, 255) },
-}
-currentRivalTitleTheme = "Orange"
-scriptLogoRef = nil
-rivalTitleSelectorLabel = nil
-
-function applyRivalTitleTheme(themeName)
-    local t = RIVAL_TITLE_THEMES[themeName]
-    if not t then return end
-    currentRivalTitleTheme = themeName
-    if scriptLogoRef then
-        local grad = scriptLogoRef:FindFirstChildOfClass("UIGradient")
-        if grad then
-            grad.Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0, t.top),
-                ColorSequenceKeypoint.new(1, t.bottom),
-            })
-        end
-    end
-    if rivalTitleSelectorLabel then
-        rivalTitleSelectorLabel.Text = themeName
-    end
-    if saveAllSettings then pcall(saveAllSettings) end
-end
-
-currentColorTheme = "Visible"
-selectedColor = Color3.fromRGB(255, 255, 255)
-
-function getThemeColor() return selectedColor end
-
--- warna kedua tema aktif (nil untuk tema satu warna)
-function getThemeSecondary() return COLOR_THEME_SECONDARY[currentColorTheme] end
--- versi secondary yang terbaca di background gelap (hitam -> pakai warna utama)
-function getThemeSecondaryReadable()
-    local sec = getThemeSecondary()
-    if not sec then return nil end
-    if (sec.R + sec.G + sec.B) / 3 < 0.25 then return selectedColor end
-    return sec
-end
-
-function visibleHubGradient(c)
-    local sec = (c == selectedColor) and getThemeSecondary() or nil
-    return ColorSequence.new({
-        ColorSequenceKeypoint.new(0.00, c:Lerp(Color3.new(1,1,1), 0.55)),
-        ColorSequenceKeypoint.new(0.45, c),
-        ColorSequenceKeypoint.new(1.00, sec or c:Lerp(Color3.new(0,0,0), 0.35)),
-    })
-end
-
-function visibleHubGradientSoft(c)
-    return ColorSequence.new({
-        ColorSequenceKeypoint.new(0.00, c:Lerp(Color3.new(1,1,1), 0.75)),
-        ColorSequenceKeypoint.new(0.50, c:Lerp(Color3.new(1,1,1), 0.25)),
-        ColorSequenceKeypoint.new(1.00, c:Lerp(Color3.new(0,0,0), 0.15)),
-    })
-end
-
-function visibleHubGradientDark(c)
-    return ColorSequence.new({
-        ColorSequenceKeypoint.new(0.00, c:Lerp(Color3.fromRGB(0,0,0), 0.35)),
-        ColorSequenceKeypoint.new(0.55, c:Lerp(Color3.fromRGB(0,0,0), 0.65)),
-        ColorSequenceKeypoint.new(1.00, c:Lerp(Color3.fromRGB(0,0,0), 0.80)),
-    })
-end
-
-function applyVisibleHubGradientToLabel(label, c)
-    if not label then return end
-    local grad = label:FindFirstChildOfClass("UIGradient")
-    if not grad then
-        grad = Instance.new("UIGradient", label)
-    end
-    grad.Rotation = 0
-    grad.Color = visibleHubGradient(c)
-end
-
-local _lastThemeUpdate = 0
-local _lastThemeColor = nil
-
-function applyColorTheme(_themeName)
-    -- Tema bloqueado de Visible: negro, blanco y Navidad rojo/verde solo en Navidad.
-    currentColorTheme = "Visible"
-    selectedColor = Color3.fromRGB(255, 255, 255)
-    _lastThemeColor = nil
-    updateAllUIThemeColors(selectedColor)
-end
-
-_paintedThemeColor = COLOR_THEMES["Orange"]
-
--- ganti semua elemen UI yang masih memakai warna tema lama dengan warna tema baru
-function repaintThemeColor(root, old, new)
-    if not root or not old or old == new then return end
-    for _, d in ipairs(root:GetDescendants()) do
-        pcall(function()
-            if d:IsA("GuiObject") then
-                if d.BackgroundColor3 == old then d.BackgroundColor3 = new end
-                if (d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox")) and d.TextColor3 == old then
-                    d.TextColor3 = new
-                end
-                if (d:IsA("ImageLabel") or d:IsA("ImageButton")) and d.ImageColor3 == old then
-                    d.ImageColor3 = new
-                end
-                if d:IsA("ScrollingFrame") and d.ScrollBarImageColor3 == old then
-                    d.ScrollBarImageColor3 = new
-                end
-            elseif d:IsA("UIStroke") and d.Color == old then
-                d.Color = new
-            end
-        end)
-    end
-end
-
-_uicStroke = nil
-_uicAvatarStroke = nil
-_uicHandle = nil
-_uicLine = nil
-
--- warna label timer cooldown (di atas kepala) ikut warna tema Misc (sama seperti NINE V2)
-function visiblePaintTimerLabel(lbl)
-    if not lbl or not lbl.Parent then return end
-    pcall(function()
-        local K = Color3.new(0, 0, 0)
-        local accent = getThemeColor()
-        local ice = getThemeSecondaryReadable() or accent
-        lbl.TextColor3 = accent
-        local g = lbl:FindFirstChildOfClass("UIGradient")
-        if g then
-            g.Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0, accent:Lerp(K, 0.25)),
-                ColorSequenceKeypoint.new(0.3, accent),
-                ColorSequenceKeypoint.new(0.5, ice),
-                ColorSequenceKeypoint.new(0.7, accent),
-                ColorSequenceKeypoint.new(1, accent:Lerp(K, 0.25)),
-            })
-        end
-    end)
-end
-
-function updateAllUIThemeColors(color)
-    local now = _tick()
-    if color == _lastThemeColor and now - _lastThemeUpdate < 0.1 then return end
-    _lastThemeUpdate = now
-    _lastThemeColor = color
-
-    do
-        local oldColor = _paintedThemeColor
-        _paintedThemeColor = color
-        if oldColor and oldColor ~= color then
-            if gui then repaintThemeColor(gui, oldColor, color) end
-            if pbFrame and not (gui and pbFrame:IsDescendantOf(gui)) then repaintThemeColor(pbFrame, oldColor, color) end
-        end
-    end
-    local secColor = getThemeSecondaryReadable()
-    if MVPUI.footerStats and MVPUI.footerStats.Parent then
-        MVPUI.footerStats.Text = "NINE  /  " .. string.upper("VISIBLE")
-        MVPUI.footerStats.TextColor3 = Color3.fromRGB(255, 255, 255)
-    end
-
-    if progressFill then
-        progressFill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-        progressFill.BackgroundTransparency = 0
-    end
-    if pbFrame then
-        -- v5: el HUD tiene su propia paleta (negro/blanco o navidad), no usa el color del tema
-        if _G.__VisibleHudStyle then pcall(_G.__VisibleHudStyle) end
-    end
-
-        if MVPUI.speedValueLabel and MVPUI.speedValueLabel.Parent then
-        MVPUI.speedValueLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-    end
-    pcall(function()
-        local pg = LP:FindFirstChild("PlayerGui")
-        local rb = pg and pg:FindFirstChild("RagCountdownBillboard")
-        local rl = rb and rb:FindFirstChildWhichIsA("TextLabel", true)
-        if rl then visiblePaintTimerLabel(rl) end
-    end)
-
-    if _uicStroke then _uicStroke.Color = color end
-    if _uicAvatarStroke then _uicAvatarStroke.Color = color end
-    if _uicHandle then _uicHandle.TextColor3 = secColor or Color3.fromRGB(200, 100, 255) end
-    if _uicLine then _uicLine.BackgroundColor3 = color end
-
-    local function searchAndUpdateText(parent)
-        for _, child in ipairs(parent:GetDescendants()) do
-            if child:IsA("TextLabel") and child.Name == "SpeedLabel" then
-                local blue = Color3.fromRGB(255, 255, 255)
-                child.TextColor3 = blue
-                local grad = child:FindFirstChildOfClass("UIGradient")
-                if grad then
-                    grad.Color = ColorSequence.new({
-                        ColorSequenceKeypoint.new(0.00, blue),
-                        ColorSequenceKeypoint.new(0.30, blue:Lerp(Color3.new(0.15,0.15,0.15), 0.25)),
-                        ColorSequenceKeypoint.new(0.50, blue:Lerp(Color3.new(1,1,1), 0.55)),
-                        ColorSequenceKeypoint.new(0.70, blue:Lerp(Color3.new(0.15,0.15,0.15), 0.25)),
-                        ColorSequenceKeypoint.new(1.00, blue),
-                    })
-                end
-            end
-            if child:IsA("UIStroke") then
-                if child.Color == Color3.fromRGB(180, 180, 190) then child.Color = color end
-            end
-        end
-    end
-    if gui then searchAndUpdateText(gui) end
-    if _G.__VisibleRestyleTabs then pcall(_G.__VisibleRestyleTabs) end
-    if _G.__VisibleHubRefreshESPTheme then pcall(_G.__VisibleHubRefreshESPTheme, color) end
-    if main then
-        local titleFrame = main:FindFirstChild("Frame")
-        if titleFrame then
-            for _, child in ipairs(titleFrame:GetDescendants()) do
-                if child:IsA("UIStroke") and child.Color == Color3.fromRGB(180, 180, 190) then
-                    child.Color = color
-                end
-            end
-        end
-    end
-    if main then
-        local tl = main:FindFirstChild("TopLight")
-        if tl then tl.BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.15) end
-        local mb = main:FindFirstChild("MainBorder")
-        if mb and not mb:FindFirstChild("VisibleFlow") then mb.Color = color end
-    end
-    if colorSelectorLabel then
-        colorSelectorLabel.Text = "VISIBLE"
-        colorSelectorLabel.TextColor3 = color
-    end
-
-    if _G._visibleHubStealSlide then
-        _G._visibleHubStealSlide.BackgroundColor3 = color
-        local sg = _G._visibleHubStealSlide:FindFirstChildOfClass("UIGradient")
-        if sg then sg.Color = visibleHubGradient(color) end
-        local ss = _G._visibleHubStealSlide:FindFirstChildOfClass("UIStroke")
-        if ss then ss.Color = color end
-    end
-
-    if miniBtn then
-        
-        local stroke = miniBtn:FindFirstChildOfClass("UIStroke")
-        if stroke and not stroke:FindFirstChild("VisibleFlow") then stroke.Color = color end
-    end
-
-    if MobilePanel then
-        for _, btn in ipairs(MobilePanel:GetChildren()) do
-            if btn:IsA("TextButton") and btn:FindFirstChild("BtnGrad") then
-                paintFloatingBtn(btn, btn:GetAttribute("MobActive") == true)
-            end
-        end
-    end
-end
-
-local HOMERO_CFG = {
-    body = { 10725826963, 86500008, 86500054, 86500036, 86500064, 86500078 },
-    aplicarCuerpo = true,
-    items = {
-        { id = 103227700418, offset = _CFnew(0,0,0) },
-        { id = 84952305140948,   offset = _CFnew(0,0,0) },
-        { id = 122465238537030,  offset = _CFnew(0,0,0) },
-    },
-    shirt = nil,
-    pants = "rbxassetid://78591690208112",
-    skinColor = Color3.fromRGB(234,184,146),
-    headColor = Color3.fromRGB(0,0,0),
-}
-
-local TAG = "LocalOutfit_"
-
-local function loadObjects(id)
-    local ok, res = pcall(function()
-        return game:GetObjects("rbxassetid://" .. tostring(id))
-    end)
-    if ok and typeof(res) == "table" and #res > 0 then return res end
-    ok, res = pcall(function()
-        return game:GetService("InsertService"):LoadAsset(id)
-    end)
-    if ok and res then return { res } end
-    return nil
-end
-
-local function collectParts(objs)
-    local out = {}
-    for _, o in ipairs(objs) do
-        if o:IsA("BasePart") then out[#out + 1] = o end
-        for _, d in ipairs(o:GetDescendants()) do
-            if d:IsA("BasePart") then out[#out + 1] = d end
-        end
-    end
-    return out
-end
-
-local function findAtt(char, name)
-    for _, p in ipairs(char:GetDescendants()) do
-        if p:IsA("Attachment") and p.Name == name and p.Parent:IsA("BasePart") then
-            return p
-        end
-    end
-end
-
-local function applyBody(char)
-    local total = 0
-    for _, id in ipairs(HOMERO_CFG.body) do
-        local objs = loadObjects(id)
-        if objs then
-            for _, mp in ipairs(collectParts(objs)) do
-                local orig = char:FindFirstChild(mp.Name)
-                if orig and orig:IsA("BasePart") then
-                    local c = mp:Clone()
-                    c.Name = TAG .. "body_" .. mp.Name
-                    c.CanCollide = false
-                    c.Anchored = false
-                    c.Massless = true
-                    c.Size = orig.Size
-                    c.CFrame = orig.CFrame
-                    c.Parent = char
-                    local w = Instance.new("WeldConstraint")
-                    w.Part0 = orig
-                    w.Part1 = c
-                    w.Parent = c
-                    if orig:GetAttribute("VisibleHubOutfitOriginalTransparency") == nil then
-                        orig:SetAttribute("VisibleHubOutfitOriginalTransparency", orig.Transparency)
-                    end
-                    orig.Transparency = 1
-                    total = total + 1
-                end
-            end
-            for _, o in ipairs(objs) do pcall(function() o:Destroy() end) end
-        end
-    end
-    return total
-end
-
-local function attachItem(char, entry)
-    local objs = loadObjects(entry.id)
-    if not objs then return false end
-
-    local handle
-    for _, p in ipairs(collectParts(objs)) do
-        if p.Name == "Handle" then handle = p; break end
-        if not handle then handle = p end
-    end
-    if not handle then
-        for _, o in ipairs(objs) do pcall(function() o:Destroy() end) end
-        return false
-    end
-
-    local H = handle:Clone()
-    for _, o in ipairs(objs) do pcall(function() o:Destroy() end) end
-
-    H.Name = TAG .. "item_" .. tostring(entry.id)
-    H.CanCollide = false
-    H.Anchored = false
-    H.Massless = true
-
-    local wrap = H:FindFirstChildWhichIsA("WrapLayer")
-    local target, c0, c1
-
-    if wrap then
-        target = char:FindFirstChild("UpperTorso")
-              or char:FindFirstChild("Torso")
-              or char:FindFirstChild("HumanoidRootPart")
-        c0 = entry.offset or _CFnew()
-        c1 = _CFnew()
-    else
-        local hAtt = H:FindFirstChildOfClass("Attachment")
-        local bAtt = hAtt and findAtt(char, hAtt.Name)
-        if bAtt then
-            target = bAtt.Parent
-            c0 = bAtt.CFrame * (entry.offset or _CFnew())
-            c1 = hAtt.CFrame
-        else
-            target = char:FindFirstChild("Head")
-            c0 = entry.offset or _CFnew(0, 1.4, 0)
-            c1 = _CFnew()
-        end
-    end
-
-    if not target then H:Destroy(); return false end
-
-    H.CFrame = target.CFrame * c0 * c1:Inverse()
-    H.Parent = char
-
-    local w = Instance.new("Weld")
-    w.Part0 = target
-    w.Part1 = H
-    w.C0 = c0
-    w.C1 = c1
-    w.Parent = H
-    return true
-end
-
-function applyHomeroOutfit(char)
-    if not char then char = LP.Character end
-    if not char then return end
-    char:WaitForChild("Humanoid", 10)
-    char:WaitForChild("Head", 10)
-    task.wait(0.4)
-
-    for _, d in ipairs(char:GetChildren()) do
-        if d.Name:sub(1, #TAG) == TAG then pcall(function() d:Destroy() end) end
-    end
-
-    if HOMERO_CFG.skinColor then
-        local bc = char:FindFirstChildWhichIsA("BodyColors") or Instance.new("BodyColors")
-        bc.HeadColor3 = HOMERO_CFG.headColor or HOMERO_CFG.skinColor
-        bc.TorsoColor3 = HOMERO_CFG.skinColor
-        bc.LeftArmColor3, bc.RightArmColor3 = HOMERO_CFG.skinColor, HOMERO_CFG.skinColor
-        bc.LeftLegColor3, bc.RightLegColor3 = HOMERO_CFG.skinColor, HOMERO_CFG.skinColor
-        bc.Parent = char
-    end
-
-    -- Mantener visibles los accesorios originales del avatar.
-    -- Antes esta skin ocultaba cada Handle con Transparency = 1 y los accesorios
-    -- quedaban desaparecidos incluso después de guardar o cambiar de skin.
-    for _, a in ipairs(char:GetChildren()) do
-        if a:IsA("Accessory") then
-            for _, part in ipairs(a:GetDescendants()) do
-                if part:IsA("BasePart") then
-                    local original = part:GetAttribute("VisibleHubOriginalTransparency")
-                    if original ~= nil then
-                        part.Transparency = original
-                        part:SetAttribute("VisibleHubOriginalTransparency", nil)
-                    end
-                    local originalLocal = part:GetAttribute("VisibleHubOriginalLocalTransparency")
-                    if originalLocal ~= nil then
-                        part.LocalTransparencyModifier = originalLocal
-                        part:SetAttribute("VisibleHubOriginalLocalTransparency", nil)
-                    end
-                end
-            end
-        end
-    end
-
-    if HOMERO_CFG.shirt then
-        local s = char:FindFirstChildWhichIsA("Shirt") or Instance.new("Shirt")
-        s.Name = "Shirt"
-        s.ShirtTemplate = HOMERO_CFG.shirt
-        s.Parent = char
-    end
-    if HOMERO_CFG.pants then
-        local p = char:FindFirstChildWhichIsA("Pants") or Instance.new("Pants")
-        p.Name = "Pants"
-        p.PantsTemplate = HOMERO_CFG.pants
-        p.Parent = char
-    end
-    if HOMERO_CFG.aplicarCuerpo then applyBody(char) end
-    for _, e in ipairs(HOMERO_CFG.items) do attachItem(char, e) end
-end
-
-local _originalAppearance = nil
-
-local function captureOriginalAppearance(char)
-    if not char or _originalAppearance then return end
-    local data = {
-        bodyColors = nil,
-        shirt = nil,
-        pants = nil,
-        headMesh = nil,
-        headTexture = nil,
-    }
-    local bc = char:FindFirstChildWhichIsA("BodyColors")
-    if bc then
-        data.bodyColors = {
-            head = bc.HeadColor3,
-            torso = bc.TorsoColor3,
-            leftArm = bc.LeftArmColor3,
-            rightArm = bc.RightArmColor3,
-            leftLeg = bc.LeftLegColor3,
-            rightLeg = bc.RightLegColor3,
-        }
-    end
-    local sh = char:FindFirstChildWhichIsA("Shirt")
-    if sh then data.shirt = sh.ShirtTemplate end
-    local pa = char:FindFirstChildWhichIsA("Pants")
-    if pa then data.pants = pa.PantsTemplate end
-    local head = char:FindFirstChild("Head")
-    if head then
-        local sm = head:FindFirstChildWhichIsA("SpecialMesh")
-        if sm and sm.MeshType == Enum.MeshType.FileMesh then
-            data.headMesh = sm.MeshId
-            data.headTexture = sm.TextureId
-        end
-    end
-    _originalAppearance = data
-end
-
-local function clearPreviousOutfitAssets(char)
-    if not char then return end
-    for _, child in ipairs(char:GetChildren()) do
-        if child.Name:sub(1, #TAG) == TAG
-        or child.Name == "AuFfitAccessory"
-        or child.Name == "BubbleSkinChanger_Hair"
-        or child.Name:sub(1, 13) == "KawatanSkin_"
-        or child.Name == "Korblox_RightLeg" then
-            pcall(function() child:Destroy() end)
-        elseif child:IsA("CharacterMesh") and child.BodyPart == Enum.BodyPart.Head then
-            pcall(function() child:Destroy() end)
-        end
-    end
-    for _, part in ipairs(char:GetDescendants()) do
-        if part:IsA("BasePart") then
-            local originalTransparency = part:GetAttribute("VisibleHubOutfitOriginalTransparency")
-            if originalTransparency ~= nil then
-                part.Transparency = originalTransparency
-                part:SetAttribute("VisibleHubOutfitOriginalTransparency", nil)
-            end
-            local originalLocalTransparency = part:GetAttribute("VisibleHubOutfitOriginalLocalTransparency")
-            if originalLocalTransparency ~= nil then
-                part.LocalTransparencyModifier = originalLocalTransparency
-                part:SetAttribute("VisibleHubOutfitOriginalLocalTransparency", nil)
-            end
-        end
-    end
-    if _originalAppearance and _originalAppearance.bodyColors then
-        local bc = char:FindFirstChildWhichIsA("BodyColors") or Instance.new("BodyColors")
-        local o = _originalAppearance.bodyColors
-        bc.HeadColor3, bc.TorsoColor3 = o.head, o.torso
-        bc.LeftArmColor3, bc.RightArmColor3 = o.leftArm, o.rightArm
-        bc.LeftLegColor3, bc.RightLegColor3 = o.leftLeg, o.rightLeg
-        bc.Parent = char
-    end
-    local head = char:FindFirstChild("Head")
-    if head and head:IsA("MeshPart") and head:GetAttribute("VisibleHubOutfitModifiedMeshPart") then
-        pcall(function()
-            head.MeshId = head:GetAttribute("VisibleHubOutfitOriginalMeshId") or ""
-            head.TextureID = head:GetAttribute("VisibleHubOutfitOriginalTextureId") or ""
-        end)
-        head:SetAttribute("VisibleHubOutfitModifiedMeshPart", nil)
-        head:SetAttribute("VisibleHubOutfitOriginalMeshId", nil)
-        head:SetAttribute("VisibleHubOutfitOriginalTextureId", nil)
-    elseif head then
-        local specialMesh = head:FindFirstChildWhichIsA("SpecialMesh")
-        if specialMesh and specialMesh:GetAttribute("VisibleHubOutfitCreatedMesh") then
-            specialMesh:Destroy()
-        elseif specialMesh and specialMesh:GetAttribute("VisibleHubOutfitModifiedMesh") then
-            specialMesh.MeshId = specialMesh:GetAttribute("VisibleHubOutfitOriginalMeshId") or ""
-            specialMesh.TextureId = specialMesh:GetAttribute("VisibleHubOutfitOriginalTextureId") or ""
-            specialMesh:SetAttribute("VisibleHubOutfitModifiedMesh", nil)
-            specialMesh:SetAttribute("VisibleHubOutfitOriginalMeshId", nil)
-            specialMesh:SetAttribute("VisibleHubOutfitOriginalTextureId", nil)
-        end
-    end
-end
-
-local function applyNoOutfit(char)
-    if not char then char = LP.Character end
-    if not char then return end
-    for _, d in ipairs(char:GetChildren()) do
-        if d.Name:sub(1, #TAG) == TAG then pcall(function() d:Destroy() end) end
-    end
-    local oldAcc = char:FindFirstChild("AuFfitAccessory")
-    if oldAcc then pcall(function() oldAcc:Destroy() end) end
-    local oldKorblox = char:FindFirstChild("Korblox_RightLeg")
-    if oldKorblox then pcall(function() oldKorblox:Destroy() end) end
-    for _, d in ipairs(char:GetChildren()) do
-        if d:IsA("CharacterMesh") and d.BodyPart == Enum.BodyPart.Head then
-            pcall(function() d:Destroy() end)
-        end
-    end
-    local head = char:FindFirstChild("Head")
-    if head then
-        head.Transparency = 0
-        head.CanCollide = true
-        head.LocalTransparencyModifier = 0
-        local face = head:FindFirstChild("face")
-        if face then face.Transparency = 0 end
-        local sm = head:FindFirstChildWhichIsA("SpecialMesh")
-        if sm then
-            if _originalAppearance and _originalAppearance.headMesh then
-                sm.MeshId = _originalAppearance.headMesh
-                sm.TextureId = _originalAppearance.headTexture or ""
-            else
-                pcall(function() sm:Destroy() end)
-            end
-        end
-    end
-    pcall(function()
-        local neck = char:FindFirstChild("Neck")
-        if neck then neck.Enabled = true end
-    end)
-    for _, partName in ipairs({"RightUpperLeg", "RightLowerLeg", "RightFoot"}) do
-        local limb = char:FindFirstChild(partName)
-        if limb then limb.Transparency = 0 end
-    end
-    if _originalAppearance and _originalAppearance.bodyColors then
-        local bc = char:FindFirstChildWhichIsA("BodyColors") or Instance.new("BodyColors")
-        local o = _originalAppearance.bodyColors
-        bc.HeadColor3 = o.head
-        bc.TorsoColor3 = o.torso
-        bc.LeftArmColor3 = o.leftArm
-        bc.RightArmColor3 = o.rightArm
-        bc.LeftLegColor3 = o.leftLeg
-        bc.RightLegColor3 = o.rightLeg
-        bc.Parent = char
-    end
-    if _originalAppearance and _originalAppearance.shirt then
-        local s = char:FindFirstChildWhichIsA("Shirt") or Instance.new("Shirt")
-        s.ShirtTemplate = _originalAppearance.shirt
-        s.Parent = char
-    end
-    if _originalAppearance and _originalAppearance.pants then
-        local p = char:FindFirstChildWhichIsA("Pants") or Instance.new("Pants")
-        p.PantsTemplate = _originalAppearance.pants
-        p.Parent = char
-    end
-    for _, a in ipairs(char:GetChildren()) do
-        if a:IsA("Accessory") then
-            local h = a:FindFirstChild("Handle")
-            if h then h.Transparency = 0 end
-        end
-    end
-    for _, item in ipairs(char:GetChildren()) do
-        if item:IsA("Accessory") then
-            for _, part in ipairs(item:GetDescendants()) do
-                if part:IsA("BasePart") then
-                    local original = part:GetAttribute("VisibleHubOriginalTransparency")
-                    if original ~= nil then part.Transparency = original; part:SetAttribute("VisibleHubOriginalTransparency", nil) end
-                    local originalLocal = part:GetAttribute("VisibleHubOriginalLocalTransparency")
-                    if originalLocal ~= nil then part.LocalTransparencyModifier = originalLocal; part:SetAttribute("VisibleHubOriginalLocalTransparency", nil) end
-                end
-            end
-        elseif item:IsA("Shirt") then
-            local original = item:GetAttribute("VisibleHubOriginalTemplate")
-            if original ~= nil then item.ShirtTemplate = original; item:SetAttribute("VisibleHubOriginalTemplate", nil) end
-        elseif item:IsA("Pants") then
-            local original = item:GetAttribute("VisibleHubOriginalTemplate")
-            if original ~= nil then item.PantsTemplate = original; item:SetAttribute("VisibleHubOriginalTemplate", nil) end
-        elseif item:IsA("ShirtGraphic") then
-            local original = item:GetAttribute("VisibleHubOriginalGraphic")
-            if original ~= nil then item.Graphic = original; item:SetAttribute("VisibleHubOriginalGraphic", nil) end
-        end
-    end
-end
-
-local OUTFITS = {
-    { label = "OFF", customApply = applyNoOutfit },
-    { accessory = 10159600649, offset = _V3new(0, 1, -0.2), shirt = "http://www.roblox.com/asset/?id=9683332638", pants = "http://www.roblox.com/asset/?id=93182020184041", headMesh = "http://www.roblox.com/asset/?id=134079402", headTexture = "http://www.roblox.com/asset/?id=133940918 ", korblox = "none", label = "Outfit 1", headlessKorblox = true },
-    { accessory = 1744060292, offset = _V3new(0, 1.3, -0.2), shirt = "http://www.roblox.com/asset/?id=9683332638", pants = "http://www.roblox.com/asset/?id=93182020184041", headMesh = "http://www.roblox.com/asset/?id=134079402", headTexture = "http://www.roblox.com/asset/?id=133940918 ", korblox = "none", label = "Outfit 2", headlessKorblox = true },
-    { bubbleShirt = 18552805597, bubblePants = 5414143509, bubbleHair = 84008082880128, label = "Outfit 5", headlessKorblox = false },
-}
-local currentOutfitIndex = 1
-local outfitSelectorLabel = nil
-local stealSkinSelectorLabel = nil
-
--- Best Avatars eliminado: stub vacio para no romper referencias (guardado/outfit/reset).
-VX7A = { index = 0, labels = {"OFF"}, stop = function() end, apply = function() end, setLabel = function() end }
-
-local function loadObjectsStd(id)
-    local ok, res = pcall(function() return game:GetObjects("rbxassetid://" .. tostring(id)) end)
-    if ok and typeof(res) == "table" and #res > 0 then return res end
-    ok, res = pcall(function() return game:GetService("InsertService"):LoadAsset(id) end)
-    if ok and res then return {res} end
-    return nil
-end
-local function resolveBubbleTemplate(id, className, propertyName)
-    local fallback = "rbxassetid://" .. tostring(id)
-    local ok, objects = pcall(function() return game:GetObjects(fallback) end)
-    if ok and objects and objects[1] then
-        local item = objects[1]
-        local obj = item:IsA(className) and item or item:FindFirstChildWhichIsA(className, true)
-        if obj and obj[propertyName] and obj[propertyName] ~= "" then fallback = obj[propertyName] end
-        for _, v in ipairs(objects) do pcall(function() v:Destroy() end) end
-    end
-    return fallback
-end
-local function addBubbleHair(char, assetId)
-    local head = char and char:FindFirstChild("Head")
-    if not head then return false end
-    local objects = loadObjectsStd(assetId)
-    if not objects or not objects[1] then return false end
-    local source = objects[1]
-    local accessory = source:IsA("Accessory") and source or source:FindFirstChildWhichIsA("Accessory", true)
-    if not accessory then
-        for _, v in ipairs(objects) do pcall(function() v:Destroy() end) end
-        return false
-    end
-    local hair = accessory:Clone()
-    hair.Name = "BubbleSkinChanger_Hair"
-    for _, part in ipairs(hair:GetDescendants()) do
-        if part:IsA("BasePart") then part.Anchored = false; part.CanCollide = false; part.Massless = true; part.LocalTransparencyModifier = 0 end
-    end
-    local humanoid = char:FindFirstChildOfClass("Humanoid")
-    local ok = pcall(function() if humanoid then humanoid:AddAccessory(hair) else hair.Parent = char end end)
-    if not ok then pcall(function() hair:Destroy() end) end
-    if ok and hair.Parent then
-        -- Algunos accesorios no traen una unión compatible con el rig actual.
-        -- En ese caso Roblox los deja en el personaje pero no se ven; crear una
-        -- unión local de respaldo mantiene visible la skin sin eliminarla.
-        local handle = hair:FindFirstChild("Handle") or hair:FindFirstChildWhichIsA("BasePart", true)
-        if handle then
-            handle.Transparency = 0
-            handle.LocalTransparencyModifier = 0
-            local hasJoint = handle:FindFirstChildWhichIsA("Weld", true)
-                or handle:FindFirstChildWhichIsA("WeldConstraint", true)
-                or handle:FindFirstChild("AccessoryWeld")
-            if not hasJoint then
-                local sourceAttachment = handle:FindFirstChildWhichIsA("Attachment")
-                local targetAttachment = sourceAttachment and findAtt(char, sourceAttachment.Name)
-                local target = targetAttachment and targetAttachment.Parent
-                if not target or not target:IsA("BasePart") then
-                    target = char:FindFirstChild("Head") or char:FindFirstChild("UpperTorso")
-                        or char:FindFirstChild("Torso") or char:FindFirstChild("HumanoidRootPart")
-                end
-                if target and target:IsA("BasePart") then
-                    if targetAttachment and sourceAttachment then
-                        handle.CFrame = targetAttachment.WorldCFrame * sourceAttachment.CFrame:Inverse()
-                    else
-                        handle.CFrame = target.CFrame
-                    end
-                    local weld = Instance.new("WeldConstraint")
-                    weld.Name = "VisibleHubSkinAccessoryWeld"
-                    weld.Part0 = target
-                    weld.Part1 = handle
-                    weld.Parent = handle
-                end
-            end
-        end
-    end
-    for _, v in ipairs(objects) do pcall(function() v:Destroy() end) end
-    return ok
-end
-local function applyHeadlessKorblox(char)
-    if not char then return end
-    pcall(function() LP.CharacterAvatarType = Enum.AvatarType.R6 end)
-    local head = char:FindFirstChild("Head")
-    if head then
-        if head:GetAttribute("VisibleHubOutfitOriginalTransparency") == nil then
-            head:SetAttribute("VisibleHubOutfitOriginalTransparency", head.Transparency)
-            head:SetAttribute("VisibleHubOutfitOriginalLocalTransparency", head.LocalTransparencyModifier)
-        end
-        head.Transparency = 1
-        head.CanCollide = false
-        head.LocalTransparencyModifier = 1
-        local face = head:FindFirstChild("face")
-        if face then face.Transparency = 1 end
-    end
-    pcall(function()
-        local neck = char:FindFirstChild("Neck")
-        if neck then neck.Enabled = false end
-    end)
-    -- No ocultar accesorios del avatar: se conservan al aplicar esta skin.
-    local rightLegConfig = { id = "rbxassetid://139607718", targetBodyPart = "RightUpperLeg", partsToHide = {"RightUpperLeg", "RightLowerLeg", "RightFoot"}, scale = _V3new(1, 1, 1), offset = _CFnew(0, 0, 0) }
-    local targetPart = char:FindFirstChild(rightLegConfig.targetBodyPart)
-    if targetPart then
-        local oldAsset = char:FindFirstChild("Korblox_RightLeg")
-        if oldAsset then oldAsset:Destroy() end
-        for _, partName in ipairs(rightLegConfig.partsToHide) do
-            local limb = char:FindFirstChild(partName)
-            if limb and limb:IsA("BasePart") then
-                if limb:GetAttribute("VisibleHubOutfitOriginalTransparency") == nil then
-                    limb:SetAttribute("VisibleHubOutfitOriginalTransparency", limb.Transparency)
-                end
-                limb.Transparency = 1
-            end
-        end
-        local success, objects = pcall(function() return game:GetObjects(rightLegConfig.id) end)
-        if success and objects and #objects > 0 then
-            local assetModel = objects[1]
-            assetModel.Name = "Korblox_RightLeg"
-            local mainMesh = assetModel:IsA("BasePart") and assetModel or assetModel:FindFirstChildWhichIsA("BasePart", true)
-            if mainMesh then
-                mainMesh.Size = mainMesh.Size * rightLegConfig.scale
-                mainMesh.CanCollide = false
-                mainMesh.CFrame = targetPart.CFrame * rightLegConfig.offset
-                local weld = Instance.new("WeldConstraint")
-                weld.Part0 = targetPart
-                weld.Part1 = mainMesh
-                weld.Parent = mainMesh
-                assetModel.Parent = char
-            end
-        end
-    end
-end
-
--- ===== SKINS KAWATAN (integradas desde BLODHOUNDS) =====
-local KAWATAN_SKINS = {
-    { label = "SKIN PURPLE", accessories = {1744060292, 439945661, 1125510, 1029025, 11748356, 8465506143, 11444217173}, clothing = {7424637509, 7689651773} },
-    { label = "SKIN BLUE", accessories = {74891470, 16630147, 6346833550, 6594911228, 6594919952, 6823338112, 7097747842}, clothing = {18423061209, 18423154566} },
-    { label = "SKIN RED", accessories = {215718515, 439945661, 7183785281}, clothing = {15998365201, 7689651773} },
-    { label = "SKIN BLACK", accessories = {10159600649, 439946249, 17798262442, 92482095662016, 139101716417676, 12490213797}, clothing = {18766106994, 13925390578} },
-    { label = "SKIN GREEN", accessories = {553970961, 1744060292, 93268856876777}, clothing = {9478068776, 6348682339} },
-    { label = "SKIN WHITE", accessories = {74891470, 215718515, 439945661, 1016143686, 1744060292, 10159600649, 89012651581593, 126447390530523}, clothing = {88032876921227, 108259950755140} },
-}
-
-local function applyKawatanSkin(char, skin)
-    if not char or not skin then return end
-    local shirt = Instance.new("Shirt")
-    shirt.Name = "KawatanSkin_Shirt"
-    shirt.ShirtTemplate = resolveBubbleTemplate(skin.clothing[1], "Shirt", "ShirtTemplate")
-    shirt.Parent = char
-    local pants = Instance.new("Pants")
-    pants.Name = "KawatanSkin_Pants"
-    pants.PantsTemplate = resolveBubbleTemplate(skin.clothing[2], "Pants", "PantsTemplate")
-    pants.Parent = char
-    for _, assetId in ipairs(skin.accessories or {}) do
-        pcall(function() addBubbleHair(char, assetId) end)
-    end
-    pcall(function() applyHeadlessKorblox(char) end)
-end
-
-for _, skin in ipairs(KAWATAN_SKINS) do
-    local selectedSkin = skin
-    table.insert(OUTFITS, {
-        label = selectedSkin.label,
-        customApply = function(char)
-            applyKawatanSkin(char, selectedSkin)
-        end,
-    })
-end
-
-function applyOutfitByIndex(index)
-    local cfg = OUTFITS[index]
-    if not cfg then return end
-    local char = LP.Character
-    if not char then return end
-    clearPreviousOutfitAssets(char)
-    for _, item in ipairs(char:GetChildren()) do
-        if item:IsA("Shirt") then
-            if item:GetAttribute("VisibleHubOriginalTemplate") == nil then item:SetAttribute("VisibleHubOriginalTemplate", item.ShirtTemplate) end
-            item.ShirtTemplate = ""
-        elseif item:IsA("Pants") then
-            if item:GetAttribute("VisibleHubOriginalTemplate") == nil then item:SetAttribute("VisibleHubOriginalTemplate", item.PantsTemplate) end
-            item.PantsTemplate = ""
-        elseif item:IsA("ShirtGraphic") then
-            if item:GetAttribute("VisibleHubOriginalGraphic") == nil then item:SetAttribute("VisibleHubOriginalGraphic", item.Graphic) end
-            item.Graphic = ""
-        end
-    end
-
-    if cfg.customApply then
-        cfg.customApply(char)
-        if outfitSelectorLabel then outfitSelectorLabel.Text = cfg.label end
-        if stealSkinSelectorLabel then stealSkinSelectorLabel.Text = cfg.label end
-        return
-    end
-    if cfg.bubbleShirt then
-        local s = char:FindFirstChildWhichIsA("Shirt") or Instance.new("Shirt")
-        s.Name = "BubbleSkinChanger_Shirt"
-        s.ShirtTemplate = resolveBubbleTemplate(cfg.bubbleShirt, "Shirt", "ShirtTemplate")
-        s.Parent = char
-        local p = char:FindFirstChildWhichIsA("Pants") or Instance.new("Pants")
-        p.Name = "BubbleSkinChanger_Pants"
-        p.PantsTemplate = resolveBubbleTemplate(cfg.bubblePants, "Pants", "PantsTemplate")
-        p.Parent = char
-        addBubbleHair(char, cfg.bubbleHair)
-        if outfitSelectorLabel then outfitSelectorLabel.Text = cfg.label end
-        if stealSkinSelectorLabel then stealSkinSelectorLabel.Text = cfg.label end
-        return
-    end
-    char:WaitForChild("Head", 5)
-    local head = char:FindFirstChild("Head")
-    if not head then return end
-    for _, d in ipairs(char:GetChildren()) do
-        if d:IsA("CharacterMesh") and d.BodyPart == Enum.BodyPart.Head then
-            pcall(function() d:Destroy() end)
-        end
-    end
-    local done = false
-    if head:IsA("MeshPart") then
-        done = pcall(function()
-            if not head:GetAttribute("VisibleHubOutfitModifiedMeshPart") then
-                head:SetAttribute("VisibleHubOutfitOriginalMeshId", head.MeshId)
-                head:SetAttribute("VisibleHubOutfitOriginalTextureId", head.TextureID)
-                head:SetAttribute("VisibleHubOutfitModifiedMeshPart", true)
-            end
-            head.MeshId = cfg.headMesh
-            head.TextureID = cfg.headTexture or ""
-        end)
-    end
-    if not done then
-        local sm = head:FindFirstChildWhichIsA("SpecialMesh")
-        if not sm then
-            sm = Instance.new("SpecialMesh")
-            sm:SetAttribute("VisibleHubOutfitCreatedMesh", true)
-        elseif not sm:GetAttribute("VisibleHubOutfitModifiedMesh") then
-            sm:SetAttribute("VisibleHubOutfitOriginalMeshId", sm.MeshId)
-            sm:SetAttribute("VisibleHubOutfitOriginalTextureId", sm.TextureId)
-            sm:SetAttribute("VisibleHubOutfitModifiedMesh", true)
-        end
-        sm.Parent = head
-        sm.MeshType = Enum.MeshType.FileMesh
-        sm.MeshId = cfg.headMesh
-        sm.TextureId = cfg.headTexture or ""
-    end
-    if cfg.shirt then
-        local s = char:FindFirstChildWhichIsA("Shirt") or Instance.new("Shirt")
-        s.Name = "Shirt"
-        s.ShirtTemplate = cfg.shirt
-        s.Parent = char
-    end
-    if cfg.pants then
-        local p = char:FindFirstChildWhichIsA("Pants") or Instance.new("Pants")
-        p.Name = "Pants"
-        p.PantsTemplate = cfg.pants
-        p.Parent = char
-    end
-    local old = char:FindFirstChild("AuFfitAccessory")
-    if old then old:Destroy() end
-    if cfg.accessory and head then
-        local objs = loadObjectsStd(cfg.accessory)
-        if objs then
-            local handle
-            for _, o in ipairs(objs) do
-                if o:IsA("BasePart") then handle = o; break end
-                local f = o:FindFirstChildWhichIsA("BasePart", true)
-                if f then handle = f; break end
-            end
-            if handle then
-                local h = handle:Clone()
-                h.Name = "AuFfitAccessory"
-                h.CanCollide = false
-                h.Anchored = false
-                h.Massless = true
-                h.Parent = char
-                local weld = Instance.new("Weld")
-                weld.Part0 = head
-                weld.Part1 = h
-                weld.C0 = _CFnew(cfg.offset)
-                weld.Parent = h
-            end
-            for _, o in ipairs(objs) do pcall(function() o:Destroy() end) end
-        end
-    end
-    if cfg.headlessKorblox then
-        applyHeadlessKorblox(char)
-    else
-        if char then
-            local head2 = char:FindFirstChild("Head")
-            if head2 then
-                head2.Transparency = 0
-                head2.CanCollide = true
-                head2.LocalTransparencyModifier = 0
-                local face2 = head2:FindFirstChild("face")
-                if face2 then face2.Transparency = 0 end
-            end
-            pcall(function()
-                local neck = char:FindFirstChild("Neck")
-                if neck then neck.Enabled = true end
-            end)
-            for _, partName in ipairs({"RightUpperLeg", "RightLowerLeg", "RightFoot"}) do
-                local limb = char:FindFirstChild(partName)
-                if limb then limb.Transparency = 0 end
-            end
-            local oldKorblox = char:FindFirstChild("Korblox_RightLeg")
-            if oldKorblox then oldKorblox:Destroy() end
-        end
-    end
-    if outfitSelectorLabel then outfitSelectorLabel.Text = cfg.label end
-end
-
-speedMode = false
-speedButtonScale = 1
-spinEnabled = false
-spinReady = false
-spinSpeed = 32
-spinHeartbeatConn = nil
-spinLostAt = 0
-setSpinVisual = nil
-antiRagdollMode = "off"
-antiDieEnabled = false
-antiBatEnabled = false
-antiFlingEnabled = false
-jumpEnabled = false
-laggerToggled = false
-laggerCarryToggled = false
-medusaCounterEnabled = false
-batCounterEnabled = false
-unwalkEnabled = false
-autoLeftEnabled = false
-autoRightEnabled = false
-autoBatEnabled = false
-dropMode = 1
-antiLagEnabled = false
-removeAccessoriesEnabled = false
-stretchEnabled = false
-stretchFOV = 120
-uiLocked = false
-mobileButtonsLocked = false
-uiScaleValue = 90
-espEnabled = false
-espLineEnabled = false
-
-vividGraphicsEnabled = false
-_vividEffects = {}
-setVividVisual = nil
-
-hideButtonsEnabled = false
-setHideButtonsVisual = nil
-skipIntroEnabled = false
-setSkipIntroVisual = nil
-
-bodyLockEnabled = false
-bodyLockRange = 20
-bodyLockRangeBox = nil
-_bodyLockConn = nil
-
--- Auto TP Down (dipindahkan dari NINE V2): teleport ke bawah saat di udara & tinggi >= TP Height
-autoTPDownEnabled = false
-autoTPDownHeight = 20
-autoTPDownBox = nil
-setAutoTPDownVisual = nil
-_autoTPDownThread = nil
-_blSuppressCount = 0
-_blWasEnabled = false
-_blRestoreTimer = nil
-_blSmoothRestore = false
-
-savedProgressBarPos = nil
-savedButtonPositions = {}
-savedMobilePanelPos = nil
-
-neonWeatherEnabled = false
-skyTheme = "Off"
-skySelectorLabel = nil
-_originalLighting = nil
-setNeonWeatherVisual = nil
-
-
-lastMoveDir = _V3zero
-
-local CoreGui = game:GetService("CoreGui")
-
-local InfiniteJump = {
-    enabled = false,
-    mode = "hold",
-    jumpPower = 55,
-    minVelocity = 35,
-    fallClamp = -120,
-    jumpConn = nil,
-    heartbeatConn = nil,
-    presimConn = nil,
-}
-
-local function applyInfJumpBoost(root)
-    if not root then return end
-    local velocity = root.AssemblyLinearVelocity
-    if velocity.Y < InfiniteJump.minVelocity then
-        root.AssemblyLinearVelocity = _V3new(velocity.X, InfiniteJump.jumpPower, velocity.Z)
-    end
-    if velocity.Y < InfiniteJump.fallClamp then
-        root.AssemblyLinearVelocity = _V3new(velocity.X, InfiniteJump.fallClamp, velocity.Z)
-    end
-end
-
-local function onJumpRequest()
-    if not InfiniteJump.enabled then return end
-    if _G.__VisibleNoJumpActive then return end -- aimbot menyala: loncat diblok
-    local char = LP.Character
-    if not char then return end
-    local root = char:FindFirstChild("HumanoidRootPart")
-    if root then
-        pcall(function()
-            root.AssemblyLinearVelocity = _V3new(
-                root.AssemblyLinearVelocity.X,
-                InfiniteJump.jumpPower,
-                root.AssemblyLinearVelocity.Z
-            )
-        end)
-    end
-end
-
-local function onPreSimulation()
-    if not InfiniteJump.enabled then return end
-    if _G.__VisibleNoJumpActive then return end -- aimbot menyala: loncat diblok
-    if InfiniteJump.mode ~= "hold" then return end
-    local char = LP.Character
-    if not char then return end
-    local hum  = char:FindFirstChildOfClass("Humanoid")
-    local root = char:FindFirstChild("HumanoidRootPart")
-    if not hum or not root then return end
-
-    local held = UIS:IsKeyDown(Enum.KeyCode.Space)
-        or UIS:IsKeyDown(Enum.KeyCode.ButtonA)
-        or (hum.Jump == true)
-
-    if held then
-        applyInfJumpBoost(root)
-    else
-        local v = root.AssemblyLinearVelocity
-        if v.Y < InfiniteJump.fallClamp then
-            root.AssemblyLinearVelocity = _V3new(v.X, InfiniteJump.fallClamp, v.Z)
-        end
-    end
-end
-
-local function connectEvents()
-    if InfiniteJump.jumpConn then InfiniteJump.jumpConn:Disconnect() end
-    if InfiniteJump.heartbeatConn then InfiniteJump.heartbeatConn:Disconnect() end
-    if InfiniteJump.presimConn then InfiniteJump.presimConn:Disconnect() end
-    InfiniteJump.jumpConn = UIS.JumpRequest:Connect(onJumpRequest)
-    InfiniteJump.presimConn = RunService.PreSimulation:Connect(onPreSimulation)
-end
-
-function InfiniteJump.start()
-    if InfiniteJump.enabled then return end
-    InfiniteJump.enabled = true
-    connectEvents()
-end
-
-function InfiniteJump.stop()
-    InfiniteJump.enabled = false
-    if InfiniteJump.jumpConn then InfiniteJump.jumpConn:Disconnect(); InfiniteJump.jumpConn = nil end
-    if InfiniteJump.heartbeatConn then InfiniteJump.heartbeatConn:Disconnect(); InfiniteJump.heartbeatConn = nil end
-    if InfiniteJump.presimConn then InfiniteJump.presimConn:Disconnect(); InfiniteJump.presimConn = nil end
-end
-
-function InfiniteJump.setJumpPower(power)
-    power = tonumber(power) or 55
-    InfiniteJump.jumpPower = _clamp(power, 10, 200)
-end
-
-function InfiniteJump.setMode(mode)
-    InfiniteJump.mode = mode == "manual" and "manual" or "hold"
-end
-
-function InfiniteJump.isRunning() return InfiniteJump.enabled == true end
-
-InfiniteJump.stop()
-
-function getActiveMoveSpeed()
-    -- Mantener sincronizado el motor alternativo con los valores editados en la UI.
-    if MVPVenixCarry then
-        MVPVenixCarry.normalSpeed = tonumber(NS) or MVPVenixCarry.normalSpeed or 60
-        MVPVenixCarry.carrySpeed = tonumber(CS) or MVPVenixCarry.carrySpeed or 38
-        MVPVenixCarry.laggerSpeed = tonumber(LAGGER_SPEED) or MVPVenixCarry.laggerSpeed or 30
-        MVPVenixCarry.laggerCarrySpeed = tonumber(LAGGER_CARRY_SPEED) or MVPVenixCarry.laggerCarrySpeed or 36
-        MVPVenixCarry.speedToggled = speedMode == true
-        MVPVenixCarry.laggerMode = laggerCarryToggled and 2 or (laggerToggled and 1 or 0)
-    end
-    if useVenixCarryEngine and MVPVenixCarry and MVPVenixCarry:isRunning() then
-        return tonumber(MVPVenixCarry:getActiveSpeed()) or tonumber(NS) or 60
-    end
-    if laggerCarryToggled then return tonumber(LAGGER_CARRY_SPEED) or 36
-    elseif laggerToggled then return tonumber(LAGGER_SPEED) or 30
-    elseif speedMode then return tonumber(CS) or 38
-    else return tonumber(NS) or 60 end
-end
-
-function getSpeedModeName()
-    if useVenixCarryEngine and MVPVenixCarry and MVPVenixCarry.softStealEnabled and MVPVenixCarry.softStealLatched then return "AUTO CARRY" end
-    if laggerToggled or laggerCarryToggled then return "LAGGER"
-    elseif speedMode then return "CARRY"
-    else return "NORMAL" end
-end
-
-local _s2VelState = {root = nil, v = _V3zero}
-local _velChecked = setmetatable({}, {__mode = "k"})
-local _hookedVelParts = {}
-local _velocityHook = _G.__MVPVelocityHook or {hooked = false, roots = setmetatable({}, {__mode = "k"})}
-_G.__MVPVelocityHook = _velocityHook
-local function _hookVelHRP(root)
-    if not root then return end
-    _s2VelState.root = root
-    _velChecked[root] = true
-    _velocityHook.roots[root] = true
-    if _velocityHook.hooked then return end
-    if type(getrawmetatable) ~= "function" or type(setreadonly) ~= "function"
-        or type(newcclosure) ~= "function" or type(checkcaller) ~= "function" then return end
-    pcall(function()
-        local mt = getrawmetatable(root)
-        if not mt then return end
-        local oldIndex = rawget(mt, "__index")
-        if type(oldIndex) ~= "function" and type(oldIndex) ~= "table" then return end
-        local function original(obj, key)
-            if type(oldIndex) == "function" then return oldIndex(obj, key) end
-            return oldIndex[key]
-        end
-        setreadonly(mt, false)
-        mt.__index = newcclosure(function(obj, key)
-            if not checkcaller() and _velocityHook.roots[obj]
-                and (key == "AssemblyLinearVelocity" or key == "Velocity") then
-                local real = original(obj, key)
-                if real and real.Magnitude > 20 then return real.Unit * 20 end
-                return real
-            end
-            return original(obj, key)
-        end)
-        setreadonly(mt, true)
-        _velocityHook.hooked = true
-    end)
-end
-local function _setupVelChecked(character)
-    _velocityHook.roots = setmetatable({}, {__mode = "k"})
-    _velChecked = setmetatable({}, {__mode = "k"})
-    if not character then _s2VelState.root = nil; return nil end
-    local root = character:WaitForChild("HumanoidRootPart", 5)
-    if root then _s2VelState.root = root; _velChecked[root] = true; _velocityHook.roots[root] = true end
-    return root
-end
-if LP.Character then _hookVelHRP(_setupVelChecked(LP.Character)) end
-local function _isRagdollState(hum)
-    if not hum then return true end
-    local state = hum:GetState()
-    return hum.PlatformStand or state == Enum.HumanoidStateType.Physics
-        or state == Enum.HumanoidStateType.Ragdoll or state == Enum.HumanoidStateType.FallingDown
-end
-local function _applyVelocitySpeed(direction, speed, root)
-    if not root or not root.Parent then return end
-    if autoBatEnabled or TPBatState.enabled or (_G.__VisibleHubIsBatV2 and _G.__VisibleHubIsBatV2())
-        or ((_G.__VisibleAimbotIsOn and _G.__VisibleAimbotIsOn()) or (_G.__VisibleLagIsOn and _G.__VisibleLagIsOn())) then return end
-    if type(speed) ~= "number" or speed ~= speed or speed <= 0 or speed == math.huge then return end
-    local y = root.AssemblyLinearVelocity.Y
-    if direction and direction.Magnitude > 0.05 then
-        pcall(function() root:SetNetworkOwner(LP) end)
-        local unit = direction.Unit
-        root.AssemblyLinearVelocity = _V3new(unit.X * speed, y, unit.Z * speed)
-    else
-        root.AssemblyLinearVelocity = _V3new(0, y, 0)
-    end
-    _G.__VisibleHubLiveSpeed = {t = os.clock(), v = speed}
-end
-function getAutoPathSpeed()
-    if laggerCarryToggled or laggerToggled then return LAGGER_SPEED end
-    return NS
-end
-
-        MVPVenixCarry = {
-            normalSpeed = NS,
-            carrySpeed = CS,
-            laggerSpeed = LAGGER_SPEED,
-            laggerCarrySpeed = LAGGER_CARRY_SPEED,
-            speedToggled = false,
-            laggerMode = 0,
-            softStealEnabled = false,
-            softStealRadius = 10,
-            softStealSpeed = 30,
-            softStealLatched = false,
-            _isCarrying = false,
-            _lastCarryCheck = 0,
-            _lvBoost = nil,
-            _lvAtt = nil,
-            _blockedTime = 0,
-            _maxForce = 2200,
-            _freeForce = 500,
-            _heartbeatConn = nil,
-            _softStealScanner = nil,
-            _softStealAnimals = {},
-            _softStealScanning = false,
-            _state = nil,
-            _dropInProgress = false,
-            _batAimbotToggled = false,
-            _rayParams = nil,
-            _rayFilter = nil,
-            _rayFilterTime = 0,
-            isCarrying = function(self)
-                local now = _tick()
-                if now - (self._lastCarryCheck or 0) < 0.1 then
-                    return self._isCarrying
-                end
-                self._lastCarryCheck = now
-                local character = LP.Character
-                if not character then
-                    self._isCarrying = false
-                    return false
-                end
-                local humanoid = character:FindFirstChildOfClass("Humanoid")
-                local walkSpeed = humanoid and humanoid.WalkSpeed or 16
-                local isCarrying = walkSpeed < 25 and walkSpeed > 0
-                local ok, result = pcall(function()
-                    return LP:GetAttribute("Stealing")
-                end)
-                ok = ok and result == true
-                local isEnabled = false
-                if ok then
-                    isEnabled = true
-                end
-                local ok2, result2 = pcall(function()
-                    return character:GetAttribute("Stealing")
-                end)
-                if ok2 and result2 == true then
-                    isEnabled = true
-                end
-                if not isEnabled then
-                    for _, name in ipairs({
-                        "Carrying",
-                        "IsCarrying",
-                        "Grabbed",
-                        "Holding",
-                        "StealHold",
-                        "HasGrab",
-                    }) do
-                        local instance = character:FindFirstChild(name)
-                        if instance then
-                            if
-                                instance:IsA("BoolValue") and instance.Value
-                                or instance:IsA("ObjectValue") and instance.Value
-                                or instance:IsA("StringValue") and instance.Value ~= ""
-                            then
-                                isEnabled = true
-                                break
-                            end
-                        end
-                    end
-                end
-                self._isCarrying = isCarrying or isEnabled
-                return self._isCarrying
-            end,
-            getActiveSpeed = function(self)
-                if self._state and (self._state.autoLeftEnabled or self._state.autoRightEnabled) then
-                    return self.normalSpeed
-                end
-                if self.softStealEnabled then
-                    local _, distance = self:getNearestSoftStealAnimal(self.softStealRadius)
-                    if distance and distance <= self.softStealRadius then
-                        self.softStealLatched = true
-                        return self.softStealSpeed
-                    end
-                    if self.softStealLatched and self:isCarrying() then
-                        return self.softStealSpeed
-                    end
-                    self.softStealLatched = false
-                end
-                if self.laggerMode == 1 then
-                    return self.laggerSpeed
-                end
-                if self.laggerMode == 2 then
-                    return self.laggerCarrySpeed
-                end
-                if self.speedToggled then
-                    return self.carrySpeed
-                end
-                return self.normalSpeed
-            end,
-            getStatus = function(self)
-                if not (self._state and (self._state.autoLeftEnabled or self._state.autoRightEnabled)) then
-                    if self.softStealEnabled then
-                        local _, distance = self:getNearestSoftStealAnimal(self.softStealRadius)
-                        if
-                            distance and distance <= self.softStealRadius
-                            or self.softStealLatched and self:isCarrying()
-                        then
-                            return "AUTO CARRY", self.softStealSpeed
-                        end
-                    end
-                    if self.laggerMode == 1 then
-                        return "LAGGER", self.laggerSpeed
-                    end
-                    if self.laggerMode == 2 then
-                        return "LAGGER CARRY", self.laggerCarrySpeed
-                    end
-                    if self.speedToggled then
-                        return "CARRY", self.carrySpeed
-                    end
-                    return "NORMAL", self.normalSpeed
-                end
-                return "NORMAL", self.normalSpeed
-            end,
-        }
-        do
-            local function destroyLV()
-                if MVPVenixCarry._lvBoost and MVPVenixCarry._lvBoost.Parent then
-                    pcall(function()
-                        MVPVenixCarry._lvBoost:Destroy()
-                    end)
-                end
-                if MVPVenixCarry._lvAtt and MVPVenixCarry._lvAtt.Parent then
-                    pcall(function()
-                        MVPVenixCarry._lvAtt:Destroy()
-                    end)
-                end
-                MVPVenixCarry._lvBoost = nil
-                MVPVenixCarry._lvAtt = nil
-            end
-            local function setupLV(parent)
-                if MVPVenixCarry._lvBoost and MVPVenixCarry._lvBoost.Parent == parent then
-                    return
-                end
-                destroyLV()
-                local attachment = Instance.new("Attachment")
-                attachment.Parent = parent
-                local linearVelocity = Instance.new("LinearVelocity")
-                linearVelocity.Name = "MVPCarryBoost"
-                attachment.Name = "MVPCarryAttachment"
-                linearVelocity.Attachment0 = attachment
-                linearVelocity.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
-                linearVelocity.PrimaryTangentAxis = _V3new(1, 0, 0)
-                linearVelocity.SecondaryTangentAxis = _V3new(0, 0, 1)
-                linearVelocity.MaxForce = MVPVenixCarry._maxForce
-                linearVelocity.PlaneVelocity = Vector2.zero
-                linearVelocity.RelativeTo = Enum.ActuatorRelativeTo.World
-                linearVelocity.Parent = parent
-                MVPVenixCarry._lvAtt = attachment
-                MVPVenixCarry._lvBoost = linearVelocity
-                pcall(function()
-                    parent:SetNetworkOwner(LP)
-                end)
-            end
-            MVPVenixCarry.scanSoftStealAnimals = function(self)
-                self._softStealAnimals = {}
-                local plots = Workspace:FindFirstChild("Plots")
-                if not plots then
-                    return
-                end
-                for _, child in ipairs(plots:GetChildren()) do
-                    if child:IsA("Model") then
-                        local animalPodiums = child:FindFirstChild("AnimalPodiums")
-                        if animalPodiums then
-                            for _, child2 in ipairs(animalPodiums:GetChildren()) do
-                                if child2:IsA("Model") then
-                                    local base = child2:FindFirstChild("Base")
-                                    base = base and base:FindFirstChild("Spawn")
-                                    if base then
-                                        table.insert(self._softStealAnimals, {
-                                            plot = child.Name,
-                                            slot = child2.Name,
-                                            worldPosition = base.Position,
-                                            uid = child.Name .. "_" .. child2.Name,
-                                        })
-                                    end
-                                end
-                            end
-                        end
-                    end
-                end
-            end
-            MVPVenixCarry.startSoftStealScanner = function(callback)
-                if callback._softStealScanner then
-                    return
-                end
-                callback._softStealScanning = true
-                callback:scanSoftStealAnimals()
-                local accumulator = 0
-                callback._softStealScanner = RunService.Heartbeat:Connect(function(dt)
-                    accumulator = accumulator + dt
-                    if accumulator < 0.2 then return end
-                    accumulator = 0
-                    if not callback._softStealScanning then
-                        return
-                    end
-                    callback:scanSoftStealAnimals()
-                end)
-            end
-            MVPVenixCarry.stopSoftStealScanner = function(self)
-                self._softStealScanning = false
-                if self._softStealScanner then
-                    self._softStealScanner:Disconnect()
-                    self._softStealScanner = nil
-                end
-            end
-            MVPVenixCarry.getNearestSoftStealAnimal = function(self, radius)
-                local character = LP.Character
-                if character then
-                    character = character:FindFirstChild("HumanoidRootPart") or character:FindFirstChild("UpperTorso")
-                end
-                if not character then
-                    return nil, _huge
-                end
-                local softStealAnimals = self._softStealAnimals
-                local position = character.Position
-                local bestDistance = _huge
-                local animals = nil
-                for i = 1, #softStealAnimals do
-                    local rootPart = softStealAnimals[i]
-                    if rootPart.worldPosition then
-                        local dx = position.X - rootPart.worldPosition.X
-                        local dy = position.Y - rootPart.worldPosition.Y
-                        local dz = position.Z - rootPart.worldPosition.Z
-                        local distance = _sqrt(dx * dx + dy * dy + dz * dz)
-                        if distance < bestDistance then
-                            bestDistance = distance
-                            animals = rootPart
-                        end
-                    end
-                end
-                if radius and bestDistance > radius then
-                    return nil, bestDistance
-                end
-                return animals, bestDistance
-            end
-            MVPVenixCarry.updateMovement = function(self, deltaTime)
-                local character = LP.Character
-                if not character then
-                    return
-                end
-                local humanoidRootPart = character:FindFirstChild("HumanoidRootPart")
-                local humanoid = character:FindFirstChildOfClass("Humanoid")
-                if not humanoidRootPart or not humanoid or humanoid.Health <= 0 then
-                    return
-                end
-                local speed = self:getActiveSpeed()
-                local moveDirection = humanoid.MoveDirection
-                local moving = moveDirection.Magnitude > 0.1
-                local unit = nil
-                if moving then
-                    if not self._rayParams then
-                        self._rayParams = _RayParams_new()
-                        self._rayParams.FilterType = Enum.RaycastFilterType.Exclude
-                        self._rayFilter = {}
-                        self._rayFilterTime = 0
-                    end
-                    local now = _tick()
-                    if now - self._rayFilterTime > 1 then
-                        self._rayFilterTime = now
-                        local rayFilter = self._rayFilter
-                        while #rayFilter > 0 do
-                            rayFilter[#rayFilter] = nil
-                        end
-                        rayFilter[1] = character
-                        local plist = _GetPlayersCached()
-                        for i = 1, #plist do
-                            local p = plist[i]
-                            if p.Character then
-                                rayFilter[#rayFilter + 1] = p.Character
-                            end
-                        end
-                        self._rayParams.FilterDescendantsInstances = rayFilter
-                    else
-                        local rayFilter = self._rayFilter
-                        local found = false
-                        for i = 1, #rayFilter do
-                            if rayFilter[i] == character then
-                                found = true
-                                break
-                            end
-                        end
-                        if not found then
-                            rayFilter[1] = character
-                            self._rayParams.FilterDescendantsInstances = rayFilter
-                        end
-                    end
-                    local unit2 = _V3new(moveDirection.X, 0, moveDirection.Z).Unit
-                    local rayParams = self._rayParams
-                    local hit =
-                        Workspace:Raycast(humanoidRootPart.Position + _V3new(0, 1, 0), unit2 * 2.5, rayParams)
-                    local canCollide = hit and hit.Instance and hit.Instance.CanCollide
-                    unit = nil
-                    if canCollide then
-                        local nf = _V3new(hit.Normal.X, 0, hit.Normal.Z)
-                        unit = nil
-                        if nf.Magnitude > 0.7 then
-                            unit = nf.Unit
-                        end
-                    end
-                end
-                local hVelocity =
-                    _V3new(humanoidRootPart.AssemblyLinearVelocity.X, 0, humanoidRootPart.AssemblyLinearVelocity.Z)
-                local blocked = unit ~= nil or moving and hVelocity.Magnitude < 2
-                local _ccNow = _tick()
-                if blocked and _ccNow - (self._ccTime or 0) > 0.2 then
-                    self._ccTime = _ccNow
-                    for _, child in ipairs(character:GetChildren()) do
-                        if child:IsA("Model") then
-                            for _, descendant in ipairs(child:GetDescendants()) do
-                                if descendant:IsA("BasePart") and descendant.CanCollide then
-                                    descendant.CanCollide = false
-                                end
-                            end
-                        end
-                    end
-                    for _, name in ipairs({
-                        "Carrying",
-                        "IsCarrying",
-                        "Grabbed",
-                        "Holding",
-                        "StealHold",
-                        "HasGrab",
-                    }) do
-                        local instance = character:FindFirstChild(name)
-                        if
-                            instance
-                            and instance:IsA("ObjectValue")
-                            and instance.Value
-                            and instance.Value:IsA("Model")
-                        then
-                            for _, descendant in ipairs(instance.Value:GetDescendants()) do
-                                if descendant:IsA("BasePart") and descendant.CanCollide then
-                                    descendant.CanCollide = false
-                                end
-                            end
-                        end
-                    end
-                end
-                local state = humanoid:GetState()
-                if
-                    not (
-                        state == Enum.HumanoidStateType.Physics
-                        or state == Enum.HumanoidStateType.Ragdoll
-                        or state == Enum.HumanoidStateType.FallingDown
-                        or self._dropInProgress
-                        or self._batAimbotToggled
-                    )
-                then
-                    if not MVPVenixCarry._lvBoost or MVPVenixCarry._lvBoost.Parent ~= humanoidRootPart then
-                        setupLV(humanoidRootPart)
-                    end
-                    local lvBoost = MVPVenixCarry._lvBoost
-                    if lvBoost then
-                        if not lvBoost.Enabled then
-                            lvBoost.Enabled = true
-                        end
-                        if 0.1 < moveDirection.Magnitude then
-                            local unit2 = _V3new(moveDirection.X, 0, moveDirection.Z).Unit
-                            if unit then
-                                local wanted = unit2 * speed
-                                local along = wanted - unit * wanted:Dot(unit)
-                                if along.Magnitude < 0.5 then
-                                    lvBoost.PlaneVelocity = Vector2.zero
-                                else
-                                    lvBoost.PlaneVelocity = Vector2.new(along.X, along.Z)
-                                end
-                            else
-                                lvBoost.PlaneVelocity = Vector2.new(unit2.X * speed, unit2.Z * speed)
-                            end
-                        else
-                            lvBoost.PlaneVelocity = Vector2.zero
-                        end
-                        if blocked then
-                            self._blockedTime = self._blockedTime + (deltaTime or 0.016)
-                        else
-                            self._blockedTime = 0
-                        end
-                        if self._blockedTime > 0.35 then
-                            if lvBoost.MaxForce ~= self._freeForce then
-                                lvBoost.MaxForce = self._freeForce
-                            end
-                        elseif lvBoost.MaxForce ~= self._maxForce then
-                            lvBoost.MaxForce = self._maxForce
-                        end
-                    end
-                elseif MVPVenixCarry._lvBoost then
-                    MVPVenixCarry._lvBoost.PlaneVelocity = Vector2.zero
-                    if MVPVenixCarry._lvBoost.Enabled then
-                        MVPVenixCarry._lvBoost.Enabled = false
-                    end
-                end
-            end
-            MVPVenixCarry.start = function(deltaTime236)
-                if deltaTime236._heartbeatConn then
-                    return
-                end
-                deltaTime236._heartbeatConn = RunService.Heartbeat:Connect(function(deltaTime)
-                    if _mySession ~= _G.VisibleHubSession then deltaTime236:stop(); return end
-                    deltaTime236.normalSpeed = NS
-                    deltaTime236.carrySpeed = CS
-                    deltaTime236.laggerSpeed = LAGGER_SPEED
-                    deltaTime236.laggerCarrySpeed = LAGGER_CARRY_SPEED
-                    deltaTime236.speedToggled = speedMode
-                    deltaTime236.laggerMode = laggerCarryToggled and 2 or (laggerToggled and 1 or 0)
-                    deltaTime236._state = {autoLeftEnabled = autoLeftEnabled, autoRightEnabled = autoRightEnabled}
-                    deltaTime236._dropInProgress = dropActive or _G.IsDropping or autoLeftEnabled or autoRightEnabled
-                    deltaTime236._batAimbotToggled = autoBatEnabled or TPBatState.enabled
-                        or (_G.__VisibleHubIsBatV2 and _G.__VisibleHubIsBatV2())
-                        or ((_G.__VisibleAimbotIsOn and _G.__VisibleAimbotIsOn()) or (_G.__VisibleLagIsOn and _G.__VisibleLagIsOn()))
-                    deltaTime236:updateMovement(deltaTime)
-                end)
-                if deltaTime236.softStealEnabled then
-                    deltaTime236:startSoftStealScanner()
-                end
-                print("[CarrySystem] Activado")
-            end
-            MVPVenixCarry.stop = function(self)
-                if self._heartbeatConn then
-                    self._heartbeatConn:Disconnect()
-                    self._heartbeatConn = nil
-                end
-                self:stopSoftStealScanner()
-                destroyLV()
-                self.softStealLatched = false
-                print("[CarrySystem] Desactivado")
-            end
-        end
-    MVPVenixCarry.setNormalSpeed = function(self, value)
-        self.normalSpeed = _clamp(value, 1, 500)
-    end
-    MVPVenixCarry.setCarrySpeed = function(self, value)
-        self.carrySpeed = _clamp(value, 1, 500)
-    end
-    MVPVenixCarry.setLaggerSpeed = function(self, value)
-        self.laggerSpeed = _clamp(value, 0.1, 500)
-    end
-    MVPVenixCarry.setLaggerCarrySpeed = function(self, value)
-        self.laggerCarrySpeed = _clamp(value, 0.1, 500)
-    end
-    MVPVenixCarry.setSoftStealSpeed = function(self, value)
-        self.softStealSpeed = _clamp(value, 1, 500)
-    end
-    MVPVenixCarry.setSoftStealRadius = function(self, value)
-        self.softStealRadius = _clamp(value, 1, 200)
-    end
-    MVPVenixCarry.toggleCarryMode = function(self)
-        self.speedToggled = not self.speedToggled
-    end
-    MVPVenixCarry.setLaggerMode = function(self, mode)
-        if mode == 0 then
-            self.laggerMode = 0
-        elseif mode == 1 then
-            self.laggerMode = 1
-        elseif mode == 2 then
-            self.laggerMode = 2
-        end
-    end
-    MVPVenixCarry.toggleLaggerMode = function(self)
-        if self.laggerMode == 0 then
-            self.laggerMode = 1
-        elseif self.laggerMode == 1 then
-            self.laggerMode = 2
-        else
-            self.laggerMode = 0
-        end
-    end
-    MVPVenixCarry.setSoftStealEnabled = function(self, softStealEnabled)
-        self.softStealEnabled = softStealEnabled
-        if softStealEnabled then
-            self:startSoftStealScanner()
-        else
-            self:stopSoftStealScanner()
-            self.softStealLatched = false
-        end
-    end
-    MVPVenixCarry.toggleSoftSteal = function(self)
-        self:setSoftStealEnabled(not self.softStealEnabled)
-    end
-    MVPVenixCarry.isRunning = function(self)
-        return self._heartbeatConn ~= nil
-    end
-    MVPVenixCarry.getCurrentSpeed = function(self)
-        return self:getActiveSpeed()
-    end
-
--- ============================================================
--- ANIMATION (dipindahkan persis dari H_yjue: preset animasi "ANIMATION SOURCE" + toggle master "Animaciones").
--- Animation lama NINE (Anim Pack) sudah dihapus dan diganti dengan ini.
--- Preset diterapkan langsung ke script Animate karakter (idle/walk/run/jump/fall/climb/swim),
--- animasi asli disimpan per karakter supaya bisa dikembalikan saat toggle dimatikan.
--- ============================================================
-HY_ANIM_NAMES = {"OFF", "Adidas Sports", "Adidas Community", "Adidas Aura", "Wicked Popular", "Elder", "Zombie", "Mage", "Catwalk Glam", "Astronaut", "Wicked \"Dancing Through Life\"", "Werewolf", "Superhero", "Toy", "No Boundaries", "NFL", "Amazon Unboxed", "Vampire", "Ninja", "Robot", "Levitation", "Stylish", "Bubbly", "Cartoon"}
-HY_ANIM_PRESETS = {["Adidas Sports"] = {WalkAnim = 18537392113, RunAnim = 18537384940, JumpAnim = 18537380791, FallAnim = 18537367238, SwimIdle = 18537387180, Swim = 18537389531, Animation1 = 18537376492, Animation2 = 18537371272, ClimbAnim = 18537363391}, ["Adidas Community"] = {WalkAnim = 122150855457006, RunAnim = 82598234841035, JumpAnim = 75290611992385, FallAnim = 98600215928904, SwimIdle = 109346520324160, Swim = 133308483266208, Animation1 = 122257458498464, Animation2 = 102357151005774, ClimbAnim = 88763136693023}, ["Adidas Aura"] = {WalkAnim = 83842218823011, RunAnim = 118320322718866, JumpAnim = 109996626521204, FallAnim = 95603166884636, SwimIdle = 94922130551805, Swim = 134530128383903, Animation1 = 110211186840347, Animation2 = 114191137265065, ClimbAnim = 97824616490448}, ["Wicked Popular"] = {WalkAnim = 92072849924640, RunAnim = 72301599441680, JumpAnim = 104325245285198, FallAnim = 121152442762481, Animation1 = 118832222982049, ClimbAnim = 131326830509784, SwimIdle = 113199415118199, Swim = 99384245425157, Animation2 = 76049494037641}, Elder = {WalkAnim = 10921111375, RunAnim = 10921104374, JumpAnim = 10921107367, FallAnim = 10921105765, SwimIdle = 10921110146, Swim = 10921108971, ClimbAnim = 10921100400, Animation1 = 10921101664, Animation2 = 10921102574}, Zombie = {WalkAnim = 10921355261, RunAnim = 616163682, JumpAnim = 10921351278, FallAnim = 10921350320, SwimIdle = 10921353442, Swim = 10921352344, Animation1 = 10921344533, Animation2 = 10921345304, ClimbAnim = 10921343576}, Mage = {WalkAnim = 10921152678, RunAnim = 10921148209, JumpAnim = 10921149743, FallAnim = 10921148939, SwimIdle = 10921151661, Swim = 10921150788, ClimbAnim = 10921143404, Animation1 = 10921144709, Animation2 = 10921145797}, ["Catwalk Glam"] = {WalkAnim = 109168724482748, RunAnim = 81024476153754, JumpAnim = 116936326516985, FallAnim = 92294537340807, SwimIdle = 98854111361360, Swim = 134591743181628, ClimbAnim = 119377220967554, Animation1 = 133806214992291, Animation2 = 94970088341563}, Astronaut = {WalkAnim = 10921046031, RunAnim = 10921039308, JumpAnim = 10921042494, FallAnim = 10921040576, SwimIdle = 10921045006, Swim = 10921044000, ClimbAnim = 10921032124, Animation1 = 10921034824, Animation2 = 10921036806}, ["Wicked \"Dancing Through Life\""] = {WalkAnim = 73718308412641, RunAnim = 135515454877967, JumpAnim = 78508480717326, FallAnim = 78147885297412, SwimIdle = 129183123083281, Swim = 110657013921774, ClimbAnim = 129447497744818, Animation1 = 92849173543269, Animation2 = 132238900951109}, Werewolf = {WalkAnim = 10921342074, RunAnim = 10921336997, FallAnim = 10921337907, SwimIdle = 10921341319, Swim = 10921340419, ClimbAnim = 10921329322, Animation1 = 10921330408, Animation2 = 10921333667}, Superhero = {WalkAnim = 10921298616, RunAnim = 10921291831, JumpAnim = 10921294559, FallAnim = 10921293373, SwimIdle = 10921297391, Swim = 10921295495, ClimbAnim = 10921286911, Animation1 = 10921288909, Animation2 = 10921290167}, Toy = {WalkAnim = 10921312010, RunAnim = 10921306285, JumpAnim = 10921308158, FallAnim = 10921307241, SwimIdle = 10921310341, Swim = 10921309319, ClimbAnim = 10921300839, Animation1 = 10921301576}, ["No Boundaries"] = {WalkAnim = 18747074203, RunAnim = 18747070484, JumpAnim = 18747069148, FallAnim = 18747062535, SwimIdle = 18747071682, Swim = 18747073181, ClimbAnim = 18747060903, Animation1 = 18747067405, Animation2 = 18747063918}, NFL = {WalkAnim = 110358958299415, RunAnim = 117333533048078, JumpAnim = 119846112151352, FallAnim = 129773241321032, SwimIdle = 79090109939093, Swim = 132697394189921, ClimbAnim = 134630013742019, Animation1 = 92080889861410, Animation2 = 74451233229259}, ["Amazon Unboxed"] = {WalkAnim = 90478085024465, RunAnim = 134824450619865, JumpAnim = 121454505477205, FallAnim = 94788218468396, SwimIdle = 129126268464847, Swim = 105962919001086, ClimbAnim = 121145883950231, Animation1 = 98281136301627}, Vampire = {WalkAnim = 10921326949, RunAnim = 10921320299, JumpAnim = 10921322186, FallAnim = 10921321317, SwimIdle = 10921325443, Swim = 10921324408, ClimbAnim = 10921314188, Animation1 = 10921315373}, Ninja = {RunAnim = 656118852, WalkAnim = 656121766, JumpAnim = 656117878, FallAnim = 656115606, Swim = 656119721, SwimIdle = 656121397, ClimbAnim = 656114359, Idle = {656117400, 656118341, 886742569}}, Robot = {RunAnim = 616091570, WalkAnim = 616095330, JumpAnim = 616090535, FallAnim = 616087089, Swim = 616092998, SwimIdle = 616094091, ClimbAnim = 616086039, Idle = {616088211, 616089559, 885531463}}, Levitation = {RunAnim = 616010382, WalkAnim = 616013216, JumpAnim = 616008936, FallAnim = 616005863, Swim = 616011509, SwimIdle = 616012453, ClimbAnim = 616003713, Idle = {616006778, 616008087, 886862142}}, Stylish = {RunAnim = 616140816, WalkAnim = 616146177, JumpAnim = 616139451, FallAnim = 616134815, Swim = 616143378, SwimIdle = 616144772, ClimbAnim = 616133594, Idle = {616136790, 616138447, 886888594}}, Bubbly = {RunAnim = 910025107, WalkAnim = 910034870, JumpAnim = 910016857, FallAnim = 910001910, Swim = 910028158, SwimIdle = 910030921, ClimbAnim = 909997997, Idle = {910004836, 910009958, 1018536639}}, Cartoon = {RunAnim = 742638842, WalkAnim = 742640026, JumpAnim = 742637942, FallAnim = 742637151, Swim = 742639220, SwimIdle = 742639812, ClimbAnim = 742636889, Idle = {742637544, 742638445, 885477856}}}
-
-hyAnimOn = false
-hyAnimPreset = "OFF"
-hyAnimLabel = nil
-hyAnimToggleSet = nil
-hyAnimOriginals = setmetatable({}, {__mode = "k"})
-
-local function hyAnimId(v)
-    if type(v) == "number" then
-        return "rbxassetid://" .. tostring(v)
-    end
-    if type(v) == "string" and string.match(v, "^%d+$") then
-        return "rbxassetid://" .. v
-    end
-    return v
-end
-
--- Guardar exactamente los AnimationId que usa el Animate original del personaje.
--- No sustituirlos por valores de HumanoidDescription: pueden venir vacíos o
--- no coincidir con los IDs activos del script Animate.
-local function hyAnimCaptureOriginals(char, slots, saved)
-    saved = saved or {}
-    if next(saved) == nil then
-        for key, obj in pairs(slots) do
-            if obj and obj:IsA("Animation") then
-                saved[key] = obj.AnimationId
-            end
-        end
-    end
-    return saved
-end
-
--- terapkan preset (restore = true: kembalikan animasi asli)
-function hyAnimApply(name, restore)
-    local char = LP.Character
-    local animate = char and (char:FindFirstChild("Animate") or char:WaitForChild("Animate", 3))
-    if not animate then return false end
-    local slots = {
-        idle1 = animate:FindFirstChild("idle") and animate.idle:FindFirstChild("Animation1"),
-        idle2 = animate:FindFirstChild("idle") and animate.idle:FindFirstChild("Animation2"),
-        walk = animate:FindFirstChild("walk") and animate.walk:FindFirstChild("WalkAnim"),
-        run = animate:FindFirstChild("run") and animate.run:FindFirstChild("RunAnim"),
-        jump = animate:FindFirstChild("jump") and animate.jump:FindFirstChild("JumpAnim"),
-        fall = animate:FindFirstChild("fall") and animate.fall:FindFirstChild("FallAnim"),
-        climb = animate:FindFirstChild("climb") and animate.climb:FindFirstChild("ClimbAnim"),
-        swim = animate:FindFirstChild("swim") and animate.swim:FindFirstChild("Swim"),
-        swimidle = animate:FindFirstChild("swimidle") and animate.swimidle:FindFirstChild("SwimIdle"),
-    }
-    if restore then
-        local saved = hyAnimOriginals[char]
-        if not saved then
-            -- Nunca se aplicó un preset: el Animate original ya está intacto.
-            return true
-        end
-        for slot, id in pairs(saved) do
-            if slots[slot] and id and id ~= "" then
-                slots[slot].AnimationId = id
-            end
-        end
-        -- Reiniciar Animate hace que Roblox vuelva a cargar sus animaciones
-        -- normales (idle/walk/run/jump, etc.) en vez de dejar tracks detenidos.
-        pcall(function() animate.Disabled = true end)
-        task.wait(0.05)
-        pcall(function() animate.Disabled = false end)
-    else
-        local preset = HY_ANIM_PRESETS[name]
-        if not preset then return false end
-        hyAnimOriginals[char] = hyAnimCaptureOriginals(char, slots, hyAnimOriginals[char])
-        local idle = preset.Idle or {}
-        local ids = {
-            idle1 = preset.Animation1 or idle[1], idle2 = preset.Animation2 or idle[2],
-            walk = preset.WalkAnim, run = preset.RunAnim, jump = preset.JumpAnim, fall = preset.FallAnim,
-            climb = preset.ClimbAnim, swim = preset.Swim, swimidle = preset.SwimIdle,
-        }
-        for slot, id in pairs(ids) do
-            if slots[slot] and id then
-                slots[slot].AnimationId = hyAnimId(id)
-            end
-        end
-    end
-    if not restore then
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum then
-            for _, track in ipairs(hum:GetPlayingAnimationTracks()) do
-                pcall(function() track:Stop(0) end)
-            end
-        end
-    end
-    return true
-end
-
--- toggle master "Animaciones": ON = terapkan preset, OFF = kembalikan animasi asli
-function hyAnimSetOn(on)
-    on = on == true
-    -- OFF restaura las animaciones naturales del personaje y no aplica ningún preset.
-    if on and (hyAnimPreset == "OFF" or hyAnimPreset == nil) then
-        hyAnimOn = false
-        pcall(hyAnimApply, nil, true)
-        if hyAnimToggleSet then pcall(hyAnimToggleSet, false) end
-        return
-    end
-    hyAnimOn = on
-    if on then
-        _G.__VisibleAnimPreset = hyAnimPreset
-        pcall(hyAnimApply, hyAnimPreset, false)
-    else
-        pcall(hyAnimApply, nil, true)
-    end
-    if hyAnimToggleSet then pcall(hyAnimToggleSet, on) end
-end
-
--- tombol < > : ganti preset, otomatis ON dan langsung diterapkan (sama seperti H_yjue)
-function hyAnimSelect(direction)
-    local idx = 1
-    for i, presetName in ipairs(HY_ANIM_NAMES) do
-        if presetName == hyAnimPreset then idx = i; break end
-    end
-    idx = idx + direction
-    if idx < 1 then idx = #HY_ANIM_NAMES end
-    if idx > #HY_ANIM_NAMES then idx = 1 end
-    hyAnimPreset = HY_ANIM_NAMES[idx]
-    if hyAnimLabel then pcall(function() hyAnimLabel.Text = tostring(hyAnimPreset) end) end
-    hyAnimSetOn(true)
-end
-
--- respawn: terapkan lagi setelah 0.75 detik (sama seperti H_yjue)
-LP.CharacterAdded:Connect(function()
-    if _mySession ~= _G.VisibleHubSession then return end
-    if not hyAnimOn or not hyAnimPreset then return end
-    task.wait(0.75)
-    if _mySession ~= _G.VisibleHubSession then return end
-    pcall(hyAnimApply, hyAnimPreset, false)
-end)
-
-DEFAULT_KB = {
-    DropBrainrot = {kb = Enum.KeyCode.X, gp = nil},
-    AutoLeft     = {kb = Enum.KeyCode.Z, gp = nil},
-    AutoRight    = {kb = Enum.KeyCode.C, gp = nil},
-    AutoBat      = {kb = Enum.KeyCode.E, gp = nil},
-    TPFloor      = {kb = Enum.KeyCode.F, gp = nil},
-    GuiHide      = {kb = Enum.KeyCode.LeftControl, gp = nil},
-    CarryToggle  = {kb = Enum.KeyCode.Q, gp = nil},
-    LaggerMode   = {kb = Enum.KeyCode.R, gp = nil},
-    BatV2        = {kb = Enum.KeyCode.V, gp = nil},
-    AimbotV2     = {kb = Enum.KeyCode.B, gp = nil},
-}
-
-KB = {
-    DropBrainrot = {kb = DEFAULT_KB.DropBrainrot.kb, gp = DEFAULT_KB.DropBrainrot.gp},
-    AutoLeft     = {kb = DEFAULT_KB.AutoLeft.kb, gp = DEFAULT_KB.AutoLeft.gp},
-    AutoRight    = {kb = DEFAULT_KB.AutoRight.kb, gp = DEFAULT_KB.AutoRight.gp},
-    AutoBat      = {kb = DEFAULT_KB.AutoBat.kb, gp = DEFAULT_KB.AutoBat.gp},
-    TPFloor      = {kb = DEFAULT_KB.TPFloor.kb, gp = DEFAULT_KB.TPFloor.gp},
-    GuiHide      = {kb = DEFAULT_KB.GuiHide.kb, gp = DEFAULT_KB.GuiHide.gp},
-    CarryToggle  = {kb = DEFAULT_KB.CarryToggle.kb, gp = DEFAULT_KB.CarryToggle.gp},
-    LaggerMode   = {kb = DEFAULT_KB.LaggerMode.kb, gp = DEFAULT_KB.LaggerMode.gp},
-    BatV2        = {kb = DEFAULT_KB.BatV2.kb, gp = DEFAULT_KB.BatV2.gp},
-    AimbotV2     = {kb = DEFAULT_KB.AimbotV2.kb, gp = DEFAULT_KB.AimbotV2.gp},
-}
-
-_isResetting = false
--- Durante el arranque algunos módulos inicializan sus valores en false y
--- pueden llamar a saveAllSettings. No sobrescribir la configuración del
--- usuario hasta terminar la restauración final.
-_isBootstrapping = true
-_lastSavedJSON = nil
-_isLoading = false
-
-medusaStealDelayEnabled = false
-
-medusaDebounce = false
-medusaLastUsed = 0
-dropActive = false
-lastDropTime = 0
-lastMoveDir = _V3new(0,0,0)
-origFOV = nil
-fovEnabled = false
-fovValue = 70
-customFovConn = nil
-
-_anyKeyListening = false
-_aimbotConn = nil
-_prevAutoRotate = nil
-tpBatConn = nil
-tpBatPrevAutoRotate = nil
-tpBatHitCD = false
-TP_BAT_SWING_CD = 0.08
-
-enemySpeedConn = nil
-movementLoop = nil
-steppedConn = nil
-alConn = nil
-arConn = nil
-infJumpConn = nil
-stretchConn = nil
-stretchFovConn = nil
-antiLagDescConn = nil
-medusaResetConns = {}
-dropConnections = {}
-enemySpeedLabels = {}
-Conns = {batCounter = nil, anchor = {}, progress = nil, autoLeft = nil, autoRight = nil}
-keyButtonRefs = {}
-progressTween = nil
-speedLabel = nil
-modeValLbl = nil
-normalBox, carryBox, laggerBox, lagger2Box, batSpeedBox, uiScaleBox = nil, nil, nil, nil, nil, nil
-modeSelectBtn, dropModeBtnRef = nil, nil
-autoBatSetVisual, autoLeftSetVisual, autoRightSetVisual, setBatCounterVisual, setMedusaVisual = nil, nil, nil, nil, nil
-setAntiRagVisual, setUnwalkVisual, setAntiLagVisual, setLockUIVisual = nil, nil, nil, nil
-infJumpSetVisual = nil
-infJumpModeBtn = nil
-setAntiDieVisual = nil
-setAntiBatVisual = nil
-setAntiFlingVisual = nil
-setESPVIsual = nil
-setESPLineVisual = nil
-mobSetAutoBat, mobSetAutoLeft, mobSetAutoRight, mobSetDropBR, mobSetTpDown, mobSetCarry, mobSetLagger1, mobSetLagger2, mobSetBatV2 = nil, nil, nil, nil, nil, nil, nil, nil, nil
-miniBtn, main, gui = nil, nil, nil
-MobilePanel = nil
-showGui = nil
-hideGui = nil
-mainUIScale = nil
-pbScale = nil
-tabButtons = nil
-colorSelectorLabel = nil
-
-GAMEPAD_KEYS = {
-    [Enum.KeyCode.ButtonA] = true, [Enum.KeyCode.ButtonB] = true,
-    [Enum.KeyCode.ButtonX] = true, [Enum.KeyCode.ButtonY] = true,
-    [Enum.KeyCode.ButtonL1] = true, [Enum.KeyCode.ButtonR1] = true,
-    [Enum.KeyCode.ButtonL2] = true, [Enum.KeyCode.ButtonR2] = true,
-    [Enum.KeyCode.ButtonL3] = true, [Enum.KeyCode.ButtonR3] = true,
-    [Enum.KeyCode.ButtonStart] = true, [Enum.KeyCode.ButtonSelect] = true,
-    [Enum.KeyCode.DPadUp] = true, [Enum.KeyCode.DPadDown] = true,
-    [Enum.KeyCode.DPadLeft] = true, [Enum.KeyCode.DPadRight] = true,
-}
-
-MOVE_KEYS = {
-    [Enum.KeyCode.W] = true, [Enum.KeyCode.A] = true,
-    [Enum.KeyCode.S] = true, [Enum.KeyCode.D] = true,
-    [Enum.KeyCode.Up] = true, [Enum.KeyCode.Left] = true,
-    [Enum.KeyCode.Down] = true, [Enum.KeyCode.Right] = true,
-}
-
-BAT_COUNTER_SLAP_LIST = {
-    "Bat", "Slap", "Iron Slap", "Gold Slap", "Diamond Slap",
-    "Emerald Slap", "Ruby Slap", "Dark Matter Slap", "Flame Slap",
-    "Nuclear Slap", "Galaxy Slap", "Glitched Slap"
-}
-
-AP = {
-    L1 = _V3new(-476.48, -6.28, 92.73),
-    L2 = _V3new(-483.12, -4.95, 94.80),
-    L_FACE = _V3new(-482.25, -4.96, 92.09),
-    R1 = _V3new(-476.16, -6.52, 25.62),
-    R2 = _V3new(-483.06, -5.03, 25.48),
-    R_FACE = _V3new(-482.06, -6.93, 35.47),
-}
-
-function isGamepadInput(inp)
-    return inp and inp.UserInputType and inp.UserInputType.Name:match("^Gamepad") ~= nil
-end
-
-function isBindableInput(inp)
-    if not inp or inp.KeyCode == Enum.KeyCode.Unknown then return false end
-    if inp.UserInputType == Enum.UserInputType.Keyboard then return true end
-    return isGamepadInput(inp) and GAMEPAD_KEYS[inp.KeyCode] == true
-end
-
-function kbMatch(entry, kc)
-    return kc and (kc == entry.kb or (entry.gp and kc == entry.gp))
-end
-
-local function isSpinCarrying()
-    if MVPVenixCarry and type(MVPVenixCarry.isCarrying) == "function" then
-        local ok, result = pcall(function() return MVPVenixCarry:isCarrying() end)
-        if ok and result == true then return true end
-    end
-    local char = LP.Character
-    if not char then return false end
-    local ok, result = pcall(function() return LP:GetAttribute("Stealing") end)
-    if ok and result == true then return true end
-    ok, result = pcall(function() return char:GetAttribute("Stealing") end)
-    if ok and result == true then return true end
-    for _, name in ipairs({"Carrying", "IsCarrying", "Grabbed", "Holding", "StealHold", "HasGrab"}) do
-        local obj = char:FindFirstChild(name)
-        if obj and ((obj:IsA("BoolValue") and obj.Value) or (obj:IsA("ObjectValue") and obj.Value) or (obj:IsA("StringValue") and obj.Value ~= "")) then
-            return true
-        end
-    end
-    return false
-end
-
-local function stopSpin()
-    spinEnabled = false
-    spinReady = false
-    spinLostAt = 0
-    local char = LP.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    if root then pcall(function() root.AssemblyAngularVelocity = _V3zero end) end
-    if setSpinVisual then pcall(setSpinVisual, false) end
-end
-
-spinHeartbeatConn = RunService.Heartbeat:Connect(function()
-    if _mySession ~= _G.VisibleHubSession then
-        if spinHeartbeatConn then spinHeartbeatConn:Disconnect(); spinHeartbeatConn = nil end
-        return
-    end
-    if not spinEnabled or not spinReady then return end
-    if not isSpinCarrying() then
-        if spinLostAt == 0 then spinLostAt = _tick() end
-        if _tick() - spinLostAt >= 1 then stopSpin() end
-        return
-    end
-    spinLostAt = 0
-    local char = LP.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    if root then pcall(function() root.AssemblyAngularVelocity = _V3new(0, spinSpeed, 0) end) end
-end)
-
-local function doTpDown()
-    pcall(function()
-        local char = LP.Character
-        if not char then return end
-        local root = char:FindFirstChild("HumanoidRootPart")
-        if not root then return end
-        local _, yaw = root.CFrame:ToEulerAnglesYXZ()
-        root.CFrame = _CFnew(root.Position.X, -7, root.Position.Z) * CFrame.Angles(0, yaw, 0)
-        root.AssemblyLinearVelocity = _V3zero
-        root.AssemblyAngularVelocity = _V3zero
-    end)
-end
-
-_G._VynxRunTPDown = doTpDown
-_G._VynxTPDownIsAutoOn = function() return false end
-
-function stopAutoTPDown()
-    if _autoTPDownThread then
-        pcall(task.cancel, _autoTPDownThread)
-        _autoTPDownThread = nil
-    end
-end
-
-function startAutoTPDown()
-    stopAutoTPDown()
-    _autoTPDownThread = task.spawn(function()
-        while autoTPDownEnabled do
-            task.wait(0.1)
-            local char = LP.Character
-            local hrp = char and char:FindFirstChild("HumanoidRootPart")
-            local hum = char and char:FindFirstChildOfClass("Humanoid")
-            if hrp and hum and hum.FloorMaterial == Enum.Material.Air and hrp.Position.Y >= autoTPDownHeight then
-                doTpDown()
-            end
-        end
-    end)
-end
-
-local AntiRagdollV1 = {}
-AntiRagdollV1.__index = AntiRagdollV1
-
-local BOOST_SPEED = 400
-local AR_DEFAULT_SPEED = 16
-
-local stateV1 = {
-    active = false,
-    isBoosting = false,
-    cachedChar = nil,
-    ragdollConnections = {},
-}
-
-local function disconnectAllV1()
-    for _, conn in ipairs(stateV1.ragdollConnections) do
-        pcall(function() conn:Disconnect() end)
-    end
-    stateV1.ragdollConnections = {}
-end
-
-local function cacheCharacterV1()
-    local char = LP.Character
-    if not char then return false end
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    local root = char:FindFirstChild("HumanoidRootPart")
-    if not hum or not root then return false end
-    stateV1.cachedChar = { character = char, humanoid = hum, root = root }
-    return true
-end
-
-local function isRagdolledV1()
-    if not stateV1.cachedChar or not stateV1.cachedChar.humanoid then return false end
-    local hum = stateV1.cachedChar.humanoid
-    local st = hum:GetState()
-    local ragdollStates = {
-        [Enum.HumanoidStateType.Physics] = true,
-        [Enum.HumanoidStateType.Ragdoll] = true,
-        [Enum.HumanoidStateType.FallingDown] = true,
-    }
-    return ragdollStates[st] or false
-end
-
-local function forceExitRagdollV1()
-    if not stateV1.cachedChar or not stateV1.cachedChar.humanoid or not stateV1.cachedChar.root then return end
-    local hum = stateV1.cachedChar.humanoid
-    local root = stateV1.cachedChar.root
-    pcall(function()
-        LP:SetAttribute("RagdollEndTime", workspace:GetServerTimeNow())
-    end)
-    for _, descendant in ipairs(stateV1.cachedChar.character:GetDescendants()) do
-        if descendant:IsA("BallSocketConstraint") or
-           (descendant:IsA("Attachment") and descendant.Name:find("RagdollAttachment")) then
-            descendant:Destroy()
-        end
-    end
-    if not stateV1.isBoosting then
-        stateV1.isBoosting = true
-        hum.WalkSpeed = BOOST_SPEED
-    end
-    if hum.Health > 0 then
-        hum:ChangeState(Enum.HumanoidStateType.Running)
-    end
-    root.Anchored = false
-end
-
-local function heartbeatLoopV1()
-    while stateV1.active do
-        task.wait()
-        if isRagdolledV1() then
-            forceExitRagdollV1()
-        elseif stateV1.isBoosting and not isRagdolledV1() then
-            stateV1.isBoosting = false
-            if stateV1.cachedChar and stateV1.cachedChar.humanoid then
-                stateV1.cachedChar.humanoid.WalkSpeed = AR_DEFAULT_SPEED
-            end
-        end
-    end
-end
-
-function AntiRagdollV1.start()
-    if stateV1.active then return end
-    AntiRagdollV1.stop()
-    if not cacheCharacterV1() then
-        warn("[AntiRagdollV1] No se pudo cachear el personaje")
-        return
-    end
-    stateV1.active = true
-    stateV1.isBoosting = false
-    local camConn = RunService.RenderStepped:Connect(function()
-        local cam = workspace.CurrentCamera
-        if cam and stateV1.cachedChar and stateV1.cachedChar.humanoid then
-            cam.CameraSubject = stateV1.cachedChar.humanoid
-        end
-    end)
-    table.insert(stateV1.ragdollConnections, camConn)
-    local respawnConn = LP.CharacterAdded:Connect(function()
-        stateV1.isBoosting = false
-        task.wait(0.5)
-        cacheCharacterV1()
-    end)
-    table.insert(stateV1.ragdollConnections, respawnConn)
-    task.spawn(heartbeatLoopV1)
-    print("[AntiRagdollV1] Activado")
-end
-
-function AntiRagdollV1.stop()
-    stateV1.active = false
-    if stateV1.isBoosting and stateV1.cachedChar and stateV1.cachedChar.humanoid then
-        stateV1.cachedChar.humanoid.WalkSpeed = AR_DEFAULT_SPEED
-    end
-    stateV1.isBoosting = false
-    disconnectAllV1()
-    stateV1.cachedChar = nil
-    print("[AntiRagdollV1] Desactivado")
-end
-
-function AntiRagdollV1.isRunning() return stateV1.active end
-
-local AntiRagdollV2 = {
-    Enabled = false,
-    Connection = nil,
-    ResetCooldown = 0,
-}
-
-local function startAntiRagdollV2()
-    if AntiRagdollV2.Connection then return end
-    AntiRagdollV2.Enabled = true
-    AntiRagdollV2.Connection = RunService.Heartbeat:Connect(function()
-        if not AntiRagdollV2.Enabled then return end
-        local char = LP.Character
-        if not char then return end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        local root = char:FindFirstChild("HumanoidRootPart")
-        if not hum or not root then return end
-        if hum.Health <= 0 or hum:GetState() == Enum.HumanoidStateType.Dead then return end
-        local state = hum:GetState()
-        local now = _tick()
-        if state == Enum.HumanoidStateType.Physics or
-           state == Enum.HumanoidStateType.Ragdoll or
-           state == Enum.HumanoidStateType.FallingDown then
-            if now - AntiRagdollV2.ResetCooldown > 0.15 then
-                AntiRagdollV2.ResetCooldown = now
-                pcall(function()
-                    if hum:GetState() == Enum.HumanoidStateType.GettingUp then return end
-                    if hum.Health <= 0 or hum:GetState() == Enum.HumanoidStateType.Dead then return end
-                    hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-                    root.Velocity = _V3zero
-                    root.RotVelocity = _V3zero
-                    root.AssemblyLinearVelocity = _V3zero
-                    root.AssemblyAngularVelocity = _V3zero
-                    for _, obj in ipairs(char:GetDescendants()) do
-                        if obj:IsA("Motor6D") then obj.Enabled = true end
-                        if obj:IsA("Constraint") then obj.Enabled = true end
-                    end
-                    workspace.CurrentCamera.CameraSubject = hum
-                    local PM = LP.PlayerScripts:FindFirstChild("PlayerModule")
-                    if PM then
-                        local CM = require(PM:FindFirstChild("ControlModule"))
-                        if CM then CM:Enable() end
-                    end
-                    hum.AutoRotate = true
-                    hum.PlatformStand = false
-                    hum.Sit = false
-                end)
-            end
-        end
-    end)
-end
-
-local function stopAntiRagdollV2()
-    AntiRagdollV2.Enabled = false
-    if AntiRagdollV2.Connection then
-        AntiRagdollV2.Connection:Disconnect()
-        AntiRagdollV2.Connection = nil
-    end
-    AntiRagdollV2.ResetCooldown = 0
-end
-
-function setAntiRagdollMode(mode)
-    if AntiRagdollV1.isRunning() then AntiRagdollV1.stop() end
-    if AntiRagdollV2.Enabled then stopAntiRagdollV2() end
-    antiRagdollMode = mode
-    if mode == "v1" then AntiRagdollV1.start()
-    elseif mode == "v2" then startAntiRagdollV2() end
-    if _G.updateAntiRagdollUI then _G.updateAntiRagdollUI(mode) end
-    saveAllSettings()
-end
-
-_antiDieEnabled = false
-_antiDieStopped = false
-_antiDieSources = { toggle = false, autobat = false }
-
-_antiDie = {
-    enabled = false, loop = nil, healthConn = nil, charConn = nil,
-    lastHealTime = 0, invincibleUntil = 0,
-    config = {
-        healthThreshold = 50,
-        invincibilityFrames = 0.75,
-        fallDamageProtection = false,
-        ragdollProtection = true,
-        autoRevive = true,
-    },
-}
-
-function _antiDie.SuperHeal(hum)
-    if not hum or not hum.Parent then return end
-    local maxHealth = hum.MaxHealth or 100
-    if maxHealth <= 0 or maxHealth == math.huge then maxHealth = 100 end
-    pcall(function()
-        hum.Health = maxHealth
-        if hum.MaxHealth < maxHealth then hum.MaxHealth = maxHealth end
-    end)
-    _antiDie.invincibleUntil = _tick() + _antiDie.config.invincibilityFrames
-    _antiDie.lastHealTime = _tick()
-    pcall(function()
-        local char = hum.Parent
-        if not char then return end
-        for _, child in ipairs(char:GetChildren()) do
-            if child:IsA("NumberValue") then
-                local name = child.Name:lower()
-                if name:find("health") or name:find("hp") or name:find("life") then
-                    child.Value = maxHealth
-                end
-            end
-            if child:IsA("BoolValue") and child.Name:lower():find("dead") then
-                child.Value = false
-            end
-        end
-    end)
-end
-
-function _antiDie.PreventDamage(root, hum)
-    if not hum then return end
-    if hum.Health < (hum.MaxHealth or 100) then _antiDie.SuperHeal(hum) end
-    if _tick() < _antiDie.invincibleUntil then
-        if hum.Health < (hum.MaxHealth or 100) then
-            hum.Health = hum.MaxHealth or 100
-        end
-    end
-    if _antiDie.config.ragdollProtection then
-        local state = hum:GetState()
-        if state == Enum.HumanoidStateType.Physics or
-           state == Enum.HumanoidStateType.Ragdoll or
-           state == Enum.HumanoidStateType.FallingDown or
-           state == Enum.HumanoidStateType.Dead then
-            pcall(function()
-                hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-                hum:ChangeState(Enum.HumanoidStateType.Running)
-            end)
-            _antiDie.SuperHeal(hum)
-            if root then
-                pcall(function() root.AssemblyAngularVelocity = Vector3.zero end)
-            end
-        end
-    end
-    if hum.Health <= 0 then
-        _antiDie.SuperHeal(hum)
-        pcall(function()
-            hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-            hum:ChangeState(Enum.HumanoidStateType.Running)
-        end)
-        if root then
-            pcall(function()
-                root.CFrame = CFrame.new(root.Position + Vector3.new(0, 2, 0))
-                root.AssemblyLinearVelocity = Vector3.zero
-            end)
-        end
-    end
-end
-
-function _antiDie.AutoRevive()
-    if not _antiDie.config.autoRevive then return end
-    local char = LP.Character
-    if not char then return end
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    local root = char:FindFirstChild("HumanoidRootPart")
-    if not hum then return end
-    if hum.Health <= 0 then
-        _antiDie.SuperHeal(hum)
-        pcall(function()
-            hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-            hum:ChangeState(Enum.HumanoidStateType.Running)
-        end)
-        if root then
-            pcall(function()
-                root.CFrame = CFrame.new(root.Position + Vector3.new(0, 3, 0))
-                root.AssemblyLinearVelocity = Vector3.zero
-            end)
-        end
-    end
-end
-
-function _antiDie.AttachHealth(char)
-    if _antiDie.healthConn then _antiDie.healthConn:Disconnect(); _antiDie.healthConn = nil end
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if not hum then hum = char and char:WaitForChild("Humanoid", 3) end
-    if not hum then return end
-    _antiDie.healthConn = hum:GetPropertyChangedSignal("Health"):Connect(function()
-        if not _antiDie.enabled then return end
-        if hum.Health < (hum.MaxHealth or 100) then _antiDie.SuperHeal(hum) end
-        if hum.Health <= 0 then _antiDie.AutoRevive() end
-    end)
-    if hum.Health < (hum.MaxHealth or 100) then _antiDie.SuperHeal(hum) end
-end
-
-function _antiDie.StartEngine()
-    if _antiDie.enabled and _antiDie.loop then return end
-    _antiDie.enabled = true
-    _antiDieEnabled = true
-    antiDieEnabled = true
-    if _antiDie.loop then _antiDie.loop:Disconnect(); _antiDie.loop = nil end
-    if _antiDie.healthConn then _antiDie.healthConn:Disconnect(); _antiDie.healthConn = nil end
-    _antiDie.loop = RunService.Heartbeat:Connect(function()
-        if not _antiDie.enabled then return end
-        local char = LP.Character
-        if not char then return end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        local root = char:FindFirstChild("HumanoidRootPart")
-        if not hum then return end
-        if hum.Health <= 0 then _antiDie.AutoRevive()
-        elseif hum.Health <= _antiDie.config.healthThreshold then _antiDie.SuperHeal(hum)
-        elseif hum.Health < (hum.MaxHealth or 100) then _antiDie.SuperHeal(hum) end
-        _antiDie.PreventDamage(root, hum)
-    end)
-    if LP.Character then _antiDie.AttachHealth(LP.Character) end
-    if _antiDie.charConn then _antiDie.charConn:Disconnect(); _antiDie.charConn = nil end
-    _antiDie.charConn = LP.CharacterAdded:Connect(function(char)
-        if not _antiDie.enabled then return end
-        task.wait(0.05)
-        _antiDie.AttachHealth(char)
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum then _antiDie.SuperHeal(hum) end
-    end)
-end
-
-function _antiDie.StopEngine()
-    _antiDie.enabled = false
-    _antiDieEnabled = false
-    antiDieEnabled = false
-    if _antiDie.loop then _antiDie.loop:Disconnect(); _antiDie.loop = nil end
-    if _antiDie.healthConn then _antiDie.healthConn:Disconnect(); _antiDie.healthConn = nil end
-    if _antiDie.charConn then _antiDie.charConn:Disconnect(); _antiDie.charConn = nil end
-    pcall(function()
-        local char = LP.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        if not hum then return end
-        hum:SetStateEnabled(Enum.HumanoidStateType.Dead, true)
-        hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, true)
-        hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
-        hum.BreakJointsOnDeath = true
-        if hum.MaxHealth == math.huge or hum.MaxHealth <= 0 then
-            hum.MaxHealth = 100
-            hum.Health = math.min(hum.Health, 100)
-        end
-    end)
-end
-
-function _antiDieSetEnabled(enabled)
-    enabled = enabled == true
-    if enabled == _antiDieEnabled then return end
-    if enabled then
-        _antiDie.StartEngine()
-    else
-        _antiDie.StopEngine()
-    end
-end
-
-function _antiDieRefresh()
-    if _antiDieStopped then return end
-    local manual = _antiDieSources.toggle
-    _antiDieSetEnabled(manual or _antiDieSources.autobat)
-end
-
-_G.__CrystalAntiDieSource = function(source, enabled)
-    if _antiDieStopped or _antiDieSources[source] == nil then return end
-    _antiDieSources[source] = enabled == true
-    _antiDieRefresh()
-end
-
-_G.__CrystalAntiDieSet = function(enabled)
-    _G.__CrystalAntiDieSource("autobat", enabled)
-end
-
-_G.__CrystalAntiDieIsEnabled = function() return _antiDieEnabled end
-_G.__CrystalAntiDieStop = function()
-    _antiDieStopped = true
-    _antiDieSources.toggle = false
-    _antiDieSources.autobat = false
-    _antiDieSetEnabled(false)
-end
-
-function activateOnCharacter(char)
-    if not _antiDieEnabled then return end
-    _antiDie.AttachHealth(char)
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if hum then _antiDie.SuperHeal(hum) end
-end
-
-AntiDieModule = {
-    enabled = false,
-    start = function()
-        AntiDieModule.enabled = true
-        antiDieEnabled = true
-        _antiDieStopped = false
-        _G.__CrystalAntiDieSource("toggle", true)
-    end,
-    stop = function()
-        AntiDieModule.enabled = false
-        antiDieEnabled = false
-        _G.__CrystalAntiDieSource("toggle", false)
-    end,
-}
-_G.AntiDie = AntiDieModule
-
--- ============================================================
--- ANTI BAT (dipindahkan persis dari Blaxing: spike velocity 10000-20000 melingkar tiap frame,
--- lalu X/Z dikembalikan; kalau aimbot mengirim kecepatan yang diinginkan, itu yang dipakai)
--- ============================================================
-do
-    local AntiBatConn = nil
-    local Speed     = 10000
-    local Angle     = 0
-    local Direction = 1   -- 1 aumenta, -1 diminuisce
-
-    local function _abStop()
-        if AntiBatConn then
-            pcall(function() AntiBatConn:Disconnect() end)
-            AntiBatConn = nil
-        end
-        Speed     = 10000
-        Angle     = 0
-        Direction = 1
-        _G._AmbitiousAntiBatDesiredXZ = nil
-        _G._AmbitiousAntiBatSpiking = false
-    end
-
-    local function _abStart()
-        _abStop()
-        AntiBatConn = RunService.Heartbeat:Connect(function()
-            if _mySession ~= _G.VisibleHubSession then
-                if AntiBatConn then pcall(function() AntiBatConn:Disconnect() end); AntiBatConn = nil end
-                return
-            end
-            if not _G.AmbitiousAntiBatEnabled then return end
-            local char = LP.Character
-            local root = char and char:FindFirstChild("HumanoidRootPart")
-            if not root or not root.Parent then return end
-
-            -- Salva la velocita' originale X e Z
-            local origXZ = Vector3.new(root.Velocity.X, 0, root.Velocity.Z)
-
-            -- Speed oscillante tra 10000 e 20000
-            Speed = Speed + (50 * Direction)
-            if Speed >= 20000 then
-                Speed = 20000
-                Direction = -1
-            elseif Speed <= 10000 then
-                Speed = 10000
-                Direction = 1
-            end
-
-            -- Angolo caotico + raggio variabile
-            Angle = Angle + (math.random() * 0.5)
-            local radius = Speed + math.random(-5000, 5000)
-            local newX = math.cos(Angle) * radius
-            local newZ = math.sin(Angle) * radius
-
-            _G._AmbitiousAntiBatSpiking = true
-            root.Velocity = Vector3.new(newX, root.Velocity.Y, newZ)
-
-            RunService.RenderStepped:Wait()
-
-            -- Ripristina X e Z: se c'e' una velocita' desiderata (aimbot) si riscrive quella,
-            -- altrimenti l'originale.
-            if root.Parent then
-                local cur = root.Velocity
-                local curFlat = Vector3.new(cur.X, 0, cur.Z).Magnitude
-                if autoBatEnabled == true and curFlat < 300 then
-                    -- Bat Aimbot activo (V1/V2/V3) y ya escribio una velocidad valida en este frame:
-                    -- no se pisa con una velocidad vieja, solo se restaura si seguia el spike.
-                else
-                    local want = _G._AmbitiousAntiBatDesiredXZ
-                    if want then
-                        root.Velocity = Vector3.new(want.X, root.Velocity.Y, want.Z)
-                    else
-                        root.Velocity = Vector3.new(origXZ.X, root.Velocity.Y, origXZ.Z)
-                    end
-                end
-            end
-            _G._AmbitiousAntiBatSpiking = false
-        end)
-    end
-
-    _G.AmbitiousAntiBatEnabled = false
-
-    -- Velocidad "limpia" para los Bat Aimbot V2/V3: mientras el Anti Bat esta haciendo el spike,
-    -- la velocidad real del HRP es enorme; los aimbots que parten de la velocidad actual (Lerp)
-    -- usan esta en vez de la del spike, igual que el V1 que escribe velocidades absolutas.
-    _G.__VisibleCleanVel = function(root)
-        local v = root.AssemblyLinearVelocity
-        if _G._AmbitiousAntiBatSpiking then
-            local w = _G._AmbitiousAntiBatDesiredXZ
-            return Vector3.new(w and w.X or 0, v.Y, w and w.Z or 0)
-        end
-        return v
-    end
-    -- El aimbot publica la velocidad X/Z que acaba de escribir para que el Anti Bat la restaure.
-    _G.__VisiblePublishAntiBatVel = function(root)
-        if not _G.AmbitiousAntiBatEnabled then return end
-        local v = root.AssemblyLinearVelocity
-        local flat = Vector3.new(v.X, 0, v.Z)
-        if flat.Magnitude < 300 then _G._AmbitiousAntiBatDesiredXZ = flat end
-    end
-
-    function stopAntiBat()
-        antiBatEnabled = false
-        _G.AmbitiousAntiBatEnabled = false
-        pcall(_abStop)
-    end
-
-    function startAntiBat()
-        antiBatEnabled = true
-        _G.AmbitiousAntiBatEnabled = true
-        pcall(_abStart)
-    end
-
-    -- Watchdog permanente: se il flag e' acceso ma il loop non c'e' (errore, respawn,
-    -- disconnessione imprevista) lo riavvia da solo.
-    task.spawn(function()
-        while _mySession == _G.VisibleHubSession do
-            task.wait(0.5)
-            if _G.AmbitiousAntiBatEnabled then
-                if not AntiBatConn then
-                    pcall(_abStart)
-                end
-            elseif AntiBatConn then
-                pcall(_abStop)
-            end
-        end
-    end)
-
-    -- Respawn: il vecchio HRP e' morto, si riparte pulito
-    LP.CharacterAdded:Connect(function(char)
-        task.wait(0.3)
-        if _mySession ~= _G.VisibleHubSession then return end
-        if _G.AmbitiousAntiBatEnabled then
-            pcall(_abStart)
-        else
-            pcall(_abStop)
-        end
-    end)
-end
-
-setAntiFlingVisual = nil
-
-local _antiFlingState = {
-    connection    = nil,
-    threshold     = 80,
-    spinThreshold = 40,
-}
-local _ANTI_FLING_DRIVE_GRACE = 0.3
-
-local function _afHubSpeedLive()
-    local live = _G.__VisibleHubLiveSpeed
-    if type(live) ~= "table" then return false end
-    local stamp, speed = tonumber(live.t), tonumber(live.v)
-    if not stamp or not speed or speed <= 0 then return false end
-    return (os.clock() - stamp) <= _ANTI_FLING_DRIVE_GRACE
-end
-
-local function _afOwnMoverActive()
-    if autoBatEnabled then return true end
-    if autoLeftEnabled or autoRightEnabled then return true end
-    if ((_G.__VisibleAimbotIsOn and _G.__VisibleAimbotIsOn()) or (_G.__VisibleLagIsOn and _G.__VisibleLagIsOn())) then return true end
-    return false
-end
-
-function startAntiFling()
-    if _antiFlingState.connection then return end
-    antiFlingEnabled = true
-    _antiFlingState.connection = RunService.Heartbeat:Connect(function()
-        if not antiFlingEnabled then return end
-        local character = LP.Character
-        if not character then return end
-        local root = character:FindFirstChild("HumanoidRootPart")
-        if not root then return end
-        local humanoid = character:FindFirstChildOfClass("Humanoid")
-        if humanoid and (humanoid.Health <= 0 or humanoid.SeatPart) then return end
-
-        if dropActive or _G.IsDropping then return end
-        if _afOwnMoverActive() then return end
-        if _afHubSpeedLive() then return end
-
-        local velocity = root.AssemblyLinearVelocity
-        local flat = Vector3.new(velocity.X, 0, velocity.Z)
-
-        -- Detecta impulsos extremos horizontales o verticales (fling/launch).
-        if flat.Magnitude > _antiFlingState.threshold or math.abs(velocity.Y) > _antiFlingState.threshold then
-            pcall(function()
-                root.AssemblyLinearVelocity = Vector3.new(
-                    flat.Magnitude > _antiFlingState.threshold and 0 or velocity.X,
-                    math.abs(velocity.Y) > _antiFlingState.threshold and 0 or velocity.Y,
-                    flat.Magnitude > _antiFlingState.threshold and 0 or velocity.Z
-                )
-                root.AssemblyAngularVelocity = Vector3.zero
-            end)
-            return
-        end
-        if root.AssemblyAngularVelocity.Magnitude > _antiFlingState.spinThreshold then
-            pcall(function() root.AssemblyAngularVelocity = Vector3.zero end)
-        end
-    end)
-end
-
--- NINE safety: enable anti-fling protection by default on execution.
-antiFlingEnabled = true
-task.defer(function()
-    pcall(startAntiFling)
-end)
-
-function stopAntiFling()
-    antiFlingEnabled = false
-    if _antiFlingState.connection then
-        _antiFlingState.connection:Disconnect()
-        _antiFlingState.connection = nil
-    end
-end
-
-LP.CharacterAdded:Connect(function()
-    task.wait(0.3)
-    if antiFlingEnabled then startAntiFling() end
-end)
-
-local espEnabled = espEnabled or false
-local espActivePlayers = {}
-local espLoopConn = nil
-local Camera = workspace.CurrentCamera
-local GUI2_ESP_COLOR = Color3.fromRGB(139, 72, 246)
-local GUI2_ESP_TEXT_STROKE = Color3.fromRGB(48, 16, 92)
-
-local function getESPThemeColors(accent)
-    -- NINE electric-blue visual theme.
-    local c = Color3.fromRGB(0, 112, 255)
-    return c, Color3.fromRGB(55, 155, 255)
-end
-
-local function createESP()
-    local currentFill, currentLine = getESPThemeColors()
-    local esp = {
-        Tracer = Drawing and Drawing.new("Line") or nil,
-        Highlight = Instance.new("Highlight"),
-        Lines = {},
-    }
-    if esp.Tracer then
-        esp.Tracer.Color = currentLine
-        esp.Tracer.Thickness = 3
-        esp.Tracer.Transparency = 1
-        esp.Tracer.ZIndex = 2
-    end
-
-    esp.Highlight.Name = "VisibleHubESP_Highlight"
-    esp.Highlight.FillColor = currentFill
-    esp.Highlight.OutlineColor = Color3.fromRGB(0, 0, 0)
-    esp.Highlight.FillTransparency = 0.12
-    esp.Highlight.OutlineTransparency = 0.18
-    esp.Highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-
-    local parentGui
-    local ok, robGui = pcall(function() return game:GetService("CoreGui"):FindFirstChild("RobloxGui") end)
-    if ok and robGui then parentGui = robGui else parentGui = LP:FindFirstChildOfClass("PlayerGui") end
-    if not parentGui then parentGui = game:GetService("CoreGui") end
-    pcall(function() esp.Highlight.Parent = parentGui end)
-
-    local nameBillboard = Instance.new("BillboardGui")
-    nameBillboard.Name = "VisibleHubESP_Name"
-    nameBillboard.Size = UDim2.new(0, 170, 0, 28)
-    nameBillboard.StudsOffset = Vector3.new(0, 1.3, 0)
-    nameBillboard.AlwaysOnTop = true
-    nameBillboard.Parent = parentGui
-
-    local nameLabel = Instance.new("TextLabel")
-    nameLabel.Size = UDim2.new(0, 170, 0, 28)
-    nameLabel.AnchorPoint = Vector2.new(0.5, 0)
-    nameLabel.Position = UDim2.new(0.5, 0, 0, 2)
-    nameLabel.BackgroundTransparency = 1
-    nameLabel.Text = ""
-    nameLabel.TextColor3 = getThemeColor()
-    nameLabel.TextSize = 15
-    nameLabel.Font = Enum.Font.GothamBold
-    nameLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-    nameLabel.TextStrokeTransparency = 0
-    nameLabel.TextXAlignment = Enum.TextXAlignment.Center
-    nameLabel.TextYAlignment = Enum.TextYAlignment.Center
-    nameLabel.ZIndex = 5
-    nameLabel.Parent = nameBillboard
-
-    local nameOutline = Instance.new("UIStroke")
-    nameOutline.Color = Color3.fromRGB(0, 0, 0)
-    nameOutline.Thickness = 2.2
-    nameOutline.Transparency = 0.12
-    nameOutline.Parent = nameLabel
-
-    if Drawing then
-        for i = 1, 14 do
-            local line = Drawing.new("Line")
-            line.Color = currentLine
-            line.Thickness = 2
-            line.Transparency = 1
-            line.ZIndex = 3
-            table.insert(esp.Lines, line)
-        end
-    end
-
-    esp.NameTag = nameBillboard
-    esp.NameLabel = nameLabel
-    esp.NameOutline = nameOutline
-    return esp
-end
-
-_G.__VisibleHubRefreshESPTheme = function(accent, outlineColor)
-    local fillColor, lineColor = getESPThemeColors(accent)
-    for _, data in pairs(espActivePlayers) do
-        if type(data) == "table" and data.esp then
-            local esp = data.esp
-            if esp.Tracer then pcall(function() esp.Tracer.Color = lineColor end) end
-            if esp.Highlight then
-                esp.Highlight.FillColor = fillColor
-                esp.Highlight.OutlineColor = Color3.fromRGB(0, 0, 0)
-            end
-            if esp.NameLabel then
-                esp.NameLabel.TextColor3 = getThemeColor()
-                esp.NameLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-            end
-            if esp.NameOutline then esp.NameOutline.Color = Color3.fromRGB(0, 0, 0) end
-            for _, line in ipairs(esp.Lines or {}) do pcall(function() line.Color = lineColor end) end
-        end
-    end
-end
-
-local function removeESP(plr)
-    local data = espActivePlayers[plr]
-    if data then
-        if data.esp.Tracer then pcall(function() data.esp.Tracer:Remove() end) end
-        if data.esp.Highlight then pcall(function() data.esp.Highlight:Destroy() end) end
-        if data.esp.NameTag then pcall(function() data.esp.NameTag:Destroy() end) end
-        for _, line in ipairs(data.esp.Lines) do
-            pcall(function() line:Remove() end)
-        end
-        espActivePlayers[plr] = nil
-    end
-end
-
-local function updateESP(plr, esp)
-    if not espEnabled then
-        if esp.Tracer then esp.Tracer.Visible = false end
-        esp.Highlight.Enabled = false
-        for _, line in ipairs(esp.Lines) do line.Visible = false end
-        if esp.NameTag then esp.NameTag.Enabled = false end
-        return
-    end
-
-    local character = plr.Character
-    local hum = character and character:FindFirstChildOfClass("Humanoid")
-    local trackPart = character and (
-        character:FindFirstChild("HumanoidRootPart")
-        or character.PrimaryPart
-        or character:FindFirstChild("UpperTorso")
-        or character:FindFirstChild("Torso")
-        or character:FindFirstChild("Head")
-    )
-
-    if character and trackPart and (not hum or hum.Health > 0) then
-        esp.Highlight.Adornee = character
-        esp.Highlight.Enabled = espEnabled
-        if esp.Tracer then esp.Tracer.Visible = false end
-        for _, line in ipairs(esp.Lines) do line.Visible = false end
-
-        if esp.NameTag and esp.NameLabel then
-            pcall(function()
-                esp.NameTag.Adornee = trackPart
-                esp.NameTag.Enabled = espEnabled
-                esp.NameLabel.Text = plr.Name or plr.DisplayName or ""
-                esp.NameLabel.TextColor3 = getThemeColor()
-            end)
-        end
-    else
-        if esp.Tracer then esp.Tracer.Visible = false end
-        esp.Highlight.Enabled = false
-        esp.Highlight.Adornee = nil
-        for _, line in ipairs(esp.Lines) do line.Visible = false end
-        if esp.NameTag then esp.NameTag.Enabled = false end
-    end
-end
-
-local function createESPForPlayer(plr)
-    if plr == LP then return end
-    if espActivePlayers[plr] and espActivePlayers[plr].esp then
-        if espActivePlayers[plr].esp.NameTag then
-            pcall(function() espActivePlayers[plr].esp.NameTag.Enabled = espEnabled end)
-        end
-        return
-    end
-    removeESP(plr)
-    local esp = createESP()
-    espActivePlayers[plr] = { esp = esp }
-end
-
-local espJoinConn, espLeaveConn
-local function enableESP()
-    if espEnabled then return end
-    espEnabled = true
-    for _, plr in pairs(Players:GetPlayers()) do
-        if plr ~= LP then task.spawn(function() createESPForPlayer(plr) end) end
-    end
-    local espAccumulator = 0
-    if espLoopConn then espLoopConn:Disconnect() end
-    espLoopConn = RunService.Heartbeat:Connect(function(dt)
-        espAccumulator = espAccumulator + (dt or 0)
-        if espAccumulator < 0.15 then return end
-        espAccumulator = 0
-        for plr, data in pairs(espActivePlayers) do
-            if typeof(plr) == "Instance" and plr:IsA("Player") and data and data.esp then
-                pcall(function() updateESP(plr, data.esp) end)
-            end
-        end
-    end)
-    espJoinConn = Players.PlayerAdded:Connect(function(plr)
-        if not espEnabled or plr == LP then return end
-        task.wait(0.3)
-        createESPForPlayer(plr)
-    end)
-    espLeaveConn = Players.PlayerRemoving:Connect(function(plr) removeESP(plr) end)
-end
-
-local function disableESP()
-    espEnabled = false
-    if espLoopConn then espLoopConn:Disconnect(); espLoopConn = nil end
-    if espJoinConn then pcall(function() espJoinConn:Disconnect() end); espJoinConn = nil end
-    if espLeaveConn then pcall(function() espLeaveConn:Disconnect() end); espLeaveConn = nil end
-    for plr in pairs(espActivePlayers) do
-        if typeof(plr) == "Instance" and plr:IsA("Player") and plr ~= LP then removeESP(plr) end
-    end
-end
-
-function toggleESP(on)
-    if on then enableESP() else disableESP() end
-    if setESPVIsual then setESPVIsual(on) end
-end
-
-local _espLineGui = nil
-local _espLineFrame = nil
-local _espLineOutline = nil
-local _espLineConn = nil
-local _espLineState = { scanElapsed = math.huge, targetRoot = nil }
-
-local function ensureESPLineGui()
-    if _espLineGui and _espLineGui.Parent then return end
-    _espLineGui = Instance.new("ScreenGui")
-    _espLineGui.Name = "VisibleHubESPLine"
-    _espLineGui.IgnoreGuiInset = true
-    _espLineGui.ResetOnSpawn = false
-    _espLineGui.DisplayOrder = 1000
-    _espLineGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    local okP = pcall(function() _espLineGui.Parent = game:GetService("CoreGui") end)
-    if not okP then _espLineGui.Parent = LP:WaitForChild("PlayerGui") end
-
-    _espLineFrame = Instance.new("Frame")
-    _espLineFrame.Name = "ESPLine"
-    _espLineFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-    _espLineFrame.BorderSizePixel = 0
-    _espLineFrame.Active = false
-    _espLineFrame.Visible = false
-    _espLineFrame.BackgroundColor3 = Color3.fromRGB(0, 112, 255)
-    _espLineFrame.ZIndex = 1
-    _espLineFrame.Parent = _espLineGui
-
-    _espLineOutline = Instance.new("UIStroke", _espLineFrame)
-    _espLineOutline.Color = Color3.fromRGB(110, 190, 255)
-    _espLineOutline.Thickness = 0.7
-    _espLineOutline.Transparency = 0.45
-end
-
-function stopESPLine()
-    espLineEnabled = false
-    if _espLineConn then _espLineConn:Disconnect(); _espLineConn = nil end
-    if _espLineFrame then _espLineFrame.Visible = false end
-    _espLineState.targetRoot = nil
-    _espLineState.scanElapsed = math.huge
-    if _espLineGui and _espLineGui.Parent then
-        pcall(function() _espLineGui:Destroy() end)
-    end
-    _espLineGui = nil
-    _espLineFrame = nil
-    _espLineOutline = nil
-end
-
-function startESPLine()
-    espLineEnabled = true
-    ensureESPLineGui()
-    if _espLineConn then _espLineConn:Disconnect() end
-    _espLineState.scanElapsed = math.huge
-    _espLineState.targetRoot = nil
-
-    _espLineConn = RunService.RenderStepped:Connect(function(dt)
-        if not espLineEnabled then
-            if _espLineFrame then _espLineFrame.Visible = false end
-            return
-        end
-        local ok = pcall(function()
-            local activeCamera = workspace.CurrentCamera
-            local myChar = LP.Character
-            local myRoot = myChar and (myChar:FindFirstChild("LowerTorso") or myChar:FindFirstChild("HumanoidRootPart") or myChar:FindFirstChild("Torso"))
-            if not activeCamera or not myRoot then
-                if _espLineFrame then _espLineFrame.Visible = false end
-                return
-            end
-
-            local myPosition = myRoot.Position
-            _espLineState.scanElapsed = _espLineState.scanElapsed + (dt or 0)
-            local cachedRoot = _espLineState.targetRoot
-            local cachedCharacter = cachedRoot and cachedRoot.Parent
-            local cachedHumanoid = cachedCharacter and cachedCharacter:FindFirstChildOfClass("Humanoid")
-            local cachedValid = cachedRoot and cachedRoot.Parent and (not cachedHumanoid or cachedHumanoid.Health > 0)
-            if _espLineState.scanElapsed >= 0.12 or not cachedValid then
-                _espLineState.scanElapsed = 0
-                local closestRoot, closestDistanceSq = nil, math.huge
-                for _, otherPlayer in ipairs(Players:GetPlayers()) do
-                    if otherPlayer ~= LP then
-                        local character = otherPlayer.Character
-                        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-                        local root = character and (character:FindFirstChild("HumanoidRootPart") or character:FindFirstChild("LowerTorso") or character:FindFirstChild("Torso"))
-                        if root and root:IsA("BasePart") and (not humanoid or humanoid.Health > 0) then
-                            local delta = root.Position - myPosition
-                            local distanceSq = delta:Dot(delta)
-                            if distanceSq < closestDistanceSq then
-                                closestRoot, closestDistanceSq = root, distanceSq
-                            end
-                        end
-                    end
-                end
-                _espLineState.targetRoot = closestRoot
-            end
-
-            local closestRoot = _espLineState.targetRoot
-            if not closestRoot or not closestRoot.Parent then
-                if _espLineFrame then _espLineFrame.Visible = false end
-                return
-            end
-            local closestPosition = closestRoot.Position
-
-            local from = activeCamera:WorldToViewportPoint(myPosition - Vector3.new(0, myRoot.Size.Y * 0.35, 0))
-            local to, targetOnScreen = activeCamera:WorldToViewportPoint(closestPosition)
-            local viewport = activeCamera.ViewportSize
-            local fromPoint = Vector2.new(from.X, from.Y)
-            local targetPoint = Vector2.new(to.X, to.Y)
-
-            if not targetOnScreen or to.Z <= 0 then
-                local center = viewport * 0.5
-                local direction = targetPoint - center
-                if to.Z <= 0 then direction = -direction end
-                if direction.Magnitude < 0.001 then direction = Vector2.new(0, -1) end
-                local limit = Vector2.new(math.max(8, center.X - 8), math.max(8, center.Y - 8))
-                local scaleX = limit.X / math.max(math.abs(direction.X), 0.001)
-                local scaleY = limit.Y / math.max(math.abs(direction.Y), 0.001)
-                targetPoint = center + direction * math.min(scaleX, scaleY)
-            end
-
-            if from.Z <= 0 or fromPoint.X < 0 or fromPoint.X > viewport.X or fromPoint.Y < 0 or fromPoint.Y > viewport.Y then
-                fromPoint = Vector2.new(viewport.X * 0.5, viewport.Y - 8)
-            end
-
-            local delta = targetPoint - fromPoint
-            local midpoint = (fromPoint + targetPoint) * 0.5
-            _espLineFrame.Position = UDim2.fromOffset(midpoint.X, midpoint.Y)
-            _espLineFrame.Size = UDim2.fromOffset(math.max(delta.Magnitude, 1), 2)
-            _espLineFrame.Rotation = math.deg(math.atan2(delta.Y, delta.X))
-            _espLineFrame.BackgroundColor3 = Color3.fromRGB(0, 112, 255)
-            _espLineFrame.Visible = true
-        end)
-        if not ok and _espLineFrame then
-            pcall(function() _espLineFrame.Visible = false end)
-        end
-    end)
-end
-
-local _enemySpeedAcc = 0
-function updateEnemySpeedLabels()
-    _enemySpeedAcc = _enemySpeedAcc + 1
-    if _enemySpeedAcc < 6 then return end
-    _enemySpeedAcc = 0
-    local color = getThemeColor()
-    local players = _GetPlayersCached()
-    for i = 1, #players do
-        local player = players[i]
-        if player ~= LP then
-            local char = player.Character
-            local hrp = char and char:FindFirstChild("HumanoidRootPart")
-            local hum = char and char:FindFirstChildOfClass("Humanoid")
-            if hrp and hum and hum.Health > 0 then
-                local v = hrp.AssemblyLinearVelocity
-                local speed = _sqrt(v.X*v.X + v.Z*v.Z)
-                local label = enemySpeedLabels[player]
-                if not label then
-                    local head = char:FindFirstChild("Head")
-                    if head then
-                        local bb = Instance.new("BillboardGui")
-                        bb.Size = UDim2.new(0, 100, 0, 25)
-                        bb.StudsOffset = _V3new(0, 5.5, 0)
-                        bb.AlwaysOnTop = true
-                        bb.Name = "EnemySpeedGui"
-                        bb.Parent = head
-                        local tl = Instance.new("TextLabel", bb)
-                        tl.Size = UDim2.new(1, 0, 1, 0)
-                        tl.BackgroundTransparency = 1
-                        tl.TextColor3 = Color3.fromRGB(255, 255, 255)
-                        tl.Font = Enum.Font.GothamBold
-                        tl.TextScaled = true
-                        tl.TextStrokeTransparency = 0
-                        tl.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-                        enemySpeedLabels[player] = tl
-                        label = tl
-                    end
-                elseif label.Parent and label.Parent.Parent ~= char then
-                    local head = char:FindFirstChild("Head")
-                    if head then label.Parent.Parent = head end
-                end
-                if label then
-                    label.Text = string.format("%.1f", speed)
-                    if label.TextColor3 ~= Color3.fromRGB(255, 255, 255) then label.TextColor3 = Color3.fromRGB(255, 255, 255) end
-                end
-            else
-                local label = enemySpeedLabels[player]
-                if label and label.Parent and label.Parent.Parent then label.Parent.Parent = nil end
-                enemySpeedLabels[player] = nil
-            end
-        end
-    end
-end
-
-function startEnemySpeed()
-    if enemySpeedConn then enemySpeedConn:Disconnect() end
-    enemySpeedConn = RunService.Heartbeat:Connect(updateEnemySpeedLabels)
-end
-
-function stopEnemySpeed()
-    if enemySpeedConn then enemySpeedConn:Disconnect(); enemySpeedConn = nil end
-end
-
-local function getClosestTargetBody()
-    local char = LP.Character
-    if not char then return nil end
-    local root = char:FindFirstChild("HumanoidRootPart")
-    if not root then return nil end
-    local rpos = root.Position
-    local closest, minDist = nil, _huge
-    local plist = _GetPlayersCached()
-    for i = 1, #plist do
-        local plr = plist[i]
-        if plr ~= LP then
-            local c = plr.Character
-            if c then
-                local tRoot = c:FindFirstChild("HumanoidRootPart")
-                if tRoot then
-                    local hum = c:FindFirstChildOfClass("Humanoid")
-                    if hum and hum.Health > 0 then
-                        local dx = tRoot.Position.X - rpos.X
-                        local dy = tRoot.Position.Y - rpos.Y
-                        local dz = tRoot.Position.Z - rpos.Z
-                        local d = dx*dx + dy*dy + dz*dz
-                        if d < minDist then minDist = d; closest = tRoot end
-                    end
-                end
-            end
-        end
-    end
-    return closest
-end
-
-local function _bodyLockTick()
-    local char = LP.Character
-    if not char then return end
-    local root = char:FindFirstChild("HumanoidRootPart")
-    if not root then return end
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    if not hum then return end
-    local target = getClosestTargetBody()
-    if not target then
-        if not hum.AutoRotate then hum.AutoRotate = true end
-        return
-    end
-    local dist = (target.Position - root.Position).Magnitude
-    if dist > bodyLockRange then
-        if not hum.AutoRotate then hum.AutoRotate = true end
-        return
-    end
-    if hum.AutoRotate then hum.AutoRotate = false end
-    local targetVel = target.AssemblyLinearVelocity
-    local speed3 = targetVel.Magnitude
-    local predictTime = _clamp(speed3 / 80, 0.08, 0.35)
-    local predictedPos = target.Position + targetVel * predictTime
-    local targetHead = target.Parent and target.Parent:FindFirstChild("Head")
-    local targetHeight = targetHead and targetHead.Position.Y or target.Position.Y
-    local myHeight = root.Position.Y + (hum.HipHeight or 0)
-    local heightDiff = targetHeight - myHeight
-    local verticalCorrection = _clamp(heightDiff * 0.15, -1.5, 1.5)
-    local flatTarget = _V3new(predictedPos.X, root.Position.Y + verticalCorrection, predictedPos.Z)
-    local toPredict = flatTarget - root.Position
-    if toPredict.Magnitude > 0.1 then
-        local goalCF = _CFlookAt(root.Position, flatTarget)
-        local diffCF = root.CFrame:Inverse() * goalCF
-        local _, ry, _ = diffCF:ToEulerAnglesXYZ()
-        ry = _clamp(ry, -2.5, 2.5)
-        root.AssemblyAngularVelocity = root.CFrame:VectorToWorldSpace(_V3new(0, ry * 42, 0))
-    end
-end
-
-function startBodyLock()
-    if _bodyLockConn then _bodyLockConn:Disconnect() end
-    local acc = 0
-    _bodyLockConn = RunService.Heartbeat:Connect(function(dt)
-        if not bodyLockEnabled then return end
-        if _blSuppressCount > 0 then return end
-        acc = acc + dt
-        if acc < 0.033 then return end
-        acc = 0
-        _bodyLockTick()
-    end)
-end
-
-function stopBodyLock()
-    if _bodyLockConn then
-        _bodyLockConn:Disconnect()
-        _bodyLockConn = nil
-    end
-    local c = LP.Character
-    local root = c and c:FindFirstChild("HumanoidRootPart")
-    if root then
-        root.AssemblyAngularVelocity = _V3zero
-        root.AssemblyLinearVelocity = _V3new(root.AssemblyLinearVelocity.X, -0.1, root.AssemblyLinearVelocity.Z)
-    end
-    local hum2 = c and c:FindFirstChildOfClass("Humanoid")
-    if hum2 then hum2.AutoRotate = true end
-end
-
-function _suppressBodyLock()
-    _blSuppressCount = _blSuppressCount + 1
-    if _blSuppressCount == 1 and bodyLockEnabled then
-        _blWasEnabled = true
-        stopBodyLock()
-        if bodyLockSetVisual then bodyLockSetVisual(false) end
-        if _blRestoreTimer then
-            task.cancel(_blRestoreTimer)
-            _blRestoreTimer = nil
-        end
-        _blSmoothRestore = false
-    end
-end
-
-function _unsuppressBodyLock(delayed)
-    if _blSuppressCount > 0 then
-        _blSuppressCount = _blSuppressCount - 1
-    end
-    if _blSuppressCount == 0 and _blWasEnabled then
-        _blWasEnabled = false
-        if _blRestoreTimer then
-            pcall(task.cancel, _blRestoreTimer)
-            _blRestoreTimer = nil
-        end
-        local function restore()
-            _blRestoreTimer = nil
-            if bodyLockEnabled then
-                _blSmoothRestore = true
-                startBodyLock()
-                if bodyLockSetVisual then bodyLockSetVisual(true) end
-                task.delay(0.5, function() _blSmoothRestore = false end)
-            end
-        end
-        if delayed then
-            _blRestoreTimer = task.delay(1, restore)
-        else
-            restore()
-        end
-    end
-end
-
-function setupSpeedIndicator(char)
-    -- Indicador compacto: una cápsula negra con borde blanco y únicamente la velocidad.
-    local head = char:WaitForChild("Head", 5)
-    if not head then return end
-    local root = char:FindFirstChild("HumanoidRootPart") or head
-    for _, holder in ipairs({head, root}) do
-        for _, name in ipairs({"VisibleSpeedBB", "VisibleHubSpeedIndicator", "VisibleSpeedBB"}) do
-            local old = holder:FindFirstChild(name)
-            if old then old:Destroy() end
-        end
-    end
-    speedLabel = nil
-    local bb = Instance.new("BillboardGui")
-    bb.Name = "VisibleSpeedBB"
-    bb.Size = UDim2.fromOffset(112, 34)
-    bb.StudsOffset = Vector3.new(0, 3.65, 0)
-    bb.Adornee = root
-    bb.AlwaysOnTop = true
-    bb.MaxDistance = 90
-    bb.ResetOnSpawn = false
-    bb.LightInfluence = 0
-    bb.Enabled = true
-    bb.Parent = root
-
-    local pill = Instance.new("Frame")
-    pill.Name = "SpeedPill"
-    pill.Size = UDim2.fromScale(1, 1)
-    pill.BackgroundColor3 = Color3.fromRGB(3, 5, 9)
-    pill.BackgroundTransparency = 0.04
-    pill.BorderSizePixel = 0
-    pill.Parent = bb
-    Instance.new("UICorner", pill).CornerRadius = UDim.new(0, 17)
-    local border = Instance.new("UIStroke")
-    border.Color = Color3.fromRGB(245, 248, 255)
-    border.Thickness = 1.6
-    border.Transparency = 0
-    border.Parent = pill
-    local shade = Instance.new("UIGradient")
-    shade.Rotation = 90
-    shade.Color = ColorSequence.new(Color3.fromRGB(18, 23, 32), Color3.fromRGB(0, 0, 0))
-    shade.Parent = pill
-
-    local val = Instance.new("TextLabel")
-    val.Name = "SpeedLabel"
-    val.Size = UDim2.new(1, -8, 1, -2)
-    val.Position = UDim2.fromOffset(4, 1)
-    val.BackgroundTransparency = 1
-    val.Text = "0.0"
-    val.TextColor3 = Color3.fromRGB(255, 255, 255)
-    val.Font = Enum.Font.Gotham
-    val.TextScaled = true
-    val.TextStrokeTransparency = 1
-    val.TextXAlignment = Enum.TextXAlignment.Center
-    val.Parent = pill
-    speedLabel = val
-    MVPUI.speedValueLabel = val
-
-    if _G.__VisibleSpeedConn then pcall(function() _G.__VisibleSpeedConn:Disconnect() end) end
-    _G.__VisibleSpeedConn = RunService.RenderStepped:Connect(function()
-        if _mySession ~= _G.VisibleHubSession then
-            if _G.__VisibleSpeedConn then
-                pcall(function() _G.__VisibleSpeedConn:Disconnect() end)
-                _G.__VisibleSpeedConn = nil
-            end
-            return
-        end
-        if not bb.Parent or not bb:IsDescendantOf(game) then
-            local curChar = LP.Character
-            local curRoot = curChar and curChar:FindFirstChild("HumanoidRootPart")
-            if curRoot then
-                bb.Adornee = curRoot
-                bb.Parent = curRoot
-            end
-        end
-        if not (speedLabel and speedLabel.Parent) then return end
-        local okS, active = pcall(getActiveMoveSpeed)
-        local shown = (okS and tonumber(active)) or 0
-        local txt = string.format("%.1f", shown)
-        if speedLabel.Text ~= txt then speedLabel.Text = txt end
-    end)
-end
-
-local unwalkSavedAnimate = nil
-
-function startUnwalk()
-    local c = LP.Character
-    if not c then return end
-    local hum = c:FindFirstChildOfClass("Humanoid")
-    if hum then
-        for _, t in ipairs(hum:GetPlayingAnimationTracks()) do pcall(function() t:Stop() end) end
-    end
-    local anim = c:FindFirstChild("Animate")
-    if anim then
-        unwalkSavedAnimate = anim:Clone()
-        anim:Destroy()
-    end
-end
-
-function stopUnwalk()
-    local c = LP.Character
-    if c then
-        local existing = c:FindFirstChild("Animate")
-        if not existing then
-            local src = game:GetService("StarterPlayer"):FindFirstChildOfClass("StarterCharacterScripts")
-            local starterAnim = src and src:FindFirstChild("Animate")
-            if starterAnim then
-                starterAnim:Clone().Parent = c
-            elseif unwalkSavedAnimate then
-                unwalkSavedAnimate:Clone().Parent = c
-            end
-        end
-    end
-    unwalkSavedAnimate = nil
-end
-
-function refreshSpeedModeLabel()
-    if modeValLbl then
-        if laggerCarryToggled then modeValLbl.Text = "Lagger Carry"
-        elseif laggerToggled then modeValLbl.Text = "Lagger Normal"
-        elseif speedMode then modeValLbl.Text = "Carry"
-        else modeValLbl.Text = "Normal" end
-    end
-    if setCarryModeVisual then setCarryModeVisual(speedMode) end
-    if setLaggerModeVisual then setLaggerModeVisual(laggerToggled) end
-    if setLaggerCarryVisual then setLaggerCarryVisual(laggerCarryToggled) end
-end
-
-function resetMovementState()
-    refreshSpeedModeLabel()
-    if mobSetCarry then mobSetCarry(speedMode) end
-    if mobSetLagger1 then mobSetLagger1(laggerToggled) end
-    if mobSetLagger2 then mobSetLagger2(laggerCarryToggled) end
-    if setLaggerModeVisual then setLaggerModeVisual(laggerToggled) end
-    if setLaggerCarryVisual then setLaggerCarryVisual(laggerCarryToggled) end
-end
-
-function toggleCarryMode()
-    if laggerToggled or laggerCarryToggled then
-        laggerToggled = false; laggerCarryToggled = false; speedMode = true
-    else speedMode = not speedMode end
-    resetMovementState()
-    if _G.__VisibleHubApplySpeedNow then pcall(_G.__VisibleHubApplySpeedNow) end
-end
-
-function toggleLaggerMode()
-    if laggerCarryToggled then laggerCarryToggled = false end
-    speedMode = false; laggerToggled = not laggerToggled
-    resetMovementState()
-    if _G.__VisibleHubApplySpeedNow then pcall(_G.__VisibleHubApplySpeedNow) end
-end
-function toggleLaggerCarryMode()
-    if laggerToggled then laggerToggled = false end
-    speedMode = false; laggerCarryToggled = not laggerCarryToggled
-    resetMovementState()
-    if _G.__VisibleHubApplySpeedNow then pcall(_G.__VisibleHubApplySpeedNow) end
-end
-
-function toggleLaggerCycle()
-    if speedMode then
-        speedMode = false
-        laggerToggled = true
-        laggerCarryToggled = false
-    elseif laggerToggled then
-        speedMode = false
-        laggerToggled = false
-        laggerCarryToggled = true
-    else
-        speedMode = true
-        laggerToggled = false
-        laggerCarryToggled = false
-    end
-    resetMovementState()
-    if _G.__VisibleHubApplySpeedNow then pcall(_G.__VisibleHubApplySpeedNow) end
-end
-
-function stopAutoLeft()
-    if alConn then alConn:Disconnect(); alConn = nil end
-    alPhase = 1
-    local char = LP.Character
-    if char then
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum then hum:Move(_V3zero, false) end
-    end
-    if autoLeftSetVisual then autoLeftSetVisual(false) end
-    if mobSetAutoLeft then mobSetAutoLeft(false) end
-    _unsuppressBodyLock(true)
-end
-
-function startAutoLeft()
-    if autoRightEnabled then
-        autoRightEnabled = false
-        PERSISTED_TOGGLES["Auto Right"] = false
-        stopAutoRight()
-        if autoRightSetVisual then autoRightSetVisual(false) end
-        if mobSetAutoRight then mobSetAutoRight(false) end
-    end
-    disableAllAimbots()
-    _suppressBodyLock()
-    if alConn then alConn:Disconnect() end
-    alPhase = 1
-    alConn = RunService.Heartbeat:Connect(function()
-        if not autoLeftEnabled then return end
-        local char = LP.Character
-        if not char then return end
-        local root = char:FindFirstChild("HumanoidRootPart")
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if not root or not hum then return end
-        local spd = NS
-        if alPhase == 1 then
-            local tgt = _V3new(AP.L1.X, root.Position.Y, AP.L1.Z)
-            if (tgt - root.Position).Magnitude < 1 then
-                alPhase = 2
-                local d = AP.L2 - root.Position
-                local mv = _V3new(d.X, 0, d.Z).Unit
-                hum:Move(mv, false)
-                root.AssemblyLinearVelocity = _V3new(mv.X * spd, root.AssemblyLinearVelocity.Y, mv.Z * spd)
-                return
-            end
-            local d = AP.L1 - root.Position
-            local mv = _V3new(d.X, 0, d.Z).Unit
-            hum:Move(mv, false)
-            root.AssemblyLinearVelocity = _V3new(mv.X * spd, root.AssemblyLinearVelocity.Y, mv.Z * spd)
-        elseif alPhase == 2 then
-            local tgt = _V3new(AP.L2.X, root.Position.Y, AP.L2.Z)
-            if (tgt - root.Position).Magnitude < 1 then
-                hum:Move(_V3zero, false)
-                root.AssemblyLinearVelocity = _V3zero
-                autoLeftEnabled = false
-                if alConn then alConn:Disconnect(); alConn = nil end
-                alPhase = 1
-                if autoLeftSetVisual then autoLeftSetVisual(false) end
-                if mobSetAutoLeft then mobSetAutoLeft(false) end
-                _unsuppressBodyLock(true)
-                local facePos = _V3new(AP.L_FACE.X, root.Position.Y, AP.L_FACE.Z)
-                if (facePos - root.Position).Magnitude > 0.01 then
-                    root.CFrame = _CFnew(root.Position, facePos)
-                end
-                return
-            end
-            local d = AP.L2 - root.Position
-            local mv = _V3new(d.X, 0, d.Z).Unit
-            hum:Move(mv, false)
-            root.AssemblyLinearVelocity = _V3new(mv.X * spd, root.AssemblyLinearVelocity.Y, mv.Z * spd)
-        end
-    end)
-end
-
-function stopAutoRight()
-    if arConn then arConn:Disconnect(); arConn = nil end
-    arPhase = 1
-    local char = LP.Character
-    if char then
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum then hum:Move(_V3zero, false) end
-    end
-    if autoRightSetVisual then autoRightSetVisual(false) end
-    if mobSetAutoRight then mobSetAutoRight(false) end
-    _unsuppressBodyLock(true)
-end
-
-function startAutoRight()
-    if autoLeftEnabled then
-        autoLeftEnabled = false
-        PERSISTED_TOGGLES["Auto Left"] = false
-        stopAutoLeft()
-        if autoLeftSetVisual then autoLeftSetVisual(false) end
-        if mobSetAutoLeft then mobSetAutoLeft(false) end
-    end
-    disableAllAimbots()
-    _suppressBodyLock()
-    if arConn then arConn:Disconnect() end
-    arPhase = 1
-    arConn = RunService.Heartbeat:Connect(function()
-        if not autoRightEnabled then return end
-        local char = LP.Character
-        if not char then return end
-        local root = char:FindFirstChild("HumanoidRootPart")
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if not root or not hum then return end
-        local spd = NS
-        if arPhase == 1 then
-            local tgt = _V3new(AP.R1.X, root.Position.Y, AP.R1.Z)
-            if (tgt - root.Position).Magnitude < 1 then
-                arPhase = 2
-                local d = AP.R2 - root.Position
-                local mv = _V3new(d.X, 0, d.Z).Unit
-                hum:Move(mv, false)
-                root.AssemblyLinearVelocity = _V3new(mv.X * spd, root.AssemblyLinearVelocity.Y, mv.Z * spd)
-                return
-            end
-            local d = AP.R1 - root.Position
-            local mv = _V3new(d.X, 0, d.Z).Unit
-            hum:Move(mv, false)
-            root.AssemblyLinearVelocity = _V3new(mv.X * spd, root.AssemblyLinearVelocity.Y, mv.Z * spd)
-        elseif arPhase == 2 then
-            local tgt = _V3new(AP.R2.X, root.Position.Y, AP.R2.Z)
-            if (tgt - root.Position).Magnitude < 1 then
-                hum:Move(_V3zero, false)
-                root.AssemblyLinearVelocity = _V3zero
-                autoRightEnabled = false
-                if arConn then arConn:Disconnect(); arConn = nil end
-                arPhase = 1
-                if autoRightSetVisual then autoRightSetVisual(false) end
-                if mobSetAutoRight then mobSetAutoRight(false) end
-                _unsuppressBodyLock(true)
-                local facePos = _V3new(AP.R_FACE.X, root.Position.Y, AP.R_FACE.Z)
-                if (facePos - root.Position).Magnitude > 0.01 then
-                    root.CFrame = _CFnew(root.Position, facePos)
-                end
-                return
-            end
-            local d = AP.R2 - root.Position
-            local mv = _V3new(d.X, 0, d.Z).Unit
-            hum:Move(mv, false)
-            root.AssemblyLinearVelocity = _V3new(mv.X * spd, root.AssemblyLinearVelocity.Y, mv.Z * spd)
-        end
-    end)
-end
-
-function getClosestTarget()
-    local char = LP.Character
-    if not char then return nil end
-    local root = char:FindFirstChild("HumanoidRootPart")
-    if not root then return nil end
-    local rpos = root.Position
-    local closest, minDist = nil, _huge
-    local plist = _GetPlayersCached()
-    for i = 1, #plist do
-        local plr = plist[i]
-        if plr ~= LP then
-            local c = plr.Character
-            if c then
-                local tRoot = c:FindFirstChild("HumanoidRootPart")
-                if tRoot then
-                    local hum = c:FindFirstChildOfClass("Humanoid")
-                    if hum and hum.Health > 0 then
-                        local dx = tRoot.Position.X - rpos.X
-                        local dy = tRoot.Position.Y - rpos.Y
-                        local dz = tRoot.Position.Z - rpos.Z
-                        local d = dx*dx + dy*dy + dz*dz
-                        if d < minDist then minDist = d; closest = tRoot end
-                    end
-                end
-            end
-        end
-    end
-    return closest
-end
-
-function trySwing()
-    pcall(function()
-        local char = LP.Character
-        if not char then return end
-        local currentTool = char:FindFirstChildOfClass("Tool")
-        if currentTool and not isBatTool(currentTool) then return end
-        local bat = findBat()
-        if bat then
-            if bat.Parent ~= char then
-                local hum = char:FindFirstChildOfClass("Humanoid")
-                if hum then pcall(function() hum:EquipTool(bat) end) end
-            end
-            pcall(function() bat:Activate() end)
-        end
-    end)
-end
-
-do
-    -- ===== AIMBOT BYPAS V2 (dipindahkan dari visible: Bat Bypass, kejar dengan prediksi ping) =====
-    local BB = {on = false, conn = nil, speed = 60, laggerSpeed = 40, lastPingAt = 0}
-    _G.__VisibleBB = BB
-    BB.C = {
-        ACTIVATE_DISTANCE = 13, MIN_FOLLOW_DISTANCE = 1, PREDICTION_TIME = 0.22, PREDICT_AHEAD = 3,
-        MAX_VELOCITY_CHANGE = 150, VELOCITY_SMOOTHING = 0.2, MAX_HORIZONTAL_VELOCITY = 80,
-        SERVER_TICKRATE = 1 / 60, MIN_PING = 0.03, MAX_PING = 0.25, ACCEL_WEIGHT = 0.3,
-        DIR_CHANGE_TIME = 0.12, QUICK_TURN_MULT = 1.5, GRAVITY = 196.2, AIR_CONTROL = 0.8, MIN_AIRBORNE = 0.08,
-    }
-    BB.Z = {
-        targetPlayer = nil, lastTargetPos = nil, targetVelocity = Vector3.zero, smoothedVelocity = Vector3.zero,
-        velocityHistory = {}, accelerationHistory = {}, aerialVelocityHistory = {},
-        previousDirection = nil, lastDirectionChangeTime = 0, airborneTime = 0,
-        lastActivationTime = 0, currentPing = 0.1, realPingMs = 0,
-    }
-    function BB.average(history)
-        if #history == 0 then return Vector3.zero end
-        local total = Vector3.zero
-        for _, v in ipairs(history) do total = total + v end
-        return total / #history
-    end
-    function BB.push(history, value, maximum)
-        table.insert(history, value)
-        if #history > maximum then table.remove(history, 1) end
-    end
-    function BB.findBat()
-        local char = LP.Character
-        if not char then return nil end
-        local equipped = char:FindFirstChildOfClass("Tool")
-        if equipped then
-            local n = equipped.Name:lower()
-            if n:find("bat", 1, true) or n:find("slap", 1, true) then return equipped end
-        end
-        local bp = LP:FindFirstChildOfClass("Backpack")
-        if bp then
-            for _, tool in ipairs(bp:GetChildren()) do
-                if tool:IsA("Tool") then
-                    local n = tool.Name:lower()
-                    if n:find("bat", 1, true) or n:find("slap", 1, true) then return tool end
-                end
-            end
-        end
-        return nil
-    end
-    function BB.reset()
-        BB.Z.targetPlayer, BB.Z.lastTargetPos = nil, nil
-        BB.Z.targetVelocity, BB.Z.smoothedVelocity = Vector3.zero, Vector3.zero
-        BB.Z.velocityHistory, BB.Z.accelerationHistory, BB.Z.aerialVelocityHistory = {}, {}, {}
-        BB.Z.previousDirection, BB.Z.airborneTime = nil, 0
-    end
-    function BB.nearest(root)
-        local nearest, nearestDistance = nil, math.huge
-        for _, candidate in ipairs(Players:GetPlayers()) do
-            if candidate ~= LP and candidate.Character then
-                local tRoot = candidate.Character:FindFirstChild("HumanoidRootPart")
-                local tHum = candidate.Character:FindFirstChildOfClass("Humanoid")
-                if tRoot and tHum and tHum.Health > 0 then
-                    local d = (root.Position - tRoot.Position).Magnitude
-                    if d < nearestDistance then nearest, nearestDistance = candidate, d end
-                end
-            end
-        end
-        return nearest
-    end
-    function BB.rotate(root, direction)
-        if direction.Magnitude < 0.01 then return end
-        local axis = root.CFrame.LookVector:Cross(direction.Unit)
-        local angle = math.asin(math.clamp(axis.Magnitude, -1, 1))
-        root.AssemblyAngularVelocity = axis.Magnitude > 0.01 and axis.Unit * angle * 80 or Vector3.zero
-    end
-    function BB.samplePing()
-        local ok, value = pcall(function()
-            return game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()
-        end)
-        if ok and type(value) == "number" then BB.Z.realPingMs = math.floor(value) end
-        BB.Z.currentPing = math.clamp(BB.Z.realPingMs / 1000, BB.C.MIN_PING, BB.C.MAX_PING)
-    end
-
-    function BB.Stop()
-        if not BB.on and not BB.conn then return end
-        BB.on = false
-        if BB.conn then pcall(function() BB.conn:Disconnect() end); BB.conn = nil end
-        local char = LP.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        local root = char and char:FindFirstChild("HumanoidRootPart")
-        if hum then hum.AutoRotate = true end
-        if root then root.AssemblyAngularVelocity = Vector3.zero end
-        BB.reset()
-        BB.Z.lastActivationTime = 0
-    end
-
-    function BB.Start()
-        if BB.conn then return end
-        local char = LP.Character
-        local hum0 = char and char:FindFirstChildOfClass("Humanoid")
-        local root0 = char and char:FindFirstChild("HumanoidRootPart")
-        if not hum0 or not root0 then return end
-        BB.on = true
-        hum0.AutoRotate = false
-        local bat0 = BB.findBat()
-        if bat0 and bat0.Parent ~= char then pcall(function() hum0:EquipTool(bat0) end) end
-        BB.reset()
-        BB.conn = RunService.RenderStepped:Connect(function(dt)
-            if _mySession ~= _G.VisibleHubSession then BB.Stop(); return end
-            if not BB.on then return end
-            if tick() - BB.lastPingAt > 0.5 then BB.lastPingAt = tick(); pcall(BB.samplePing) end
-            local curChar = LP.Character
-            local root = curChar and curChar:FindFirstChild("HumanoidRootPart")
-            local hum = curChar and curChar:FindFirstChildOfClass("Humanoid")
-            if not root or not hum or hum.Health <= 0 then return end
-            hum.AutoRotate = false
-            local bat = curChar:FindFirstChildOfClass("Tool") or BB.findBat()
-            if bat and bat.Parent ~= curChar then pcall(function() hum:EquipTool(bat) end) end
-
-            BB.Z.targetPlayer = BB.nearest(root)
-            local targetChar = BB.Z.targetPlayer and BB.Z.targetPlayer.Character
-            local targetRoot = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
-            local targetHum = targetChar and targetChar:FindFirstChildOfClass("Humanoid")
-            if not targetRoot or not targetHum or targetHum.Health <= 0 then BB.reset(); return end
-
-            local targetPos = targetRoot.Position
-            local safeDt = math.max(dt, 1 / 240)
-            if BB.Z.lastTargetPos then
-                local rawVel = (targetPos - BB.Z.lastTargetPos) / safeDt
-                local velDelta = rawVel - BB.Z.targetVelocity
-                if velDelta.Magnitude > BB.C.MAX_VELOCITY_CHANGE then
-                    rawVel = BB.Z.targetVelocity + velDelta.Unit * BB.C.MAX_VELOCITY_CHANGE
-                end
-                local horizontal = Vector3.new(rawVel.X, 0, rawVel.Z)
-                if horizontal.Magnitude > BB.C.MAX_HORIZONTAL_VELOCITY then
-                    horizontal = horizontal.Unit * BB.C.MAX_HORIZONTAL_VELOCITY
-                    rawVel = Vector3.new(horizontal.X, rawVel.Y, horizontal.Z)
-                end
-                BB.push(BB.Z.accelerationHistory, (rawVel - BB.Z.targetVelocity) / safeDt, 4)
-                BB.push(BB.Z.velocityHistory, rawVel, 8)
-                BB.Z.targetVelocity = rawVel
-                BB.Z.smoothedVelocity = BB.Z.smoothedVelocity:Lerp(rawVel, BB.C.VELOCITY_SMOOTHING)
-            end
-            BB.Z.lastTargetPos = targetPos
-
-            local airborne = targetHum.FloorMaterial == Enum.Material.Air
-            BB.Z.airborneTime = airborne and (BB.Z.airborneTime + safeDt) or 0
-            if airborne and BB.Z.airborneTime >= BB.C.MIN_AIRBORNE then
-                BB.push(BB.Z.aerialVelocityHistory, BB.Z.targetVelocity, 6)
-            elseif not airborne then
-                BB.Z.aerialVelocityHistory = {}
-            end
-
-            local predVel = BB.Z.smoothedVelocity
-            if airborne and #BB.Z.aerialVelocityHistory > 0 then
-                local aerial = BB.average(BB.Z.aerialVelocityHistory)
-                predVel = Vector3.new(aerial.X, BB.Z.targetVelocity.Y, aerial.Z) * BB.C.AIR_CONTROL
-            end
-
-            local quickTurn = false
-            local hVel = Vector3.new(BB.Z.targetVelocity.X, 0, BB.Z.targetVelocity.Z)
-            if hVel.Magnitude > 5 then
-                local dir = hVel.Unit
-                if BB.Z.previousDirection and BB.Z.previousDirection:Dot(dir) < 0.5 then
-                    quickTurn = tick() - BB.Z.lastDirectionChangeTime < BB.C.DIR_CHANGE_TIME
-                    BB.Z.lastDirectionChangeTime = tick()
-                end
-                BB.Z.previousDirection = dir
-            end
-
-            local serverDelay = BB.Z.currentPing + BB.C.SERVER_TICKRATE
-            if quickTurn then serverDelay = serverDelay * BB.C.QUICK_TURN_MULT end
-            local predicted = targetPos + predVel * serverDelay
-            local accel = BB.average(BB.Z.accelerationHistory)
-            predicted = predicted + accel * BB.C.ACCEL_WEIGHT * (serverDelay * serverDelay * 0.5)
-            local predTime = BB.C.PREDICTION_TIME * 1.1
-            if airborne then
-                predicted = predicted + predVel * predTime
-                predicted = predicted + Vector3.new(0, -0.5 * BB.C.GRAVITY * predTime * predTime, 0)
-            else
-                predicted = predicted + predVel * predTime
-            end
-            local flatPred = Vector3.new(predVel.X, 0, predVel.Z)
-            if flatPred.Magnitude > 1 then predicted = predicted + flatPred.Unit * BB.C.PREDICT_AHEAD end
-
-            local toTarget = predicted - root.Position
-            BB.rotate(root, toTarget)
-
-            if (targetPos - root.Position).Magnitude <= BB.C.ACTIVATE_DISTANCE and tick() - BB.Z.lastActivationTime >= 0 then
-                if bat then pcall(function() bat:Activate() end) end
-                BB.Z.lastActivationTime = tick()
-            end
-
-            -- la velocidad no baja al activar Carry/Lagger
-            local speed = BB.speed
-            if toTarget.Magnitude > BB.C.MIN_FOLLOW_DISTANCE then
-                root.AssemblyLinearVelocity = wallSafeVelocity(root, toTarget.Unit * speed)
-            else
-                root.AssemblyLinearVelocity = Vector3.new(0, root.AssemblyLinearVelocity.Y * 0.5, 0)
-            end
-        end)
-    end
-
-    -- ===== satu toggle/tombol Bat Bypass: V1 = Aimbot Bypas V1, V2 = Bat Bypas V2 (versi dipilih lewat batBypassVersion) =====
-    local function _lagIsOn() return (_G.__VisibleLagIsOn and _G.__VisibleLagIsOn()) and true or false end
-    local function _autoBatEngineOn() return (_G.__VisibleAimbotIsOn and _G.__VisibleAimbotIsOn()) and true or false end
-
-    -- Anti Bat no debe afectar al Bat Aimbot: se publica la velocidad X/Z deseada cada frame
-    -- (el Anti Bat la restaura después del spike en vez de pisar la del aimbot).
-    _G.__VisibleBatAimbotAntiBat = function(on)
-        pcall(function() RunService:UnbindFromRenderStep("VisibleBatAimbotAntiBat") end)
-        _G._AmbitiousAntiBatDesiredXZ = nil
-        if not on then return end
-        pcall(function()
-            RunService:BindToRenderStep("VisibleBatAimbotAntiBat", Enum.RenderPriority.Last.Value, function()
-                if _mySession ~= _G.VisibleHubSession or not autoBatEnabled then
-                    pcall(function() RunService:UnbindFromRenderStep("VisibleBatAimbotAntiBat") end)
-                    _G._AmbitiousAntiBatDesiredXZ = nil
-                    return
-                end
-                local c = LP.Character
-                local r = c and c:FindFirstChild("HumanoidRootPart")
-                if not r then _G._AmbitiousAntiBatDesiredXZ = nil; return end
-                local v = r.AssemblyLinearVelocity
-                local flat = Vector3.new(v.X, 0, v.Z)
-                -- si se ve un spike del Anti Bat (valores enormes) no se toma como velocidad deseada
-                _G._AmbitiousAntiBatDesiredXZ = (flat.Magnitude < 300) and flat or nil
-            end)
-        end)
-    end
-
-    startAimbotAdapt = function()
-        if _lagIsOn() or BB.on or _autoBatEngineOn() then return end
-        State.bypassBatEnabled = true
-        if batBypassVersion == 3 or batBypassVersion == 2 then
-            -- V2 = Auto Bat V1 (aimbotVersion 1) / V3 = Auto Bat V2 (aimbotVersion 2).
-            -- El motor Auto Bat apaga el Bat Bypass al arrancar, así que se baja la bandera mientras arranca.
-            aimbotVersion = (batBypassVersion == 2) and 1 or 2
-            local wasEnabled = autoBatEnabled
-            autoBatEnabled = false
-            local okAB = _G.__VisibleAV2Start and _G.__VisibleAV2Start()
-            autoBatEnabled = wasEnabled
-            if not okAB then State.bypassBatEnabled = false end
-        else
-            _suppressBodyLock()
-            BB.Start()
-            if not BB.on then _unsuppressBodyLock(true) end
-        end
-        pcall(_G.__VisibleBatAimbotAntiBat, true)
-    end
-    stopAimbotAdapt = function()
-        local bbWasOn = BB.on
-        State.bypassBatEnabled = false
-        pcall(_G.__VisibleBatAimbotAntiBat, false)
-        BB.Stop()
-        if _G.__VisibleLagStop then pcall(_G.__VisibleLagStop) end
-        if _autoBatEngineOn() and _G.__VisibleAV2Stop then pcall(_G.__VisibleAV2Stop) end
-        if bbWasOn then _unsuppressBodyLock(true) end
-    end
-    _G.__VisibleBatVersionName = function(v)
-        if v == 3 then return "V3" end
-        if v == 2 then return "V2" end
-        return "V1"
-    end
-    _G.__VisibleBatVersionRefresh = function()
-        local v = (batBypassVersion == 3 and 3) or (batBypassVersion == 2 and 2) or 1
-        if _G.__VisibleBatVersionLabel then pcall(function() _G.__VisibleBatVersionLabel.Text = _G.__VisibleBatVersionName(v) end) end
-        if _G.__VisibleBatMobLabel then pcall(function()
-            _G.__VisibleBatMobLabel.Text = "BAT\nAIMBOT"
-            local g = _G.__VisibleBatMobLabel.Parent and _G.__VisibleBatMobLabel.Parent:FindFirstChild("Glyph")
-            if g then g.Text = "V" .. tostring(v) end
-        end) end
-    end
-    _G.__VisibleBatVersionSet = function(v)
-        v = tonumber(v)
-        v = (v == 3 and 3) or (v == 2 and 2) or 1
-        if v == batBypassVersion then _G.__VisibleBatVersionRefresh(); return end
-        local wasOn = _lagIsOn() or BB.on or _autoBatEngineOn()
-        if wasOn then stopAimbotAdapt() end
-        batBypassVersion = v
-        if wasOn then startAimbotAdapt() end
-        _G.__VisibleBatVersionRefresh()
-        if saveAllSettings then pcall(saveAllSettings) end
-    end
-    _G.__VisibleBatVersionCycle = function()
-        _G.__VisibleBatVersionSet(batBypassVersion % 3 + 1)
-    end
-    _G.__VisibleBBSetSpeed = function(normal, lagger)
-        if normal then BB.speed = normal end
-        if lagger then BB.laggerSpeed = lagger end
-    end
-    _G.__VisibleBBRefreshUI = function()
-        if _G.__VisibleBBSpeedBox then pcall(function() _G.__VisibleBBSpeedBox.Text = tostring(BB.speed) end) end
-        if _G.__VisibleBBLaggerBox then pcall(function() _G.__VisibleBBLaggerBox.Text = tostring(BB.laggerSpeed) end) end
-    end
-    do
-        local pendBB = _G.__VisibleBBPending
-        if type(pendBB) == "table" then
-            if tonumber(pendBB.speed) and pendBB.speed > 0 then BB.speed = pendBB.speed end
-            if tonumber(pendBB.lagger) and pendBB.lagger > 0 then BB.laggerSpeed = pendBB.lagger end
-        end
-        _G.__VisibleBBRefreshUI()
-        _G.__VisibleBatVersionRefresh()
-    end
-    disableAutoBat = function()
-        autoBatEnabled = false
-        stopAimbotAdapt()
-        if autoBatSetVisual then autoBatSetVisual(false) end
-        if mobSetAutoBat then mobSetAutoBat(false) end
-        if saveAllSettings then pcall(saveAllSettings) end
-    end
-    enableAutoBat = function()
-        if _G.__VisibleLagStop then pcall(_G.__VisibleLagStop) end
-        if _G.__VisibleHubIsBatV2 and _G.__VisibleHubIsBatV2() then
-            _G.__VisibleHubStopBatV2()
-            if mobSetBatV2 then mobSetBatV2(false) end
-        end
-        if autoLeftEnabled then autoLeftEnabled = false; PERSISTED_TOGGLES["Auto Left"] = false; stopAutoLeft() end
-        if autoRightEnabled then autoRightEnabled = false; PERSISTED_TOGGLES["Auto Right"] = false; stopAutoRight() end
-        autoBatEnabled = true
-        startAimbotAdapt()
-        if autoBatSetVisual then autoBatSetVisual(true) end
-        if mobSetAutoBat then mobSetAutoBat(true) end
-        if saveAllSettings then pcall(saveAllSettings) end
-    end
-end
-
--- ===== INSTANT RESET (del otro hub): V1 = HipHeight enorme, V2 = fling vertical =====
-_G.__VisibleInstantResetVersion = _G.__VisibleInstantResetVersion == "V2" and "V2" or "V1"
-_G.__VisibleInstantResetBusy = false
-do
-    local RS = game:GetService("RunService")
-    local Plr = game:GetService("Players").LocalPlayer
-    local camConn, camSaved = nil, nil
-    local gaveUp = false
-
-    local function lockCam()
-        local cam = workspace.CurrentCamera
-        if not cam then return end
-        if camConn then pcall(function() camConn:Disconnect() end); camConn = nil end
-        camSaved = {cframe = cam.CFrame, type = cam.CameraType, subject = cam.CameraSubject}
-        cam.CameraType = Enum.CameraType.Scriptable
-        camConn = RS.RenderStepped:Connect(function()
-            local cur = workspace.CurrentCamera
-            if not cur or not camSaved then return end
-            if cur.CameraType ~= Enum.CameraType.Scriptable then cur.CameraType = Enum.CameraType.Scriptable end
-            cur.CFrame = camSaved.cframe
-        end)
-    end
-    local function unlockCam()
-        if camConn then pcall(function() camConn:Disconnect() end); camConn = nil end
-        local saved = camSaved
-        camSaved = nil
-        if not saved then return end
-        local cam = workspace.CurrentCamera
-        if not cam then return end
-        pcall(function()
-            local char = Plr.Character
-            local hum = char and char:FindFirstChildOfClass("Humanoid")
-            cam.CameraType = (saved.type == Enum.CameraType.Scriptable) and Enum.CameraType.Custom or saved.type
-            cam.CameraSubject = hum or saved.subject
-        end)
-    end
-
-    local function resetV1()
-        gaveUp = false
-        local character = Plr.Character
-        if not character then gaveUp = true; return end
-        local humanoid = character:FindFirstChildOfClass("Humanoid")
-        if not humanoid then gaveUp = true; return end
-        local originalHip = humanoid.HipHeight
-        local attempts, done = 0, false
-        while character and character.Parent and humanoid and humanoid.Health > 0 and Plr.Character == character and attempts < 40 do
-            pcall(function()
-                humanoid.HipHeight = 1e30
-                humanoid.AutoRotate = true
-                for _, part in ipairs(character:GetChildren()) do
-                    if part:IsA("BasePart") then part.CanCollide = false end
-                end
-            end)
-            if not character.Parent or humanoid.Health <= 0 or Plr.Character ~= character then done = true; break end
-            attempts = attempts + 1
-            task.wait(0.05)
-        end
-        if not done and character and character.Parent and humanoid and humanoid.Health > 0 then
-            pcall(function() humanoid.Health = 0 end)
-            task.wait(0.1)
-            if not character.Parent or humanoid.Health <= 0 then done = true end
-        end
-        if not done then
-            gaveUp = true
-            if character and character.Parent and humanoid then
-                pcall(function()
-                    humanoid.HipHeight = originalHip
-                    for _, part in ipairs(character:GetChildren()) do
-                        if part:IsA("BasePart") then part.CanCollide = true end
-                    end
-                end)
-            end
-        end
-    end
-
-    local function resetV2()
-        gaveUp = false
-        local character = Plr.Character
-        if not character then gaveUp = true; return end
-        local humanoid = character:FindFirstChildOfClass("Humanoid")
-        local root = character:FindFirstChild("HumanoidRootPart")
-        if not humanoid or not root then gaveUp = true; return end
-        local savedPlatform, savedBreak = humanoid.PlatformStand, humanoid.BreakJointsOnDeath
-        local BURST, WINDOW, FLING = 500, 0.3, 1e9
-        local function applyFling(hum, r)
-            hum.BreakJointsOnDeath = true
-            hum.PlatformStand = true
-            hum:ChangeState(Enum.HumanoidStateType.Physics)
-            r.AssemblyAngularVelocity = Vector3.zero
-            r.AssemblyLinearVelocity = Vector3.new(0, FLING, 0)
-        end
-        local function attempt()
-            local ch = Plr.Character
-            if ch ~= character or not character.Parent then return false end
-            local hum = ch:FindFirstChildOfClass("Humanoid")
-            if not hum or hum.Health <= 0 then return false end
-            local r = ch:FindFirstChild("HumanoidRootPart")
-            if r then pcall(applyFling, hum, r) end
-            return true
-        end
-        local t0 = os.clock()
-        for _ = 1, BURST do if not attempt() then return end end
-        while os.clock() - t0 < WINDOW do
-            RS.Heartbeat:Wait()
-            if not attempt() then return end
-        end
-        if not character.Parent or Plr.Character ~= character or humanoid.Health <= 0 then return end
-        gaveUp = true
-        pcall(function()
-            humanoid.PlatformStand = savedPlatform
-            humanoid.BreakJointsOnDeath = savedBreak
-            humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
-            root.AssemblyLinearVelocity = Vector3.zero
-        end)
-    end
-
-    function _G.__VisibleRunInstantReset()
-        if _G.__VisibleInstantResetBusy then return end
-        _G.__VisibleInstantResetBusy = true
-        gaveUp = false
-        local oldCharacter = Plr.Character
-        lockCam()
-        task.spawn(function()
-            local ok, err = pcall(function()
-                if _G.__VisibleInstantResetVersion == "V2" then resetV2() else resetV1() end
-            end)
-            if not ok then warn("[Visible Instant Reset] " .. tostring(err)); gaveUp = true end
-        end)
-        task.spawn(function()
-            local deadline = os.clock() + 25
-            while os.clock() < deadline do
-                if gaveUp then break end
-                local ch = Plr.Character
-                if ch and ch.Parent and ch ~= oldCharacter then
-                    local hum = ch:FindFirstChildOfClass("Humanoid")
-                    local root = ch:FindFirstChild("HumanoidRootPart")
-                    if hum and root and hum.Health > 0 then break end
-                end
-                task.wait(0.05)
-            end
-            unlockCam()
-            _G.__VisibleInstantResetBusy = false
-        end)
-    end
-end
-
-function findBat()
-    local char = LP.Character
-    if not char then return nil end
-    for _, name in ipairs(BAT_COUNTER_SLAP_LIST) do
-        local t = char:FindFirstChild(name)
-        if t and t:IsA("Tool") then return t end
-    end
-    local bp = LP:FindFirstChildOfClass("Backpack")
-    if bp then
-        for _, name in ipairs(BAT_COUNTER_SLAP_LIST) do
-            local t = bp:FindFirstChild(name)
-            if t and t:IsA("Tool") then
-                local hum = char:FindFirstChildOfClass("Humanoid")
-                if hum then pcall(function() hum:EquipTool(t) end) end
-                return t
-            end
-        end
-    end
-    for _, ch in ipairs(char:GetChildren()) do
-        if ch:IsA("Tool") and (ch.Name:lower():find("bat") or ch.Name:lower():find("slap")) then
-            return ch
-        end
-    end
-    return nil
-end
-
-function isBatTool(tool)
-    if not tool then return false end
-    for _, name in ipairs(BAT_COUNTER_SLAP_LIST) do
-        if tool.Name == name then return true end
-    end
-    return tool.Name:lower():find("bat") or tool.Name:lower():find("slap")
-end
-
-function findBatForCounter()
-    local char = LP.Character
-    if not char then return nil end
-    local backpack = LP:FindFirstChildOfClass("Backpack")
-    for _, name in ipairs(BAT_COUNTER_SLAP_LIST) do
-        local tool = char:FindFirstChild(name) or (backpack and backpack:FindFirstChild(name))
-        if tool then return tool end
-    end
-    for _, child in ipairs(char:GetChildren()) do
-        if child:IsA("Tool") and (child.Name:lower():find("bat") or child.Name:lower():find("slap")) then
-            return child
-        end
-    end
-    if backpack then
-        for _, child in ipairs(backpack:GetChildren()) do
-            if child:IsA("Tool") and (child.Name:lower():find("bat") or child.Name:lower():find("slap")) then
-                return child
-            end
-        end
-    end
-    return nil
-end
-
-function swingBatForCounter(bat, character)
-    local humanoid = character:FindFirstChildOfClass("Humanoid")
-    if bat.Parent ~= character and humanoid then
-        pcall(function() humanoid:EquipTool(bat) end)
-        task.wait(0.05)
-    end
-    local remote = bat:FindFirstChildOfClass("RemoteEvent") or bat:FindFirstChildOfClass("RemoteFunction")
-    if remote and remote:IsA("RemoteEvent") then
-        pcall(function() remote:FireServer() end)
-        task.wait(0.1)
-        pcall(function() remote:FireServer() end)
-    else
-        pcall(function() bat:Activate() end)
-        task.wait(0.1)
-        pcall(function() bat:Activate() end)
-    end
-end
-
-batCounterDebounce = false
-
-function stopBatCounter()
-    if Conns.batCounter then
-        Conns.batCounter:Disconnect()
-        Conns.batCounter = nil
-    end
-    batCounterDebounce = false
-end
-
-function startBatCounter()
-    if Conns.batCounter then return end
-    Conns.batCounter = RunService.Heartbeat:Connect(function()
-        if not batCounterEnabled then return end
-        if batCounterDebounce then return end
-        local character = LP.Character
-        if not character then return end
-        local humanoid = character:FindFirstChildOfClass("Humanoid")
-        if not humanoid then return end
-        local state = humanoid:GetState()
-        if state == Enum.HumanoidStateType.Physics or state == Enum.HumanoidStateType.Ragdoll or state == Enum.HumanoidStateType.FallingDown then
-            batCounterDebounce = true
-            _suppressBodyLock()
-            task.spawn(function()
-                task.wait(0.15)
-                local bat = findBatForCounter()
-                if bat then swingBatForCounter(bat, character) end
-                task.wait(0.3)
-                batCounterDebounce = false
-                _unsuppressBodyLock(true)
-            end)
-        end
-    end)
-end
-
--- ===== Medusa Counter (diambil dari VISIBLE SHIFT LOCK) =====
-function findMedusa()
-    local c = LP.Character
-    if c then
-        for _, t in ipairs(c:GetChildren()) do
-            if t:IsA("Tool") then
-                local n = t.Name:lower()
-                if n:find("medusa") ~= nil or n:find("head") ~= nil or n:find("stone") ~= nil then return t end
-            end
-        end
-    end
-    local bp = LP:FindFirstChild("Backpack")
-    if bp then
-        for _, t in ipairs(bp:GetChildren()) do
-            if t:IsA("Tool") then
-                local n = t.Name:lower()
-                if n:find("medusa") ~= nil or n:find("head") ~= nil or n:find("stone") ~= nil then return t end
-            end
-        end
-    end
-    return nil
-end
-
-function useMedusaCounter()
-    if medusaDebounce then return end
-    if MEDUSA_COOLDOWN > (_tick() - medusaLastUsed) then return end
-    local c = LP.Character
-    if not c then return end
-    medusaDebounce = true
-    local med = findMedusa()
-    if not med then
-        medusaDebounce = false
-        return
-    end
-    if med.Parent ~= c then
-        local hum2 = c:FindFirstChildOfClass("Humanoid")
-        if hum2 then hum2:EquipTool(med) end
-    end
-    pcall(function() med:Activate() end)
-    medusaLastUsed = _tick()
-    medusaDebounce = false
-end
-
-function onAnchorChanged(part)
-    return part:GetPropertyChangedSignal("Anchored"):Connect(function()
-        if part.Anchored and part.Transparency == 1 then
-            if medusaCounterEnabled then useMedusaCounter() end
-            task.delay(0.2, function()
-                if type(unlockMovement) == "function" then
-                    pcall(unlockMovement, LP.Character)
-                end
-            end)
-        end
-    end)
-end
-
-function stopMedusaCounter()
-    for _, c in pairs(Conns.anchor) do pcall(function() c:Disconnect() end) end
-    Conns.anchor = {}
-end
-
-function setupMedusaCounter(char)
-    stopMedusaCounter()
-    if not char then return end
-    for _, part in ipairs(char:GetDescendants()) do
-        if part:IsA("BasePart") then
-            table.insert(Conns.anchor, onAnchorChanged(part))
-        end
-    end
-    table.insert(Conns.anchor, char.DescendantAdded:Connect(function(part)
-        if part:IsA("BasePart") then
-            table.insert(Conns.anchor, onAnchorChanged(part))
-        end
-    end))
-end
-
-local DROP_ASCEND_DURATION = 0.2
-local DROP_ASCEND_SPEED = 150
-local _dropConn = nil
-
-function stopDropBrainrot()
-    dropActive = false
-    if _dropConn then
-        _dropConn:Disconnect()
-        _dropConn = nil
-    end
-    for _, t in ipairs(dropConnections) do
-        if type(t) == "thread" then pcall(task.cancel, t)
-        elseif type(t) == "RBXScriptConnection" then pcall(t.Disconnect, t) end
-    end
-    dropConnections = {}
-    local c = LP.Character
-    if c then
-        local root = c:FindFirstChild("HumanoidRootPart")
-        if root then root.AssemblyLinearVelocity = _V3zero end
-    end
-    if dropBrainrotSetVisual then dropBrainrotSetVisual(false) end
-    if mobSetDropBR then mobSetDropBR(false) end
-end
-
-function runDropBrainrot()
-    if dropActive then return end
-    local char = LP.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if not root or not hum then return end
-    if dropMode == 1 then
-        local speedH = 0
-        if root then
-            local vel = root.AssemblyLinearVelocity
-            speedH = _V3new(vel.X, 0, vel.Z).Magnitude
-        end
-        local cooldown = (speedH > 5) and 0.6 or 0.25
-        if _tick() - lastDropTime < cooldown then return end
-        lastDropTime = _tick()
-        dropActive = true
-        if dropBrainrotSetVisual then dropBrainrotSetVisual(true) end
-        if mobSetDropBR then mobSetDropBR(true) end
-        local wasAutoBat = false
-        if autoBatEnabled then
-            wasAutoBat = true
-            disableAutoBat()
-            if autoBatSetVisual then autoBatSetVisual(false) end
-            if mobSetAutoBat then mobSetAutoBat(false) end
-        end
-        local function finishDrop(threadRef)
-            if threadRef and dropConnections then
-                for i = #dropConnections, 1, -1 do
-                    if dropConnections[i] == threadRef then
-                        table.remove(dropConnections, i)
-                        break
-                    end
-                end
-            end
-            dropActive = false
-            local c = LP.Character
-            if c then
-                local r = c:FindFirstChild("HumanoidRootPart")
-                local h = c:FindFirstChildOfClass("Humanoid")
-                if r then
-                    r.AssemblyLinearVelocity = _V3zero
-                    r.AssemblyAngularVelocity = _V3zero
-                    if r.Position.Y < -100 then
-                        r.CFrame = _CFnew(r.Position.X, 5, r.Position.Z)
-                    end
-                    local rp = RaycastParams.new()
-                    rp.FilterDescendantsInstances = {c}
-                    rp.FilterType = Enum.RaycastFilterType.Exclude
-                    local rr = workspace:Raycast(r.Position, _V3new(0, -2000, 0), rp)
-                    if rr then
-                        local off = (h and h.HipHeight or 2) + (r.Size.Y / 2)
-                        r.CFrame = _CFnew(r.Position.X, rr.Position.Y + off, r.Position.Z)
-                    end
-                    if h and h.Health > 0 then h:ChangeState(Enum.HumanoidStateType.Running) end
-                end
-            end
-            if wasAutoBat then
-                enableAutoBat()
-                if autoBatSetVisual then autoBatSetVisual(true) end
-                if mobSetAutoBat then mobSetAutoBat(true) end
-            end
-            if dropBrainrotSetVisual then dropBrainrotSetVisual(false) end
-            if mobSetDropBR then mobSetDropBR(false) end
-        end
-        local flingThread = nil
-        flingThread = task.spawn(function()
-            local startTime = _tick()
-            while dropActive and (_tick() - startTime) < 0.25 do
-                RunService.Heartbeat:Wait()
-                local c = LP.Character
-                local r = c and c:FindFirstChild("HumanoidRootPart")
-                if not r then break end
-                local vel = r.AssemblyLinearVelocity
-                vel = _V3new(0, vel.Y, 0)
-                r.AssemblyLinearVelocity = vel * 10000 + _V3new(0, 10000, 0)
-                RunService.RenderStepped:Wait()
-                if r and r.Parent then r.AssemblyLinearVelocity = vel end
-                RunService.Stepped:Wait()
-                if r and r.Parent then r.AssemblyLinearVelocity = vel + _V3new(0, 0.1, 0) end
-            end
-            finishDrop(flingThread)
-        end)
-        table.insert(dropConnections, flingThread)
-        task.delay(0.35, function()
-            if dropActive then finishDrop(flingThread) end
-        end)
-        return
-    end
-
-    if autoBatEnabled then
-        autoBatEnabled = false
-        if autoBatSetVisual then autoBatSetVisual(false) end
-        if mobSetAutoBat then mobSetAutoBat(false) end
-        if stopAimbotAdapt then stopAimbotAdapt() end
-    end
-    dropActive = true
-    if dropBrainrotSetVisual then dropBrainrotSetVisual(true) end
-    if mobSetDropBR then mobSetDropBR(false) end
-    local t0 = _tick()
-    if _dropConn then _dropConn:Disconnect() end
-    _dropConn = RunService.Heartbeat:Connect(function()
-        local r = char and char:FindFirstChild("HumanoidRootPart")
-        if not r then
-            if _dropConn then _dropConn:Disconnect(); _dropConn = nil end
-            dropActive = false
-            if dropBrainrotSetVisual then dropBrainrotSetVisual(false) end
-            if mobSetDropBR then mobSetDropBR(false) end
-            return
-        end
-        if _tick() - t0 >= DROP_ASCEND_DURATION then
-            if _dropConn then _dropConn:Disconnect(); _dropConn = nil end
-            local rp = _RayParams_new()
-            rp.FilterDescendantsInstances = {char}
-            rp.FilterType = Enum.RaycastFilterType.Exclude
-            local rr = workspace:Raycast(r.Position, _V3new(0, -2000, 0), rp)
-            if rr then
-                local hum2 = char:FindFirstChildOfClass("Humanoid")
-                local off = ((hum2 and hum2.HipHeight) or 2) + (r.Size.Y / 2)
-                r.CFrame = _CFnew(r.Position.X, rr.Position.Y + off, r.Position.Z)
-                r.AssemblyLinearVelocity = _V3zero
-            end
-            dropActive = false
-            if dropBrainrotSetVisual then dropBrainrotSetVisual(false) end
-            if mobSetDropBR then mobSetDropBR(false) end
-            return
-        end
-        r.Velocity = _V3new(r.Velocity.X, DROP_ASCEND_SPEED, r.Velocity.Z)
-    end)
-end
-
-function executeDropWithToggle(setVisual)
-    if dropActive then return end
-    task.spawn(function()
-        if setVisual then setVisual(true) end
-        runDropBrainrot()
-        while dropActive do task.wait() end
-        task.wait(0.1)
-        if setVisual then setVisual(false) end
-    end)
-end
-
-local _alSaved = setmetatable({}, { __mode = "k" })
-local _alDetached = {}
-local _alAnimators = setmetatable({}, { __mode = "k" })
-local _alStoppedTracks = setmetatable({}, { __mode = "k" })
-local _alGeneration = 0
-local _alScanCancel = nil
-local _alConns = {}
-local _alLightOrig = nil
-local _alRunning = false
-
-local AL_LOW_FLAGS = {
-    {"DFIntClusterSenderMaxJoinBandwidthBps", "2100000000"},
-    {"DFIntClusterSenderMaxUpdateBandwidthBps", "2100000000"},
-    {"DFIntServerFramesBetweenJoins", "1"},
-    {"DFIntRaknetBandwidthInfluxHundredthsPercentageV2", "10000"},
-    {"DFIntConnectionMTUSize", "1400"},
-    {"FIntRakNetResendBufferArrayLength", "1024"},
-    {"DFIntRakNetNakResendDelayMsMax", "1"},
-    {"DFIntWaitOnUpdateNetworkLoopEndedMS", "100"},
-    {"DFIntWaitOnRecvFromLoopEndedMS", "100"},
-    {"DFIntLargePacketQueueSizeCutoffMB", "1000"},
-    {"DFIntSendRakNetStatsInterval", "2147483647"},
-    {"DFIntRakNetLoopMs", "1"},
-    {"DFIntRakNetSelectTimeoutMs", "1"},
-    {"DFIntNetworkClusterPacketCacheNumParallelTasks", "8"},
-    {"DFIntReplicationDataCacheNumParallelTasks", "8"},
-    {"DFIntMegaReplicatorNumParallelTasks", "16"},
-    {"DFIntMaxProcessPacketsStepsPerCyclic", "512"},
-    {"DFIntMaxProcessPacketsStepsAccumulated", "0"},
-    {"DFIntMaxProcessPacketsJobScaling", "1000"},
-    {"DFIntClientPacketMaxFrameMicroseconds", "200000"},
-    {"DFIntClientPacketExcessMicroseconds", "10000"},
-    {"DFIntClientPacketMinMicroseconds", "1"},
-    {"DFIntClientPacketMaxDelayMs", "1"},
-    {"DFIntMaxWaitTimeBeforeForcePacketProcessMS", "1"},
-    {"DFIntMaxFrameBufferSize", "4"},
-    {"DFIntBufferCompressionThreshold", "100"},
-    {"DFIntOverrideISRReplicatorStepBandwidthBytes", "131072"},
-    {"DFIntTaskSchedulerJobInitThreads", "8"},
-    {"DFIntTaskSchedulerJobInGameThreads", "8"},
-    {"FIntTaskSchedulerAutoThreadLimit", "16"},
-    {"FIntTaskSchedulerAsyncTasksMinimumThreadCount", "4"},
-    {"DFIntRuntimeConcurrency", "16"},
-    {"FIntSimWorldTaskQueueParallelTasks", "20"},
-    {"DFIntHttpBatchLimit", "256"},
-    {"FIntHttpBatchLimit", "256"},
-    {"DFIntHttpCurlConnectionCacheSize", "512"},
-    {"FIntDefaultMeshCacheSizeMB", "512"},
-    {"DFIntMemCacheMaxCapacityMB", "256"},
-    {"DFIntNumAssetsMaxToPreload", "1"},
-    {"DFFlagEnableSoundPreloading", "false"},
-    {"FFlagSlimContentProvider", "true"},
-    {"DFFlagDebugSkipMeshVoxelizer", "true"},
-    {"DFFlagTextureQualityOverrideEnabled", "true"},
-    {"DFIntTextureQualityOverride", "0"},
-    {"FIntDebugTextureManagerSkipMips", "7"},
-    {"DFIntDebugLimitMinTextureResolutionWhenSkipMips", "8"},
-    {"FFlagTM2SkipMipsForUnstreamable2", "true"},
-    {"DFFlagDoNotSkipMipsBasedOnSystemMemoryPS", "true"},
-    {"FFlagRenderUseTextureManager224", "false"},
-    {"DFIntDebugFRMQualityLevelOverride", "1"},
-    {"DFFlagDebugPauseVoxelizer", "true"},
-    {"FFlagFastGPULightCulling3", "true"},
-    {"FIntRenderLocalLightFadeInMs", "0"},
-    {"FIntRenderLocalLightUpdatesMax", "1"},
-    {"FIntRenderShadowmapBias", "0"},
-    {"FIntSSAOMipLevels", "0"},
-    {"FIntDebugForceMSAASamples", "1"},
-    {"FIntDebugFRMOptionalMSAALevelOverride", "0"},
-    {"FIntRobloxGuiBlurIntensity", "0"},
-    {"FIntFRMMinGrassDistance", "0"},
-    {"FIntFRMMaxGrassDistance", "0"},
-    {"DFFlagCoreScriptTelemetry2", "false"},
-    {"DFFlagBrowserTrackerIdTelemetryEnabled", "false"},
-    {"FFlagPerfDataOnTelemetryV2", "false"},
-    {"FFlagSendRenderFidelityTelemetry2", "false"},
-    {"FFlagEnableTelemetryServiceMemoryCPUInfo", "false"},
-    {"DFIntTelemetryProfilerHundredthsPercentage", "0"},
-    {"FIntTelemetryProfilerFrequency", "0"},
-    {"FIntPerformanceTelemetryQueueProcessLimit", "0"},
-    {"DFIntContentProviderPreloadHangTelemetryHundredthsPercentage", "0"},
-}
-
-local function _alApplyLowFlags()
-    local env = (getgenv and getgenv()) or _G
-    local setter = rawget(env, "setfflag") or rawget(_G, "set_fflag")
-    local getter = rawget(env, "getfflag") or rawget(_G, "get_fflag")
-    if type(setter) ~= "function" then return end
-    for _, flag in ipairs(AL_LOW_FLAGS) do
-        local canSet = true
-        if type(getter) == "function" then
-            local ok, current = pcall(getter, flag[1])
-            canSet = ok and current ~= nil
-        end
-        if canSet then pcall(setter, flag[1], tostring(flag[2])) end
-    end
-end
-
-local function _alSaveLighting()
-    if _alLightOrig then return end
-    _alLightOrig = {
-        Brightness = Lighting.Brightness,
-        ClockTime = Lighting.ClockTime,
-        OutdoorAmbient = Lighting.OutdoorAmbient,
-        Ambient = Lighting.Ambient,
-        GlobalShadows = Lighting.GlobalShadows,
-        EnvironmentDiffuseScale = Lighting.EnvironmentDiffuseScale,
-        EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale,
-        FogStart = Lighting.FogStart,
-        FogEnd = Lighting.FogEnd,
-    }
-end
-
-local function _alApplyLowPermanentSettings()
-    pcall(function() settings().Rendering.QualityLevel = Enum.QualityLevel.Level01 end)
-    pcall(function()
-        UserSettings():GetService("UserGameSettings").SavedQualityLevel = Enum.SavedQualitySetting.QualityLevel1
-    end)
-    pcall(function()
-        Lighting.GlobalShadows = false
-        Lighting.EnvironmentDiffuseScale = 0.35
-        Lighting.EnvironmentSpecularScale = 0.35
-        Lighting.FogStart = 0
-        Lighting.FogEnd = 1e10
-        Lighting.Brightness = math.max(tonumber(Lighting.Brightness) or 2, 2.5)
-        local amb = Lighting.Ambient
-        local out = Lighting.OutdoorAmbient
-        Lighting.Ambient = Color3.fromRGB(math.max(amb.R * 255, 145), math.max(amb.G * 255, 145), math.max(amb.B * 255, 145))
-        Lighting.OutdoorAmbient = Color3.fromRGB(math.max(out.R * 255, 155), math.max(out.G * 255, 155), math.max(out.B * 255, 155))
-    end)
-    pcall(function()
-        local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
-        if atmosphere then
-            atmosphere.Density = 0
-            atmosphere.Glare = 0
-            atmosphere.Haze = 0
-        end
-    end)
-    pcall(function()
-        local terrain = workspace:FindFirstChildOfClass("Terrain")
-        if terrain then
-            terrain.Decoration = false
-            terrain.WaterWaveSize = 0
-            terrain.WaterWaveSpeed = 0
-            terrain.WaterReflectance = 0
-            local clouds = terrain:FindFirstChildOfClass("Clouds")
-            if clouds then clouds.Enabled = false end
-        end
-    end)
-end
-
-local function _alChange(object, property, value)
-    pcall(function()
-        local original = object[property]
-        if original == value then return end
-        object[property] = value
-        local bucket = _alSaved[object]
-        if not bucket then bucket = {}; _alSaved[object] = bucket end
-        if not bucket[property] then bucket[property] = { value = original } end
-    end)
-end
-
-local function _alIsProtectedVisual(object)
-    local char = LP.Character
-    if char and (object == char or object:IsDescendantOf(char)) then return true end
-    if object:GetAttribute("_AdaptDuelsSky") == true then return true end
-    local parent = object
-    while parent and parent ~= workspace do
-        if parent:IsA("LayerCollector") or parent:IsA("GuiObject") or parent:IsA("GuiBase2d") then
-            return true
-        end
-        local name = parent.Name or ""
-        if name:match("^Crystal") or name:match("^Eclipse") or name:match("^ESP_")
-            or name:match("^BloodHounds") or name:match("^VisibleHub") then
-            return true
-        end
-        parent = parent.Parent
-    end
-    return false
-end
-
--- ===== Anti Lag (el mismo de NINE) =====
-_visAL = {brightness = nil, clock = nil, ambient = nil}
-function applyAntiLagDerender(obj)
-    pcall(function()
-        if not obj or not obj.Parent then return end
-        if obj:IsA("Sky") or obj:IsA("Atmosphere") or obj:IsA("Clouds") then return end
-        if obj:IsA("Accessory") or obj:IsA("Hat") then
-            local char = LP.Character
-            if char and obj:IsDescendantOf(char) then return end
-            pcall(function() obj:Destroy() end)
-            return
-        end
-        if obj:IsA("BasePart") then
-            local char = LP.Character
-            if char and obj:IsDescendantOf(char) then return end
-            local model = obj:FindFirstAncestorOfClass("Model")
-            if model and Players:GetPlayerFromCharacter(model) then return end
-            obj.Material = Enum.Material.Plastic
-            obj.Reflectance = 0
-            obj.CastShadow = false
-            pcall(function()
-                obj.TopSurface = Enum.SurfaceType.Smooth
-                obj.BottomSurface = Enum.SurfaceType.Smooth
-                obj.FrontSurface = Enum.SurfaceType.Smooth
-                obj.BackSurface = Enum.SurfaceType.Smooth
-                obj.LeftSurface = Enum.SurfaceType.Smooth
-                obj.RightSurface = Enum.SurfaceType.Smooth
-            end)
-            for _, child in ipairs(obj:GetChildren()) do
-                if child:IsA("Decal") or child:IsA("Texture") then
-                    child.Transparency = 0.5
-                end
-            end
-        elseif obj:IsA("Decal") or obj:IsA("Texture") then
-            obj.Transparency = 0.5
-        elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam")
-            or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") then
-            obj.Enabled = false
-        elseif obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
-            obj.Enabled = false
-        end
-    end)
-end
-
-function enableAntiLag()
-    _alRunning = true
-    removeAccessoriesEnabled = true
-    antiLagEnabled = true
-    _visAL.brightness = _visAL.brightness or Lighting.Brightness
-    _visAL.clock = _visAL.clock or Lighting.ClockTime
-    _visAL.ambient = _visAL.ambient or Lighting.OutdoorAmbient
-    pcall(function()
-        settings().Rendering.QualityLevel = 1
-    end)
-    pcall(function()
-        Lighting.GlobalShadows = false
-        Lighting.FogEnd = 1e10
-        Lighting.Brightness = 1
-        Lighting.EnvironmentDiffuseScale = 0
-        Lighting.EnvironmentSpecularScale = 0
-        for _, e in ipairs(Lighting:GetChildren()) do
-            if e:IsA("BlurEffect") or e:IsA("SunRaysEffect") or e:IsA("ColorCorrectionEffect")
-                or e:IsA("BloomEffect") or e:IsA("DepthOfFieldEffect") then
-                e.Enabled = false
-            end
-        end
-    end)
-    pcall(function()
-        local t = workspace:FindFirstChildOfClass("Terrain")
-        if t then
-            t.WaterWaveSize = 0
-            t.WaterWaveSpeed = 0
-            t.WaterReflectance = 0
-            t.WaterTransparency = 0
-            t.Decoration = false
-        end
-    end)
-    for _, obj in ipairs(workspace:GetDescendants()) do
-        applyAntiLagDerender(obj)
-    end
-    if antiLagDescConn then pcall(function() antiLagDescConn:Disconnect() end) end
-    antiLagDescConn = workspace.DescendantAdded:Connect(function(obj)
-        if removeAccessoriesEnabled and antiLagEnabled then
-            applyAntiLagDerender(obj)
-        end
-    end)
-end
-
-function disableAntiLag()
-    _alRunning = false
-    removeAccessoriesEnabled = false
-    antiLagEnabled = false
-    if antiLagDescConn then pcall(function() antiLagDescConn:Disconnect() end); antiLagDescConn = nil end
-    pcall(function()
-        if _visAL.brightness then Lighting.Brightness = _visAL.brightness end
-        if _visAL.clock then Lighting.ClockTime = _visAL.clock end
-        if _visAL.ambient then Lighting.OutdoorAmbient = _visAL.ambient end
-        Lighting.ExposureCompensation = 0
-        Lighting.GlobalShadows = true
-        Lighting.EnvironmentDiffuseScale = 1
-        Lighting.EnvironmentSpecularScale = 1
-    end)
-end
-
-function applyStretchFOV(val)
-    local cam = workspace.CurrentCamera
-    if cam then pcall(function() cam.FieldOfView = val end) end
-end
-
-function enableStretch()
-    if stretchConn then return end
-    stretchEnabled = true
-    local cam = workspace.CurrentCamera
-    if not cam then return end
-    origFOV = cam.FieldOfView or 70
-    applyStretchFOV(stretchFOV)
-    stretchConn = RunService.RenderStepped:Connect(function()
-        if not stretchEnabled then
-            stretchConn:Disconnect()
-            stretchConn = nil
-            return
-        end
-        local c = workspace.CurrentCamera
-        if c then c.CFrame = c.CFrame * _CFnew(0,0,0,1,0,0,0,0.7,0,0,0,1) end
-    end)
-    if stretchFovConn then stretchFovConn:Disconnect() end
-    stretchFovConn = RunService.RenderStepped:Connect(function()
-        if stretchEnabled then applyStretchFOV(stretchFOV)
-        else stretchFovConn:Disconnect(); stretchFovConn = nil end
-    end)
-end
-
-function disableStretch()
-    stretchEnabled = false
-    if stretchConn then stretchConn:Disconnect(); stretchConn = nil end
-    if stretchFovConn then stretchFovConn:Disconnect(); stretchFovConn = nil end
-    local cam = workspace.CurrentCamera
-    if cam then pcall(function() cam.FieldOfView = origFOV or 70 end) end
-end
-
-local function saveLightingState()
-    if _originalLighting then return end
-    _originalLighting = {
-        Brightness = Lighting.Brightness, ClockTime = Lighting.ClockTime,
-        OutdoorAmbient = Lighting.OutdoorAmbient, GlobalShadows = Lighting.GlobalShadows,
-        FogEnd = Lighting.FogEnd, FogStart = Lighting.FogStart,
-        FogColor = Lighting.FogColor, Ambient = Lighting.Ambient,
-        ColorCorrection = nil, Bloom = nil,
-    }
-    for _, e in ipairs(Lighting:GetChildren()) do
-        if e:IsA("ColorCorrectionEffect") then
-            _originalLighting.ColorCorrection = { Enabled = e.Enabled, Brightness = e.Brightness, Contrast = e.Contrast, Saturation = e.Saturation, TintColor = e.TintColor }
-        elseif e:IsA("BloomEffect") then
-            _originalLighting.Bloom = { Enabled = e.Enabled, Intensity = e.Intensity, Size = e.Size, Threshold = e.Threshold }
-        end
-    end
-end
-
-local function restoreLightingState()
-    if not _originalLighting then return end
-    local old = _originalLighting
-    Lighting.Brightness = old.Brightness
-    Lighting.ClockTime = old.ClockTime
-    Lighting.OutdoorAmbient = old.OutdoorAmbient
-    Lighting.GlobalShadows = old.GlobalShadows
-    Lighting.FogEnd = old.FogEnd
-    Lighting.FogStart = old.FogStart
-    Lighting.FogColor = old.FogColor
-    Lighting.Ambient = old.Ambient
-    if old.ColorCorrection then
-        local cc = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
-        if cc then
-            cc.Enabled = old.ColorCorrection.Enabled; cc.Brightness = old.ColorCorrection.Brightness
-            cc.Contrast = old.ColorCorrection.Contrast; cc.Saturation = old.ColorCorrection.Saturation
-            cc.TintColor = old.ColorCorrection.TintColor
-        end
-    end
-    if old.Bloom then
-        local bloom = Lighting:FindFirstChildOfClass("BloomEffect")
-        if bloom then
-            bloom.Enabled = old.Bloom.Enabled; bloom.Intensity = old.Bloom.Intensity
-            bloom.Size = old.Bloom.Size; bloom.Threshold = old.Bloom.Threshold
-        end
-    end
-end
-
-SKY_PRESETS_LIST = {"Off","Night","Aurora","Sunset","Galaxy","Cyber","Sakura","Pink Night","Blood Moon","Emerald Dawn","Volcanic","Arctic","Midnight Ocean","Vaporwave","Toxic","Solar Eclipse","Hellscape","Heaven","Storm","Sunrise","Deep Space","Lavender Dream","Inferno","Mint Sky"}
-
-SKY_PRESETS = {
-    ["Off"]={kind="off"},
-    ["Night"]={clock=22,brightness=2,ambient={110,100,130},outAmb={120,110,140},sky={stars=4000,moon=18,sun=0,moonTex=true},atm={dens=0.45,color={120,60,180},decay={60,20,100},glare=0.5,haze=1.2}},
-    ["Aurora"]={clock=14,brightness=3,ambient={150,120,150},outAmb={160,130,150},atm={dens=0.55,color={255,80,200},decay={255,20,150},glare=2.5,haze=3},clouds={cover=0.7,dens=0.7,color={255,240,250}}},
-    ["Sunset"]={clock=17.2,brightness=2.5,ambient={170,120,100},outAmb={180,130,110},sky={stars=0,sun=25,moon=0},atm={dens=0.5,color={255,130,60},decay={255,80,30},glare=2,haze=2.5},clouds={cover=0.55,dens=0.55,color={255,200,140}}},
-    ["Galaxy"]={clock=0,brightness=1.5,ambient={70,60,100},outAmb={80,70,110},sky={stars=10000,moon=30,sun=0},atm={dens=0.15,color={40,20,80},decay={20,10,50},glare=0.3,haze=0.5}},
-    ["Cyber"]={clock=21,brightness=2.2,ambient={90,130,170},outAmb={100,140,180},sky={stars=2000,moon=12},atm={dens=0.4,color={0,200,255},decay={150,0,255},glare=2,haze=2},clouds={cover=0.4,dens=0.6,color={100,200,255}}},
-    ["Sakura"]={clock=11,brightness=3.5,ambient={170,150,160},outAmb={180,160,170},sky={sun=8},atm={dens=0.3,color={255,200,220},decay={255,170,200},glare=1,haze=1.5},clouds={cover=0.6,dens=0.4,color={255,250,252}}},
-    ["Pink Night"]={clock=23,brightness=2.2,ambient={120,60,110},outAmb={140,70,120},sky={stars=5000,moon=22,sun=0,moonTex=true},atm={dens=0.5,color={255,80,180},decay={140,30,100},glare=0.7,haze=1.4},clouds={cover=0.3,dens=0.5,color={180,90,150}}},
-    ["Blood Moon"]={clock=22.5,brightness=1.6,ambient={130,40,40},outAmb={150,50,50},sky={stars=1500,moon=28,sun=0,moonTex=true},atm={dens=0.6,color={220,30,30},decay={120,10,10},glare=1.4,haze=2},clouds={cover=0.5,dens=0.7,color={120,30,30}}},
-    ["Emerald Dawn"]={clock=6.5,brightness=2.8,ambient={130,170,140},outAmb={140,180,150},sky={sun=18,moon=0,stars=0},atm={dens=0.4,color={80,200,140},decay={40,150,90},glare=1.8,haze=2.2},clouds={cover=0.5,dens=0.5,color={200,255,220}}},
-    ["Volcanic"]={clock=19,brightness=2,ambient={180,80,40},outAmb={200,90,50},sky={stars=200,sun=12,moon=0},atm={dens=0.75,color={255,60,0},decay={180,20,0},glare=3,haze=3.5},clouds={cover=0.8,dens=0.9,color={120,40,20}}},
-    ["Arctic"]={clock=9,brightness=3.2,ambient={200,220,235},outAmb={210,230,245},sky={sun=10,stars=0,moon=0},atm={dens=0.3,color={180,220,255},decay={140,200,240},glare=1.5,haze=1.8},clouds={cover=0.7,dens=0.6,color={250,253,255}}},
-    ["Midnight Ocean"]={clock=1.5,brightness=1.7,ambient={60,90,130},outAmb={70,100,140},sky={stars=6000,moon=24,sun=0,moonTex=true},atm={dens=0.5,color={20,60,140},decay={10,30,90},glare=0.6,haze=1.5}},
-    ["Vaporwave"]={clock=19.5,brightness=2.4,ambient={180,120,200},outAmb={190,130,210},sky={stars=1000,moon=14},atm={dens=0.45,color={255,100,220},decay={120,60,255},glare=2.2,haze=2.4},clouds={cover=0.55,dens=0.55,color={200,150,255}}},
-    ["Toxic"]={clock=13,brightness=2.5,ambient={140,180,80},outAmb={150,190,90},atm={dens=0.55,color={100,220,40},decay={60,150,20},glare=1.8,haze=2.6},clouds={cover=0.65,dens=0.7,color={180,255,120}}},
-    ["Solar Eclipse"]={clock=12,brightness=0.9,ambient={50,40,60},outAmb={60,50,70},sky={stars=3500,sun=22,moon=0},atm={dens=0.5,color={255,140,40},decay={30,20,40},glare=2.8,haze=1.8}},
-    ["Hellscape"]={clock=18,brightness=1.8,ambient={200,60,30},outAmb={220,70,40},sky={stars=100,sun=30,moon=0},atm={dens=0.85,color={255,30,0},decay={120,0,0},glare=3.5,haze=4},clouds={cover=0.95,dens=0.95,color={80,20,10}}},
-    ["Heaven"]={clock=12,brightness=4,ambient={240,235,210},outAmb={250,245,220},sky={sun=16,moon=0,stars=0},atm={dens=0.25,color={255,250,220},decay={255,240,200},glare=3,haze=1.5},clouds={cover=0.85,dens=0.5,color={255,255,255}}},
-    ["Storm"]={clock=15,brightness=1.4,ambient={90,90,110},outAmb={100,100,120},sky={stars=0,sun=6,moon=0},atm={dens=0.65,color={80,90,120},decay={40,50,80},glare=0.5,haze=3},clouds={cover=0.95,dens=0.95,color={60,65,80}}},
-    ["Sunrise"]={clock=6.2,brightness=2.8,ambient={220,180,130},outAmb={230,190,140},sky={sun=22,stars=0,moon=0},atm={dens=0.45,color={255,180,100},decay={255,140,80},glare=2.4,haze=2.2},clouds={cover=0.4,dens=0.4,color={255,220,180}}},
-    ["Deep Space"]={clock=0,brightness=1,ambient={30,25,50},outAmb={40,35,60},sky={stars=15000,moon=0,sun=0},atm={dens=0.08,color={15,5,40},decay={5,0,20},glare=0.2,haze=0.3}},
-    ["Lavender Dream"]={clock=18.5,brightness=2.6,ambient={180,160,220},outAmb={190,170,230},sky={stars=800,moon=16,sun=0},atm={dens=0.4,color={200,160,255},decay={160,120,220},glare=1.4,haze=1.8},clouds={cover=0.55,dens=0.5,color={220,200,255}}},
-    ["Inferno"]={clock=17.5,brightness=2.2,ambient={220,100,40},outAmb={235,110,50},sky={sun=26,moon=0,stars=0},atm={dens=0.6,color={255,90,20},decay={200,40,0},glare=3,haze=3.2},clouds={cover=0.7,dens=0.7,color={200,80,40}}},
-    ["Mint Sky"]={clock=10,brightness=3.2,ambient={180,230,210},outAmb={190,240,220},sky={sun=10},atm={dens=0.32,color={150,255,210},decay={100,220,180},glare=1.6,haze=1.6},clouds={cover=0.55,dens=0.45,color={240,255,250}}},
-}
-
-local function _vC3(t) return Color3.fromRGB(t[1], t[2], t[3]) end
-
-function _v4mpClearSky()
-    for _, child in ipairs(Lighting:GetChildren()) do
-        if child:GetAttribute("_AdaptDuelsSky") then
-            pcall(function() child:Destroy() end)
-        end
-    end
-    local terrain = workspace:FindFirstChildOfClass("Terrain")
-    if terrain then
-        for _, child in ipairs(terrain:GetChildren()) do
-            if child:GetAttribute("_AdaptDuelsSky") then
-                pcall(function() child:Destroy() end)
-            end
-        end
-    end
-end
-
-function applyCustomSky(mode)
-    _v4mpClearSky()
-    local preset = SKY_PRESETS[mode]
-    if not preset or preset.kind == "off" then
-        Lighting.ClockTime = 14
-        Lighting.Brightness = 2
-        Lighting.OutdoorAmbient = Color3.fromRGB(127,127,127)
-        Lighting.Ambient = Color3.fromRGB(127,127,127)
-        Lighting.FogEnd = 100000
-        Lighting.GlobalShadows = true
-        skyTheme = "Off"
-        return
-    end
-    Lighting.FogStart = 0
-    Lighting.FogEnd = 100000
-    Lighting.FogColor = Color3.fromRGB(200,200,200)
-    Lighting.ColorShift_Top = Color3.fromRGB(0,0,0)
-    Lighting.ColorShift_Bottom = Color3.fromRGB(0,0,0)
-    Lighting.GlobalShadows = true
-    Lighting.ClockTime = preset.clock or 14
-    Lighting.Brightness = math.max(tonumber(preset.brightness) or 2, 2.5)
-    if preset.outAmb then Lighting.OutdoorAmbient = _vC3(preset.outAmb) end
-    if preset.ambient then Lighting.Ambient = _vC3(preset.ambient) end
-    local amb = Lighting.Ambient
-    local out = Lighting.OutdoorAmbient
-    Lighting.Ambient = Color3.fromRGB(math.max(amb.R * 255, 135), math.max(amb.G * 255, 135), math.max(amb.B * 255, 135))
-    Lighting.OutdoorAmbient = Color3.fromRGB(math.max(out.R * 255, 145), math.max(out.G * 255, 145), math.max(out.B * 255, 145))
-    if preset.sky then
-        local skyInst = Instance.new("Sky")
-        skyInst:SetAttribute("_AdaptDuelsSky", true)
-        if preset.sky.stars then skyInst.StarCount = preset.sky.stars end
-        if preset.sky.moon then skyInst.MoonAngularSize = preset.sky.moon end
-        if preset.sky.sun then skyInst.SunAngularSize = preset.sky.sun end
-        if preset.sky.moonTex then skyInst.MoonTextureId = "rbxasset://sky/moon.jpg" end
-        skyInst.Parent = Lighting
-    end
-    if preset.atm then
-        local atm = Instance.new("Atmosphere")
-        atm:SetAttribute("_AdaptDuelsSky", true)
-        atm.Density = preset.atm.dens or 0.3
-        atm.Color = _vC3(preset.atm.color)
-        atm.Decay = _vC3(preset.atm.decay)
-        atm.Glare = preset.atm.glare or 1
-        atm.Haze = preset.atm.haze or 1
-        atm.Parent = Lighting
-    end
-    local terrain = workspace:FindFirstChildOfClass("Terrain")
-    if preset.clouds and terrain then
-        local clouds = Instance.new("Clouds")
-        clouds:SetAttribute("_AdaptDuelsSky", true)
-        clouds.Cover = preset.clouds.cover or 0.5
-        clouds.Density = preset.clouds.dens or 0.5
-        clouds.Color = _vC3(preset.clouds.color)
-        clouds.Parent = terrain
-    end
-    skyTheme = mode
-end
-
-function enableVividGraphics()
-    if vividGraphicsEnabled and #_vividEffects > 0 then return end
-    vividGraphicsEnabled = true
-    for _, eff in ipairs(_vividEffects) do
-        pcall(function() eff:Destroy() end)
-    end
-    _vividEffects = {}
-    local color = Instance.new("ColorCorrectionEffect")
-    color.Parent = Lighting
-    color.Saturation = 0.6; color.Contrast = 0.4; color.Brightness = 0.05
-    color.TintColor = Color3.fromRGB(255, 240, 220)
-    table.insert(_vividEffects, color)
-    local bloom = Instance.new("BloomEffect")
-    bloom.Parent = Lighting
-    bloom.Intensity = 0.8; bloom.Size = 24; bloom.Threshold = 1
-    table.insert(_vividEffects, bloom)
-    local atmosphere = Instance.new("Atmosphere")
-    atmosphere.Parent = Lighting
-    atmosphere.Density = 0.3; atmosphere.Offset = 0.25
-    atmosphere.Color = Color3.fromRGB(199, 199, 255)
-    atmosphere.Decay = Color3.fromRGB(106, 112, 125)
-    atmosphere.Glare = 0.2; atmosphere.Haze = 1
-    table.insert(_vividEffects, atmosphere)
-    local sun = Instance.new("SunRaysEffect")
-    sun.Parent = Lighting
-    sun.Intensity = 0.2; sun.Spread = 0.8
-    table.insert(_vividEffects, sun)
-    local dof = Instance.new("DepthOfFieldEffect")
-    dof.Parent = Lighting
-    dof.FocusDistance = 25; dof.InFocusRadius = 10
-    dof.NearIntensity = 0.2; dof.FarIntensity = 0.4
-    table.insert(_vividEffects, dof)
-    task.spawn(function()
-        while vividGraphicsEnabled and color and color.Parent do
-            color.Contrast = 0.35 + math.sin(tick() * 2) * 0.05
-            task.wait(0.1)
-        end
-    end)
-end
-
-function disableVividGraphics()
-    vividGraphicsEnabled = false
-    for _, eff in ipairs(_vividEffects) do
-        pcall(function() eff:Destroy() end)
-    end
-    _vividEffects = {}
-end
-
-function toggleVividGraphics(on)
-    if on then enableVividGraphics() else disableVividGraphics() end
-    saveAllSettings(true)
-end
-
-function applyHideButtons(state)
-    hideButtonsEnabled = state == true
-    if MobilePanel then
-        for _, child in ipairs(MobilePanel:GetChildren()) do
-            -- Sólo ocultar los botones móviles; no tocar skins, accesorios ni el menú principal.
-            if child:IsA("GuiButton") then
-                child.Visible = not hideButtonsEnabled
-            end
-        end
-    end
-end
-
-function toggleHideButtons(on)
-    applyHideButtons(on)
-    if setHideButtonsVisual then setHideButtonsVisual(on) end
-    saveAllSettings(true)
-end
-
-function MVPUI.new(class, parent, props)
-    local object = Instance.new(class)
-    for key, value in pairs(props or {}) do object[key] = value end
-    object.Parent = parent
-    return object
-end
-function MVPUI.round(object, radius)
-    local corner = object:FindFirstChildOfClass("UICorner") or Instance.new("UICorner", object)
-    corner.CornerRadius = UDim.new(0, radius or 12)
-    return corner
-end
-function MVPUI.stroke(object, color, transparency, thickness)
-    return MVPUI.new("UIStroke", object, {Color = color, Transparency = transparency or 0,
-        Thickness = thickness or 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
-end
--- ===== EFEK WARNA MENGALIR: warna lewat-lewat di pinggir & teks mengikuti Theme Color (Settings > Misc) =====
-MVPUI.flowItems = MVPUI.flowItems or {}
-function MVPUI.flowPalette(readable)
-    local c = getThemeColor() or Color3.fromRGB(200, 40, 255)
-    local W, K = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
-    local sec = readable and getThemeSecondaryReadable() or getThemeSecondary()
-    if sec and sec == c then sec = nil end
-    local b = sec or c:Lerp(W, 0.65)
-    return {c, b, c:Lerp(K, 0.4), b}
-end
-function MVPUI.flowColorAt(pal, t)
-    local n = #pal
-    local p = (t % 1) * n
-    local i = math.floor(p)
-    local f = p - i
-    return pal[i % n + 1]:Lerp(pal[(i + 1) % n + 1], f)
-end
-function MVPUI.flowSequence(readable, phase)
-    local pal = MVPUI.flowPalette(readable)
-    local pts = {}
-    local steps = 8
-    for i = 0, steps do
-        pts[#pts + 1] = ColorSequenceKeypoint.new(i / steps, MVPUI.flowColorAt(pal, (i / steps) + (phase or 0)))
-    end
-    return ColorSequence.new(pts)
-end
-function MVPUI.addFlow(target, kind, speed)
-    if not target or not target.Parent then return nil end
-    kind = kind or "stroke"
-    local old = target:FindFirstChild("VisibleFlow")
-    if old then old:Destroy() end
-    local grad = Instance.new("UIGradient")
-    grad.Name = "VisibleFlow"
-    grad.Color = MVPUI.flowSequence(kind == "text", 0)
-    grad.Parent = target
-    if kind == "text" then target.TextColor3 = Color3.new(1, 1, 1)
-    else target.Color = Color3.new(1, 1, 1) end
-    table.insert(MVPUI.flowItems, {g = grad, kind = kind, speed = speed or 70, target = target})
-    MVPUI.startFlow()
-    return grad
-end
-function MVPUI.startFlow()
-    if MVPUI.flowConn then return end
-    local acc, t, sig = 0, 0, nil
-    local conn
-    conn = RunService.Heartbeat:Connect(function(dt)
-        if _mySession ~= _G.VisibleHubSession then
-            conn:Disconnect()
-            if MVPUI.flowConn == conn then MVPUI.flowConn = nil end
-            return
-        end
-        acc = acc + dt
-        t = t + dt
-        if acc < 1 / 30 then return end
-        acc = 0
-        local newSig = tostring(getThemeColor()) .. "|" .. tostring(currentColorTheme)
-        local rebuild = newSig ~= sig
-        sig = newSig
-        local items = MVPUI.flowItems
-        for i = #items, 1, -1 do
-            local it = items[i]
-            if not (it.g and it.g.Parent and it.target and it.target.Parent) then
-                table.remove(items, i)
-            elseif it.kind == "text" then
-                it.g.Color = MVPUI.flowSequence(true, (t * 0.3) % 1)
-            else
-                if rebuild then it.g.Color = MVPUI.flowSequence(false, 0) end
-                it.g.Rotation = (t * it.speed) % 360
-            end
-        end
-    end)
-    MVPUI.flowConn = conn
-end
-
-function MVPUI.text(parent, text, position, size, fontSize, color, z)
-    local fs = fontSize or 12
-    local lbl = MVPUI.new("TextLabel", parent, {Text = text, Position = position, Size = size,
-        BackgroundTransparency = 1, TextColor3 = color or Color3.fromRGB(245, 241, 235),
-        Font = Enum.Font.GothamMedium, TextSize = fs, ZIndex = z or 8,
-        TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.None,
-        TextStrokeColor3 = Color3.fromRGB(0, 0, 0), TextStrokeTransparency = 0.6})
-    -- teks panjang mengecil otomatis (tidak terpotong), ukuran normal tetap fs
-    local tall = size and (size.Y.Scale > 0 or size.Y.Offset >= fs + 6)
-    local wide = size and (size.X.Scale > 0 or size.X.Offset > 0)
-    if tall and wide then
-        lbl.TextScaled = true
-        MVPUI.new("UITextSizeConstraint", lbl, {MaxTextSize = fs, MinTextSize = math.max(8, math.floor(fs * 0.7))})
-    end
-    return lbl
-end
-
--- cek teks yang masih terpotong/keluar kotak, lalu kecilkan otomatis supaya tetap terbaca
-function MVPUI.fitTexts(root)
-    if not root or not root.Parent then return end
-    local sc = (mainUIScale and mainUIScale.Parent and mainUIScale.Scale) or 1
-    if sc <= 0 then sc = 1 end
-    for _, d in ipairs(root:GetDescendants()) do
-        if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Text ~= "" and not d.TextScaled then
-            pcall(function()
-                if d.TextTruncate ~= Enum.TextTruncate.None then d.TextTruncate = Enum.TextTruncate.None end
-                local a, b = d.AbsoluteSize, d.TextBounds
-                if a.X > 4 and a.Y > 4 and d.TextSize >= 9 and (b.X > a.X / sc + 1 or b.Y > a.Y / sc + 1) then
-                    local fs = d.TextSize
-                    MVPUI.new("UITextSizeConstraint", d, {MaxTextSize = fs, MinTextSize = 8})
-                    d.TextScaled = true
-                end
-            end)
-        end
-    end
-end
--- foto anime (menggantikan foto Sasuke): disimpan sebagai file lalu dipakai lewat getcustomasset
-MVPUI.ANIME_FILE = "visible_avatar_v1.jpg"
-MVPUI.ANIME_B64 = table.concat({
-    "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/",
-    "2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCACgAKADASIAAhEBAxEB/8QA",
-    "HQAAAQUBAQEBAAAAAAAAAAAABQADBAYIBwIBCf/EAEgQAAIBAwIDBQUEBwUGBQUAAAECAwQFEQAGEiExBxMiQVEUMmFxgUJSYpEIFSMzgqHRQ3KSscEWJDRT",
-    "g5MJJ1RzdKKjsuHw/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAH/xAAVEQEBAAAAAAAAAAAAAAAAAAAAAf/aAAwDAQACEQMRAD8A2S0aM6uyKWXPCSOY+WvqoqZ4",
-    "VC5OTgYyfXX3TFwq4aGilq5yRHEpZsDJPwA8yegGgbu1wprbSe0VLNzYJGiLxPI56Kq9ST6fM9ATrn/tlddYKi911UiUTTD2cRNlGA5Roh5iRhzJk5oCSVDY",
-    "DD4Vk3NdBVXSTgo5YXkZS2EjpB7wB+4x5FusmGP7tAGUNXBfrulwWH2e12uMLTRMvAFdlBGV6DEfAceXEB5HQEqRHhph3xbiZuPhYk8J6555Of5j55Omp5mV",
-    "f3pREH3uFVA/yA18FS04ZzyOfdPkPLPxxz+ug11k9tqzQD/hosPV+jk81i+R95vhwj7R0DYketMdY0kqUiHjpogSvEf+aw+pKg9M5PM8hN7rpg8wSaTMUcIX",
-    "LE4Z5QAfmOHIPlotVzFhzOqrfphFLXOf+TTS/RJjn8s6CXVOFyqsyqDyVWIA+g0EnqSQCHfwuY28Z5H8/l+eplwn7sFiftcP89Vy61cNNXxRStwrXkxr5DvF",
-    "XI+pUH/CNBIrnLf2kn/cb+uhU7EdJZR/1G/rr09SxDRyHEicm+Pofr/XQ+pm64OgjVszDI76X/ut/XQaqmlXJFRUD/rN/XUmul55zoTUzAgjOgYqaufniqqf",
-    "++/9dDKqsqh0rKsD/wCQ/wDXXuqlxnQypkzoIdbUTcRPtdUjHzE7/wBdWzsnj3dFUS32wyXe/wANMMXS12q5Fa6GPPKZYJlZJl+QYZyCFODqkXCQFSDgg+Wo",
-    "m3ty3jau5aS92Orekr6NuOnmHMH7yOPtKw5EeY/PQbv7M5LRu+xm5be3LQ3RUbu6iOvscCVNLJ5xzRoIyjj0IHqMjV4t23YI2Zq+C1VHLCrFbkiUfPJYn89c",
-    "77Parb3a/tWk7QNvzSbc3WiGmqqujx3sMygZhmU+GeLowVwfCwIKnmLhsTddfcLnWbX3RQxW7ctvjEsiQkmnrYCeFamnJ58BPJlPiRuRzlWYLjqvbtpDeamh",
-    "sRJFNK/tNZhscUUZGI/4nKg/hDasOo3soFxas4vEYRFjHoxP+ug5/e7hFDQ3msm4e5kmcSqOgpoGMSRj0DMsrfINqFZ1lg25QUcxX2p4/aa5mHJqiT9rID+F",
-    "C3P5Kvrpjcq0NRZayNpyKSouVQ1S0OQ4iPeRJFGfvlnLk9EDFmxyBI1EYin9kdV7zh4plQ+GNAfCg+BOficMT10DZqBTW8zOjcKoX4SfEfMZ/EfP4nQ2NTTU",
-    "apI3FM7GSZ/vSMcsf9B8ANSrhKJo1HUGRSfiAc/6aFXGqCTQRZOZGbH0UnQKqlwDz1Wr68bp30rYhCvDOfSKTkW/hIVvkDopcKgRU8kpPJFLfkM6DpN+zkVg",
-    "Dz4CD54AB/nnQQKqpka0uZf38PhlHo6EcX+WfkRoHvKiN6sksFNUNBOrpUU86DJjdGDAgefLIx5gkacuUr2iWSWQGS1uvDM+ctAoGAxHmqjlnrwgZ93JHC4P",
-    "QnjLrNRP9tDxdy3rkdUPXPln0PIIlDcp5gKe5xLT16Eqh4spOvkynzBGDg8/rnXyeoUlhnxDqM8xqDc4o6kvRyHheM97TSAZKqT5eoB5EeYx8DoS887SmOo5",
-    "1MS9QfGFJ6qT76H0PMHkefPQT6yUNnQCtnMTklvAfM/Z+fw09VVwj/ekAfeHT6+n1/PQ6tlDoeYII+h0DVVNn56G1MwAOo9azxEcDHhXoAeY+HxHw0Plrk6S",
-    "4X8X2f8A9fXQKun64Pz0JmkWRSOepFVKCxxj6aGSvzOCeWg0H+gvf7hZO1aaz1EjJa9x0UwgDHCyVNMQfD+IIzgjrgj4a2derVTVN5s93MX++UMrrFIOvdyp",
-    "wyKfwnCNj1RfTWEey22VdX+jxurdNrlMV52XuKnvVulHVcRRiVf7rKASPPgGt/26Z6mgp6iSMxPLErsh6qSAcfTQPMSFJUZOOQzjOq5dYN3XCXuIZLbbKMjD",
-    "SJLJLMfXoqhfoc/EasmloOa7islvslwtXtJeohNHWxSs6gLwlEPAqjAUHhYgDmTzJJ56GVM8qukUpJq6xjJNzyUUAZ5/AcKD4kn11aO0Spp562ioZOALRn2+",
-    "aRv7MAMqfn4yfgnx1R6SoNVWGvcMBNRxuisMFEdmKqfQ8KgkepOgm1DhE5+XQar91k4rnQfOb/8ADU+vqeoz/wD2dArtOUuNu/ZyMC8gZlHhQGM4LHyycAfH",
-    "QN7ilP6rqQDzMZUfXl/roZDMHhaT78kjD/G2nryktcj0kLsuUMrFeoSIGV/zCY/i0IpKk/qynJPMpn65OgdrZBg8+eqPf4Kq0cNVYRAiGUGajl5QuDyPCQMx",
-    "nzGARnljnqz1s+Qeeq7fqhBQztI2EVcsc+Q56AZWzGWOKWj4KaRTxiKXmhz1AZegI9OXQ41EraiKQhZAUkHuZ6g/hOvU8ywRKGYGI+6dCbkFYd+iCeMj9pEO",
-    "fEPvL8R6efzxoG6+r7j/AIrkh5CXHL6+n+Wh1RIgHFE2FPMY6HTlXlY8RSM0ZGQjnP5E8x9dBu9iw6RKYmDHiXGB88dNUM3WpZE4/Q9ND6iWJ8ZHMjGdOV0h",
-    "ZQr9Cw0NnlHdqPTwk6g+yxRAlo3dTnoDoZO4WcrxZyudTZZvCcMdCK4uZY2QFmJ4cKCSc6DYv6AlJT3fY+9rROkcsb3KkaeNxkNGUzgjzzwEa13rBX/h97zp",
-    "bR2o3XbVZMsSX+kX2cs3JqiElgvzKNJ+QGt66BaWlpaDk9/mNXd7kHI4Z6qRpfhDCViVf4pCo/ibVdtdV7TAtV4gKilp5/EOf7RWl5/49WztKt4stHeLmnF3",
-    "E8EThjzEbCrEko+AIYN/CfTVHqzVUy3Kgo41etouGgiR+jSxju0B+B8H0Og83KoPesoP20X8wTootlet7PLjfKeubvYJlmamUK4eGBjkke8p5yHIxy6g6ply",
-    "uKSJLWJIFhxDUgk4AUQsxz6Y4W/LUKq3Lufs/gttZ+rpe0baE8LR1MU1KguVsHCXYLJGBxRFSzLxdQG5rwnQWzs4ShuW5rpbairhjqZrVVwUsTvhpXcBDwZ6",
-    "kBW5Dng56a5rbKsyWsR5zPT5DpnnzZsD+RH01eOyK+7JvFPf4Ka/2Wvppq6IUkFc3d+0Igcrg+9HKpY4dc4YEjI56qV5s8tuXdFVSwT9zYLzGsxkfvJTR1Sc",
-    "SFmGeLgcA8WTnif10ECeqV4w6tlSMg+ug1UIakGGoAaF3CyD8JIz/LX2aYRVPdggwz5eIg8s9So/zH10Huks9NAwmwGkpy4I6Hwkg/UD8wdBcO0HZ01nDV8C",
-    "NJbahfaU4hyRGYK4/wCnLlD6Boj5nHNLhHLA5amfK5yY2PX662NQ/wCzt02vcLZe7hb6VIbhM8D1FRGvAsyLMOTEZUrOylehUkfLLe5NtxUvaBW7Wpb3a3Hs",
-    "8tTbZva0eKqVRxLEJAcBiAyjP2lGccWdBSJqksxBDo33W6HQi4OeIOp4ZF6HGfoR5jU6eoVgcHHqCMEH0I8jobVyDHkfy0ESefvEBIK8+YPloXVTcB4B5tn+",
-    "WvNfWNDJxKqtH6evqPnrxTwVNy716Clnqlp4WqZxFGWMMS44nbHRRkZPQZ0HnvcoMnTm3rmtq3VaLowBWir4KghhkYSRW/00PJ8AwT11Ytj7Qqt3Um4lpYpD",
-    "U2+0zXClx0kMDRmWP4nunZgPgPXQbJ2x2LbIr94X7aN0t0ltuVmqVu22b1a5TTVIoah2dAGHKQwyh0y4JA4PLGtEWGluNFb4qW5XP9ZyxoFNU8KxSSH1YL4c",
-    "/IAfDXPOxuui3Nsjs43hnNdJZmpJ3HVl7te8B+HewKfn89dT0C0tLS0Ea6UNLc7bU26uhWalqomhmjboyMMEfkdcfv1FFF2gywPXexGD2KWtuKqGWOfHBTvI",
-    "Dy8bJECPQHmBgjs04laJlhdUkI8LMvEB9MjOq3c9n0VRtW72iNi09045Kipm5vLMQMO+PIcKjA5BQAMAaDPl+gqqLcnsdyooKVDNHBPDniRXaolTAz1jZSxG",
-    "eZHI+erjbrRa4b/duzy9VVwspttYsu3r1RTd08UM2ZY4C5BXKssgUOCG4GA55Br/AGQW2776k7QtlbxqJkuVqNJBSVksYFREFMjQM332RkI4/tqQc8866vbo",
-    "7hLva1Vt+tcdNX1dtnttxjRu8p52jZZYnjJ95OcxAYAjiII9Q4rdf0erLc+1OagvnsB7xYa+inFG1MLgql++h/ZOERgxUsFXJVuXCOl4teyIdq7mv1JRuxs1",
-    "ztdPbp6WSRpo6WfErwlWfLGPLFArZI40GcYA7VPbqGeKGKWkgdIHEkIKD9mw6Mv3TzPMep1FprLTLHcUqlWpFwkLTK4yCvCEVefkFUfUk6DInbDsWu2hVe0w",
-    "qzbcuLLJQ1PX2GZvEIX9Bn3T0I5dc6Fw2Ko3X2P1d+oYmNftyrkhrYkGW9lkAlDep7uQy/wM3prWQpaavtclDVrFcbZUxcBhq4xJxxn7LE+8PmM/HPPVC7L9",
-    "rW/YnaHvO1Wk1CWmqorfcoopX7zuWZqlHRSeZXwcgcnnjnoOZ9n3aLsa2WSOS43mx2qadaUMsVmWrqVkSigSTibmEHEjdR14jz0Z7Vt1dnd+2nar/Z99UNbd",
-    "9tXamuEUiV1PT1IgZlSeNO74SOKNicAE5TGr/tzs6ullpa0WC51FLaLvNNVVFqhMaihllJLCJZFaN0KkBo3AwQSrgErql707DRfrTFFfUsl3e3wTR0LNQtb6",
-    "uNCmEjdoGdJeEqvCSAfUnJ0HIP0hrPt5N6zXmz7qtFyN4jaRm9pgEgniXi8XcFkZpk6HCEuoyMtz4iaxJz4Gz54IIOtgWLsOTZVmulxoaix2wQtDXLJSQzz1",
-    "a+zFXVFnlYBASrliiAnix0HPn3a32RIu5+0+zWWlJkoKel3VaEQc+5fvEqYR8D4iB6xroM6fq+ouNXHQ0VNJVVNQ3DDDEOJ3c9Ao8yfIflrU/Y7UWu4Wex7i",
-    "p9vW6soLHSVNvr47HEkU8FPNHiaOso5SHLeFn72N3DHOFHMaoUvZ7Hv3srsO8No2+W0bjp6FFkeLIprnNAeEusgwkNR4AeE4LH6Nol2t7y2i/YjQ7iW2RW7t",
-    "Kvbz26tajd6aenCHu6oTqhHGr9Arg/vTj3dBm4wu1FNWxKxpIJli4z6sGKD54Q/lrcX6KXZ0+27jt+mr6MCri29U3K6KwB4JbhLEsMLD1ENK2R6k6oP6P3ZF",
-    "BeexTad2utOphue+aatmV15PRwpLEqH4NISPk2tmWGx0VokrqiAyS1VwqDUVVRK3E8rYCqM+SqoVVUcgB65JCvdim04Nl9ntFtyF+9joaisSJiOaxtVSsq/Q",
-    "ED6auuviIqLwooUZJwB5k5OvugWlpaWgWmK+oNLTPMKeeoYdI4V4mY+gyQPzIGn9LQcy9jrLB2qWndNwihiO5YntVciNkQSqO9pF4vteFJUJ+84xyI1erlSz",
-    "VN6tUqL+ypnlmd/iYygH14yfpquduMdY/ZpcZLYqm6QSU81uz/6paiMwjPll+EfInVm23dYL3YqO606siVMQfgb3o26Mh+KsCp+IOgIaWlpivq4KGnNRUsVj",
-    "BALYzjPmfh8dBXaWAUtJFTKciJQgPrjUWjogl6r7owxJUxQU4B8ki4yD9WkY/lqeXV5GCspIOSAckaR1Q7R1T07nhwQRjB01MWlkLseZ668lkHnpGRMddENV",
-    "lLDWUctJUrxwzLwSL95T1H10Bnjmp963nclPazX109BTWqkp+NYxIkTySSO7NyWPjmC5554CADkaI7p3BZ9r7brtxX2sWkttDEZJ5TzPwVR5sx5AeZOuAbD7",
-    "Z99bw7Q7BYJ7LbbHbNyf7/HVRNI1Ylv754UQEnhViy+8B0JIwTnUV4s/aHR9hnZ7ubblxVJK2zbjqqeitlKWLSJMqTw8T4xFCQzeI5ZuFgo5E64FtGwXftp3",
-    "Bvvfe4alHmoLe9bMkCCPvqmQGOmjUD3UDAEnmcJjmTnWprN2NWq/7g7a9tVtNPBbbzVUL0E8uXeKYQNIJQWJJ4ZJPM5IJHQ6q36OOzD2eVd62puqBKK27woY",
-    "o6O6MvKOuhLxzUjueQdX42QHHEF5Ek4AaX2xtG2Wbs/tezxGHo6CihpVK+EkxgYcHqG4hxZ8jz1YkBVApYsQMZPU6YtvtgoYRXmFqoKBK0IIRm9QDzAPXHl0",
-    "yeupGgWlpaWgWlpaWgWlpaWghXKiiqZIpqkGWGnYTLDwAgyKcq3qSMch68/TFcs077Yks9vuTRQU90VYYwSBwVvCXKZ8+NVYj8SH7w1cNc57erFPuWy7estI",
-    "JRPLuOgmEkRIaJIpDLJICPdwiNz9SB56C0Xq1XeOkml2xco6StJaRYq1DNTSOxyeIZDrnp4WAGeh6aD2i7b0klqaG+bbpJZEy6SU0pjSRM8scfEOIDGRxY9D",
-    "qb2cX2tutjp6e9d2t4ip42qCgwswIx3qjyBIYEfZYEdMEm7zTJUUuWMishyrRyMjL8iCNBVKy/2q3MRc5Y7VJjiYVQRcAfiUkfz1Pp6qCqjLU1TTTAdSjK2P",
-    "njpqHNZKGpn7yvgiuBAwDV08UjD+PgDfmdC9x27Ythtb3S6bfs6xhgvEKCIu7cz1IHQAnJIAAJJGgsBSQnpH/wBsaB743FYdnbbqL/ua6U9vt8PIu0YLSN5R",
-    "xr1dz5AfM4HPU4y7jqUHs9rt1sjPutXVRmkx5HuoeX/3Ncx332I7c3NVy7l7R9z7m3JLTIe6pYpI6SmiBPKOGFASCxKr72SSMk9dBxbc1/3n21bdrb7ZLRTC",
-    "0w3mGhs1mlpY6hnHCxnqZMqSzKDEpKjC95gc+vR+zne8m697Vdgl21YLDR2Wm/Va10lNEKyKNFB7tJDhFwRlkzjmcYI12PYmxbX2ednkdh27SwWipqAzzzIx",
-    "kMBYlpG43JLCNSQueRIGep1wrayUfZtvBbJSWqpuAp6yrnjFXUrLw99CxRZmIyZAAHkwPD3ka8yc6Dv1osVoZY1t26YpjVEuphmVu+KjhJGG8WAuOXTGjB2r",
-    "FJTvTT1ffwSfvIpIlZH555qcg8/XWZLzFBcb1VXurpaQXKpdXkqIIFhcFfd4SuCvD5EHPmSTz1GuO7dy00C0K7u3NWS8P7OA3R1bGeruoDBfixJ8hk6DWUFn",
-    "jhUL7TJgYA6gD0HXUG8X/bG3wTedzW2gwM4qaxEJ+QLZOsV1dtSrqPbL7V1N3rCQweoqJWjj9AiMxx8zkn11EqFpqbJp6aJD5cCBT+eg2RQ9rXZhUVQpot8W",
-    "USE4He1Xdgn4FsA/nq8QTRTwpNBIksTqGR0YFWB6EEdRr86akzzZaorG4T/ZRHhX6nq38vlqxdl3aXuXszrV/UlQKyzPJxVVnqpT3LZ6tC3PuX+Q4T5jz0G9",
-    "9LS0tAtLUe5VkNvt1TX1JIhpomlkIGSFUEnA8+Q1T6S+Xa+Xr9U1Rq9s8cYeJGpgZakYyypM2Y+JR7yhSR1BIBOgtV4vFstEKy3Kugplc4QO3ic+ir1Y/AAn",
-    "Qo3m83FgLNYpIoSce13MmBcZ6rEAZG+TBPnpumhsdnrnS10Elxu5GJZAxmn6f2kznwD4Ej4DUyeOsleL9ZTIodwfZoCeADPPiY4L/wAh8DoKrs6KafZ9oq4Z",
-    "YxX0zVBhmwVRv28gZD1PdsAOWTjCnmVGilP2h7Snp6mC5XmhstwpRiroblUpBNAfiGIDL6OuVYYIOo/ZvF/5Z2WfHvxtL9HdmH+Y163TU26itZuVxtkVxNMy",
-    "LTxGBJJGldwiIhceElmAz5dfLQVPcPapSBHp9ibYve/Lg2eA2ynZKJD5cdU4Ef8Ah4vprm+yr9vjtAG5a/ewoaWGC4jbtBa6IK8EE0mBUNxgnvHEXGuckAg4",
-    "xnXa5qfdl2BjuV1gs1IRwmmthLykehnYDH8CqfjoPS7YsVhuu1dt7ft60Vvt6T1vdK7MPCOFWOScuzyMSx5nHM8hoLnEojVY1HJQFHyHLTNDDHeL8AcPSWpw",
-    "7+jVJGVH8CnP951810PvMtbwsI14E41hgiB8dVK3JQSPdTPM45kBjyA52K00MNrt9LZYZOOQqXmkxgvk5dz6cTH+fw0Ajta3NDtXYlZeVpFrK08FPbaQnHtV",
-    "VI4WGP8AulypP4QSeQ1l7a1E0VPJdKqrNdUVJciqbrPxOXln+c0pZ/7giH2ddF/SMu3683lQ7bidvZLdG7ScJwA7rwyyfNYnEKn71RIeseud3i5srihoUj9o",
-    "ZAQMeCBOgZgPLyC+eMdASLA1eLk4mNHRcL1bLxHi92FT9t/h6Dq3yyQJUQ0YZQ7PI54pJXOXlb1P+gHIDkNfKmeC2UUxR+JvfkeRvFK55cTEdSeQAHwAHTVd",
-    "kmdqvvJF4qvhw7HpCp58P948uX5/GCbdquXmIAC7cgT0X4n+nnoRVTkDm5JxzPrr7WVWAQDoPVVBOeegVZUYB56EVdSefPlpVlQeehNROSeug/VzS0tNVdRT",
-    "0lNJU1U8UEEalpJJHCqgHmSeQGgCb8lH6mhoQfHcK2npAPVWkBf/AOgOfpoNa7ZNvJKe8XecQW3vVqKa2074dZFOQ08g58anlwLgKQcltM1G4KPcm9rZR27v",
-    "5KW2081xedoyscjMvcxFM82H7SQhscJ4eROvN5jq7DPV7ps0ioEjaa50bnEVSijJkH3ZQB1+0Bg88aC3S1NFaoloqKl45cZSmp1APzPko/ExH10BuCyVEctz",
-    "u84dIInmFHCT3KhFLeM8jIeXnhfw+eiuzdy2bdtkS62eoSaGVRxge8p9GHUHy58+RBwQRoBuYtVSU22KVsVV0lKTEdY6RCDO/wBQVjH4pR6HQG9mUBpOz+zW",
-    "9l4XhtsCEejCNc/z1U91XCl/2y2/aqqpigpqXju1Wzt1KAx00YA5sWkd3AAP7nVmvm8KGjrZLPaoWvF4jGXpKZgFpxjPFPL7sK/3vEfsq2qVDuvbeyrTW7r3",
-    "XeaZnqWMlVeCAkUnCMJT0i+/KijwgICD4mJJJ0FmapuFWrtRUwoaVFLNV3EGMBQMlhFkNjHPLlBqm9lW/LHvnee6Bt+tkuVFYqemoTcGChaqV3ld2jAAAQcI",
-    "UHz8uWCcy/pH9v1y3lt2Wz2mGe02S584KdmxUT06tzmmIPIORhYxywrE8WVxfv0J41tNr3TtqgCJfGNv71yclZpFmZyR6QoQD+IEeY0GnbPGlbeJblIQKS38",
-    "cMBbo0vSWT5KPAD/AO566atN8gbaNZvOqAp6eaJ6lHl5BKVOLu2b0BUGQ/3jqLvmhucu1m2ltQLDUTQrA074K08THhLtn3jjiOOrEY886zPft5bnvEdV2cVt",
-    "dR1dhs8jUdTPTIVFwWKZvez9liEQgcj3MvkRoIlRuOS8T1l6p6aolqrpJ3qPLGVihi5mJWY44j4mdgucvIw0NlkhoaaT9txE5kqJ5Dgu2ObMfLl0HQDAGoYq",
-    "wZpamnMnsxAjhUyMwk5+8OInA8hjy5+Y0FulaaicRxsrLxHu1IyHdTzY/gU/m2NB9qppamqDqSh95OIfuQf7QjzkI90H3R9cx55EhiEcfJRnqcknzJPmT66b",
-    "kkSBCodmYklnY+J2PUnQurqsk5Og81k7knhYfXQipqXyQca9VdUOeDoRU1AOeeg9VNTk4J0OmmGdN1MpLEg6hTSEdToj9XarcL1F4qbLY6QVtZSFRVzSNwU9",
-    "KzLxKrNzLOVIbgUE4IJK5GQF8pZLnd1t0cq3m7RkPJNPHmhtQ6h+691pcHKqxZuhJVes7Y0D2trxBWTJJPBPF7VMOQklMCSyyfVpG+QAHlqqLtam3EafdFwu",
-    "Vyt9ZXIlURZ5PYHCsAVSSSPxyYXhBLHy8umip9NUWzb96vck0800gaCigXiElTVukZmlc5wD4pwGY8KLwgZUADQDfc123BtKvprXVQVV2q6apSlo7e4nSiVI",
-    "iXkYj97P4kRcgKHkXhHIsbXDTWegNXPHBBE0572qqJfE8hUDxOzZJwFB9OWeuntr0sstmuO7qmPup7jAXhRlw8dKisYVP4iCZD8Xx9kaDG3ZR240fZPtwbZv",
-    "dnudxutPIZhPS1IppKZ5DxyQycanjIY+IMCA2eWQSS1f+kbO14bdl1sdbWUNzpYqIfqq5ilKrE7uYJH7svGxMnEwQrx4Ug8PIc07ZoqHcvavuu1q0cN7jukv",
-    "scznArOgMDk9HBB4GPXmp+zid+id2ZV+++0CpguMEibctyg3pJI+U3i8FPzHJmZeowVCsQQcaCz339IrcO5aQ2TaVks2x9sUgM1UyoKhgPvMCAsjk9EKnibq",
-    "eRI5ZXXWt7R9+m43iW5XGGCIZR5mnq6lFICRLjrJIxC+EALnkAq6/Reh2hsaxURlp9r7attLTplpBb4UVFA6livkPMnXuJaeopZaxaSOzWSJC7yJTiGepQD0",
-    "UBo4z6e+34QeYZE7M/0ct0bs3DDuXf0y2WGepHc22BVeofgxhMHKRRIoAOeIgALw51rrs62/tzbdvqrtarbDRUC94tMyrmWZS2ZJmc+J3lcA5J5hY/lr49PU",
-    "VHdUfB7HW3NO67tMD2ChTHGoxyDYIUkfbceSDR+SSGor47dTxBaO3KjuqjC95j9nGB6KMOf4NBE3Veotn7GvG5a8oJ4YHqpQTnx4ARPjjwqB5/M6xXPVVFY9",
-    "RDUlhLUSGe6SqcZdufcLj0GAcdBnzbXWf0qt8S3DcNJsS2ygpQFK25MOaicjMKN6hAe8I82aL0OuOSzJBSiOMYVQeZOST1JJ8yTzJ9Tqhi9V/hMakpGo8XAO",
-    "YHQKvxPQaGLIYlZ5MCRwAVHRFHRB8B/M5Oo7zGSVpnI7tCSpP2m82+QHIfU6GVNe03/Cr3g/5jHCD/U/T89QS6yq5kk6CVlcGyEPF8un56brJGI/avx/DGF/",
-    "L+uhdTPqK91FSTnnqDLPk9dMzzfHUR5CSOflpEOyyE556iTSZHM6+SPgddRpHOqP/9k="
-})
-function MVPUI.getAnimeAsset()
-    if MVPUI._animeAsset then return MVPUI._animeAsset end
-    local loader = getcustomasset or getsynasset
-    if type(loader) ~= "function" or type(writefile) ~= "function" then return nil end
-    local exists = false
-    if type(isfile) == "function" then
-        local ok, r = pcall(isfile, MVPUI.ANIME_FILE)
-        exists = ok and r == true
-    end
-    if not exists then
-        local alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-        local map = {}
-        for i = 1, 64 do map[alphabet:byte(i)] = i - 1 end
-        local out, buf, bits = {}, 0, 0
-        local src = MVPUI.ANIME_B64
-        for i = 1, #src do
-            local v = map[src:byte(i)]
-            if v then
-                buf = buf * 64 + v
-                bits = bits + 6
-                if bits >= 8 then
-                    bits = bits - 8
-                    local div = 2 ^ bits
-                    out[#out + 1] = string.char(math.floor(buf / div))
-                    buf = buf % div
-                end
-            end
-        end
-        if not pcall(writefile, MVPUI.ANIME_FILE, table.concat(out)) then return nil end
-    end
-    local ok, asset = pcall(loader, MVPUI.ANIME_FILE)
-    if ok and type(asset) == "string" and asset ~= "" then
-        MVPUI._animeAsset = asset
-        return asset
-    end
-    return nil
-end
-function MVPUI.pumpkin(parent, position, size, z)
-    -- (nama fungsi lama dipertahankan) sekarang menampilkan foto Sasuke seperti di intro
-    local root = MVPUI.new("Frame", parent, {Name = "Pumpkin", Size = UDim2.fromOffset(size, size),
-        Position = position, BackgroundColor3 = Color3.fromRGB(0, 0, 0), BackgroundTransparency = 0,
-        BorderSizePixel = 0, ZIndex = z, Active = false})
-    MVPUI.round(root, math.floor(size * 0.22))
-    return root
-end
-function MVPUI.web(parent, position, size, z)
-    local root = MVPUI.new("Frame", parent, {Name = "Web", Position = position,
-        Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, ZIndex = z})
-    local function line(x1, y1, x2, y2)
-        local dx, dy = x2 - x1, y2 - y1
-        MVPUI.new("Frame", root, {Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy), 1),
-            Position = UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2), AnchorPoint = Vector2.new(0.5, 0.5),
-            Rotation = math.deg(math.atan2(dy, dx)), BackgroundColor3 = Color3.fromRGB(220, 174, 128),
-            BackgroundTransparency = 0.84, BorderSizePixel = 0, ZIndex = z})
-    end
-    for i = 0, 4 do
-        local a = math.pi * i / 8
-        line(0, 0, math.cos(a) * size, math.sin(a) * size)
-    end
-    for ring = 1, 3 do
-        local r = size * ring / 3
-        for i = 0, 3 do
-            local a, b = math.pi * i / 8, math.pi * (i + 1) / 8
-            line(math.cos(a) * r, math.sin(a) * r, math.cos(b) * r, math.sin(b) * r)
-        end
-    end
-    return root
-end
-function MVPUI.sectionIcon(parent, name, position, size, color, z)
-    local root = MVPUI.new("Frame", parent, {Name = "SectionIcon", Position = position,
-        Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, ZIndex = z})
-    local function line(x1, y1, x2, y2, thickness)
-        local dx, dy = x2 - x1, y2 - y1
-        local ink = MVPUI.new("Frame", root, {Name = "IconInk", AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromScale((x1 + x2) / 2, (y1 + y2) / 2),
-            Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy) * size, thickness or 1.6),
-            BackgroundColor3 = color, BorderSizePixel = 0, Rotation = math.deg(math.atan2(dy, dx)), ZIndex = z})
-        MVPUI.round(ink, 2)
-    end
-    local function box(x, y, w, h, radius, solid)
-        local object = MVPUI.new("Frame", root, {Name = "IconInk", Position = UDim2.fromScale(x, y),
-            Size = UDim2.fromScale(w, h), BackgroundColor3 = color, BackgroundTransparency = solid and 0 or 1,
-            BorderSizePixel = 0, ZIndex = z})
-        MVPUI.round(object, radius)
-        if not solid then MVPUI.stroke(object, color, 0, 1.4) end
-        return object
-    end
-    if name == "Speed" then
-        line(0.18, 0.22, 0.44, 0.5); line(0.44, 0.5, 0.18, 0.78)
-        line(0.52, 0.22, 0.79, 0.5); line(0.79, 0.5, 0.52, 0.78)
-    elseif name == "Custom" then
-        line(0.5, 0.1, 0.83, 0.24); line(0.83, 0.24, 0.78, 0.62)
-        line(0.78, 0.62, 0.5, 0.88); line(0.5, 0.88, 0.22, 0.62)
-        line(0.22, 0.62, 0.17, 0.24); line(0.17, 0.24, 0.5, 0.1)
-        line(0.36, 0.47, 0.47, 0.58); line(0.47, 0.58, 0.66, 0.37)
-    elseif name == "Visual" then
-        box(0.15, 0.15, 0.27, 0.27, 2, false)
-        box(0.58, 0.15, 0.27, 0.27, 2, true)
-        box(0.15, 0.58, 0.27, 0.27, 2, true)
-        box(0.58, 0.58, 0.27, 0.27, 2, false)
-    elseif name == "Settings" then
-        line(0.5, 0.13, 0.82, 0.3); line(0.82, 0.3, 0.82, 0.77)
-        line(0.82, 0.77, 0.18, 0.77); line(0.18, 0.77, 0.18, 0.3)
-        line(0.18, 0.3, 0.5, 0.13); line(0.18, 0.3, 0.82, 0.3)
-        line(0.5, 0.39, 0.5, 0.67); line(0.37, 0.54, 0.5, 0.67); line(0.63, 0.54, 0.5, 0.67)
-    elseif name == "Keybinds" then
-        box(0.08, 0.22, 0.84, 0.56, 3, false)
-        box(0.2, 0.37, 0.12, 0.12, 1, true)
-        box(0.44, 0.37, 0.12, 0.12, 1, true)
-        box(0.68, 0.37, 0.12, 0.12, 1, true)
-        line(0.29, 0.64, 0.71, 0.64)
-    end
-    return root
-end
-function MVPUI.colorSectionIcon(root, color)
-    if not root then return end
-    for _, object in ipairs(root:GetDescendants()) do
-        if object:IsA("Frame") and object.Name == "IconInk" then object.BackgroundColor3 = color end
-        if object:IsA("UIStroke") then object.Color = color end
-    end
-end
-
-function MVPUI.fit()
-    if not mainUIScale or not main or not main.Parent then return end
-    local cam = Workspace.CurrentCamera
-    if not cam then return end
-    local viewport = cam.ViewportSize
-    local width = 390
-    local scale = math.max(0.25, math.min(uiScaleValue / 100 * 0.85, (viewport.X - 24) / width, (viewport.Y - 24) / 430))
-    local height = math.min(704, math.floor((viewport.Y - 24) / scale))
-    mainUIScale.Scale = scale
-    MVPUI.width, MVPUI.height = width, height
-    main.Size = UDim2.fromOffset(width, height)
-    local size = Vector2.new(width * mainUIScale.Scale, height * mainUIScale.Scale)
-    local point = main.AbsolutePosition
-    main.Position = UDim2.fromOffset(_clamp(point.X, 8, math.max(8, viewport.X - size.X - 8)),
-        _clamp(point.Y, 8, math.max(8, viewport.Y - size.Y - 8)))
-    if pbFrame and pbFrame.Parent and MVPUI.hudScale then
-        local compact = viewport.X < 600 or viewport.X < viewport.Y * 1.18
-        local right = main.Position.X.Offset + size.X + 14
-        local room = viewport.X - right - 12
-        local baseHudScale = compact and math.min(1, (viewport.X - 24) / 300) or math.clamp(room / 300, 0.65, 1)
-        -- La escala base se calcula una sola vez: mover/redimensionar el panel no debe alterar el HUD.
-        if MVPUI.hudBaseScale == nil then MVPUI.hudBaseScale = baseHudScale end
-        baseHudScale = MVPUI.hudBaseScale
-        -- Steal Bar Size controla la escala directa (como Button Scale)
-        local hudScale = math.clamp(tonumber(stealHudScale) or 1, 0.5, 2.0)
-        MVPUI.hudScale.Scale = hudScale
-        local hudWidth, hudHeight = 280 * hudScale, 44 * hudScale
-        if not savedProgressBarPos and not MVPUI.hudPlaced then
-            MVPUI.hudPlaced = true
-            if compact then
-                pbFrame.Position = UDim2.fromOffset((viewport.X - hudWidth) / 2,
-                    math.min(viewport.Y - hudHeight - 12, main.Position.Y.Offset + size.Y + 14))
-            else
-                pbFrame.Position = UDim2.fromOffset(viewport.X - hudWidth - 12, 16)
-            end
-        end
-        -- Si hay posición guardada/elegida por el usuario, el HUD NO se toca.
-    end
-
-end
-function MVPUI.effectsLoop(root)
-    local state = MVPUI
-    if state.effectConn then state.effectConn:Disconnect() end
-    local accumulator, elapsed = 0, 0
-    local connection
-    connection = RunService.Heartbeat:Connect(function(dt)
-        if not root.Parent or _mySession ~= _G.VisibleHubSession then
-            connection:Disconnect()
-            if state.effectConn == connection then state.effectConn = nil end
-            return
-        end
-        accumulator = accumulator + dt
-        elapsed = elapsed + dt
-        if accumulator < 1 / 24 then return end
-        accumulator = 0
-        local panel = root:FindFirstChild("Main")
-        if not state.effects or not panel or not panel.Visible then return end
-        for i, item in ipairs(state.animated) do
-            if item.object.Parent then
-                item.object.Position = item.position + UDim2.fromOffset(math.sin(elapsed * 0.6 + i) * (item.x or 0),
-                    math.sin(elapsed * 1.1 + i) * (item.y or 4))
-                if item.rotate then item.object.Rotation = math.sin(elapsed * 0.7 + i) * item.rotate end
-            end
-        end
-        if state.titleGradient and state.titleGradient.Parent then
-            state.titleGradient.Offset = Vector2.new(math.sin(elapsed * 0.45) * 0.28, 0)
-        end
-    end)
-    state.effectConn = connection
-    root.Destroying:Connect(function()
-        connection:Disconnect()
-        if state.effectConn == connection then state.effectConn = nil end
-        for _, tween in pairs(state.tweens) do pcall(function() tween:Cancel() end) end
-        if state.backgroundTween then pcall(function() state.backgroundTween:Cancel() end) end
-        state.animated, state.cards, state.tweens = {}, {}, {}
-    end)
-end
-
-function paintFloatingBtn(button, active)
-    if not button or not button.Parent then return end
-    active = active == true
-    local idle = Color3.fromRGB(3, 5, 9)
-    local selected = Color3.fromRGB(0, 112, 255)
-    button.BackgroundColor3 = active and selected or idle
-    button.BackgroundTransparency = 0
-
-    local grad = button:FindFirstChild("BtnGrad")
-    if grad and grad:IsA("UIGradient") then
-        grad.Rotation = 90
-        grad.Enabled = true
-        grad.Color = active and ColorSequence.new(
-            Color3.fromRGB(65, 165, 255), Color3.fromRGB(0, 75, 220)
-        ) or ColorSequence.new(
-            Color3.fromRGB(48, 52, 62), Color3.fromRGB(0, 0, 0)
-        )
-    end
-
-    local stroke = button:FindFirstChild("NINEButtonStroke") or button:FindFirstChild("BtnStroke") or button:FindFirstChildOfClass("UIStroke")
-    if stroke then
-        stroke.Color = active and Color3.fromRGB(125, 205, 255) or Color3.fromRGB(0, 112, 255)
-        stroke.Transparency = active and 0 or 0.08
-        stroke.Thickness = active and 2.6 or 1.8
-    end
-
-    local label = button:FindFirstChild("TextLabel")
-    if label then
-        label.TextColor3 = Color3.fromRGB(255, 255, 255)
-        label.TextStrokeTransparency = 1
-    end
-
-    -- No indicators or arrows are shown when a button is active.
-    local glyph = button:FindFirstChild("Glyph")
-    if glyph then glyph:Destroy() end
-
-    for _, dot in ipairs(button:GetChildren()) do
-        if dot:IsA("Frame") and (dot.Name:match("^LeftDot") or dot.Name:match("^RightDot") or dot.Name:match("^CornerDot")) then
-            dot.BackgroundColor3 = active and Color3.fromRGB(165, 220, 255) or Color3.fromRGB(190, 198, 210)
-            dot.BackgroundTransparency = 0
-        end
-    end
-
-    pcall(function()
-        TS:Create(button, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-            BackgroundColor3 = active and selected or idle
-        }):Play()
-    end)
-end
-function applyFloatingButtonShapeTo(button)
-    if not button then return end
-    local spec0 = visibleBtnStyleSpec()
-    local radius = spec0.radius
-    if button:IsA("TextButton") then
-        button.Size = UDim2.fromOffset(spec0.w or 68, spec0.h or 68)
-    end
-    local corner = button:FindFirstChildOfClass("UICorner") or Instance.new("UICorner", button)
-    corner.CornerRadius = UDim.new(0, spec0.radius or 16)
-    for _, childName in ipairs({"StealBgImage", "ActiveTint"}) do
-        local child = button:FindFirstChild(childName)
-        if child then
-            local childCorner = child:FindFirstChildOfClass("UICorner") or Instance.new("UICorner", child)
-            childCorner.CornerRadius = UDim.new(0, radius)
-        end
-    end
-end
-
-function applyFloatingButtonShape()
-    if not MobilePanel then return end
-    for _, button in ipairs(MobilePanel:GetChildren()) do
-        if button:IsA("TextButton") then
-            applyFloatingButtonShapeTo(button)
-            pcall(paintFloatingBtn, button, button:GetAttribute("MobActive") == true)
-        end
-    end
-end
-
--- Rejilla de 3 columnas del estilo 3 (igual que la imagen de referencia)
-function arrangeStyle3Buttons()
-    if not MobilePanel then return end
-    local layout = {
-        AutoBat = {0, 0}, TpDown = {0, 1}, Lagger1 = {0, 2},
-        Carry = {1, 0}, DropBR = {1, 1}, Lagger2 = {1, 2},
-        AutoRight = {2, 0}, AutoLeft = {2, 1}, InstantReset = {2, 2},
-    }
-    local cam = Workspace.CurrentCamera
-    local vp = cam and cam.ViewportSize or Vector2.new(844, 390)
-    local sp = visibleBtnStyleSpec()
-    local cw, ch = (sp.w + 8) * floatingButtonScale, (sp.h + 8) * floatingButtonScale
-    local startX = math.max(8, vp.X - cw * 3 - 12)
-    local startY = math.max(70, vp.Y - ch * 4 - 40)
-    savedButtonPositions = savedButtonPositions or {}
-    for _, btn in ipairs(MobilePanel:GetChildren()) do
-        local cell = btn:IsA("TextButton") and layout[btn.Name]
-        if cell then
-            local x = startX + cell[1] * cw
-            local y = startY + cell[2] * ch + (cell[1] == 1 and 0 or 0)
-            btn.Position = UDim2.fromOffset(x, y)
-            savedButtonPositions[btn.Name] = {X = x, Y = y}
-        end
-    end
-    pcall(saveAllSettings)
-end
-
-function setFloatingButtonStyle(id)
-    id = tonumber(id)
-    if id == 3 or id == 5 then id = 1 end
-    if id ~= 1 and id ~= 2 then id = 1 end
-    floatingButtonStyle = id
-    applyFloatingButtonShape()
-    pcall(saveAllSettings)
-end
-
-function setFloatingButtonShape(shape)
-    if not FLOATING_BUTTON_SHAPE_LABELS[shape] then shape = "rounded" end
-    floatingButtonShape = shape
-    applyFloatingButtonShape()
-end
-
-function applyFloatingButtonScale()
-    for _, uiScale in ipairs(_floatingUIScales) do
-        if uiScale and uiScale.Parent then
-            uiScale.Scale = floatingButtonScale
-            -- (sin clamp: los botones pueden quedar fuera de la pantalla)
-        end
-    end
-end
-
-local function drag(f, dragZoneHeight)
-    local dn, ds, sp, di = false, nil, nil, nil
-    local endConn = nil
-    local zone = dragZoneHeight or 99999
-    local function stopDrag()
-        local wasDragging = dn
-        dn = false
-        di = nil
-        if endConn then
-            endConn:Disconnect()
-            endConn = nil
-        end
-        if wasDragging then
-            if f == pbFrame then
-                local p = f.Position
-                savedProgressBarPos = {XScale = p.X.Scale, XOffset = p.X.Offset, YScale = p.Y.Scale, YOffset = p.Y.Offset}
-            end
-            task.defer(function() pcall(saveAllSettings) end)
-        end
-    end
-    f.InputBegan:Connect(function(i)
-        if uiLocked then return end
-        if _isDraggingButton then return end
-        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-            local framePos = f.AbsolutePosition
-            if i.Position.Y > framePos.Y + zone then return end
-            dn = true; ds = i.Position; sp = f.Position
-            if endConn then endConn:Disconnect() end
-            endConn = i.Changed:Connect(function()
-                if i.UserInputState == Enum.UserInputState.End then stopDrag() end
-            end)
-        end
-    end)
-    f.InputEnded:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-            stopDrag()
-        end
-    end)
-    UIS.InputEnded:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-            stopDrag()
-        end
-    end)
-    f.InputChanged:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch then di = i end
-    end)
-    UIS.InputChanged:Connect(function(i)
-        if i == di and dn then
-            if uiLocked then stopDrag(); return end
-            if _isDraggingButton then return end
-            if not ds or not sp then return end
-            local nX = sp.X.Offset + (i.Position.X - ds.X)
-            local nY = sp.Y.Offset + (i.Position.Y - ds.Y)
-            f.Position = UDim2.new(sp.X.Scale, nX, sp.Y.Scale, nY)
-        end
-    end)
-end
-
-_G.__VisibleHubSpeedEngine = _G.__VisibleHubSpeedEngine or {}
-do
-    local function blocked(hum)
-        return not hum or hum.Health <= 0 or _isRagdollState(hum) or autoBatEnabled
-            or autoLeftEnabled or autoRightEnabled or dropActive or _G.IsDropping
-            or TPBatState.enabled or (_G.__VisibleHubIsBatV2 and _G.__VisibleHubIsBatV2())
-            or ((_G.__VisibleAimbotIsOn and _G.__VisibleAimbotIsOn()) or (_G.__VisibleLagIsOn and _G.__VisibleLagIsOn()))
-    end
-    local function applyNow()
-        local char = LP.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        local root = char and char:FindFirstChild("HumanoidRootPart")
-        if not root or blocked(hum) then lastMoveDir = _V3zero; return end
-        if useVenixCarryEngine then return end
-        if _s2VelState.root ~= root then _hookVelHRP(_setupVelChecked(char)) end
-        local direction = hum.MoveDirection
-        if direction.Magnitude > 0 then lastMoveDir = direction
-        else
-            direction = nil
-            if lastMoveDir.Magnitude > 0 then
-                for key in pairs(MOVE_KEYS) do
-                    if UIS:IsKeyDown(key) then direction = lastMoveDir; break end
-                end
-            end
-        end
-        _applyVelocitySpeed(direction, getActiveMoveSpeed(), root)
-    end
-    local function stop()
-        if _G.__VisibleHubSpeedEngine.conn then _G.__VisibleHubSpeedEngine.conn:Disconnect(); _G.__VisibleHubSpeedEngine.conn = nil end
-        MVPVenixCarry:stop()
-        lastMoveDir = _V3zero
-    end
-    local function start()
-        stop()
-        if useVenixCarryEngine then MVPVenixCarry:start() end
-        _G.__VisibleHubSpeedEngine.conn = RunService.RenderStepped:Connect(function()
-            if _mySession ~= _G.VisibleHubSession then stop(); return end
-            applyNow()
-        end)
-    end
-    _G.__VisibleHubRefreshSpeedEngine = start
-    _G.__VisibleHubStopSpeedEngine = stop
-    _G.__VisibleHubApplySpeedNow = applyNow
-    pcall(start)
-    LP.CharacterRemoving:Connect(function() stop(); _s2VelState.root = nil end)
-    LP.CharacterAdded:Connect(function(char)
-        task.wait(0.5)
-        if _mySession ~= _G.VisibleHubSession then return end
-        _hookVelHRP(_setupVelChecked(char))
-        start()
-    end)
-end
-
-function setupMovementAndIndicators(char)
-    if steppedConn then steppedConn:Disconnect(); steppedConn = nil end
-    if movementLoop then movementLoop:Disconnect(); movementLoop = nil end
-
-    local ccAcc = 0
-    steppedConn = RunService.Heartbeat:Connect(function(dt)
-        ccAcc = ccAcc + dt
-        if ccAcc < 0.05 then return end
-        ccAcc = 0
-        local plist = _GetPlayersCached()
-        for i = 1, #plist do
-            local p = plist[i]
-            if p ~= LP then
-                local ch = p.Character
-                if ch then
-                    local parts = ch:GetChildren()
-                    for j = 1, #parts do
-                        local part = parts[j]
-                        if part:IsA("BasePart") and part.CanCollide then
-                            part.CanCollide = false
-                        end
-                    end
-                end
-            end
-        end
-    end)
-
-    local frameCount, lastStats, statAccumulator = 0, _tick(), 0
-    movementLoop = RunService.RenderStepped:Connect(function(dt)
-        frameCount = frameCount + 1
-        statAccumulator = statAccumulator + dt
-        if statAccumulator >= 0.5 then
-            local now = _tick()
-            local fps = _floor(frameCount / math.max(now - lastStats, 0.01) + 0.5)
-            frameCount, statAccumulator, lastStats = 0, 0, now
-            local ping
-            pcall(function() ping = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() end)
-            if type(ping) ~= "number" then pcall(function() ping = LP:GetNetworkPing() * 1000 end) end
-            local pingText = type(ping) == "number" and tostring(_floor(ping + 0.5)) or "--"
-            local statsText = tostring(fps) .. " FPS  ·  PING: " .. pingText .. " MS"
-            if MVPUI.footerStats and MVPUI.footerStats.Parent then MVPUI.footerStats.Text = statsText end
-        end
-        local char2 = LP.Character
-        if not char2 then return end
-        local hum = char2:FindFirstChildOfClass("Humanoid")
-        local hrp = char2:FindFirstChild("HumanoidRootPart")
-        if not hum or not hrp then return end
-        if not autoBatEnabled and not autoLeftEnabled and not autoRightEnabled then
-            if _isRagdollState(hum) then
-                lastMoveDir = _V3zero
-            else
-                local md = hum.MoveDirection
-                if md.Magnitude > 0 then
-                    lastMoveDir = md
-                end
-            end
-        end
-    end)
-    pcall(setupSpeedIndicator, char)
-    pcall(startEnemySpeed)
-end
-
-function toggleLockUI(state)
-    if state == nil then uiLocked = not uiLocked else uiLocked = state end
-    if setLockUIVisual then setLockUIVisual(uiLocked) end
-end
-
-function disableAllAimbots()
-    if autoBatEnabled then
-        disableAutoBat()
-        if autoBatSetVisual then autoBatSetVisual(false) end
-        if mobSetAutoBat then mobSetAutoBat(false) end
-    end
-end
-
-function stopAllBackgroundTasks()
-    if movementLoop then movementLoop:Disconnect(); movementLoop = nil end
-    if steppedConn then steppedConn:Disconnect(); steppedConn = nil end
-    stopEnemySpeed()
-    if stretchEnabled then disableStretch() end
-    if stretchConn then stretchConn:Disconnect(); stretchConn = nil end
-    if stretchFovConn then stretchFovConn:Disconnect(); stretchFovConn = nil end
-    if AntiRagdollV1.isRunning() then AntiRagdollV1.stop() end
-    if AntiRagdollV2.Enabled then stopAntiRagdollV2() end
-    if antiDieEnabled then AntiDieModule.stop() end
-    if antiBatEnabled then stopAntiBat() end
-    if antiFlingEnabled then stopAntiFling() end
-    if stopAutoTPDown then stopAutoTPDown() end
-    stopBatCounter()
-    if stopBatCounterV2 then stopBatCounterV2() end
-    stopMedusaCounter()
-    disableAutoBat()
-    stopAutoLeft()
-    stopAutoRight()
-    if _G.__VisibleHubStopBatV2 then pcall(_G.__VisibleHubStopBatV2) end
-    if _G.__VisibleLagStop then pcall(_G.__VisibleLagStop) end
-    if TPBatState and TPBatState.enabled and tpBatSetEnabled then pcall(tpBatSetEnabled, false) end
-    if unwalkEnabled then stopUnwalk() end
-    if antiLagEnabled then disableAntiLag() end
-    if espEnabled then toggleESP(false) end
-    if espLineEnabled then stopESPLine() end
-    if dropActive then stopDropBrainrot() end
-    if bodyLockEnabled then stopBodyLock() end
-    _blSuppressCount = 0
-    _blWasEnabled = false
-    if _blRestoreTimer then pcall(task.cancel, _blRestoreTimer); _blRestoreTimer = nil end
-    if _bodyLockConn then _bodyLockConn:Disconnect(); _bodyLockConn = nil end
-    for _, t in ipairs(dropConnections) do
-        if type(t) == "thread" then pcall(task.cancel, t)
-        elseif type(t) == "RBXScriptConnection" then pcall(t.Disconnect, t) end
-    end
-    dropConnections = {}
-    dropActive = false
-    alPhase = 1
-    arPhase = 1
-    lastDropTime = 0
-    medusaDebounce = false
-    medusaLastUsed = 0
-    if _G.__VisibleHubStopSpeedEngine then pcall(_G.__VisibleHubStopSpeedEngine) end
-end
-
-local _visibleHubSaveState = {
-    lastAt = 0,
-    queued = false,
-    writing = false,
-    dirty = false,
-    revision = 0,
-    retryCount = 0,
-}
-local function resolveVisibleHubFileApi()
-    local env = (type(getgenv) == "function" and getgenv()) or _G
-    local synApi = rawget(env, "syn") or rawget(_G, "syn")
-    local readCandidates = {rawget(env, "readfile"), synApi and synApi.readfile, rawget(_G, "readfile")}
-    local writeCandidates = {rawget(env, "writefile"), synApi and synApi.writefile, rawget(_G, "writefile")}
-    local readFn, writeFn
-    for _, fn in ipairs(readCandidates) do if type(fn) == "function" then readFn = fn; break end end
-    for _, fn in ipairs(writeCandidates) do if type(fn) == "function" then writeFn = fn; break end end
-    return readFn, writeFn
-end
-
-local function visibleHubFileExists(path)
-    local readFn = resolveVisibleHubFileApi()
-    if not readFn then return false end
-    local ok, data = pcall(readFn, path)
-    return ok and type(data) == "string"
-end
-
-function buildConfigTable()
-    -- Antes de guardar (NO durante load): reflejar estado real en PERSISTED_TOGGLES.
-    -- Durante load no pisar togglePrefs del JSON; aún no se han arrancado las features.
-    if not _isLoading and not _restoringToggles then
-        local P = PERSISTED_TOGGLES
-        if type(P) ~= "table" then P = {}; PERSISTED_TOGGLES = P end
-        P["Bat Bypass"] = autoBatEnabled == true
-        P["Auto Left"] = autoLeftEnabled == true
-        P["Auto Right"] = autoRightEnabled == true
-        P["Auto TP Down"] = autoTPDownEnabled == true
-        P["Anti Bat"] = antiBatEnabled == true
-        P["Anti Fling"] = antiFlingEnabled == true
-        P["Anti Die"] = antiDieEnabled == true
-        P["Unwalk"] = unwalkEnabled == true
-        P["Medusa Counter"] = medusaCounterEnabled == true
-        P["Bat Counter"] = batCounterEnabled == true
-        P["Bat Counter V2"] = batCounterV2Enabled == true
-        P["Infinite Jump"] = (InfiniteJump and InfiniteJump.enabled) == true
-        P["Player ESP"] = espEnabled == true
-        P["ESP Line"] = espLineEnabled == true
-        P["Vivid Graphics"] = vividGraphicsEnabled == true
-        P["Anti Lag"] = antiLagEnabled == true
-        P["Medusa Steal Delay"] = medusaStealDelayEnabled ~= false
-        P["Body Lock"] = bodyLockEnabled == true
-        P["Lock UI"] = uiLocked == true
-        P["Hide Button"] = hideButtonsEnabled == true
-        if MVPVenixCarry then
-            P["Auto Carry"] = MVPVenixCarry.softStealEnabled == true
-        end
-        if _G.__VisibleAimbotIsOn then
-            P["Aimbot"] = _G.__VisibleAimbotIsOn() == true
-        end
-    end
-    local config = {
-        togglePrefs = PERSISTED_TOGGLES,
-        normalSpeed = NS, carrySpeed = CS,
-        laggerSpeed1 = LAGGER_SPEED, laggerSpeed2 = LAGGER_CARRY_SPEED,
-        antiRagdollMode = antiRagdollMode, antiDieEnabled = antiDieEnabled,
-        antiBat = antiBatEnabled,
-        antiFling = antiFlingEnabled,
-        autoTPDown = autoTPDownEnabled, autoTPDownHeight = autoTPDownHeight,
-        autoBat = autoBatEnabled, autoLeft = autoLeftEnabled, autoRight = autoRightEnabled,
-        medusaCounter = medusaCounterEnabled, batCounter = batCounterEnabled,
-        batCounterV2 = batCounterV2Enabled, unwalkEnabled = unwalkEnabled,
-        laggerToggled = laggerToggled, laggerCarryToggled = laggerCarryToggled,
-        carryMode = speedMode, batAimbotSpeed = BAT_AIMBOT_SPEED,
-        aimbotVersion = aimbotVersion,
-        aimbotV3Speed = _G.__VisibleAV3 and _G.__VisibleAV3.speed or 58,
-        aimbotV1Speed = _G.VisibleAimbotV1 and _G.VisibleAimbotV1.speed or 60,
-        batBypassVer = batBypassVersion,
-        bypassV2Speed = _G.__VisibleBB and _G.__VisibleBB.speed or 60,
-        bypassV2LaggerSpeed = _G.__VisibleBB and _G.__VisibleBB.laggerSpeed or 40,
-        bypassV3Speed = _G.__VisibleBV3 and _G.__VisibleBV3.speed or 60,
-        bypassV3LaggerSpeed = _G.__VisibleBV3 and _G.__VisibleBV3.laggerSpeed or 40,
-        dropMode = dropMode, stretchEnabled = stretchEnabled, stretchFOV = stretchFOV,
-        uiScale = uiScaleValue, animPreset = hyAnimPreset, animOn = hyAnimOn,
-        espEnabled = espEnabled,
-        espLineEnabled = espLineEnabled,
-        vividGraphics = vividGraphicsEnabled,
-        hideButtons = hideButtonsEnabled,
-        skipIntro = skipIntroEnabled,
-        customToolsEnabled = _G.AmbitiousCustomToolsEnabled == true,
-        customSoundsEnabled = _G.AmbitiousCustomSoundsEnabled == true,
-        customToolSkinBat = _G.AmbitiousCustomToolSkins and _G.AmbitiousCustomToolSkins.Bat or "Off",
-        customToolSkinMedusa = _G.AmbitiousCustomToolSkins and _G.AmbitiousCustomToolSkins.Medusa or "Off",
-        customSoundBat = _G.VisibleSoundChoice and _G.VisibleSoundChoice.Bat or "Off",
-        customSoundMedusa = _G.VisibleSoundChoice and _G.VisibleSoundChoice.Medusa or "Off",
-        antiLag = antiLagEnabled,
-        skyTheme = skyTheme, mobileButtonPositions = savedButtonPositions,
-        dropBrainrotKey = {kb = KB.DropBrainrot.kb and KB.DropBrainrot.kb.Name, gp = KB.DropBrainrot.gp and KB.DropBrainrot.gp.Name},
-        autoLeftKey = {kb = KB.AutoLeft.kb and KB.AutoLeft.kb.Name, gp = KB.AutoLeft.gp and KB.AutoLeft.gp.Name},
-        autoRightKey = {kb = KB.AutoRight.kb and KB.AutoRight.kb.Name, gp = KB.AutoRight.gp and KB.AutoRight.gp.Name},
-        autoBatKey = {kb = KB.AutoBat.kb and KB.AutoBat.kb.Name, gp = KB.AutoBat.gp and KB.AutoBat.gp.Name},
-        tpFloorKey = {kb = KB.TPFloor.kb and KB.TPFloor.kb.Name, gp = KB.TPFloor.gp and KB.TPFloor.gp.Name},
-        guiHideKey = {kb = KB.GuiHide.kb and KB.GuiHide.kb.Name, gp = KB.GuiHide.gp and KB.GuiHide.gp.Name},
-        carryToggleKey = {kb = KB.CarryToggle.kb and KB.CarryToggle.kb.Name, gp = KB.CarryToggle.gp and KB.CarryToggle.gp.Name},
-        laggerModeKey = {kb = KB.LaggerMode.kb and KB.LaggerMode.kb.Name, gp = KB.LaggerMode.gp and KB.LaggerMode.gp.Name},
-        batV2Key = {kb = KB.BatV2.kb and KB.BatV2.kb.Name, gp = KB.BatV2.gp and KB.BatV2.gp.Name},
-        aimbotV2Key = {kb = KB.AimbotV2.kb and KB.AimbotV2.kb.Name, gp = KB.AimbotV2.gp and KB.AimbotV2.gp.Name},
-        bxSpeed = _G.VisibleAimbotLagger and _G.VisibleAimbotLagger.speed or tonumber(_G.__VisibleLagPendingSpeed) or 58,
-        bxLaggerSpeed = _G.VisibleAimbotLagger and _G.VisibleAimbotLagger.laggerSpeed or tonumber(_G.__VisibleLagPendingLagger) or 40,
-        bodyLockEnabled = bodyLockEnabled, bodyLockRange = bodyLockRange,
-        aimbotOn = (_G.__VisibleAimbotIsOn and _G.__VisibleAimbotIsOn()) and true or false,
-        av2 = _G.VisibleAimbotV2 and {
-            mode = _G.VisibleAimbotV2.mode, speed = _G.VisibleAimbotV2.speed, laggerSpeed = _G.VisibleAimbotV2.laggerSpeed,
-            abSpeed = _G.VisibleAimbotV2.abSpeed, abLaggerSpeed = _G.VisibleAimbotV2.abLaggerSpeed,
-            autoSwing = _G.VisibleAimbotV2.autoSwing,
-        } or nil,
-        progressBarPos = savedProgressBarPos, lockUI = uiLocked,
-        autoSteal = CONFIG and CONFIG.AUTO_STEAL_ENABLED or false,
-        autoStealMode = autoStealMode,
-        stealRange = CONFIG and CONFIG.STEAL_RANGE or 60,
-        stealHudScale = stealHudScale or 1,
-        backgroundIndex = backgroundIndex,
-        backgroundImageTransparency = backgroundImageTransparency,
-        backgroundMode = backgroundMode, instantResetVersion = _G.__VisibleInstantResetVersion, floatingButtonScale = floatingButtonScale,
-        floatingButtonShape = floatingButtonShape,
-        floatingButtonStyle = floatingButtonStyle,
-        spinSpeed = spinSpeed,
-        speedButtonScale = speedButtonScale,
-        backgroundEnabled = VISIBLE_BG,
-        stealBgIndex = stealBgIndex, stealBgTransparency = stealBgImageTransparency,
-        outfitIndex = currentOutfitIndex, vx7AvatarIndex = VX7A.index, themeColor = currentColorTheme,
-        rivalTitleTheme = currentRivalTitleTheme,
-        infiniteJumpEnabled = InfiniteJump.enabled == true,
-        infiniteJumpMode = InfiniteJump.mode == "manual" and "manual" or "hold",
-        useVenixCarryEngine = useVenixCarryEngine,
-        softCarry = MVPVenixCarry.softStealEnabled,
-        softCarrySpeed = MVPVenixCarry.softStealSpeed,
-        softCarryRadius = MVPVenixCarry.softStealRadius,
-        uiEffects = MVPUI.effects,
-        mobileButtonsLocked = mobileButtonsLocked,
-        batV2 = _G.__VisibleHubIsBatV2 and _G.__VisibleHubIsBatV2() or false,
-    }
-    if main then
-        -- Guardar siempre la posición actual; no usar una posición inicial
-        -- que pueda sobrescribir el movimiento realizado por el usuario.
-        local basePos = main.Position
-        config.mainPosition = {
-            XScale = basePos.X.Scale,
-            XOffset = basePos.X.Offset,
-            YScale = basePos.Y.Scale,
-            YOffset = basePos.Y.Offset,
-        }
-    end
-    -- progressBarPos ya viene de savedProgressBarPos (se fija al soltar el HUD).
-    if MobilePanel then
-        config.mobilePanelPos = {XScale = 0, XOffset = 10, YScale = 0, YOffset = 0}
-        for _, btn in ipairs(MobilePanel:GetChildren()) do
-            if btn:IsA("TextButton") then
-                savedButtonPositions[btn.Name] = {X = btn.Position.X.Offset, Y = btn.Position.Y.Offset}
-            end
-        end
-        config.mobileButtonPositions = savedButtonPositions
-    end
-    return config
-end
-
-local function scheduleVisibleHubSave(delaySeconds)
-    if _visibleHubSaveState.queued then return end
-    _visibleHubSaveState.queued = true
-    task.delay(delaySeconds or 0.25, function()
-        _visibleHubSaveState.queued = false
-        if _G.VisibleHubRunning and not _isResetting and not _isLoading then
-            pcall(saveAllSettings, true)
-        end
-    end)
-end
-
-function saveAllSettings(force)
-    -- Sistema de Clean: un solo JSON, escritura directa y sin una segunda
-    -- fuente de verdad para los toggles.
-    -- force=true permite guardar aunque estemos en bootstrap/loading (cierre, reset, etc.)
-    if not force and (_isResetting or _isLoading or _isBootstrapping) then return true end
-    if _restoringToggles then return true end
-    local config = buildConfigTable()
-    local okEncode, json = pcall(function() return HS:JSONEncode(config) end)
-    if not okEncode then return false end
-    if (not force) and json == _lastSavedJSON then return true end
-    local _, writeFn = resolveVisibleHubFileApi()
-    if not writeFn then
-        warn("[Visible] writefile no disponible; no se pudo guardar VisibleHub.json")
-        return false
-    end
-    local okWrite = pcall(writeFn, CONFIG_FILE, json)
-    if okWrite then
-        _lastSavedJSON = json
-    else
-        warn("[Visible] Fallo al escribir " .. tostring(CONFIG_FILE))
-    end
-    return okWrite
-end
-
-task.spawn(function()
-    task.wait(5)
-    while _G.VisibleHubRunning do
-        task.wait(5)
-        if gui and main and not _isLoading then pcall(saveAllSettings) end
-    end
-end)
-pcall(function()
-    game:BindToClose(function()
-        pcall(saveAllSettings, true)
-    end)
-end)
-
-do
-    local readFn, writeFn = resolveVisibleHubFileApi()
-    if readFn and writeFn then
-        local legacyPaths = {"MVP.json"}
-
-        local okNew, _ = pcall(readFn, CONFIG_FILE)
-        if not okNew then
-            for _, oldPath in ipairs(legacyPaths) do
-                local okOld, old = pcall(readFn, oldPath)
-                if okOld and type(old) == "string" and #old > 0 then
-                    pcall(writeFn, CONFIG_FILE, old)
-                    warn("[Visible] Config migrada de " .. oldPath .. " a " .. CONFIG_FILE)
-                    break
-                end
-            end
-        end
-    end
-end
-
-function _visibleLoadSettingsInner()
-    local readFn = resolveVisibleHubFileApi()
-    if not readFn or not visibleHubFileExists(CONFIG_FILE) then return false end
-    local success, data = pcall(function() return HS:JSONDecode(readFn(CONFIG_FILE)) end)
-    if not success or type(data) ~= "table" then return false end
-    _isLoading = true
-
-    if type(data.togglePrefs) == "table" then
-        PERSISTED_TOGGLES = data.togglePrefs
-    else
-        -- Migración de configuraciones antiguas que no tenían togglePrefs.
-        PERSISTED_TOGGLES = {
-            ["Bat Bypass"] = data.autoBat == true or data.batV2 == true,
-            ["Auto Bat"] = data.autoBat == true, -- legacy alias
-            ["Auto Left"] = data.autoLeft == true,
-            ["Auto Right"] = data.autoRight == true,
-            ["Anti Die"] = data.antiDieEnabled == true,
-            ["Anti Bat"] = data.antiBat == true,
-            ["Anti Fling"] = data.antiFling == true,
-            ["Auto TP Down"] = data.autoTPDown == true,
-            ["Medusa Counter"] = data.medusaCounter == true,
-            ["Bat Counter"] = data.batCounter == true,
-            ["Bat Counter V2"] = data.batCounterV2 == true,
-            ["Unwalk"] = data.unwalkEnabled == true,
-            ["Anti Lag"] = data.antiLag == true,
-            ["Medusa Steal Delay"] = data.medusaStealDelay ~= false,
-            ["Player ESP"] = data.espEnabled == true,
-            ["ESP Line"] = data.espLineEnabled == true,
-            ["Vivid Graphics"] = data.vividGraphics == true,
-            ["Hide Button"] = data.hideButtons == true,
-            ["Infinite Jump"] = data.infiniteJumpEnabled == true,
-            ["Body Lock"] = data.bodyLockEnabled == true,
-            ["Lock UI"] = data.lockUI == true,
-        }
-    end
-
-    local function num(v, fallback)
-        local n = tonumber(v)
-        if n == nil or n ~= n or n == math.huge or n == -math.huge then
-            return fallback
-        end
-        return n
-    end
-    local function boolOr(v, fallback)
-        if v == nil then return fallback end
-        return v == true
-    end
-
-    NS                  = num(data.normalSpeed,       NS)
-    CS                  = num(data.carrySpeed,        CS)
-    LAGGER_SPEED        = num(data.laggerSpeed1,      LAGGER_SPEED)
-    LAGGER_CARRY_SPEED  = num(data.laggerSpeed2,      LAGGER_CARRY_SPEED)
-
-
-    if num(data.configVersion, 1) >= 2 and data.lockUI ~= nil then
-        uiLocked = boolOr(data.lockUI, false)
-    else
-        uiLocked = false
-    end
-    mobileButtonsLocked = false
-    -- Restaurar también los ajustes visuales que antes no se aplicaban al cargar.
-    if data.backgroundEnabled ~= nil then
-        VISIBLE_BG = boolOr(data.backgroundEnabled, true)
-    end
-    stealBgImageTransparency = _clamp(num(data.stealBgTransparency, stealBgImageTransparency), 0, 1)
-
-    if data.antiRagdollMode then
-        antiRagdollMode = tostring(data.antiRagdollMode)
-    else
-        antiRagdollMode = data.antiRagdoll and "v2" or "off"
-    end
-    antiDieEnabled = boolOr(data.antiDieEnabled, false)
-    antiBatEnabled = boolOr(data.antiBat, false)
-    -- Protección anti-fling siempre activa; las automatizaciones no arrancan solas.
-    antiFlingEnabled = true
-    autoTPDownEnabled = false
-    autoBatEnabled = false
-    autoLeftEnabled = false
-    autoRightEnabled = false
-    useVenixCarryEngine = boolOr(data.useVenixCarryEngine, false)
-    MVPVenixCarry.softStealSpeed = _clamp(num(data.softCarrySpeed, 30), 1, 500)
-    MVPVenixCarry.softStealRadius = _clamp(num(data.softCarryRadius, 10), 1, 200)
-    MVPVenixCarry:setSoftStealEnabled(false)
-    MVPUI.effects = boolOr(data.uiEffects, MVPUI.effects)
-    mobileButtonsLocked = boolOr(data.mobileButtonsLocked, false)
-    if _G.__VisibleHubRefreshSpeedEngine then pcall(_G.__VisibleHubRefreshSpeedEngine) end
-    InfiniteJump.mode = data.infiniteJumpMode == "manual" and "manual" or "hold"
-    InfiniteJump.enabled = false
-    medusaCounterEnabled = boolOr(data.medusaCounter, false)
-    batCounterEnabled = boolOr(data.batCounter, false)
-    batCounterV2Enabled = boolOr(data.batCounterV2, false)
-    unwalkEnabled = false
-    antiLagEnabled = boolOr(data.antiLag, false)
-    laggerToggled = false
-    speedMode = false
-    laggerCarryToggled = false
-    uiScaleValue = _clamp(num(data.uiScale, 90), 50, 150)
-    if mainUIScale then mainUIScale.Scale = uiScaleValue / 100 * 0.85 end
-    if pbScale then pbScale.Scale = uiScaleValue / 100 end
-    local savedESP = data.espEnabled
-    if savedESP == nil and type(PERSISTED_TOGGLES) == "table" then
-        savedESP = PERSISTED_TOGGLES["Player ESP"]
-    end
-    espEnabled = boolOr(savedESP, false)
-    espLineEnabled = boolOr(data.espLineEnabled, false)
-    -- Restaurar la función real, no solamente el aspecto del interruptor.
-    if espEnabled then
-        pcall(enableESP)
-    else
-        pcall(disableESP)
-    end
-
-    vividGraphicsEnabled = boolOr(data.vividGraphics, false)
-    hideButtonsEnabled = boolOr(data.hideButtons, false)
-    skipIntroEnabled = boolOr(data.skipIntro, false)
-    do
-        local ctOn = data.customToolsEnabled == true
-        local sb, sm = data.customToolSkinBat, data.customToolSkinMedusa
-        if not ctOn then sb, sm = "Off", "Off" end
-        _G.AmbitiousCustomToolSkins = _G.AmbitiousCustomToolSkins or {}
-        _G.AmbitiousCustomToolSkins.Bat = (sb == "Katana" and "Katana") or (sb == "DiamondSword" and "DiamondSword") or "Off"
-        _G.AmbitiousCustomToolSkins.Medusa = (sm == "Skull" and "Skull") or (sm == "GoldenDesertEagle" and "GoldenDesertEagle") or "Off"
-        _G.AmbitiousCustomToolsEnabled = (_G.AmbitiousCustomToolSkins.Bat ~= "Off") or (_G.AmbitiousCustomToolSkins.Medusa ~= "Off")
-        local csOn = data.customSoundsEnabled == true
-        _G.VisibleSoundChoice = {
-            Bat = (csOn and data.customSoundBat ~= "Off") and "Katana Slash" or "Off",
-            Medusa = (csOn and data.customSoundMedusa ~= "Off") and "Gunshot" or "Off",
-        }
-        _G.AmbitiousCustomSoundsEnabled = (_G.VisibleSoundChoice.Bat ~= "Off") or (_G.VisibleSoundChoice.Medusa ~= "Off")
-    end
-
-    TPBatState.enabled = false
-
-    currentColorTheme = "Visible"
-    selectedColor = Color3.fromRGB(255, 255, 255)
-    task.defer(function() updateAllUIThemeColors(selectedColor) end)
-
-    if data.rivalTitleTheme and RIVAL_TITLE_THEMES[data.rivalTitleTheme] then
-        task.defer(function() applyRivalTitleTheme(data.rivalTitleTheme) end)
-    end
-
-    skyTheme = data.skyTheme or "Off"
-    if skyTheme ~= "Off" then pcall(applyCustomSky, skyTheme) end
-    if skySelectorLabel then skySelectorLabel.Text = skyTheme end
-    if type(data.animPreset) == "string" and HY_ANIM_PRESETS[data.animPreset] then
-        hyAnimPreset = data.animPreset
-    else
-        hyAnimPreset = HY_ANIM_NAMES[1]
-    end
-    _G.__VisibleAnimPreset = hyAnimPreset
-    if hyAnimLabel then pcall(function() hyAnimLabel.Text = tostring(hyAnimPreset) end) end
-    if data.animOn == true then
-        task.spawn(function() task.wait(0.5); pcall(hyAnimSetOn, true) end)
-    else
-        if hyAnimOn then task.spawn(function() pcall(hyAnimSetOn, false) end) end
-        hyAnimOn = false
-        if hyAnimToggleSet then pcall(hyAnimToggleSet, false) end
-    end
-    local function lk(e, d)
-        if not d then return end
-        e.kb = d.kb and Enum.KeyCode[d.kb] or nil
-        e.gp = d.gp and Enum.KeyCode[d.gp] or nil
-    end
-    lk(KB.DropBrainrot, data.dropBrainrotKey)
-    lk(KB.AutoLeft, data.autoLeftKey)
-    lk(KB.AutoRight, data.autoRightKey)
-    lk(KB.AutoBat, data.autoBatKey)
-    lk(KB.TPFloor, data.tpFloorKey)
-    lk(KB.GuiHide, data.guiHideKey)
-    lk(KB.CarryToggle, data.carryToggleKey)
-    lk(KB.LaggerMode, data.laggerModeKey)
-    lk(KB.BatV2, data.batV2Key)
-    lk(KB.AimbotV2, data.aimbotV2Key)
-    do
-        local ls = tonumber(data.bxSpeed)
-        local ll = tonumber(data.bxLaggerSpeed)
-        if ls and ls > 0 and ls <= 250 then
-            _G.__VisibleLagPendingSpeed = ls
-            if _G.VisibleAimbotLagger then _G.VisibleAimbotLagger.speed = ls end
-        end
-        if ll and ll > 0 and ll <= 250 then
-            _G.__VisibleLagPendingLagger = ll
-            if _G.VisibleAimbotLagger then _G.VisibleAimbotLagger.laggerSpeed = ll end
-        end
-        if _G.__VisibleLagRefreshUI then pcall(_G.__VisibleLagRefreshUI) end
-    end
-    if data.mobileButtonPositions then savedButtonPositions = data.mobileButtonPositions end
-    if data.mobilePanelPos then savedMobilePanelPos = data.mobilePanelPos end
-    if data.mainPosition and main and type(data.mainPosition) == "table" then
-        main.Position = UDim2.new(
-            num(data.mainPosition.XScale, 0),
-            num(data.mainPosition.XOffset, 20),
-            num(data.mainPosition.YScale, 0),
-            num(data.mainPosition.YOffset, 2)
-        )
-    end
-    if data.autoSteal ~= nil and CONFIG then CONFIG.AUTO_STEAL_ENABLED = data.autoSteal == true end
-    if data.autoStealMode then
-        autoStealMode = tostring(data.autoStealMode)
-        _G.__VisiblePendingAutoStealMode = autoStealMode
-        if setAutoStealMode then pcall(setAutoStealMode, autoStealMode) end
-    end
-    if data.stealRange and CONFIG then
-        CONFIG.STEAL_RANGE = tonumber(data.stealRange) or CONFIG.STEAL_RANGE
-        if Steal then Steal.StealRadius = CONFIG.STEAL_RANGE end
-    end
-    if data.stealHudScale then stealHudScale = math.clamp(tonumber(data.stealHudScale) or 1, 0.5, 2.0) end
-    if data.progressBarPos and type(data.progressBarPos) == "table" then
-        savedProgressBarPos = data.progressBarPos
-    end
-    if data.bodyLockEnabled ~= nil then
-        -- El rango se conserva, pero Body Lock no se inicia solo al ejecutar.
-        bodyLockEnabled = false
-        if bodyLockSetVisual then pcall(bodyLockSetVisual, false) end
-    end
-    if data.bodyLockRange ~= nil then
-        bodyLockRange = _clamp(num(data.bodyLockRange, 20), 5, 200)
-        if bodyLockRangeBox then bodyLockRangeBox.Text = tostring(bodyLockRange) end
-    end
-    if data.autoTPDownHeight ~= nil then
-        autoTPDownHeight = _clamp(num(data.autoTPDownHeight, 20), 5, 100)
-        if autoTPDownBox then autoTPDownBox.Text = tostring(autoTPDownHeight) end
-    end
-    dropMode = num(data.dropMode, 1)
-    stretchEnabled = boolOr(data.stretchEnabled, false)
-    stretchFOV = num(data.stretchFOV, 120)
-    BAT_AIMBOT_SPEED = num(data.batAimbotSpeed, BAT_AIMBOT_SPEED)
-    BYPASS_AIMBOT_SPEED = BAT_AIMBOT_SPEED
-    if State then State.bypassBatSpeed = BYPASS_AIMBOT_SPEED end
-    do
-        local av = tonumber(data.aimbotVersion)
-        aimbotVersion = (av == 3 and 3) or (av == 1 and 1) or 2
-        local sp3 = num(data.aimbotV3Speed, 58)
-        _G.__VisibleAV3Pending = {speed = sp3}
-        if _G.__VisibleAV3 and sp3 > 0 then _G.__VisibleAV3.speed = sp3 end
-        if _G.__VisibleAV3RefreshUI then pcall(_G.__VisibleAV3RefreshUI) end
-    end
-    do
-        local bv = tonumber(data.batBypassVer)
-        batBypassVersion = (bv == 3 and 3) or (bv == 2 and 2) or 1
-        _G.__VisibleInstantResetVersion = (data.instantResetVersion == "V2") and "V2" or "V1"
-    end
-    if type(data.av2) == "table" then _G.__VisibleAV2Pending = data.av2 end
-    _G.__VisibleAimbotPending = boolOr(data.aimbotOn, false)
-    do
-        local sp1 = num(data.aimbotV1Speed, 60)
-        _G.__VisibleAV1Pending = {speed = sp1}
-        if _G.VisibleAimbotV1 and sp1 > 0 then _G.VisibleAimbotV1.speed = sp1 end
-        local sp2, sp2l = num(data.bypassV2Speed, 60), num(data.bypassV2LaggerSpeed, 40)
-        _G.__VisibleBBPending = {speed = sp2, lagger = sp2l}
-        if _G.__VisibleBB then
-            if sp2 > 0 then _G.__VisibleBB.speed = sp2 end
-            if sp2l > 0 then _G.__VisibleBB.laggerSpeed = sp2l end
-        end
-        local sp3, sp3l = num(data.bypassV3Speed, 60), num(data.bypassV3LaggerSpeed, 40)
-        _G.__VisibleBV3Pending = {speed = sp3, lagger = sp3l}
-        if _G.__VisibleBV3 then
-            if sp3 > 0 then _G.__VisibleBV3.speed = sp3 end
-            if sp3l > 0 then _G.__VisibleBV3.laggerSpeed = sp3l end
-        end
-        if _G.__VisibleBV3RefreshUI then pcall(_G.__VisibleBV3RefreshUI) end
-        if _G.__VisibleAV1RefreshUI then pcall(_G.__VisibleAV1RefreshUI) end
-        if _G.__VisibleBBRefreshUI then pcall(_G.__VisibleBBRefreshUI) end
-        if _G.__VisibleAimbotVersionRefresh then pcall(_G.__VisibleAimbotVersionRefresh) end
-        if _G.__VisibleBatVersionRefresh then pcall(_G.__VisibleBatVersionRefresh) end
-    end
-
-    backgroundIndex = _clamp(_floor(num(data.backgroundIndex, 1)), 1, #backgroundImages)
-    backgroundImageTransparency = _clamp(num(data.backgroundImageTransparency, 0), 0, 1)
-
-    if data.backgroundMode == "None" then
-        backgroundMode = "None"
-    else
-        local savedN = nil
-        if type(data.backgroundMode) == "string" then
-            savedN = tonumber(string.match(data.backgroundMode, "^Background%s+(%d+)$"))
-        end
-        if type(savedN) == "number" and savedN >= 1 and savedN <= #backgroundImages then
-            backgroundIndex = savedN
-        end
-        backgroundMode = "Background " .. backgroundIndex
-    end
-
-    floatingButtonScale = _clamp(num(data.floatingButtonScale, 1), 0.5, 2)
-    -- Forma fija estilo VISIBLE; ignorar preferencias antiguas de forma.
-    floatingButtonShape = "rounded"
-    do
-        local fs = tonumber(data.floatingButtonStyle)
-        floatingButtonStyle = (fs == 1 or fs == 2) and fs or 1
-        if MVPUI.buttonStyleLabel and MVPUI.buttonStyleLabel.Parent then
-            for i, v in ipairs(FLOATING_BUTTON_STYLE_IDS) do
-                if v == floatingButtonStyle then MVPUI.buttonStyleLabel.Text = FLOATING_BUTTON_STYLE_NAMES[i] end
-            end
-        end
-    end
-    spinSpeed = _clamp(num(data.spinSpeed, 32), 1, 200)
-    speedButtonScale = _clamp(num(data.speedButtonScale, 1), 0.70, 1.40)
-    -- v5: la imagen elegida se respeta (ya no se fuerza a Visual 1 al cargar)
-    stealBgIndex = _clamp(_floor(num(data.stealBgIndex, stealBgIndex or 1)), 1, #STEAL_BG_IMAGES)
-    do local _sbt = tonumber(data.stealBgTransparency); if _sbt then stealBgImageTransparency = _clamp(_sbt, 0, 1) end end
-    task.defer(function()
-        pcall(applyBackgroundMode, backgroundMode)
-        pcall(applyStealBackground, stealBgIndex)
-        pcall(applyFloatingButtonShape)
-        pcall(applyFloatingButtonScale)
-        if MVPUI.effectsSetter then pcall(MVPUI.effectsSetter, MVPUI.effects) end
-    end)
-
-    if type(data.outfitIndex) == "number"
-       and type(OUTFITS) == "table"
-       and #OUTFITS > 0
-       and data.outfitIndex >= 1
-       and data.outfitIndex <= #OUTFITS then
-        currentOutfitIndex = data.outfitIndex
-        task.defer(function()
-            pcall(function() applyOutfitByIndex(currentOutfitIndex) end)
-            if outfitSelectorLabel and OUTFITS[currentOutfitIndex] then
-                outfitSelectorLabel.Text = OUTFITS[currentOutfitIndex].label
-            end
-        end)
-    end
-
-    if type(data.vx7AvatarIndex) == "number"
-       and data.vx7AvatarIndex >= 1
-       and data.vx7AvatarIndex <= #VX7A.labels - 1 then
-        local _vx7Saved = data.vx7AvatarIndex
-        task.defer(function()
-            task.wait(1.5)
-            pcall(VX7A.apply, _vx7Saved)
-        end)
-    end
-
-    if vividGraphicsEnabled then
-        task.defer(function() pcall(enableVividGraphics) end)
-    else
-        task.defer(function() pcall(disableVividGraphics) end)
-    end
-    if dropModeBtnRef then dropModeBtnRef.Text = dropMode == 1 and "Fling" or "Jump Drop" end
-    refreshSpeedModeLabel()
-
-    -- Completar PERSISTED_TOGGLES SIN pisar valores ya guardados en togglePrefs.
-    -- Solo rellena claves faltantes desde las variables individuales del JSON.
-    do
-        local P = PERSISTED_TOGGLES
-        if type(P) ~= "table" then P = {}; PERSISTED_TOGGLES = P end
-        local function fill(name, val)
-            if P[name] == nil then
-                P[name] = val == true
-            end
-        end
-        fill("Bat Bypass", autoBatEnabled)
-        fill("Auto Left", autoLeftEnabled)
-        fill("Auto Right", autoRightEnabled)
-        fill("Auto TP Down", autoTPDownEnabled)
-        fill("Anti Bat", antiBatEnabled)
-        fill("Anti Fling", antiFlingEnabled)
-        fill("Anti Die", antiDieEnabled)
-        fill("Unwalk", unwalkEnabled)
-        fill("Medusa Counter", medusaCounterEnabled)
-        fill("Bat Counter", batCounterEnabled)
-        fill("Bat Counter V2", batCounterV2Enabled)
-        fill("Infinite Jump", InfiniteJump.enabled == true)
-        fill("Player ESP", espEnabled == true)
-        fill("ESP Line", espLineEnabled == true)
-        fill("Vivid Graphics", vividGraphicsEnabled == true)
-        fill("Anti Lag", antiLagEnabled == true)
-        fill("Medusa Steal Delay", medusaStealDelayEnabled ~= false)
-        fill("Body Lock", bodyLockEnabled == true)
-        fill("Lock UI", uiLocked == true)
-        fill("Hide Button", hideButtonsEnabled == true)
-        if MVPVenixCarry then
-            fill("Auto Carry", MVPVenixCarry.softStealEnabled == true)
-        end
-        if P["Auto Bat"] == true and P["Bat Bypass"] ~= true then
-            P["Bat Bypass"] = true
-        end
-        if data.aimbotOn == true then
-            fill("Aimbot", true)
-        end
-    end
-
-    _lastSavedJSON = HS:JSONEncode(buildConfigTable())
-    _isLoading = false
-
-    return true
-end
-
-function loadAllSettings()
-    local ok, res = pcall(_visibleLoadSettingsInner)
-    _isLoading = false   -- WAJIB: kalau tetap true, semua penyimpanan akan berhenti
-    if not ok then
-        warn("[Visible Load] error saat memuat setting: " .. tostring(res))
-    end
-    return ok and res == true
-end
-
-function forceResetUI()
-    if normalBox then normalBox.Text = tostring(NS) end
-    if carryBox then carryBox.Text = tostring(CS) end
-    if laggerBox then laggerBox.Text = tostring(LAGGER_SPEED) end
-    if lagger2Box then lagger2Box.Text = tostring(LAGGER_CARRY_SPEED) end
-    if batSpeedBox then batSpeedBox.Text = tostring(BYPASS_AIMBOT_SPEED) end
-    if uiScaleBox then uiScaleBox.Text = tostring(uiScaleValue) end
-    if dropModeBtnRef then dropModeBtnRef.Text = dropMode == 1 and "Fling" or "Jump Drop" end
-    if bodyLockRangeBox then bodyLockRangeBox.Text = tostring(bodyLockRange) end
-    if autoTPDownBox then autoTPDownBox.Text = tostring(autoTPDownHeight) end
-    local function safeSet(fn, val) if fn then fn(val) end end
-    safeSet(autoBatSetVisual, false)
-    safeSet(autoLeftSetVisual, false)
-    safeSet(autoRightSetVisual, false)
-    safeSet(setBatCounterVisual, false)
-    safeSet(setBatCounterV2Visual, false)
-    safeSet(setMedusaVisual, false)
-    safeSet(setUnwalkVisual, false)
-    safeSet(setAntiLagVisual, false)
-    safeSet(setLockUIVisual, false)
-    safeSet(setESPVIsual, false)
-    safeSet(setESPLineVisual, false)
-    safeSet(setVividVisual, false)
-    safeSet(setHideButtonsVisual, false)
-    safeSet(setCustomToolsVisual, _G.AmbitiousCustomToolsEnabled == true)
-    safeSet(setCustomSoundsVisual, _G.AmbitiousCustomSoundsEnabled == true)
-    if CONFIG and CONFIG.AUTO_STEAL_ENABLED and setInstaGrab then
-                pcall(setInstaGrab, true)
-                pcall(startAutoSteal)
-            end
-            if autoStealModeBtn and autoStealMode then autoStealModeBtn.Text = autoStealMode end
-            if radInput and CONFIG then radInput.Text = tostring(CONFIG.STEAL_RANGE or 60) end
-            if stealBarSizeBox then stealBarSizeBox.Text = tostring(math.floor(((stealHudScale or 1) * 100) + 0.5)) end
-            if MVPUI and MVPUI.stealBarSizeBox then MVPUI.stealBarSizeBox.Text = tostring(math.floor(((stealHudScale or 1) * 100) + 0.5)) end
-            pcall(applyStealBarScale)
-            if CONFIG and CONFIG.STEAL_RANGE and Steal then Steal.StealRadius = CONFIG.STEAL_RANGE end
-            
-            if setCustomSkinBatLabel then setCustomSkinBatLabel(_G.AmbitiousCustomToolSkins.Bat) end
-    if setCustomSkinMedusaLabel then setCustomSkinMedusaLabel(_G.AmbitiousCustomToolSkins.Medusa) end
-    pcall(visibleApplySkinFlags)
-    safeSet(setSkipIntroVisual, false)
-    safeSet(bodyLockSetVisual, false)
-    safeSet(setAntiDieVisual, false)
-    safeSet(setAntiBatVisual, false)
-    safeSet(setAntiFlingVisual, false)
-    safeSet(setAutoTPDownVisual, false)
-    safeSet(setAntiRagVisual, false)
-    safeSet(infJumpSetVisual, false)
-    if MVPUI.motorLabel then MVPUI.motorLabel.Text = "Direct" end
-    if MVPUI.carrySetter then MVPUI.carrySetter(false) end
-    if MVPUI.effectsSetter then MVPUI.effectsSetter(MVPUI.effects) end
-    if MVPUI.lockButtonsSetter then MVPUI.lockButtonsSetter(false) end
-    applyBackgroundMode(backgroundMode)
-    pcall(applyStealBackground, stealBgIndex)
-    if _G.__VisibleHubRefreshSpeedEngine then pcall(_G.__VisibleHubRefreshSpeedEngine) end
-    safeSet(mobSetBatV2, false)
-    if _G.__VisibleLagStop then pcall(_G.__VisibleLagStop) end
-    if _G.__VisibleHubStopBatV2 then pcall(_G.__VisibleHubStopBatV2) end
-    disableVividGraphics()
-    applyHideButtons(false)
-    if _G.stretchToggleSetter then _G.stretchToggleSetter(false) end
-    safeSet(mobSetAutoBat, false)
-    safeSet(mobSetAutoLeft, false)
-    safeSet(mobSetAutoRight, false)
-    safeSet(mobSetDropBR, false)
-    safeSet(mobSetTpDown, false)
-    safeSet(mobSetCarry, false)
-    safeSet(mobSetLagger1, false)
-    safeSet(mobSetLagger2, false)
-    refreshSpeedModeLabel()
-    disableAntiLag()
-    if stopAntiBat then stopAntiBat() end
-    if stopAntiFling then stopAntiFling() end
-    if stopESPLine then stopESPLine() end
-    skyTheme = "Off"
-    pcall(applyCustomSky, "Off")
-    if skySelectorLabel then skySelectorLabel.Text = "Off" end
-    if antiDieEnabled then
-        AntiDieModule.stop()
-        antiDieEnabled = false
-    end
-    for _, ref in ipairs(keyButtonRefs) do
-        local entry = ref.entry
-        local label = (entry.gp and entry.gp.Name) or (entry.kb and entry.kb.Name) or "None"
-        ref.btn.Text = label
-    end
-    currentColorTheme = "Visible"
-    selectedColor = Color3.fromRGB(255, 255, 255)
-    updateAllUIThemeColors(selectedColor)
-    if miniBtn then
-        local stroke = miniBtn:FindFirstChildOfClass("UIStroke")
-        if stroke and not stroke:FindFirstChild("VisibleFlow") then stroke.Color = Color3.fromRGB(42, 43, 47) end
-    end
-    if MobilePanel then
-        for _, btn in ipairs(MobilePanel:GetChildren()) do
-            if btn:IsA("TextButton") then
-                local label = btn:FindFirstChildOfClass("TextLabel")
-                if label then
-                    local isActive = btn.BackgroundColor3 == selectedColor
-                    label.TextColor3 = Color3.fromRGB(255, 255, 255)
-                end
-            end
-        end
-    end
-    saveAllSettings()
-end
-
-function resetFloatingPositions()
-    if MobilePanel then
-        savedButtonPositions = {}
-        for _, btn in ipairs(MobilePanel:GetChildren()) do
-            if btn:IsA("TextButton") and btn.Name then
-                local defX, defY = getDefaultButtonPosition(btn.Name)
-                btn.Position = UDim2.new(0, defX, 0, defY)
-            end
-        end
-    end
-    savedMobilePanelPos = nil
-    if MVPUI.fit then MVPUI.fit() end
-end
-
-function resetToFactoryDefaults()
-    _isResetting = true
-    local ok, err = pcall(function()
-        stopSpin()
-        stopBatCounter()
-        if stopBatCounterV2 then stopBatCounterV2() end
-        stopMedusaCounter()
-        if AntiRagdollV2.Enabled then stopAntiRagdollV2() end
-        if antiDieEnabled then AntiDieModule.stop() end
-        if antiBatEnabled and stopAntiBat then stopAntiBat() end
-        if antiFlingEnabled and stopAntiFling then stopAntiFling() end
-        if stopAutoTPDown then stopAutoTPDown() end
-        if _G.__VisibleHubStopBatV2 then pcall(_G.__VisibleHubStopBatV2) end
-        stopUnwalk()
-        InfiniteJump.stop()
-        InfiniteJump.setMode("hold")
-        disableAutoBat()
-        stopBodyLock()
-        if espEnabled then toggleESP(false) end
-        if espLineEnabled and stopESPLine then stopESPLine() end
-        if stretchEnabled then disableStretch() end
-        if antiLagEnabled then disableAntiLag() end
-        if vividGraphicsEnabled then disableVividGraphics() end
-        if hideButtonsEnabled then applyHideButtons(false) end
-        skipIntroEnabled = false
-        _G.AmbitiousCustomToolsEnabled = false
-        _G.AmbitiousCustomSoundsEnabled = false
-        _G.AmbitiousCustomToolSkins = _G.AmbitiousCustomToolSkins or {}
-        _G.AmbitiousCustomToolSkins.Bat = "Off"
-        _G.AmbitiousCustomToolSkins.Medusa = "Off"
-        _G.VisibleSoundChoice = {Bat = "Off", Medusa = "Off"}
-        if CONFIG and CONFIG.AUTO_STEAL_ENABLED and setInstaGrab then
-                pcall(setInstaGrab, true)
-                pcall(startAutoSteal)
-            end
-            if autoStealModeBtn and autoStealMode then autoStealModeBtn.Text = autoStealMode end
-            if radInput and CONFIG then radInput.Text = tostring(CONFIG.STEAL_RANGE or 60) end
-            if stealBarSizeBox then stealBarSizeBox.Text = tostring(math.floor(((stealHudScale or 1) * 100) + 0.5)) end
-            if MVPUI and MVPUI.stealBarSizeBox then MVPUI.stealBarSizeBox.Text = tostring(math.floor(((stealHudScale or 1) * 100) + 0.5)) end
-            pcall(applyStealBarScale)
-            if CONFIG and CONFIG.STEAL_RANGE and Steal then Steal.StealRadius = CONFIG.STEAL_RANGE end
-            
-            if setCustomSkinBatLabel then setCustomSkinBatLabel("Off") end
-        if setCustomSkinMedusaLabel then setCustomSkinMedusaLabel("Off") end
-        if setCustomSoundBatLabel then setCustomSoundBatLabel("Off") end
-        if setCustomSoundMedusaLabel then setCustomSoundMedusaLabel("Off") end
-        if _G.VisibleApplyToolSkinState then pcall(_G.VisibleApplyToolSkinState) end
-        if _G.VisibleApplySoundState then pcall(_G.VisibleApplySoundState) end
-        pcall(visibleApplySkinFlags)
-        if dropActive then stopDropBrainrot() end
-        skyTheme = "Off"
-        pcall(applyCustomSky, "Off")
-        if skySelectorLabel then skySelectorLabel.Text = "Off" end
-        if antiDieEnabled then AntiDieModule.stop(); antiDieEnabled = false end
-        NS = 70; CS = 38; LAGGER_SPEED = 30; LAGGER_CARRY_SPEED = 36
-        speedMode = false; laggerToggled = false; laggerCarryToggled = false
-        antiRagdollMode = "off"; antiDieEnabled = false
-        antiBatEnabled = false
-        antiFlingEnabled = false
-        autoTPDownEnabled = false; autoTPDownHeight = 20
-        medusaCounterEnabled = false; batCounterEnabled = false; batCounterV2Enabled = false
-        autoBatEnabled = false; autoLeftEnabled = false; autoRightEnabled = false
-        unwalkEnabled = false; antiLagEnabled = false
-        uiLocked = false; mobileButtonsLocked = false
-        useVenixCarryEngine = false
-        MVPVenixCarry:stop()
-        MVPVenixCarry.softStealEnabled = false
-        MVPVenixCarry.softStealSpeed = 30
-        MVPVenixCarry.softStealRadius = 10
-        MVPUI.effects = true
-        if _G._visibleHubStealModeSetter then pcall(_G._visibleHubStealModeSetter, "V1") end
-        BAT_AIMBOT_SPEED = 55
-        BYPASS_AIMBOT_SPEED = BAT_AIMBOT_SPEED
-        if State then State.bypassBatSpeed = BYPASS_AIMBOT_SPEED end
-        aimbotVersion = 2
-        batBypassVersion = 1
-        _G.__VisibleAV3Pending = {speed = 58}
-        if _G.__VisibleAV3 then _G.__VisibleAV3.speed = 58 end
-        if _G.__VisibleAV3RefreshUI then pcall(_G.__VisibleAV3RefreshUI) end
-        _G.__VisibleAV1Pending = {speed = 60}
-        _G.__VisibleBBPending = {speed = 60, lagger = 40}
-        _G.__VisibleBV3Pending = {speed = 60, lagger = 40}
-        _G.__VisibleLagPendingSpeed = 58; _G.__VisibleLagPendingLagger = 40
-        if _G.__VisibleLagSetSpeed then _G.__VisibleLagSetSpeed(58, 40) end
-        if _G.__VisibleLagRefreshUI then pcall(_G.__VisibleLagRefreshUI) end
-        if _G.__VisibleAV1SetSpeed then _G.__VisibleAV1SetSpeed(60) end
-        if _G.__VisibleBBSetSpeed then _G.__VisibleBBSetSpeed(60, 40) end
-        if _G.__VisibleBV3SetSpeed then _G.__VisibleBV3SetSpeed(60, 40) end
-        if _G.__VisibleBV3RefreshUI then pcall(_G.__VisibleBV3RefreshUI) end
-        if _G.__VisibleAV1RefreshUI then pcall(_G.__VisibleAV1RefreshUI) end
-        if _G.__VisibleBBRefreshUI then pcall(_G.__VisibleBBRefreshUI) end
-        if _G.__VisibleAimbotVersionRefresh then pcall(_G.__VisibleAimbotVersionRefresh) end
-        if _G.__VisibleBatVersionRefresh then pcall(_G.__VisibleBatVersionRefresh) end
-        dropMode = 1; stretchEnabled = false; stretchFOV = 120
-        uiScaleValue = 90
-        if MVPUI.fit then MVPUI.fit() end
-        if pbScale then pbScale.Scale = 1 end
-        espEnabled = false; espLineEnabled = false; vividGraphicsEnabled = false; hideButtonsEnabled = false
-        bodyLockEnabled = false; bodyLockRange = 20
-        backgroundIndex = 1; backgroundImageTransparency = 0; backgroundMode = "Background 1"
-        floatingButtonScale = 1
-        floatingButtonShape = "rounded"
-        floatingButtonStyle = 1
-        if MVPUI.buttonStyleLabel and MVPUI.buttonStyleLabel.Parent then MVPUI.buttonStyleLabel.Text = FLOATING_BUTTON_STYLE_NAMES[1] end
-        pcall(applyFloatingButtonShape)
-        spinSpeed = 32
-        speedButtonScale = 1
-        stealBgIndex = 1
-        pcall(applyStealBackground, 1)
-        hyAnimPreset = HY_ANIM_NAMES[1]
-        if hyAnimLabel then pcall(function() hyAnimLabel.Text = tostring(hyAnimPreset) end) end
-        pcall(hyAnimSetOn, false)
-        currentOutfitIndex = 1
-        pcall(VX7A.stop)
-        currentColorTheme = "Visible"; selectedColor = Color3.fromRGB(255, 255, 255)
-        currentRivalTitleTheme = "Orange"
-        applyRivalTitleTheme("Orange")
-        if main then main.Position = UDim2.new(0, 20, 0, 2); _G.__VisibleHubMainOriginalPos = main.Position end
-        for key, val in pairs(DEFAULT_KB) do
-            if KB[key] then KB[key].kb = val.kb; KB[key].gp = val.gp end
-        end
-        resetFloatingPositions()
-        forceResetUI()
-            refreshSpeedModeLabel()
-        _lastSavedJSON = nil
-    end)
-    _isResetting = false
-    if not ok then warn("[resetToFactoryDefaults]", err) end
-    if ok then saveAllSettings(true) end
-    return ok
-end
-
-function applyShimmerToText(obj, speed, baseColor)
-    speed = speed or 0.8
-    local color = baseColor or Color3.fromRGB(215, 215, 225)
-    local grad = Instance.new("UIGradient", obj)
-    grad.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, color),
-        ColorSequenceKeypoint.new(0.3, color:Lerp(Color3.new(0.15,0.15,0.15), 0.25)),
-        ColorSequenceKeypoint.new(0.5, color:Lerp(Color3.new(1,1,1), 0.55)),
-        ColorSequenceKeypoint.new(0.7, color:Lerp(Color3.new(0.15,0.15,0.15), 0.25)),
-        ColorSequenceKeypoint.new(1, color),
-    })
-    grad.Rotation = 45
-    grad.Offset = Vector2.new(0,0)
-    task.spawn(function()
-        local t = 0
-        while grad and grad.Parent do
-            t = t + 0.05
-            grad.Offset = Vector2.new(math.sin(t * speed) * 0.4, 0)
-            grad.Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0.00, color),
-                ColorSequenceKeypoint.new(0.30, color:Lerp(Color3.new(0.15,0.15,0.15), 0.25)),
-                ColorSequenceKeypoint.new(0.50, color:Lerp(Color3.new(1,1,1), 0.55)),
-                ColorSequenceKeypoint.new(0.70, color:Lerp(Color3.new(0.15,0.15,0.15), 0.25)),
-                ColorSequenceKeypoint.new(1.00, color),
-            })
-            task.wait(0.1)
-        end
-    end)
-    return grad
-end
-
-function getDefaultButtonPosition(name)
-    local map = {AutoBat = 0, DropBR = 1, AutoLeft = 2, AutoRight = 3, TpDown = 4, Carry = 5, Lagger1 = 6, Lagger2 = 7, InstantReset = 8}
-    local index = map[name] or 0
-    local cam = Workspace.CurrentCamera
-    local size = cam and cam.ViewportSize or Vector2.new(844, 390)
-    local spacing = 68 * floatingButtonScale + 8
-    local startX = math.max(8, size.X - spacing * 2 - 18)
-    local startY = math.max(92, size.Y - spacing * 5 - 96)
-    return startX + index % 2 * spacing, startY + _floor(index / 2) * spacing
-end
-
-local function tpBatDisconnectAntiDie()
-    for _, conn in ipairs(TPBatState.antiDieConnections) do
-        pcall(function() conn:Disconnect() end)
-    end
-    TPBatState.antiDieConnections = {}
-end
-
-local function tpBatHookAntiDie(character)
-    tpBatDisconnectAntiDie()
-    if not TPBatState.enabled or not character then return end
-    local humanoid = character:FindFirstChildOfClass("Humanoid")
-    if not humanoid then return end
-    pcall(function()
-        humanoid.BreakJointsOnDeath = false
-        humanoid:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
-        humanoid:SetStateEnabled(Enum.HumanoidStateType.Dying, false)
-    end)
-    local _antiDieCooldown = false
-    table.insert(TPBatState.antiDieConnections,
-        humanoid:GetPropertyChangedSignal("Health"):Connect(function()
-            if _antiDieCooldown then return end
-            if TPBatState.enabled and humanoid.Parent and humanoid.Health <= 0 then
-                _antiDieCooldown = true
-                task.defer(function()
-                    pcall(function()
-                        if humanoid and humanoid.Parent then
-                            humanoid.Health = humanoid.MaxHealth
-                            humanoid:ChangeState(Enum.HumanoidStateType.Running)
-                        end
-                    end)
-                    task.wait(0.5)
-                    _antiDieCooldown = false
-                end)
-            end
-        end)
-    )
-end
-
-local function tpBatFindBat()
-    local character = LP.Character
-    if not character then return nil end
-    local function isBat(tool)
-        if not tool:IsA("Tool") then return false end
-        local name = tool.Name:lower()
-        return name:find("bat") ~= nil or name:find("slap") ~= nil
-    end
-    for _, child in ipairs(character:GetChildren()) do
-        if isBat(child) then return child end
-    end
-    local backpack = LP:FindFirstChildOfClass("Backpack")
-    if not backpack then return nil end
-    for _, child in ipairs(backpack:GetChildren()) do
-        if isBat(child) then
-            local humanoid = character:FindFirstChildOfClass("Humanoid")
-            if humanoid then
-                pcall(function() humanoid:EquipTool(child) end)
-            end
-            return child
-        end
-    end
-    return nil
-end
-
-local function tpBatSwing()
-    if TPBatState.hitCooldown then return end
-    TPBatState.hitCooldown = true
-    pcall(function()
-        local bat = tpBatFindBat()
-        if not bat then return end
-        bat:Activate()
-        local ev = bat:FindFirstChildWhichIsA("RemoteEvent", true)
-        if ev then pcall(function() ev:FireServer() end) end
-    end)
-    task.delay(0.05, function()
-        TPBatState.hitCooldown = false
-    end)
-end
-
-local function tpBatTick()
-    if not TPBatState.enabled then return end
-    local character = LP.Character
-    if not character then return end
-    local root = character:FindFirstChild("HumanoidRootPart")
-    local humanoid = character:FindFirstChildOfClass("Humanoid")
-    if not root or not humanoid or humanoid.Health <= 0 then return end
-
-    local closestPlayer, closestDistance = nil, math.huge
-    for _, player in ipairs(Players:GetPlayers()) do
-        if player ~= LP and player.Character then
-            local targetRoot = player.Character:FindFirstChild("HumanoidRootPart")
-            local targetHumanoid = player.Character:FindFirstChildOfClass("Humanoid")
-            if targetRoot and targetHumanoid and targetHumanoid.Health > 0 then
-                local distance = (root.Position - targetRoot.Position).Magnitude
-                if distance < closestDistance then
-                    closestDistance = distance
-                    closestPlayer = player
-                end
-            end
-        end
-    end
-
-    if not closestPlayer or closestDistance > 100 then return end
-    local targetRoot = closestPlayer.Character:FindFirstChild("HumanoidRootPart")
-    if not targetRoot then return end
-
-    -- TP suave con Lerp + zerear velocidad en cada frame para no salir volando
-    local targetPos = targetRoot.Position + Vector3.new(0, 0.9, 0)
-    targetPos = wallSafePosition(root, targetPos) -- berhenti sebelum dinding
-    if closestDistance > 5 then
-        root.CFrame = CFrame.new(targetPos, targetRoot.Position)
-    elseif closestDistance > 2 then
-        root.CFrame = CFrame.new(root.Position:Lerp(targetPos, 0.35), targetRoot.Position)
-    end
-
-    pcall(function()
-        root.AssemblyLinearVelocity = Vector3.zero
-        root.AssemblyAngularVelocity = Vector3.zero
-    end)
-
-    local cam = workspace.CurrentCamera
-    if cam then
-        cam.CFrame = CFrame.new(cam.CFrame.Position, targetRoot.Position + Vector3.new(0, 0.5, 0))
-    end
-
-    tpBatSwing()
-end
-
-function tpBatSetEnabled(value)
-    TPBatState.enabled = value == true
-    if TPBatState.enabled then
-        tpBatHookAntiDie(LP.Character)
-        if TPBatState.connection then
-            TPBatState.connection:Disconnect()
-            TPBatState.connection = nil
-        end
-        TPBatState.connection = RunService.Heartbeat:Connect(tpBatTick)
-    else
-        if TPBatState.connection then
-            TPBatState.connection:Disconnect()
-            TPBatState.connection = nil
-        end
-        tpBatDisconnectAntiDie()
-        local character = LP.Character
-        local root = character and character:FindFirstChild("HumanoidRootPart")
-        if root then
-            pcall(function()
-                if root.SetNetworkOwner then root:SetNetworkOwner(LP) end
-            end)
-        end
-    end
-end
-
-LP.CharacterAdded:Connect(function(character)
-    if TPBatState.enabled then
-        task.wait(0.1)
-        tpBatHookAntiDie(character)
-    end
-end)
-
-
-function buildGui()
-    local ROW_BG = Color3.fromRGB(14, 14, 16)
-    local ROW_BORDER = Color3.fromRGB(70, 70, 78)
-    local WHITE = Color3.fromRGB(255, 255, 255)
-    local INP = Color3.fromRGB(18, 21, 26)
-    local GUI_W, GUI_H = 520, 704
-    local ACE = _G.__VisibleAce
-    -- Imágenes de la barra lateral (como en Ace Duels). Cambia los IDs si quieres otra imagen.
-    local VISIBLE_SIDE_IMAGE = ""  -- fondo de la barra lateral ("" = sin imagen)
-    local VISIBLE_IDENTITY_IMAGE = ""                           -- círculo central ("" = tu avatar)
-    -- Logo SOLO del nombre (PNG recortado, sin el icono). Pega aquí su ID: "rbxassetid://123..."
-    -- Si queda vacío se usa el nombre en texto con el mismo estilo.
-    local NAME_LOGO_IMAGE = ""
-    local function makeNameLogo(parent, pos, size, textSize, z, align, anchor, imgPos, imgSize)
-        if NAME_LOGO_IMAGE ~= "" then
-            local fallback = MVPUI.text(parent, 'NINE', pos, size, textSize, WHITE, z)
-            fallback.Name = "NameLogoFallback"
-            fallback.AnchorPoint = anchor or Vector2.new(0, 0)
-            fallback.Font = Enum.Font.GothamBlack
-            fallback.RichText = true
-            fallback.TextXAlignment = align or Enum.TextXAlignment.Left
-            fallback.TextStrokeTransparency = 1
-            local img = MVPUI.new("ImageLabel", parent, {Name = "NameLogo", Position = imgPos or pos, Size = imgSize or size,
-                AnchorPoint = anchor or Vector2.new(0, 0), BackgroundTransparency = 1, BorderSizePixel = 0,
-                Image = NAME_LOGO_IMAGE, ImageTransparency = 0, ScaleType = Enum.ScaleType.Fit, ZIndex = (z or 5) + 30})
-            task.spawn(function()
-                task.wait(0.4)
-                if img and img.Parent and img.Image ~= "" then
-                    local loaded = false
-                    pcall(function() loaded = img.IsLoaded end)
-                    if loaded then fallback.Visible = false end
-                end
-            end)
-            return img, fallback
-        end
-        local lbl = MVPUI.text(parent, 'NINE', pos, size, textSize, WHITE, z)
-        lbl.Name = "NameLogo"
-        lbl.AnchorPoint = anchor or Vector2.new(0, 0)
-        lbl.Font = Enum.Font.GothamBlack
-        lbl.RichText = true
-        lbl.TextXAlignment = align or Enum.TextXAlignment.Left
-        lbl.TextStrokeTransparency = 1
-        return lbl, lbl
-    end
-    for _, parent in ipairs({CoreGui, pgui}) do
-        for _, name in ipairs({"VisibleHub", "VisibleHubMobilePanel", "VisibleHubSpeedIndicator", "VisibleHubBootErrors"}) do
-            pcall(function() local old = parent:FindFirstChild(name); if old then old:Destroy() end end)
-        end
-    end
-    gui = MVPUI.new("ScreenGui", nil, {Name = "VisibleHub", ResetOnSpawn = false,
-        IgnoreGuiInset = true, DisplayOrder = 30, ZIndexBehavior = Enum.ZIndexBehavior.Sibling})
-    pcall(function() if syn and syn.protect_gui then syn.protect_gui(gui) end end)
-    local ok = pcall(function() gui.Parent = CoreGui end)
-    if not ok then gui.Parent = pgui end
-
-    -- Panel principal estilo Ace Duels: ventana oscura con degradado, cabecera con línea y pestañas laterales
-    main = MVPUI.new("Frame", gui, {Name = "Main", Size = UDim2.fromOffset(GUI_W, GUI_H),
-        Position = UDim2.fromOffset(22, 16),
-        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-        BackgroundTransparency = 0,
-        BorderSizePixel = 0, ClipsDescendants = true, Active = true})
-    MVPUI.round(main, 16)
-    MVPUI.new("UIGradient", main, {Name = "MainThemeGradient", Rotation = 135, Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 0, 0)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(3, 3, 7)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0))})})
-    local border = MVPUI.stroke(main, Color3.fromRGB(255, 255, 255), 0.04, 1.8)
-    border.Name = "MainBorder"
-    border.Enabled = true
-    mainUIScale = MVPUI.new("UIScale", main, {Scale = uiScaleValue / 100 * 0.85})
-    local bg = MVPUI.new("ImageLabel", main, {Name = "BackgroundImage", Size = UDim2.fromScale(1, 1),
-        Image = "",
-        ImageTransparency = 1, BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Crop, ZIndex = 0})
-    MVPUI.round(bg, 16)
-    local veil = MVPUI.new("Frame", main, {Name = "BackgroundVeil", Size = UDim2.fromScale(1, 1),
-        BackgroundColor3 = Color3.fromRGB(8, 8, 10), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2})
-    MVPUI.round(veil, 16)
-
-    -- Cuatro remaches circulares blancos en las esquinas del panel principal.
-    do
-        local cornerPoints = {
-            {UDim2.fromOffset(12, 12), Vector2.new(0, 0)},
-            {UDim2.new(1, -12, 0, 12), Vector2.new(1, 0)},
-            {UDim2.new(0, 12, 1, -12), Vector2.new(0, 1)},
-            {UDim2.new(1, -12, 1, -12), Vector2.new(1, 1)},
-        }
-        for index, point in ipairs(cornerPoints) do
-            local orb = MVPUI.new("Frame", main, {
-                Name = "NINECornerDot" .. index,
-                Size = UDim2.fromOffset(11, 11),
-                Position = point[1], AnchorPoint = point[2],
-                BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-                BackgroundTransparency = 0.02, BorderSizePixel = 0, ZIndex = 24,
-            })
-            MVPUI.round(orb, 99)
-            MVPUI.stroke(orb, Color3.fromRGB(190, 215, 255), 0.15, 1)
-        end
-    end
-
-    if _G.__VisibleXmasMain then
-        local okx, errx = pcall(_G.__VisibleXmasMain, main, border, veil)
-        if not okx then warn("[Visible] Tema navidad (panel): " .. tostring(errx)) end
-    end
-
-    -- Estilo "Surf Hub": cielo estrellado negro + borde claro redondeado
-    do
-        local stars = MVPUI.new("Frame", main, {Name = "VisibleStars", Size = UDim2.fromScale(1, 1),
-            BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 3, ClipsDescendants = true})
-        local rng = Random.new(1337)
-        for _ = 1, 75 do
-            local sz = rng:NextInteger(1, 3)
-            local st = MVPUI.new("Frame", stars, {Size = UDim2.fromOffset(sz, sz),
-                Position = UDim2.fromScale(rng:NextNumber(), rng:NextNumber()),
-                BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-                BackgroundTransparency = 0.2 + rng:NextNumber() * 0.6, BorderSizePixel = 0})
-            MVPUI.round(st, 3)
-        end
-        local vb = MVPUI.stroke(main, Color3.fromRGB(255, 255, 255), 0.04, 1.8)
-        vb.Name = "VisibleBorder"
-    end
-
-    local header = MVPUI.new("Frame", main, {Name = "ScriptHeader", Position = UDim2.fromOffset(0, 0),
-        Size = UDim2.new(1, 0, 0, 68), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 5})
-    MVPUI.art = nil
-    local _nameObj, _nameText = makeNameLogo(header, UDim2.new(0.5, 0, 0, 8), UDim2.new(1, -130, 0, 46), 40, 5, Enum.TextXAlignment.Center, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 2), UDim2.fromOffset(250, 48))
-    pcall(function()
-        _nameText.Font = Enum.Font.Fondamento
-        _nameText.TextStrokeColor3 = Color3.fromRGB(255, 255, 255)
-        _nameText.TextStrokeTransparency = 0.78
-    end)
-    for _, side in ipairs({-1, 1}) do
-        MVPUI.new("Frame", header, {Name = "TitleLine", AnchorPoint = Vector2.new(side == -1 and 1 or 0, 0.5),
-            Position = UDim2.new(0.5, side * 142, 0, 29), Size = UDim2.fromOffset(58, 1),
-            BackgroundColor3 = Color3.fromRGB(255, 255, 255), BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 5})
-    end
-    scriptLogoRef = _nameText
-    _G.__VisibleScriptNameHat = nil
-    MVPUI.titleGradient = nil
-    -- Solo texto NINE (sin cuadro de imagen)
-    local headerSub = MVPUI.text(header, "NINE   |   Executor", UDim2.new(0.5, 0, 0, 54), UDim2.new(1, -90, 0, 12), 9, Color3.fromRGB(255, 255, 255), 5)
-    headerSub.Name = "HeaderSub"
-    headerSub.Font = Enum.Font.GothamMedium
-    headerSub.TextXAlignment = Enum.TextXAlignment.Center
-    headerSub.AnchorPoint = Vector2.new(0.5, 0)
-    headerSub.TextTransparency = 0.35
-    headerSub.TextStrokeTransparency = 1
-    local headerLine = MVPUI.new("Frame", main, {Name = "HeaderLine", Size = UDim2.new(1, -32, 0, 1),
-        Position = UDim2.fromOffset(16, 64), BackgroundColor3 = Color3.fromRGB(255, 255, 255), BorderSizePixel = 0, ZIndex = 5, Visible = false})
-    MVPUI.new("UIGradient", headerLine, {Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(70, 76, 86)), ColorSequenceKeypoint.new(0.48, ACE.pale),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(60, 66, 76))}),
-        Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0.85)})})
-
-    local close = MVPUI.new("TextButton", main, {Name = "Close", Size = UDim2.fromOffset(26, 26),
-        Position = UDim2.new(1, -34, 0, 15), Text = "-", TextSize = 12, Font = Enum.Font.GothamBold,
-        TextColor3 = ACE.text, BackgroundColor3 = Color3.fromRGB(18, 18, 18), BackgroundTransparency = 0,
-        BorderSizePixel = 0, AutoButtonColor = false, ZIndex = 18})
-    MVPUI.round(close, 7)
-    MVPUI.stroke(close, Color3.fromRGB(0, 112, 255), 0.08, 1.5)
-    close.MouseEnter:Connect(function() TS:Create(close, TweenInfo.new(0.16), {BackgroundColor3 = Color3.fromRGB(30, 34, 40)}):Play() end)
-    close.MouseLeave:Connect(function() TS:Create(close, TweenInfo.new(0.16), {BackgroundColor3 = Color3.fromRGB(18, 18, 18)}):Play() end)
-
-    miniBtn = MVPUI.new("TextButton", gui, {Name = "MinimizedFrame", Size = UDim2.fromOffset(170, 38),
-        Position = UDim2.fromOffset(16, 58), Text = "", BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-        BackgroundTransparency = 0.02, BorderSizePixel = 0, AutoButtonColor = false, Visible = false, ZIndex = 25})
-    MVPUI.round(miniBtn, 22)
-    local miniStroke = MVPUI.stroke(miniBtn, Color3.fromRGB(0, 112, 255), 0.02, 2)
-    local miniOpen = makeNameLogo(miniBtn, UDim2.new(0.5, 0, 0, 5), UDim2.new(1, -24, 0, 24), 17, 28,
-        Enum.TextXAlignment.Center, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 3), UDim2.fromOffset(140, 26))
-    miniOpen.Name = "ynsyText"
-    pcall(function()
-        miniOpen.AnchorPoint = Vector2.new(0.5, 0.5)
-        miniOpen.Position = UDim2.new(0.5, 0, 0.5, 0)
-        miniOpen.Size = UDim2.new(1, -20, 1, -8)
-        miniOpen.Font = Enum.Font.Fondamento
-        miniOpen.TextStrokeColor3 = Color3.fromRGB(255, 255, 255)
-        miniOpen.TextStrokeTransparency = 0.78
-    end)
-    _G.__VisibleMiniHat = nil
-    miniBackgroundImage = nil
-    local animating, animationId, tween = false, 0, nil
-    local function animate(open)
-        animationId = animationId + 1
-        local thisId = animationId
-        if tween then tween:Cancel() end
-        animating = true
-        main.Visible = true
-        miniBtn.Visible = false
-        local width, height = MVPUI.width or GUI_W, MVPUI.height or GUI_H
-        if open then main.Size = UDim2.fromOffset(width - 10, height - 8) end
-        tween = TS:Create(main, TweenInfo.new(MVPUI.effects and 0.23 or 0.01, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
-            {Size = UDim2.fromOffset(open and width or width - 10, open and height or height - 8)})
-        tween.Completed:Connect(function()
-            if thisId ~= animationId or not main.Parent then return end
-            animating = false
-            main.Visible = open
-            miniBtn.Visible = not open
-            main.Size = UDim2.fromOffset(width, height)
-        end)
-        tween:Play()
-    end
-    showGui = function() animate(true) end
-    hideGui = function() animate(false) end
-    close.MouseButton1Click:Connect(hideGui)
-    miniBtn.MouseButton1Click:Connect(showGui)
-    _G.__VisibleHubMainOriginalPos = main.Position
-    main:GetPropertyChangedSignal("Position"):Connect(function()
-        if not animating then _G.__VisibleHubMainOriginalPos = main.Position end
-    end)
-    drag(main, 60)
-
-    local SIDE_W = 0
-    -- Disposición SIDE de Ace Duels: contenido a la izquierda, pestañas separadas a la derecha
-    local contentPanel = MVPUI.new("Frame", main, {Name = "GeneralBackground", Position = UDim2.fromOffset(13, 72),
-        Size = UDim2.new(1, -140, 1, -86), BackgroundColor3 = ACE.panel, BackgroundTransparency = 0.6,
-        BorderSizePixel = 0, ZIndex = 1})
-    MVPUI.round(contentPanel, 10)
-    local sidePanel = MVPUI.new("Frame", main, {Name = "SideTabBackground", Position = UDim2.new(1, -121, 0, 72),
-        Size = UDim2.new(0, 108, 1, -86), BackgroundColor3 = ACE.panel, BackgroundTransparency = 0.5,
-        BorderSizePixel = 0, ZIndex = 5})
-    MVPUI.round(sidePanel, 10)
-    if VISIBLE_SIDE_IMAGE ~= "" then
-        local sideImg = MVPUI.new("ImageLabel", sidePanel, {Name = "SideImage", Size = UDim2.fromScale(1, 1),
-            BackgroundTransparency = 1, Image = VISIBLE_SIDE_IMAGE, ImageTransparency = 0.78,
-            ScaleType = Enum.ScaleType.Fit, ZIndex = 6})
-        MVPUI.round(sideImg, 10)
-    end
-    local sideBar = MVPUI.new("Frame", main, {Name = "Navigation", Position = UDim2.new(1, -121, 0, 72),
-        Size = UDim2.new(0, 108, 1, -86), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 8})
-
-    local pageHeading = MVPUI.text(main, "01 / SPEED", UDim2.fromOffset(18, 84), UDim2.fromOffset(200, 20), 13,
-        Color3.fromRGB(255, 255, 255), 5)
-    pageHeading.Font = Enum.Font.GothamBlack
-    pageHeading.TextXAlignment = Enum.TextXAlignment.Left
-    pageHeading.Visible = false
-
-    local tabContent = MVPUI.new("Frame", main, {Name = "Content", Size = UDim2.new(1, -140, 1, -86),
-        Position = UDim2.fromOffset(13, 72), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 6})
-    do
-        local pad = Instance.new("UIPadding", tabContent)
-        pad.PaddingTop = UDim.new(0, 6); pad.PaddingLeft = UDim.new(0, 6); pad.PaddingBottom = UDim.new(0, 6)
-    end
-
-    -- NINE: barra lateral limpia, sin miniatura ni nombre de usuario.
-    local tabHighlight = MVPUI.new("Frame", sideBar, {Name = "TabHighlight", Size = UDim2.new(1, 0, 0, 42),
-        Position = UDim2.new(0, 0, 0, 0), BackgroundColor3 = ACE.accent, BackgroundTransparency = 0.82,
-        BorderSizePixel = 0, ZIndex = 8})
-    MVPUI.round(tabHighlight, 7)
-    MVPUI.stroke(tabHighlight, ACE.active, 0, 1)
-
-    -- Tarjeta de identidad del jugador en el espacio libre bajo las categorías.
-    local identityCard = MVPUI.new("Frame", sideBar, {Name = "PlayerIdentityCard",
-        Position = UDim2.new(0, 0, 0, 294), Size = UDim2.new(1, 0, 0, 126),
-        BackgroundColor3 = Color3.fromRGB(7, 10, 16), BackgroundTransparency = 0.12,
-        BorderSizePixel = 0, ZIndex = 10, ClipsDescendants = true})
-    MVPUI.round(identityCard, 10)
-    -- Tarjeta sin contorno azul; la miniatura queda limpia.
-    local playerThumb = MVPUI.new("ImageLabel", identityCard, {Name = "PlayerThumbnail",
-        Size = UDim2.fromOffset(50, 50), Position = UDim2.new(0.5, -25, 0, 4),
-        BackgroundColor3 = Color3.fromRGB(20, 24, 32), BorderSizePixel = 0,
-        Image = "", ScaleType = Enum.ScaleType.Crop, ZIndex = 11})
-    MVPUI.round(playerThumb, 24)
-    -- Sin contorno: miniatura limpia, integrada en la tarjeta.
-    local playerDisplay = MVPUI.text(identityCard, tostring(LP.DisplayName or LP.Name),
-        UDim2.new(0, 4, 0, 58), UDim2.new(1, -8, 0, 16), 10, WHITE, 11)
-    playerDisplay.Font = Enum.Font.GothamBold
-    playerDisplay.TextXAlignment = Enum.TextXAlignment.Center
-    playerDisplay.TextTruncate = Enum.TextTruncate.AtEnd
-    local playerUsername = MVPUI.text(identityCard, "@" .. tostring(LP.Name),
-        UDim2.new(0, 4, 0, 74), UDim2.new(1, -8, 0, 14), 8, ACE.dim, 11)
-    playerUsername.TextXAlignment = Enum.TextXAlignment.Center
-    playerUsername.TextTruncate = Enum.TextTruncate.AtEnd
-    local playerStats = MVPUI.text(identityCard, "FPS --  |  MS --",
-        UDim2.new(0, 3, 0, 94), UDim2.new(1, -6, 0, 20), 8, Color3.fromRGB(220, 230, 245), 11)
-    playerStats.Font = Enum.Font.GothamBold
-    playerStats.TextXAlignment = Enum.TextXAlignment.Center
-    task.spawn(function()
-        local ok, thumb = pcall(function()
-            return Players:GetUserThumbnailAsync(LP.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
-        end)
-        if ok and thumb and playerThumb and playerThumb.Parent then playerThumb.Image = thumb end
-    end)
-    do
-        local frames, elapsed, fps = 0, 0, 0
-        local statsService = game:GetService("Stats")
-        local lastPingUpdate = 0
-        local pingText = "--"
-        local statsConn
-        statsConn = RunService.RenderStepped:Connect(function(dt)
-            if not identityCard.Parent then
-                if statsConn then statsConn:Disconnect() end
-                return
-            end
-            frames = frames + 1
-            elapsed = elapsed + dt
-            if elapsed >= 0.5 then
-                fps = math.floor(frames / math.max(elapsed, 0.001) + 0.5)
-                frames, elapsed = 0, 0
-            end
-            if os.clock() - lastPingUpdate >= 1 then
-                lastPingUpdate = os.clock()
-                local ok, value = pcall(function()
-                    return statsService.Network.ServerStatsItem["Data Ping"]:GetValue()
-                end)
-                if ok and type(value) == "number" then pingText = tostring(math.floor(value + 0.5)) end
-            end
-            playerStats.Text = "FPS " .. tostring(fps) .. "  |  MS " .. pingText
-        end)
-    end
-
-    -- Pie legado conservado por compatibilidad con el resto del script.
-    local footer = MVPUI.new("Frame", main, {Name = "Footer", Position = UDim2.new(0, 14, 1, -34),
-        Size = UDim2.new(1, -28, 0, 25), BackgroundTransparency = 1, ZIndex = 8, Visible = false})
-    local avatar = MVPUI.text(footer, string.upper(string.sub(LP.Name, 1, 1)),
-        UDim2.fromOffset(2, 6), UDim2.fromOffset(17, 17), 10, WHITE, 9)
-    avatar.BackgroundTransparency = 1
-    MVPUI.footerStats = MVPUI.text(footer, "NINE", UDim2.new(0.42, 0, 0, 5), UDim2.new(0.58, -3, 0, 18), 9,
-        Color3.fromRGB(255, 255, 255), 9)
-    MVPUI.footerStats.TextXAlignment = Enum.TextXAlignment.Right
-
-    -- Navegación principal NINE: categorías únicas y en el orden solicitado.
-    
--- ============================================================
--- AUTO STEAL (portado desde NineDuels / Rival Hub)
--- Modos: 75, 80, 85, 90, V3, Semi + radio configurable
--- ============================================================
-do
-    if type(CONFIG) ~= "table" then
-        CONFIG = {
-            AUTO_STEAL_ENABLED = false,
-            STEAL_RANGE = 60,
-            HOLD_MIN = 0.05,
-            HOLD_MAX = 0.15,
-            ENTRY_DELAY = 0.1,
-            COOLDOWN = 0.2,
-            PRIME_RANGE = 60,
-        }
-    else
-        if CONFIG.AUTO_STEAL_ENABLED == nil then CONFIG.AUTO_STEAL_ENABLED = false end
-        if CONFIG.STEAL_RANGE == nil then CONFIG.STEAL_RANGE = 60 end
-    end
-
-    local stealConnection = nil
-    Steal = Steal or {
-        AutoStealEnabled = false,
-        StealRadius = CONFIG.STEAL_RANGE,
-        StealDuration = 1.3,
-        StealDelay = 0.25,
-        Data = {},
-    }
-    Steal.Data = Steal.Data or {}
-
-    isStealing = false
-    autoStealMode = autoStealMode or "75"
-    autoStealVariant = autoStealVariant or 2
-    autoStealGeneration = autoStealGeneration or 0
-    autoStealStartedAt = autoStealStartedAt or 0
-    autoStealLastActivity = autoStealLastActivity or tick()
-    autoStealSupervisorConn = autoStealSupervisorConn
-    AUTO_STEAL_VARIANT_NAMES = {"70", "75", "80", "85", "90"}
-
-    local _tick = tick
-    local _clamp = math.clamp
-    local _floor = math.floor
-    local _sqrt = math.sqrt
-    local _huge = math.huge
-
-    function setAutoStealMode(mode)
-        autoStealVariant = 2
-        if mode == "V2" then mode = "80" elseif mode == "V1" then mode = "75" end
-        local found = false
-        for i, name in ipairs(AUTO_STEAL_VARIANT_NAMES) do
-            if name == tostring(mode) then autoStealVariant = i; found = true; break end
-        end
-        if not found then autoStealVariant = 2 end
-        autoStealMode = AUTO_STEAL_VARIANT_NAMES[autoStealVariant] or "75"
-    end
-    pcall(setAutoStealMode, _G.__VisiblePendingAutoStealMode or autoStealMode or "75")
-    _G.__VisiblePendingAutoStealMode = nil
-
-    local function getAutoStealDuration()
-        local factors = {0.70, 0.75, 0.80, 0.85, 0.90}
-        return Steal.StealDuration * (factors[autoStealVariant] or 0.75)
-    end
-
-    local _plotsCache, _plotsCacheTime = nil, 0
-    local function getPlotsRoot()
-        local now = _tick()
-        if _plotsCache and now - _plotsCacheTime < 2 and _plotsCache.Parent then
-            return _plotsCache
-        end
-        _plotsCache = workspace:FindFirstChild("Plots")
-        _plotsCacheTime = now
-        return _plotsCache
-    end
-
-    local function isMyPlotByName(plotName)
-        local plotsRoot = getPlotsRoot()
-        if not plotsRoot then return false end
-        local plot = plotsRoot:FindFirstChild(plotName)
-        if not plot then return false end
-        local sign = plot:FindFirstChild("PlotSign")
-        if sign then
-            local yb = sign:FindFirstChild("YourBase")
-            if yb and yb:IsA("BillboardGui") then
-                return yb.Enabled == true
-            end
-        end
-        return false
-    end
-
-    local function findNearestPrompt()
-        local char = LP.Character
-        if not char then return nil, nil end
-        local root = char:FindFirstChild("HumanoidRootPart")
-        if not root then return nil, nil end
-        local plotsRoot = getPlotsRoot()
-        if not plotsRoot then return nil, nil end
-        local nearestPrompt, nearestDist, nearestName = nil, _huge, nil
-        local rpos = root.Position
-        for _, plot in ipairs(plotsRoot:GetChildren()) do
-            if not isMyPlotByName(plot.Name) then
-                local pods = plot:FindFirstChild("AnimalPodiums")
-                if pods then
-                    for _, pod in ipairs(pods:GetChildren()) do
-                        pcall(function()
-                            local base = pod:FindFirstChild("Base")
-                            local spawn = base and base:FindFirstChild("Spawn")
-                            if spawn then
-                                local sp = spawn.Position
-                                local dx, dy, dz = sp.X - rpos.X, sp.Y - rpos.Y, sp.Z - rpos.Z
-                                local dist = _sqrt(dx*dx + dy*dy + dz*dz)
-                                if dist < nearestDist and dist <= Steal.StealRadius then
-                                    local att = spawn:FindFirstChild("PromptAttachment")
-                                    if att then
-                                        for _, child in ipairs(att:GetChildren()) do
-                                            if child:IsA("ProximityPrompt") and child.ActionText and tostring(child.ActionText):find("Steal") then
-                                                nearestPrompt = child
-                                                nearestDist = dist
-                                                nearestName = pod.Name
-                                                break
-                                            end
-                                        end
-                                    end
-                                end
-                            end
-                        end)
-                    end
-                end
-            end
-        end
-        return nearestPrompt, nearestName
-    end
-
-    stealHud = stealHud or {value = 0, state = "READY", statsText = "-- FPS  ·  PING: -- MS"}
-    _stealBarTween = _stealBarTween
-    function updateStealProgress(value, state)
-        value = _clamp(tonumber(value) or 0, 0, 1)
-        state = state or "READY"
-        stealHud.value, stealHud.state = value, state
-        if progressFill and progressFill.Parent then
-            local goal = UDim2.new(value, 0, 1, 0)
-            if _stealBarTween then pcall(function() _stealBarTween:Cancel() end) end
-            _stealBarTween = TS:Create(progressFill, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = goal})
-            _stealBarTween:Play()
-            -- brillo / glow según progreso
-            local glow = progressFill:FindFirstChild("FillGlow")
-            if glow then
-                glow.BackgroundTransparency = 0.55 + (1 - value) * 0.35
-            end
-            local shine = progressFill:FindFirstChild("ShineOverlay")
-            if shine then
-                shine.Position = UDim2.new(math.clamp(value - 0.22, -0.2, 0.78), 0, 0, 0)
-            end
-        end
-        if progressPct and progressPct.Parent then
-            local pct = _floor(value * 100 + 0.5)
-            progressPct.Text = tostring(pct) .. "%"
-        end
-        if progressStatus and progressStatus.Parent then
-            if state == "APPROACH" then
-                progressStatus.Text = "GET CLOSER"
-            elseif state == "STEALING" then
-                progressStatus.Text = "STEALING"
-            elseif state == "COMPLETE" then
-                progressStatus.Text = "DONE"
-            else
-                progressStatus.Text = "READY"
-            end
-        end
-    end
-
-    function updateProgressBarVisibility()
-        if pbFrame and pbFrame.Parent then
-            local on = CONFIG and CONFIG.AUTO_STEAL_ENABLED == true
-            pbFrame.Visible = on
-            if on then
-                -- anim entrada suave
-                pbFrame.BackgroundTransparency = 0.35
-                pcall(function()
-                    TS:Create(pbFrame, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                        BackgroundTransparency = 0.08
-                    }):Play()
-                end)
-            end
-        end
-    end
-
-    function applyStealBarScale()
-        local s = tonumber(stealHudScale) or 1
-        -- igual que Button Scale: 50..200 => 0.5..2.0
-        s = math.clamp(s, 0.5, 2.0)
-        stealHudScale = s
-        local target = nil
-        if pbFrame and pbFrame.Parent then
-            target = pbFrame:FindFirstChild("HudScale")
-            if not target then
-                target = pbFrame:FindFirstChildOfClass("UIScale")
-            end
-            if not target then
-                target = Instance.new("UIScale")
-                target.Name = "HudScale"
-                target.Parent = pbFrame
-            end
-            target.Scale = s
-            if MVPUI then MVPUI.hudScale = target end
-        elseif MVPUI and MVPUI.hudScale and MVPUI.hudScale.Parent then
-            MVPUI.hudScale.Scale = s
-        end
-    end
-    _G.__VisibleApplyStealBarScale = applyStealBarScale
-
-    local function executeSteal(prompt, podName)
-        if isStealing or not prompt or not prompt.Parent then return end
-        for old in pairs(Steal.Data) do if not old.Parent then Steal.Data[old] = nil end end
-        local data = Steal.Data[prompt]
-        if not data then
-            data = {hold = {}, trigger = {}, ready = true}
-            Steal.Data[prompt] = data
-            pcall(function()
-                if type(getconnections) ~= "function" then return end
-                for _, c in ipairs(getconnections(prompt.PromptButtonHoldBegan)) do
-                    if c.Function then table.insert(data.hold, c.Function) end
-                end
-                for _, c in ipairs(getconnections(prompt.Triggered)) do
-                    if c.Function then table.insert(data.trigger, c.Function) end
-                end
-            end)
-        end
-        if not data.ready then return end
-        local generation = autoStealGeneration
-        data.ready = false
-        isStealing = true
-        autoStealStartedAt = _tick()
-        autoStealLastActivity = autoStealStartedAt
-
-        local function active()
-            return generation == autoStealGeneration and isStealing and Steal.AutoStealEnabled
-                and _mySession == _G.VisibleHubSession
-        end
-        local function distance()
-            if not prompt.Parent or not prompt.Parent.Parent then return nil end
-            local char = LP.Character
-            local root = char and char:FindFirstChild("HumanoidRootPart")
-            local hum = char and char:FindFirstChildOfClass("Humanoid")
-            if not root or not hum or hum.Health <= 0 then return nil end
-            local parent = prompt.Parent
-            local part = parent:IsA("BasePart") and parent or parent.Parent
-            if not part or not part:IsA("BasePart") then return nil end
-            return (root.Position - part.Position).Magnitude
-        end
-        local function valid()
-            if not active() then return false end
-            local d = distance()
-            return d ~= nil and d <= Steal.StealRadius
-        end
-
-        task.spawn(function()
-            local success, err = pcall(function()
-                updateStealProgress(0, "STEALING")
-                for _, fn in ipairs(data.hold) do task.spawn(fn) end
-                local started = _tick()
-                local duration = Steal.StealDuration
-                local stopTime = getAutoStealDuration()
-                while valid() and _tick() - started < stopTime do
-                    updateStealProgress((_tick() - started) / duration, "STEALING")
-                    task.wait()
-                end
-                if not valid() then return end
-                local stopProgress = _clamp(stopTime / duration, 0, 1)
-                updateStealProgress(stopProgress, "APPROACH")
-                local deadline = _tick() + math.max(2.99 - stopTime - math.max(duration - stopTime, 0), 0.05)
-                while valid() do
-                    local d = distance()
-                    if d and d <= 9 then break end
-                    if _tick() >= deadline then return end
-                    task.wait()
-                end
-                if not valid() then return end
-                local fillStart = _tick()
-                local fillDuration = math.max(duration - stopTime, 0.05)
-                while valid() do
-                    local fp = _clamp((_tick() - fillStart) / fillDuration, 0, 1)
-                    updateStealProgress(stopProgress + fp * (1 - stopProgress), "STEALING")
-                    if fp >= 1 then break end
-                    task.wait()
-                end
-                if not valid() then return end
-                for _, fn in ipairs(data.trigger) do task.spawn(fn) end
-                local remote = ReplicatedStorage:FindFirstChild("StealAnimal")
-                if remote and remote:IsA("RemoteEvent") and podName then
-                    pcall(function() remote:FireServer(podName) end)
-                end
-                if #data.trigger == 0 then
-                    if type(fireproximityprompt) == "function" then
-                        pcall(fireproximityprompt, prompt)
-                    else
-                        pcall(function() prompt:InputHoldBegin(); prompt:InputHoldEnd() end)
-                    end
-                end
-                updateStealProgress(1, "COMPLETE")
-                task.wait(0.12)
-            end)
-            data.ready = true
-            if generation == autoStealGeneration then
-                isStealing = false
-                autoStealStartedAt = 0
-                autoStealLastActivity = _tick()
-                updateStealProgress(0, "READY")
-            end
-            if not success then warn("[Visible Auto Steal] " .. tostring(err)) end
-        end)
-    end
-
-    function startAutoSteal()
-        Steal.StealRadius = CONFIG.STEAL_RANGE
-        Steal.AutoStealEnabled = true
-        CONFIG.AUTO_STEAL_ENABLED = true
-        autoStealLastActivity = _tick()
-
-        if stealConnection and not stealConnection.Connected then
-            stealConnection = nil
-        end
-        if stealConnection then return true end
-
-        stealConnection = RunService.Heartbeat:Connect(function()
-            if _mySession ~= _G.VisibleHubSession then
-                stopAutoSteal()
-                return
-            end
-            if not CONFIG.AUTO_STEAL_ENABLED then return end
-            if not Steal.AutoStealEnabled then Steal.AutoStealEnabled = true end
-
-            if isStealing then
-                if autoStealStartedAt > 0 and (_tick() - autoStealStartedAt) > 6 then
-                    autoStealGeneration = autoStealGeneration + 1
-                    isStealing = false
-                    autoStealStartedAt = 0
-                    for _, data in pairs(Steal.Data) do data.ready = true end
-                    updateStealProgress(0, "READY")
-                end
-                return
-            end
-
-            local p, name = findNearestPrompt()
-            if p then
-                autoStealLastActivity = _tick()
-                executeSteal(p, name)
-            end
-        end)
-        pcall(updateProgressBarVisibility)
-        return true
-    end
-
-    function stopAutoSteal()
-        autoStealGeneration = autoStealGeneration + 1
-        if stealConnection then
-            pcall(function() stealConnection:Disconnect() end)
-            stealConnection = nil
-        end
-        isStealing = false
-        autoStealStartedAt = 0
-        autoStealLastActivity = _tick()
-        Steal.AutoStealEnabled = false
-        CONFIG.AUTO_STEAL_ENABLED = false
-        for _, data in pairs(Steal.Data) do data.ready = true end
-        updateStealProgress(0, "READY")
-        pcall(updateProgressBarVisibility)
-    end
-
-    if autoStealSupervisorConn then
-        pcall(function() autoStealSupervisorConn:Disconnect() end)
-    end
-    local autoStealSupervisorElapsed = 0
-    autoStealSupervisorConn = RunService.Heartbeat:Connect(function(dt)
-        if _mySession ~= _G.VisibleHubSession then
-            if autoStealSupervisorConn then
-                pcall(function() autoStealSupervisorConn:Disconnect() end)
-                autoStealSupervisorConn = nil
-            end
-            return
-        end
-        autoStealSupervisorElapsed = autoStealSupervisorElapsed + dt
-        if autoStealSupervisorElapsed < 0.5 then return end
-        autoStealSupervisorElapsed = 0
-        if CONFIG.AUTO_STEAL_ENABLED then
-            local alive = stealConnection and stealConnection.Connected
-            if not alive or not Steal.AutoStealEnabled then
-                pcall(startAutoSteal)
-            elseif isStealing and autoStealStartedAt > 0 and (_tick() - autoStealStartedAt) > 6 then
-                autoStealGeneration = autoStealGeneration + 1
-                isStealing = false
-                autoStealStartedAt = 0
-                for _, data in pairs(Steal.Data) do data.ready = true end
-                updateStealProgress(0, "READY")
-            end
-        end
-    end)
-
-    _G.__VisibleStartAutoSteal = startAutoSteal
-    _G.__VisibleStopAutoSteal = stopAutoSteal
-    _G.__VisibleAutoStealIsOn = function() return CONFIG.AUTO_STEAL_ENABLED == true end
-end
-
-
-
--- ===== VISIBLE AUTO STEAL BAR (negro redondeado + fill azul animado) =====
-function buildVisibleAutoStealBar(parentGui)
-    if not parentGui then return end
-    pcall(function()
-        local old = parentGui:FindFirstChild("VisibleAutoStealHud")
-        if old then old:Destroy() end
-    end)
-
-    -- contenedor negro rectangular con esquinas suaves
-    pbFrame = Instance.new("Frame")
-    pbFrame.Name = "VisibleAutoStealHud"
-    pbFrame.Size = UDim2.fromOffset(300, 44)
-    pbFrame.Position = UDim2.new(1, -316, 0, 16)
-    pbFrame.BackgroundColor3 = Color3.fromRGB(6, 7, 10)
-    pbFrame.BackgroundTransparency = 0.05
-    pbFrame.BorderSizePixel = 0
-    pbFrame.Active = true
-    pbFrame.Visible = false
-    pbFrame.ZIndex = 50
-    pbFrame.ClipsDescendants = true
-    pbFrame.Parent = parentGui
-
-    local outerCorner = Instance.new("UICorner")
-    outerCorner.CornerRadius = UDim.new(0, 16)
-    outerCorner.Parent = pbFrame
-
-    local outerStroke = Instance.new("UIStroke")
-    outerStroke.Name = "OuterStroke"
-    outerStroke.Color = Color3.fromRGB(36, 40, 52)
-    outerStroke.Thickness = 1.6
-    outerStroke.Transparency = 0.12
-    outerStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    outerStroke.Parent = pbFrame
-
-    -- sutil gradiente vertical en el fondo del contenedor
-    local bgGrad = Instance.new("UIGradient")
-    bgGrad.Rotation = 90
-    bgGrad.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0.00, Color3.fromRGB(14, 16, 22)),
-        ColorSequenceKeypoint.new(1.00, Color3.fromRGB(4, 5, 8)),
-    })
-    bgGrad.Parent = pbFrame
-
-    local us = Instance.new("UIScale")
-    us.Name = "HudScale"
-    us.Scale = math.clamp(tonumber(stealHudScale) or 1, 0.5, 2.0)
-    us.Parent = pbFrame
-    if MVPUI then MVPUI.hudScale = us end
-
-    -- pista interna más pequeña, lados bien curvos
-    local track = Instance.new("Frame")
-    track.Name = "StealProgressTrack"
-    track.Size = UDim2.new(1, -14, 1, -14)
-    track.Position = UDim2.fromOffset(7, 7)
-    track.BackgroundColor3 = Color3.fromRGB(16, 18, 24)
-    track.BackgroundTransparency = 0.08
-    track.BorderSizePixel = 0
-    track.ClipsDescendants = true
-    track.ZIndex = 51
-    track.Parent = pbFrame
-
-    local trackCorner = Instance.new("UICorner")
-    trackCorner.CornerRadius = UDim.new(0, 12)
-    trackCorner.Parent = track
-
-    local trackStroke = Instance.new("UIStroke")
-    trackStroke.Color = Color3.fromRGB(48, 52, 64)
-    trackStroke.Thickness = 1
-    trackStroke.Transparency = 0.4
-    trackStroke.Parent = track
-
-    -- fill azul animado
-    progressFill = Instance.new("Frame")
-    progressFill.Name = "StealProgressFill"
-    progressFill.Size = UDim2.new(0, 0, 1, 0)
-    progressFill.Position = UDim2.fromOffset(0, 0)
-    progressFill.BackgroundColor3 = Color3.fromRGB(50, 140, 255)
-    progressFill.BorderSizePixel = 0
-    progressFill.ZIndex = 52
-    progressFill.Parent = track
-
-    local fillCorner = Instance.new("UICorner")
-    fillCorner.CornerRadius = UDim.new(0, 12)
-    fillCorner.Parent = progressFill
-
-    local fillGrad = Instance.new("UIGradient")
-    fillGrad.Rotation = 0
-    fillGrad.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0.00, Color3.fromRGB(110, 195, 255)),
-        ColorSequenceKeypoint.new(0.40, Color3.fromRGB(55, 145, 255)),
-        ColorSequenceKeypoint.new(1.00, Color3.fromRGB(30, 100, 235)),
-    })
-    fillGrad.Parent = progressFill
-
-    -- brillo superior del fill
-    local gloss = Instance.new("Frame")
-    gloss.Name = "FillGloss"
-    gloss.Size = UDim2.new(1, 0, 0.48, 0)
-    gloss.Position = UDim2.fromOffset(0, 0)
-    gloss.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-    gloss.BackgroundTransparency = 0.82
-    gloss.BorderSizePixel = 0
-    gloss.ZIndex = 53
-    gloss.Parent = progressFill
-    local glossCorner = Instance.new("UICorner")
-    glossCorner.CornerRadius = UDim.new(0, 12)
-    glossCorner.Parent = gloss
-    local glossGrad = Instance.new("UIGradient")
-    glossGrad.Rotation = 90
-    glossGrad.Transparency = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 0.25),
-        NumberSequenceKeypoint.new(1, 1),
-    })
-    glossGrad.Parent = gloss
-
-    -- shine deslizante
-    local shine = Instance.new("Frame")
-    shine.Name = "ShineOverlay"
-    shine.Size = UDim2.new(0.24, 0, 1.2, 0)
-    shine.Position = UDim2.new(-0.2, 0, -0.1, 0)
-    shine.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-    shine.BackgroundTransparency = 0.7
-    shine.BorderSizePixel = 0
-    shine.ZIndex = 54
-    shine.Rotation = 12
-    shine.Parent = progressFill
-    local shineCorner = Instance.new("UICorner")
-    shineCorner.CornerRadius = UDim.new(0, 10)
-    shineCorner.Parent = shine
-    local shineGrad = Instance.new("UIGradient")
-    shineGrad.Rotation = 0
-    shineGrad.Transparency = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 1),
-        NumberSequenceKeypoint.new(0.5, 0.25),
-        NumberSequenceKeypoint.new(1, 1),
-    })
-    shineGrad.Parent = shine
-
-    local glow = Instance.new("Frame")
-    glow.Name = "FillGlow"
-    glow.Size = UDim2.new(1, 0, 1, 0)
-    glow.BackgroundColor3 = Color3.fromRGB(140, 200, 255)
-    glow.BackgroundTransparency = 0.88
-    glow.BorderSizePixel = 0
-    glow.ZIndex = 52
-    glow.Parent = progressFill
-    local glowCorner = Instance.new("UICorner")
-    glowCorner.CornerRadius = UDim.new(0, 12)
-    glowCorner.Parent = glow
-
-    -- textos
-    progressPct = Instance.new("TextLabel")
-    progressPct.Name = "StealProgressPercent"
-    progressPct.Size = UDim2.new(0, 58, 1, 0)
-    progressPct.Position = UDim2.new(1, -64, 0, 0)
-    progressPct.BackgroundTransparency = 1
-    progressPct.Text = "0%"
-    progressPct.TextColor3 = Color3.fromRGB(240, 245, 255)
-    progressPct.Font = Enum.Font.GothamBold
-    progressPct.TextSize = 13
-    progressPct.TextXAlignment = Enum.TextXAlignment.Right
-    progressPct.TextStrokeTransparency = 0.7
-    progressPct.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-    progressPct.ZIndex = 56
-    progressPct.Parent = pbFrame
-
-    progressStatus = Instance.new("TextLabel")
-    progressStatus.Name = "StealProgressStatus"
-    progressStatus.Size = UDim2.new(1, -78, 1, 0)
-    progressStatus.Position = UDim2.fromOffset(16, 0)
-    progressStatus.BackgroundTransparency = 1
-    progressStatus.Text = "READY"
-    progressStatus.TextColor3 = Color3.fromRGB(220, 226, 240)
-    progressStatus.Font = Enum.Font.GothamBold
-    progressStatus.TextSize = 12
-    progressStatus.TextXAlignment = Enum.TextXAlignment.Left
-    progressStatus.TextStrokeTransparency = 0.75
-    progressStatus.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-    progressStatus.ZIndex = 56
-    progressStatus.Parent = pbFrame
-
-    -- restaurar posición guardada
-    if savedProgressBarPos and type(savedProgressBarPos) == "table" then
-        local sx = tonumber(savedProgressBarPos.XScale) or 0
-        local ox = tonumber(savedProgressBarPos.XOffset) or -316
-        local sy = tonumber(savedProgressBarPos.YScale) or 0
-        local oy = tonumber(savedProgressBarPos.YOffset) or 16
-        pbFrame.Position = UDim2.new(sx, ox, sy, oy)
-        if MVPUI then MVPUI.hudPlaced = true end
-    end
-
-    if type(drag) == "function" then
-        pcall(drag, pbFrame)
-    end
-    pcall(applyStealBarScale)
-    pcall(updateProgressBarVisibility)
-    pcall(updateStealProgress, (stealHud and stealHud.value) or 0, (stealHud and stealHud.state) or "READY")
-end
-
-
-local tabs = {"Movement", "Combat", "Steal", "Visual", "Settings", "Keybinds"}
-    local titles = {"01 / MOVEMENT", "02 / COMBAT", "03 / STEAL", "04 / VISUAL", "05 / SETTINGS", "06 / KEYBINDS"}
-    local headings = {"MOVEMENT", "COMBAT", "STEAL", "VISUAL", "SETTINGS", "KEYBINDS"}
-    tabButtons = {}
-    local contentPages = {}
-    local TAB_ON_TXT, TAB_OFF_TXT = Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 150, 160)
-    local currentTabIndex = 1
-    local tabSelectFns = {}
-    local tabNameLabel = {Text = headings[1]}
-    local function pillStyle(b, on)
-        if not (b and b.Parent) then return end
-        TS:Create(b, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-            {BackgroundTransparency = on and 0.28 or 0.52}):Play()
-        local st = b:FindFirstChild("TabStroke")
-        if st then
-            st.Color = on and ACE.active or ACE.line
-            TS:Create(st, TweenInfo.new(0.16), {Transparency = on and 0.05 or 0.25}):Play()
-        end
-        local cap = b:FindFirstChild("Caption")
-        if cap then
-            cap.TextColor3 = on and Color3.fromRGB(255, 255, 255) or ACE.dim
-            cap.TextStrokeTransparency = 1
-        end
-    end
-    _G.__VisibleRestyleTabs = function()
-        for idx, b in ipairs(tabButtons or {}) do pillStyle(b, idx == currentTabIndex) end
-    end
-
-    for i, name in ipairs(tabs) do
-        local button = MVPUI.new("TextButton", sideBar, {
-            Name = name, Text = "", Size = UDim2.new(1, 0, 0, 44),
-            -- NINE: las seis categorías quedan agrupadas, con solo 4 px de separación.
-            Position = UDim2.new(0, 0, 0, (i - 1) * 48),
-            BackgroundColor3 = Color3.fromRGB(12, 19, 23), BackgroundTransparency = 0.52,
-            BorderSizePixel = 0, AutoButtonColor = false, ZIndex = 9, LayoutOrder = i
-        })
-        MVPUI.round(button, 7)
-        local stroke = MVPUI.stroke(button, ACE.line, 0.25, 1)
-        stroke.Name = "TabStroke"
-        local caption = MVPUI.text(button, headings[i], UDim2.fromOffset(3, 0), UDim2.new(1, -6, 1, 0), 12, ACE.dim, 10)
-        caption.Name = "Caption"
-        caption.Font = Enum.Font.GothamBold
-        caption.TextXAlignment = Enum.TextXAlignment.Center
-
-        local page = MVPUI.new("ScrollingFrame", tabContent, {Name = name, Size = UDim2.fromScale(1, 1),
-            BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3,
-            ScrollBarImageColor3 = ACE.active,
-            ScrollBarImageTransparency = 0.2, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
-            ScrollingDirection = Enum.ScrollingDirection.Y, ClipsDescendants = true, Visible = i == 1, ZIndex = 6})
-        MVPUI.new("UIListLayout", page, {Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder,
-            HorizontalAlignment = Enum.HorizontalAlignment.Center})
-        MVPUI.new("UIPadding", page, {PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 6),
-            PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 18)})
-        contentPages[name] = page
-        table.insert(tabButtons, button)
-        pillStyle(button, i == 1)
-
-        local function select()
-            currentTabIndex = i
-            for _, p in pairs(contentPages) do p.Visible = false end
-            page.Visible = true
-            page.Position = UDim2.fromOffset(MVPUI.effects and 8 or 0, 0)
-            TS:Create(page, TweenInfo.new(0.18), {Position = UDim2.fromOffset(0, 0)}):Play()
-            for _, b in ipairs(tabButtons) do pillStyle(b, b == button) end
-            TS:Create(tabHighlight, TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-                {Position = button.Position, Size = button.Size}):Play()
-            tabNameLabel.Text = headings[i] or titles[i] or name
-            pageHeading.Text = titles[i] or headings[i] or name
-            if applyTabBackground then pcall(applyTabBackground) end
-            task.delay(0.3, function() pcall(MVPUI.fitTexts, gui) end)
-        end
-        tabSelectFns[i] = select
-        button.MouseButton1Click:Connect(select)
-        if i == 1 then select() end
-    end
-    if applyTabBackground then pcall(applyTabBackground) end
-    -- Settings y Keybinds quedan debajo de la tarjeta de avatar; Keybinds tiene su propia página
-    contentPages["Visuals"] = contentPages["Visual"]
-    local pageCounters = {}
-    local function getNextOrder(page)
-        pageCounters[page] = (pageCounters[page] or 0) + 1
-        return pageCounters[page]
-    end
-    local function mkSect(page, text)
-        local row = MVPUI.new("Frame", page, {Name = "Section", Size = UDim2.new(1, -4, 0, 24),
-            BackgroundColor3 = Color3.fromRGB(34, 34, 42), BackgroundTransparency = 0.35, BorderSizePixel = 0,
-            LayoutOrder = getNextOrder(page), ZIndex = 7})
-        MVPUI.round(row, 10)
-        local mark = MVPUI.new("Frame", row, {Size = UDim2.fromOffset(2, 12), Position = UDim2.new(0, 10, 0.5, -6),
-            BackgroundColor3 = Color3.fromRGB(255, 255, 255), BorderSizePixel = 0, ZIndex = 8})
-        local label = MVPUI.text(row, text:upper(), UDim2.fromOffset(20, 0), UDim2.new(1, -28, 1, 0),
-            9, Color3.fromRGB(240, 242, 248), 8)
-        label.Font = Enum.Font.GothamBold
-        label.TextStrokeTransparency = 1
-        return row
-    end
-    local ROWHOV_ON, ROWHOV_OFF = 0.3, 0.6
-    local function mkRow(page, height)
-        local row = MVPUI.new("Frame", page, {Name = "Control", Size = UDim2.new(1, -4, 0, math.max(height or 40, 44)),
-            BackgroundColor3 = Color3.fromRGB(255, 255, 255), BackgroundTransparency = 0.03, BorderSizePixel = 0,
-            LayoutOrder = getNextOrder(page), ZIndex = 7, ClipsDescendants = true})
-        MVPUI.round(row, 16)
-        local stroke = MVPUI.stroke(row, Color3.fromRGB(215, 219, 230), ROWHOV_OFF, 1.2)
-        MVPUI.new("UIGradient", row, {Name = "AceRowGradient", Rotation = 90,
-            Color = ColorSequence.new(Color3.fromRGB(20, 21, 25), Color3.fromRGB(13, 14, 17)),
-            Transparency = NumberSequence.new(0.4)})
-        row.MouseEnter:Connect(function()
-            if row:GetAttribute("VisibleToggle") then return end
-            TS:Create(stroke, TweenInfo.new(0.12), {Transparency = ROWHOV_ON}):Play()
-        end)
-        row.MouseLeave:Connect(function()
-            if row:GetAttribute("VisibleToggle") then return end
-            TS:Create(stroke, TweenInfo.new(0.12), {Transparency = ROWHOV_OFF}):Play()
-        end)
-        return row
-    end
-    local function mkLabel(row, text)
-        local l = MVPUI.text(row, tostring(text), UDim2.fromOffset(14, 0), UDim2.new(0.55, -8, 1, 0), 13, ACE.text, 8)
-        l.Font = Enum.Font.GothamMedium
-        l.Name = "RowLabel"
-        l.TextWrapped = true
-        l.TextStrokeTransparency = 1
-        local c = l:FindFirstChildOfClass("UITextSizeConstraint")
-        if c then c.MinTextSize = 9 end
-        return l
-    end
-    -- lebar label disesuaikan dengan kontrol di sisi kanan baris (kotak / selector / tombol / toggle)
-    local function sizeRowLabel(row, controlW)
-        local l = row and row:FindFirstChild("RowLabel")
-        if l then l.Size = UDim2.new(1, -(14 + controlW + 8), 1, 0) end
-    end
-    -- Toggle con el mismo aspecto de los botones móviles: negro apagado y azul encendido, sin palomita.
-    local function mkPill(row)
-        local pill = MVPUI.new("Frame", row, {Name = "Track", Size = UDim2.fromOffset(58, 32),
-            AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0),
-            BackgroundColor3 = Color3.fromRGB(3, 5, 9), BackgroundTransparency = 0,
-            BorderSizePixel = 0, ZIndex = 8})
-        MVPUI.round(pill, 11)
-        MVPUI.new("UIGradient", pill, {Name = "ToggleGradient", Rotation = 90,
-            Color = ColorSequence.new(Color3.fromRGB(48, 52, 62), Color3.fromRGB(0, 0, 0))})
-        MVPUI.stroke(pill, Color3.fromRGB(82, 88, 100), 0.12, 1.5)
-        local gloss = MVPUI.new("Frame", pill, {Name = "Gloss", Position = UDim2.fromOffset(5, 3),
-            Size = UDim2.new(1, -10, 0, 7), BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-            BackgroundTransparency = 0.88, BorderSizePixel = 0, ZIndex = 9})
-        MVPUI.round(gloss, 7)
-        return pill, nil
-    end
-    local function animPill(pill, _, on)
-        if not pill or not pill.Parent then return end
-        local selected = Color3.fromRGB(0, 112, 255)
-        local stroke = pill:FindFirstChildOfClass("UIStroke")
-        local gradient = pill:FindFirstChild("ToggleGradient")
-        TS:Create(pill, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-            BackgroundColor3 = on and selected or Color3.fromRGB(3, 5, 9)
-        }):Play()
-        if gradient then
-            gradient.Color = on and ColorSequence.new(Color3.fromRGB(65, 165, 255), Color3.fromRGB(0, 75, 220))
-                or ColorSequence.new(Color3.fromRGB(48, 52, 62), Color3.fromRGB(0, 0, 0))
-        end
-        if stroke then
-            stroke.Color = on and Color3.fromRGB(105, 195, 255) or Color3.fromRGB(82, 88, 100)
-            stroke.Transparency = on and 0 or 0.12
-            stroke.Thickness = on and 2.2 or 1.5
-        end
-        local gloss = pill:FindFirstChild("Gloss")
-        if gloss then gloss.BackgroundTransparency = on and 0.78 or 0.88 end
-    end
-    local function mkToggle(page, text, callback, displayText)
-        local row = mkRow(page, 46)
-        if _G.__VisibleXmasRow then pcall(_G.__VisibleXmasRow, row) end
-        local label = mkLabel(row, displayText or text)
-        sizeRowLabel(row, 52)
-        local pill, dot = mkPill(row)
-        local on = false
-        PERSISTED_TOGGLE_CALLBACKS[text] = callback
-        local function set(value)
-            on = value == true
-            row:SetAttribute("MVPActive", on)
-            animPill(pill, dot, on)
-            if _G.__VisibleRowStyle then
-                pcall(_G.__VisibleRowStyle, row, on)
-            else
-                local rs = row:FindFirstChildOfClass("UIStroke")
-                if rs then rs.Transparency = on and ROWHOV_ON or ROWHOV_OFF end
-            end
-        end
-        PERSISTED_TOGGLE_SETTERS[text] = set
-        local hit = MVPUI.new("TextButton", row, {Name = "ToggleHit", Size = UDim2.fromScale(1, 1), Text = "",
-            BackgroundTransparency = 1, AutoButtonColor = false, ZIndex = 10})
-        hit.Activated:Connect(function()
-            local previous = on
-            set(not on)
-            local ok, err = pcall(callback, on)
-            if not ok then
-                set(previous)
-                warn("[Visible] " .. text .. ": " .. tostring(err))
-            else
-                PERSISTED_TOGGLES[text] = on
-            end
-            task.defer(function() pcall(saveAllSettings, true) end)
-        end)
-        return set
-    end
-    MVPUI.styleArrow = function(btn)
-        local parent = btn.Parent
-        btn.BackgroundTransparency = 1
-        btn.TextColor3 = Color3.fromRGB(80, 175, 255)
-        btn.Font = Enum.Font.GothamBlack
-        btn.TextSize = 13
-        btn.AutoButtonColor = false
-        local oldCorner = btn:FindFirstChildOfClass("UICorner")
-        if oldCorner then oldCorner:Destroy() end
-        if not parent or parent:FindFirstChild("ArrowBg_" .. btn.Name .. tostring(btn.Position.X.Offset)) then return end
-        local bg = MVPUI.new("Frame", nil, {Name = "ArrowBg_" .. btn.Name .. tostring(btn.Position.X.Offset),
-            Size = btn.Size, Position = btn.Position, BackgroundColor3 = Color3.fromRGB(4, 18, 38),
-            BorderSizePixel = 0, ZIndex = math.max(btn.ZIndex - 1, 1)})
-        MVPUI.round(bg, 8)
-        MVPUI.new("UIGradient", bg, {Rotation = 90, Color = ColorSequence.new(
-            Color3.fromRGB(18, 65, 120), Color3.fromRGB(2, 8, 20))})
-        MVPUI.stroke(bg, Color3.fromRGB(0, 132, 255), 0.04, 1.8)
-        bg.Parent = parent
-    end
-    local function mkSelector(row, default, options, callback)
-        sizeRowLabel(row, 164)
-        local frame = MVPUI.new("Frame", row, {Name = "Selector", Size = UDim2.fromOffset(144, 28),
-            Position = UDim2.new(1, -156, 0.5, -14), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 8})
-        local label = MVPUI.text(frame, default, UDim2.fromOffset(32, 0), UDim2.fromOffset(80, 28), 12, WHITE, 9)
-        label.Font = Enum.Font.GothamBold
-        label.TextWrapped = true
-        label.TextXAlignment = Enum.TextXAlignment.Center
-        label.TextStrokeTransparency = 1
-        do local c = label:FindFirstChildOfClass("UITextSizeConstraint"); if c then c.MinTextSize = 8 end end
-        for i, direction in ipairs({-1, 1}) do
-            local button = MVPUI.new("TextButton", frame, {Size = UDim2.fromOffset(26, 26),
-                Position = UDim2.fromOffset(i == 1 and 0 or 118, 1), BorderSizePixel = 0,
-                Text = direction == -1 and "<" or ">", ZIndex = 9})
-            MVPUI.styleArrow(button)
-            button.MouseButton1Click:Connect(function()
-                callback(direction, function(text) label.Text = text end)
-                task.defer(function() pcall(saveAllSettings) end)
-            end)
-        end
-        return label
-    end
-    local function mkBox(row, default, width, xoff, callback)
-        local w = math.max(width or 56, 58)
-        sizeRowLabel(row, math.max(xoff or 76, w + 14))
-        local box = MVPUI.new("TextBox", row, {Size = UDim2.fromOffset(w, 26),
-            Position = UDim2.new(1, -math.max(xoff or 76, w + 14), 0.5, -13), Text = tostring(default),
-            BackgroundColor3 = ACE.control, BorderSizePixel = 0, Font = Enum.Font.GothamBold, TextSize = 13,
-            TextColor3 = Color3.fromRGB(255, 255, 255), ClearTextOnFocus = false, ZIndex = 9})
-        MVPUI.round(box, 7)
-        local border = MVPUI.stroke(box, ACE.line, 0.5, 1)
-        local lastValid = tostring(default)
-        box.Focused:Connect(function() border.Color = WHITE; border.Transparency = 0 end)
-        box.FocusLost:Connect(function()
-            border.Color = ACE.line; border.Transparency = 0.5
-            local value = tonumber(box.Text)
-            if value and value == value and math.abs(value) < math.huge then
-                local ok = pcall(callback, value)
-                if ok then lastValid = box.Text else box.Text = lastValid end
-            else box.Text = lastValid end
-            task.defer(function() pcall(saveAllSettings) end)
-        end)
-        return box
-    end
-    local function mkKeyButton(row, entry)
-        local function name() return (entry.gp and entry.gp.Name) or (entry.kb and entry.kb.Name) or "None" end
-        sizeRowLabel(row, 112)
-        local button = MVPUI.new("TextButton", row, {Size = UDim2.fromOffset(100, 26),
-            Position = UDim2.new(1, -112, 0.5, -13), Text = name(), BackgroundColor3 = INP,
-            TextSize = 11, Font = Enum.Font.GothamBold, TextColor3 = WHITE, BorderSizePixel = 0,
-            AutoButtonColor = false, ZIndex = 9})
-        MVPUI.round(button, 6)
-        MVPUI.stroke(button, ACE.line, 0.5, 1)
-        local connection, axisConnection, timeout, listening = nil, nil, nil, false
-        local function stop()
-            listening = false; _anyKeyListening = false
-            if connection then connection:Disconnect(); connection = nil end
-            if axisConnection then axisConnection:Disconnect(); axisConnection = nil end
-            if timeout then pcall(task.cancel, timeout); timeout = nil end
-            button.Text = name(); button.TextColor3 = WHITE
-        end
-        button.MouseButton1Click:Connect(function()
-            if listening then stop(); return end
-            if _anyKeyListening then return end
-            listening = true; _anyKeyListening = true
-            button.Text = "Press a key"; button.TextColor3 = getThemeColor()
-            local started = _tick()
-            local function accept(input)
-                if not listening then return end
-                if input.KeyCode == Enum.KeyCode.Escape then stop(); return end
-                if not isBindableInput(input) then return end
-                local controller = isGamepadInput(input)
-                if controller and _tick() - started < 0.2 then return end
-                if controller and (input.KeyCode == Enum.KeyCode.ButtonL2 or input.KeyCode == Enum.KeyCode.ButtonR2)
-                    and input.Position.Z < 0.55 then return end
-                if controller then entry.gp = input.KeyCode; entry.kb = nil
-                else entry.kb = input.KeyCode; entry.gp = nil end
-                stop(); pcall(saveAllSettings, true)
-            end
-            connection = UIS.InputBegan:Connect(accept)
-            axisConnection = UIS.InputChanged:Connect(accept)
-            timeout = task.delay(10, stop)
-        end)
-        table.insert(keyButtonRefs, {btn = button, entry = entry})
-        return button
-    end
-    local function addKeybindRow(page, text, entry)
-        local row = mkRow(page, 46)
-        mkLabel(row, text)
-        mkKeyButton(row, entry)
-    end
-
-    local speedPage = contentPages["Movement"]
-    local stealPage = contentPages["Steal"] or contentPages["Movement"]
-
-    -- ===== AUTO STEAL UI =====
-    mkSect(stealPage, "Auto Steal")
-    setInstaGrab = mkToggle(stealPage, "Auto Steal", function(on)
-        CONFIG.AUTO_STEAL_ENABLED = on == true
-        if on then
-            pcall(startAutoSteal)
-        else
-            pcall(stopAutoSteal)
-        end
-        pcall(updateProgressBarVisibility)
-        pcall(saveAllSettings, true)
-    end)
-    do
-        local row = mkRow(stealPage, 46)
-        mkLabel(row, "Auto Steal Mode")
-        autoStealModeBtn = mkSelector(row, autoStealMode or "75", AUTO_STEAL_VARIANT_NAMES or {"70","75","80","85","90"}, function(direction, update)
-            local names = AUTO_STEAL_VARIANT_NAMES or {"70","75","80","85","90"}
-            local index = ((autoStealVariant or 2) - 1 + direction) % #names + 1
-            local enabled = CONFIG and CONFIG.AUTO_STEAL_ENABLED
-            if enabled then pcall(stopAutoSteal) end
-            setAutoStealMode(names[index])
-            update(autoStealMode)
-            if enabled then pcall(startAutoSteal) end
-            pcall(saveAllSettings, true)
-        end)
-    end
-    do
-        local row = mkRow(stealPage, 42)
-        mkLabel(row, "Steal Radius")
-        radInput = mkBox(row, (CONFIG and CONFIG.STEAL_RANGE) or 60, 50, 56, function(v)
-            if v and v >= 5 and v <= 300 then
-                CONFIG.STEAL_RANGE = math.floor(v + 0.5)
-                if Steal then Steal.StealRadius = CONFIG.STEAL_RANGE end
-                if radInput then radInput.Text = tostring(CONFIG.STEAL_RANGE) end
-                pcall(saveAllSettings, true)
-            end
-        end)
-    end
-    do
-        local row = mkRow(stealPage, 42)
-        mkLabel(row, "Steal Bar Size")
-        stealBarSizeBox = mkBox(row, _floor((stealHudScale or 1) * 100), 50, 56, function(v)
-            local val = _clamp(v, 50, 200)
-            stealHudScale = val / 100
-            if applyStealBarScale then
-                applyStealBarScale()
-            elseif _G.__VisibleApplyStealBarScale then
-                _G.__VisibleApplyStealBarScale()
-            end
-            if stealBarSizeBox then stealBarSizeBox.Text = tostring(_floor(val)) end
-            pcall(saveAllSettings, true)
-        end)
-        MVPUI.stealBarSizeBox = stealBarSizeBox
-    end
-
-    mkSect(speedPage, "Movement Speeds")
-    do local row = mkRow(speedPage, 42); mkLabel(row, "Normal Speed"); normalBox = mkBox(row, NS, 50, 56, function(v) if v == v and v > 0 and v < math.huge then NS = v; if MVPVenixCarry then MVPVenixCarry.normalSpeed = v end; if _G.__VisibleHubApplySpeedNow then pcall(_G.__VisibleHubApplySpeedNow) end end end) end
-    do local row = mkRow(speedPage, 42); mkLabel(row, "Carry Speed"); carryBox = mkBox(row, CS, 50, 56, function(v) if v == v and v > 0 and v < math.huge then CS = v; if MVPVenixCarry then MVPVenixCarry.carrySpeed = v end; if _G.__VisibleHubApplySpeedNow then pcall(_G.__VisibleHubApplySpeedNow) end end end) end
-    do local row = mkRow(speedPage, 42); mkLabel(row, "Lagger Normal Speed"); laggerBox = mkBox(row, LAGGER_SPEED, 50, 56, function(v) if v == v and v > 0 and v < math.huge then LAGGER_SPEED = v; if MVPVenixCarry then MVPVenixCarry.laggerSpeed = v end; if _G.__VisibleHubApplySpeedNow then pcall(_G.__VisibleHubApplySpeedNow) end end end) end
-    do local row = mkRow(speedPage, 42); mkLabel(row, "Lagger Carry Speed"); lagger2Box = mkBox(row, LAGGER_CARRY_SPEED, 50, 56, function(v) if v == v and v > 0 and v < math.huge then LAGGER_CARRY_SPEED = v; if MVPVenixCarry then MVPVenixCarry.laggerCarrySpeed = v end; if _G.__VisibleHubApplySpeedNow then pcall(_G.__VisibleHubApplySpeedNow) end end end) end
-
-    mkSect(speedPage, "Speed Engine")
-    MVPUI.carrySetter = mkToggle(speedPage, "Auto Carry", function(on)
-        MVPVenixCarry:setSoftStealEnabled(on)
-        if on then useVenixCarryEngine = true end
-        if MVPUI.motorLabel then MVPUI.motorLabel.Text = useVenixCarryEngine and "Carry Boost" or "Direct" end
-        if _G.__VisibleHubRefreshSpeedEngine then _G.__VisibleHubRefreshSpeedEngine() end
-    end)
-    do
-        local row = mkRow(speedPage, 46); mkLabel(row, "Auto Carry Speed")
-        MVPUI.carrySpeedBox = mkBox(row, MVPVenixCarry.softStealSpeed, 60, 72, function(v)
-            MVPVenixCarry:setSoftStealSpeed(v); MVPUI.carrySpeedBox.Text = tostring(MVPVenixCarry.softStealSpeed)
-        end)
-    end
-    do
-        local row = mkRow(speedPage, 46); mkLabel(row, "Auto Carry Radius")
-        MVPUI.carryRadiusBox = mkBox(row, MVPVenixCarry.softStealRadius, 60, 72, function(v)
-            MVPVenixCarry:setSoftStealRadius(v); MVPUI.carryRadiusBox.Text = tostring(MVPVenixCarry.softStealRadius)
-        end)
-    end
-    mkSect(speedPage, "Active Mode")
-    do
-        local row = mkRow(speedPage, 42)
-        mkLabel(row, "Current Mode")
-        modeValLbl = Instance.new("TextLabel", row)
-        modeValLbl.Size = UDim2.new(0, 110, 1, 0)
-        modeValLbl.Position = UDim2.new(1, -118, 0, 0)
-        modeValLbl.BackgroundTransparency = 1
-        modeValLbl.Text = "Normal"
-        modeValLbl.TextColor3 = WHITE
-        modeValLbl.Font = Enum.Font.GothamBold
-        modeValLbl.TextSize = 12
-        modeValLbl.TextXAlignment = Enum.TextXAlignment.Right
-        modeValLbl.ZIndex = 8
-        local clk = Instance.new("TextButton", row)
-        clk.Size = UDim2.new(1,0,1,0)
-        clk.BackgroundTransparency = 1
-        clk.Text = ""
-        clk.AutoButtonColor = false
-        clk.ZIndex = 8
-        clk.MouseButton1Click:Connect(function() toggleCarryMode() end)
-    end
-
-    mkSect(speedPage, "Auto Movement")
-    autoLeftSetVisual = mkToggle(speedPage, "Auto Left", function(on)
-        autoLeftEnabled = on
-        if on then startAutoLeft() else stopAutoLeft() end
-        if mobSetAutoLeft then mobSetAutoLeft(on) end
-    end)
-    autoRightSetVisual = mkToggle(speedPage, "Auto Right", function(on)
-        autoRightEnabled = on
-        if on then startAutoRight() else stopAutoRight() end
-        if mobSetAutoRight then mobSetAutoRight(on) end
-    end)
-
-    mkSect(speedPage, "Infinite Jump")
-    infJumpSetVisual = mkToggle(speedPage, "Infinite Jump", function(on)
-        if on then InfiniteJump.start() else InfiniteJump.stop() end
-    end)
-    do
-        local row = mkRow(speedPage, 42)
-        mkLabel(row, "Jump Mode")
-        local modeBtn = Instance.new("TextButton", row)
-        modeBtn.Size = UDim2.new(0, 100, 0, 32)
-        modeBtn.Position = UDim2.new(1, -108, 0.5, -16)
-        modeBtn.BackgroundColor3 = INP
-        modeBtn.BackgroundTransparency = 0.4
-        modeBtn.BorderSizePixel = 0
-        modeBtn.Text = "HOLD"
-        modeBtn.TextColor3 = WHITE
-        modeBtn.Font = Enum.Font.GothamBold
-        modeBtn.TextSize = 11
-        modeBtn.ZIndex = 8
-        Instance.new("UICorner", modeBtn).CornerRadius = UDim.new(0, 6)
-        infJumpModeBtn = modeBtn
-        modeBtn.MouseButton1Click:Connect(function()
-            local nextMode = InfiniteJump.mode == "hold" and "manual" or "hold"
-            InfiniteJump.setMode(nextMode)
-            modeBtn.Text = string.upper(nextMode)
-            if InfiniteJump.enabled then InfiniteJump.stop(); InfiniteJump.start() end
-            pcall(saveAllSettings, true)
-        end)
-    end
-
-    -- Ajuste de tamaño para los botones de la pestaña Speed.
-
-    local combatPage = contentPages["Combat"]
-
-    mkSect(combatPage, "Bat Aimbot")
-    autoBatSetVisual = mkToggle(combatPage, "Bat Bypass", function(on)
-        if on then enableAutoBat() else disableAutoBat() end
-        if mobSetAutoBat then mobSetAutoBat(on) end
-        pcall(saveAllSettings, true)
-    end, "Bat Aimbot")
-    do
-        local row = mkRow(combatPage, 46)
-        mkLabel(row, "Mode")
-        local sel = mkSelector(row, _G.__VisibleBatVersionName(batBypassVersion), {"V1", "V2", "V3"}, function(direction, update)
-            if _G.__VisibleBatVersionCycle then _G.__VisibleBatVersionCycle() end
-            update(_G.__VisibleBatVersionName(batBypassVersion))
-        end)
-        sel.TextScaled = true
-        do local c = sel:FindFirstChildOfClass("UITextSizeConstraint"); if c then c.MaxTextSize = 11; c.MinTextSize = 8 end end
-        _G.__VisibleBatVersionLabel = sel
-    end
-    do
-        local irSet
-        irSet = mkToggle(combatPage, "Instant Reset", function(on)
-            if on then
-                if _G.__VisibleRunInstantReset then pcall(_G.__VisibleRunInstantReset) end
-                task.delay(0.1, function() if irSet then pcall(irSet, false) end end)
-            end
-        end)
-        local rowV = mkRow(combatPage, 42); mkLabel(rowV, "Instant Reset Version")
-        local vb = Instance.new("TextButton", rowV)
-        vb.Size = UDim2.fromOffset(70, 26)
-        vb.Position = UDim2.new(1, -82, 0.5, -13)
-        vb.BackgroundColor3 = Color3.fromRGB(16, 19, 24)
-        vb.BorderSizePixel = 0
-        vb.Font = Enum.Font.GothamBold
-        vb.TextSize = 12
-        vb.TextColor3 = Color3.fromRGB(255, 255, 255)
-        vb.AutoButtonColor = false
-        vb.ZIndex = 8
-        Instance.new("UICorner", vb).CornerRadius = UDim.new(0, 6)
-        local function refreshV() vb.Text = _G.__VisibleInstantResetVersion end
-        refreshV()
-        vb.MouseButton1Click:Connect(function()
-            _G.__VisibleInstantResetVersion = (_G.__VisibleInstantResetVersion == "V1") and "V2" or "V1"
-            refreshV()
-            pcall(saveAllSettings, true)
-        end)
-    end
-    do
-        local row1 = mkRow(combatPage, 42); mkLabel(row1, "Bat Aimbot Speed")
-        _G.__VisibleBypasSpeedBox = mkBox(row1, 60, 50, 56, function(v)
-            if v > 0 and v <= 250 then _G.__VisibleApplyBypasSpeed(v, nil) else error("invalid") end
-        end)
-        local row2 = mkRow(combatPage, 42); mkLabel(row2, "Bat Aimbot Lagger Speed")
-        _G.__VisibleBypasLaggerBox = mkBox(row2, 40, 50, 56, function(v)
-            if v > 0 and v <= 250 then _G.__VisibleApplyBypasSpeed(nil, v) else error("invalid") end
-        end)
-    end
-
-    do
-        local row = mkRow(combatPage, 42); mkLabel(row, "Bypass V1 Speed")
-        _G.__VisibleBBSpeedBox = mkBox(row, 60, 50, 56, function(v)
-            if v > 0 and v <= 250 and _G.__VisibleBBSetSpeed then _G.__VisibleBBSetSpeed(v, nil) else error("invalid") end
-        end)
-    end
-    do
-        local row = mkRow(combatPage, 42); mkLabel(row, "Bypass V1 Lagger Speed")
-        _G.__VisibleBBLaggerBox = mkBox(row, 40, 50, 56, function(v)
-            if v > 0 and v <= 250 and _G.__VisibleBBSetSpeed then _G.__VisibleBBSetSpeed(nil, v) else error("invalid") end
-        end)
-    end
-    do
-        local row = mkRow(combatPage, 42); mkLabel(row, "Bat Bypas V2 Speed")
-        _G.__VisibleLagSpeedBox = mkBox(row, tonumber(_G.__VisibleLagPendingSpeed) or 58, 50, 56, function(v)
-            if v > 0 and v <= 250 and _G.__VisibleLagSetSpeed then _G.__VisibleLagSetSpeed(v, nil) else error("invalid") end
-        end)
-    end
-    do
-        local row = mkRow(combatPage, 42); mkLabel(row, "Bat Bypas V2 Lagger Speed")
-        _G.__VisibleLagLaggerBox = mkBox(row, tonumber(_G.__VisibleLagPendingLagger) or 40, 50, 56, function(v)
-            if v > 0 and v <= 250 and _G.__VisibleLagSetSpeed then _G.__VisibleLagSetSpeed(nil, v) else error("invalid") end
-        end)
-    end
-    do
-        local row = mkRow(combatPage, 42); mkLabel(row, "Aimbot Bypas V3 Speed")
-        _G.__VisibleBV3SpeedBox = mkBox(row, 60, 50, 56, function(v)
-            if v > 0 and v <= 250 and _G.__VisibleBV3SetSpeed then _G.__VisibleBV3SetSpeed(v, nil) else error("invalid") end
-        end)
-    end
-    do
-        local row = mkRow(combatPage, 42); mkLabel(row, "Aimbot Bypas V3 Lagger Speed")
-        _G.__VisibleBV3LaggerBox = mkBox(row, 40, 50, 56, function(v)
-            if v > 0 and v <= 250 and _G.__VisibleBV3SetSpeed then _G.__VisibleBV3SetSpeed(nil, v) else error("invalid") end
-        end)
-    end
-
-
-    mkSect(combatPage, "Defense")
-    setAntiBatVisual = mkToggle(combatPage, "Anti Bat", function(on)
-        if on then startAntiBat() else stopAntiBat() end
-    end)
-    setAntiFlingVisual = mkToggle(combatPage, "Anti Fling", function(on)
-        antiFlingEnabled = on
-        if on then startAntiFling() else stopAntiFling() end
-        saveAllSettings()
-    end)
-    if setAntiFlingVisual then setAntiFlingVisual(antiFlingEnabled) end
-    mkSect(combatPage, "Anti Ragdoll")
-    do
-        local row = mkRow(combatPage, 46)
-        mkLabel(row, "Anti Ragdoll")
-        local modes = {"off", "v1", "v2"}
-        local label = mkSelector(row, antiRagdollMode:upper(), modes, function(direction, update)
-            local index = antiRagdollMode == "v1" and 2 or (antiRagdollMode == "v2" and 3 or 1)
-            index = (index - 1 + direction) % #modes + 1
-            setAntiRagdollMode(modes[index])
-            update(antiRagdollMode:upper())
-        end)
-        _G.updateAntiRagdollUI = function(mode) label.Text = mode:upper() end
-        setAntiRagVisual = function(on) if not on then setAntiRagdollMode("off") end end
-    end
-
-    setAntiDieVisual = mkToggle(combatPage, "Anti Die", function(on)
-        antiDieEnabled = on
-        if on then AntiDieModule.start() else AntiDieModule.stop() end
-        saveAllSettings()
-    end)
-    if setAntiDieVisual then setAntiDieVisual(antiDieEnabled) end
-
-    setUnwalkVisual = mkToggle(combatPage, "Unwalk", function(on)
-        unwalkEnabled = on
-        if on then startUnwalk() else stopUnwalk() end
-    end)
-
-    mkSect(combatPage, "TP Down")
-    setAutoTPDownVisual = mkToggle(combatPage, "Auto TP Down", function(on)
-        autoTPDownEnabled = on
-        if on then startAutoTPDown() else stopAutoTPDown() end
-    end)
-    if setAutoTPDownVisual then setAutoTPDownVisual(autoTPDownEnabled) end
-    do
-        local row = mkRow(combatPage, 46)
-        mkLabel(row, "TP Height")
-        autoTPDownBox = mkBox(row, autoTPDownHeight, 56, 66, function(v)
-            if v and v == v then
-                autoTPDownHeight = _clamp(_floor(v), 5, 100) -- mentok 5 - 100
-            end
-            if autoTPDownBox then autoTPDownBox.Text = tostring(autoTPDownHeight) end
-        end)
-    end
-
-    -- ===== speed dipisah: "Speed Aimbot" (semua Aimbot V1-V4) dan "Speed Aimbot Bypas" (semua Aimbot Bypas V1-V4);
-    --       barisnya ada di bawah fitur masing-masing (Bypass Version / Aimbot Version) =====
-    do
-        local function cl(x, m) return math.min(x, m) end
-        _G.__VisibleApplyAimbotSpeed = function(v, l)
-            if v then
-                pcall(function() if _G.__VisibleAV1SetSpeed then _G.__VisibleAV1SetSpeed(cl(v, 120)) end end)
-                pcall(function() if _G.__VisibleAV2SetSpeed then _G.__VisibleAV2SetSpeed(cl(v, 250), nil) end end)
-                pcall(function() if _G.__VisibleAV3SetSpeed then _G.__VisibleAV3SetSpeed(cl(v, 200)) end end)
-            end
-            if l then
-                pcall(function() if _G.__VisibleAV2SetSpeed then _G.__VisibleAV2SetSpeed(nil, cl(l, 250)) end end)
-            end
-        end
-        _G.__VisibleApplyBypasSpeed = function(v, l)
-            pcall(function() if _G.__VisibleApplyAimbotSpeed then _G.__VisibleApplyAimbotSpeed(v, l) end end)
-            if v then
-                pcall(function() if _G.__VisibleBBSetSpeed then _G.__VisibleBBSetSpeed(cl(v, 250), nil) end end)
-                pcall(function() if _G.__VisibleLagSetSpeed then _G.__VisibleLagSetSpeed(cl(v, 250), nil) end end)
-                pcall(function() if _G.__VisibleBV3SetSpeed then _G.__VisibleBV3SetSpeed(cl(v, 250), nil) end end)
-            end
-            if l then
-                pcall(function() if _G.__VisibleBBSetSpeed then _G.__VisibleBBSetSpeed(nil, cl(l, 250)) end end)
-                pcall(function() if _G.__VisibleLagSetSpeed then _G.__VisibleLagSetSpeed(nil, cl(l, 250)) end end)
-                pcall(function() if _G.__VisibleBV3SetSpeed then _G.__VisibleBV3SetSpeed(nil, cl(l, 250)) end end)
-            end
-        end
-        -- tampilkan nilai yang sedang aktif setelah pengaturan tersimpan selesai dimuat
-        task.spawn(function()
-            for _, t in ipairs({1.5, 3, 6}) do
-                task.wait(t)
-                pcall(function()
-                    local av = _G.VisibleAimbotV2
-                    if av then
-                        local anti = av.mode == "Anti Bypass"
-                        local n = anti and av.abSpeed or av.speed
-                        local l = anti and av.abLaggerSpeed or av.laggerSpeed
-                        local b1, b2 = _G.__VisibleAimbotSpeedBox, _G.__VisibleAimbotLaggerBox
-                        if b1 and b1.Parent and not b1:IsFocused() and n then b1.Text = tostring(n) end
-                        if b2 and b2.Parent and not b2:IsFocused() and l then b2.Text = tostring(l) end
-                    end
-                    local bb = _G.__VisibleBB
-                    if bb then
-                        local c1, c2 = _G.__VisibleBypasSpeedBox, _G.__VisibleBypasLaggerBox
-                        if c1 and c1.Parent and not c1:IsFocused() and bb.speed then c1.Text = tostring(bb.speed) end
-                        if c2 and c2.Parent and not c2:IsFocused() and bb.laggerSpeed then c2.Text = tostring(bb.laggerSpeed) end
-                    end
-                end)
-            end
-        end)
-    end
-
-    mkSect(combatPage, "Bat Aimbot V3")
-    do
-        local row = mkRow(combatPage, 42); mkLabel(row, "Aimbot V1 Speed")
-        _G.__VisibleAV1SpeedBox = mkBox(row, 60, 50, 56, function(v)
-            if v > 0 and v <= 120 and _G.__VisibleAV1SetSpeed then _G.__VisibleAV1SetSpeed(v) else error("invalid") end
-        end)
-    end
-    do
-        local row = mkRow(combatPage, 42); mkLabel(row, "Aimbot V3 Speed")
-        _G.__VisibleAV3SpeedBox = mkBox(row, 58, 50, 56, function(v)
-            if v > 0 and v <= 200 and _G.__VisibleAV3SetSpeed then _G.__VisibleAV3SetSpeed(v) else error("invalid") end
-        end)
-    end
-    do
-        local row = mkRow(combatPage, 46)
-        mkLabel(row, "V3 Type")
-        _G.__VisibleAV2ModeLabel = mkSelector(row, "Normal", {"Normal", "Anti Bypass"}, function(direction, update)
-            local av = _G.VisibleAimbotV2
-            local nextMode = (av and av.mode == "Anti Bypass") and "Normal" or "Anti Bypass"
-            if _G.__VisibleAV2SetMode then _G.__VisibleAV2SetMode(nextMode) end
-            update(nextMode)
-        end)
-    end
-    do
-        local row = mkRow(combatPage, 42); mkLabel(row, "Aimbot V2 Speed")
-        _G.__VisibleAV2SpeedBox = mkBox(row, 58, 50, 56, function(v)
-            if v > 0 and v <= 250 then _G.__VisibleAV2SetSpeed(v, nil) else error("invalid") end
-        end)
-    end
-    do
-        local row = mkRow(combatPage, 42); mkLabel(row, "Aimbot V2 Lagger Speed")
-        _G.__VisibleAV2LaggerBox = mkBox(row, 40, 50, 56, function(v)
-            if v > 0 and v <= 250 then _G.__VisibleAV2SetSpeed(nil, v) else error("invalid") end
-        end)
-    end
-    -- kolom speed per-versi disembunyikan (tetap ada di belakang layar); pengaturannya sekarang lewat "Speed Aimbot"
-    for _, bx in ipairs({_G.__VisibleBBSpeedBox, _G.__VisibleBBLaggerBox, _G.__VisibleLagSpeedBox, _G.__VisibleLagLaggerBox,
-        _G.__VisibleBV3SpeedBox, _G.__VisibleBV3LaggerBox, _G.__VisibleAV1SpeedBox, _G.__VisibleAV3SpeedBox,
-        _G.__VisibleAV2SpeedBox, _G.__VisibleAV2LaggerBox}) do
-        if bx and bx.Parent then bx.Parent.Visible = false end
-    end
-    local setAV2AutoSwingVisual = mkToggle(combatPage, "Aimbot V2 Auto Swing", function(on)
-        if _G.__VisibleAV2SetAutoSwing then _G.__VisibleAV2SetAutoSwing(on) end
-    end, "Auto Bat Swing")
-    setAV2AutoSwingVisual(true) -- auto klik default ON (sinkron dengan AV.autoSwing)
-    _G.__VisibleAV2AutoSwingSet = setAV2AutoSwingVisual
-
-    -- La interfaz de Spin se retiró del panel de configuración.
-    mkSect(combatPage, "Targeting")
-    bodyLockSetVisual = mkToggle(combatPage, "Body Lock", function(on)
-        bodyLockEnabled = on
-        if on then
-            if _blSuppressCount == 0 then startBodyLock() end
-        else
-            stopBodyLock()
-        end
-    end)
-    do
-        local row = mkRow(combatPage, 38)
-        mkLabel(row, "Body Lock Range")
-        bodyLockRangeBox = mkBox(row, bodyLockRange, 50, 56, function(v)
-            if v and v > 0 then
-                bodyLockRange = _clamp(_floor(v), 5, 200)
-                if bodyLockRangeBox then bodyLockRangeBox.Text = tostring(bodyLockRange) end
-            end
-        end)
-    end
-
-    mkSect(combatPage, "Counters")
-    setBatCounterVisual = mkToggle(combatPage, "Bat Counter", function(on)
-        batCounterEnabled = on
-        if on then startBatCounter() else stopBatCounter() end
-    end)
-    setBatCounterV2Visual = mkToggle(combatPage, "Bat Counter V2", function(on)
-        batCounterV2Enabled = on
-        if on then startBatCounterV2() else stopBatCounterV2() end
-    end)
-    setMedusaVisual = mkToggle(combatPage, "Medusa Counter", function(on)
-        medusaCounterEnabled = on
-        if on then
-            if LP.Character then setupMedusaCounter(LP.Character) else stopMedusaCounter() end
-        else
-            stopMedusaCounter()
-        end
-        if setMedusaVisual then setMedusaVisual(on) end
-    end)
-
-    mkSect(combatPage, "Drop")
-    dropBrainrotSetVisual = mkToggle(combatPage, "Drop Brainrot", function(on)
-        if on then
-            executeDropWithToggle(function(v)
-                dropBrainrotSetVisual(v)
-                if mobSetDropBR then mobSetDropBR(v) end
-            end)
-        end
-    end)
-    setDropVisual = dropBrainrotSetVisual
-    do
-        local row = mkRow(combatPage, 42)
-        mkLabel(row, "Drop Mode")
-        dropModeBtnRef = mkSelector(row, dropMode == 1 and "Fling" or "Jump Drop", {"Fling", "Jump Drop"}, function(dir, update)
-            if dropActive then stopDropBrainrot() end
-            dropMode = dropMode == 1 and 2 or 1
-            update(dropMode == 1 and "Fling" or "Jump Drop")
-        end)
-    end
-
-    -- ===================== TAB VISUAL (baru) =====================
-    do
-    local visualsPage = contentPages["Visual"]
-
-    mkSect(visualsPage, "Bat & Medusa (Blaxing)")
-    -- Skins y sonidos: ya no hay toggle; cada selector tiene "Off" y al moverlo aparecen las opciones.
-    local SKIN_OPTS = {Bat = {"Off", "DiamondSword", "Katana"}, Medusa = {"Off", "GoldenDesertEagle", "Skull"}}
-    local SKIN_NAMES = {Off = "Off", DiamondSword = "Minecraft Sword", Katana = "Katana",
-        GoldenDesertEagle = "Golden Desert Eagle", Skull = "Skull"}
-    local SOUND_OPTS = {Bat = {"Off", "Katana Slash"}, Medusa = {"Off", "Gunshot"}}
-    _G.AmbitiousCustomToolSkins = _G.AmbitiousCustomToolSkins or {}
-    _G.AmbitiousCustomToolSkins.Bat = _G.AmbitiousCustomToolSkins.Bat or "Off"
-    _G.AmbitiousCustomToolSkins.Medusa = _G.AmbitiousCustomToolSkins.Medusa or "Off"
-    _G.VisibleSoundChoice = _G.VisibleSoundChoice or {Bat = "Off", Medusa = "Off"}
-    _G.VisibleApplyToolSkinState = function()
-        local sk = _G.AmbitiousCustomToolSkins or {}
-        -- El sonido solo se activa cuando hay skin activa (bate -> Katana Slash, medusa -> Gunshot)
-        _G.VisibleSoundChoice = {
-            Bat = (sk.Bat ~= nil and sk.Bat ~= "Off") and "Katana Slash" or "Off",
-            Medusa = (sk.Medusa ~= nil and sk.Medusa ~= "Off") and "Gunshot" or "Off",
-        }
-        if _G.VisibleApplySoundState then task.defer(_G.VisibleApplySoundState) end
-        local off = {Bat = (sk.Bat == nil or sk.Bat == "Off"), Medusa = (sk.Medusa == nil or sk.Medusa == "Off")}
-        _G.VisibleToolSkinOff = off
-        local anyOn = (not off.Bat) or (not off.Medusa)
-        _G.AmbitiousCustomToolsEnabled = anyOn
-        if _G.AmbitiousCustomTools then
-            pcall(_G.AmbitiousCustomTools.setEnabled, anyOn)
-            if anyOn then
-                if _G.VisibleToolSkinTeardownOff then pcall(_G.VisibleToolSkinTeardownOff) end
-                if _G.AmbitiousSetCustomToolSkin then
-                    if not off.Bat then pcall(_G.AmbitiousSetCustomToolSkin, "Bat", sk.Bat) end
-                    if not off.Medusa then pcall(_G.AmbitiousSetCustomToolSkin, "Medusa", sk.Medusa) end
-                end
-                if _G.AmbitiousCustomToolsRecheck then pcall(_G.AmbitiousCustomToolsRecheck) end
-            end
-        end
-    end
-    _G.VisibleApplySoundState = function()
-        local ch = _G.VisibleSoundChoice or {}
-        local off = {Bat = (ch.Bat == nil or ch.Bat == "Off"), Medusa = (ch.Medusa == nil or ch.Medusa == "Off")}
-        _G.VisibleSoundOff = off
-        local anyOn = (not off.Bat) or (not off.Medusa)
-        _G.AmbitiousCustomSoundsEnabled = anyOn
-        if _G.AmbitiousCustomSounds then
-            pcall(_G.AmbitiousCustomSounds.setEnabled, anyOn)
-            if anyOn then
-                if _G.VisibleSoundTeardownOff then pcall(_G.VisibleSoundTeardownOff) end
-                if _G.VisibleSoundRescan then pcall(_G.VisibleSoundRescan) end
-            end
-        end
-    end
-    for _, cat in ipairs({"Bat", "Medusa"}) do
-        local opts = SKIN_OPTS[cat]
-        local row = mkRow(visualsPage, 46)
-        mkLabel(row, cat == "Bat" and "Skin Bat" or "Skin Medusa")
-        local lbl = mkSelector(row, SKIN_NAMES[_G.AmbitiousCustomToolSkins[cat]] or "Off", opts, function(dir, update)
-            local idx = 1
-            local curKey = _G.AmbitiousCustomToolSkins[cat]
-            for i, o in ipairs(opts) do if o == curKey then idx = i end end
-            idx = ((idx - 1 + dir) % #opts) + 1
-            _G.AmbitiousCustomToolSkins[cat] = opts[idx]
-            update(SKIN_NAMES[opts[idx]])
-            _G.VisibleApplyToolSkinState()
-            pcall(saveAllSettings, true)
-        end)
-        if cat == "Bat" then
-            setCustomSkinBatLabel = function(k) if lbl then lbl.Text = SKIN_NAMES[k] or "Off" end end
-        else
-            setCustomSkinMedusaLabel = function(k) if lbl then lbl.Text = SKIN_NAMES[k] or "Off" end end
-        end
-    end
-
-    mkSect(visualsPage, "Character")
-    do
-        local row = mkRow(visualsPage, 46)
-        mkLabel(row, "Animation Source")
-        hyAnimLabel = mkSelector(row, tostring(hyAnimPreset), HY_ANIM_NAMES, function(direction, update)
-            hyAnimSelect(direction)
-            update(tostring(hyAnimPreset))
-        end)
-    end
-    hyAnimToggleSet = mkToggle(visualsPage, "Animaciones", function(on)
-        hyAnimSetOn(on)
-    end)
-    hyAnimToggleSet(hyAnimOn)
-    do
-        local row = mkRow(visualsPage, 42)
-        mkLabel(row, "Outfit")
-        sizeRowLabel(row, 164)
-        local container = Instance.new("Frame", row)
-        container.Size = UDim2.new(0, 144, 1, 0)
-        container.Position = UDim2.new(1, -156, 0, 0)
-        container.BackgroundTransparency = 1
-        container.ZIndex = 8
-        local leftBtn = Instance.new("TextButton", container)
-        leftBtn.Size = UDim2.new(0, 26, 0, 26)
-        leftBtn.Position = UDim2.new(0, 0, 0.5, -13)
-        leftBtn.BackgroundColor3 = INP
-        leftBtn.BackgroundTransparency = 0.10
-        leftBtn.BorderSizePixel = 0
-        leftBtn.Text = "<"
-        leftBtn.TextColor3 = WHITE
-        leftBtn.Font = Enum.Font.GothamBold
-        leftBtn.TextSize = 13
-        leftBtn.AutoButtonColor = false
-        leftBtn.ZIndex = 9
-        MVPUI.styleArrow(leftBtn)
-        outfitSelectorLabel = Instance.new("TextLabel", container)
-        outfitSelectorLabel.Size = UDim2.new(1, -64, 0, 26)
-        outfitSelectorLabel.Position = UDim2.new(0, 32, 0.5, -13)
-        outfitSelectorLabel.BackgroundTransparency = 1
-        outfitSelectorLabel.Text = OUTFITS[currentOutfitIndex].label
-        outfitSelectorLabel.TextColor3 = WHITE
-        outfitSelectorLabel.Font = Enum.Font.GothamBold
-        outfitSelectorLabel.TextSize = 12
-        outfitSelectorLabel.TextXAlignment = Enum.TextXAlignment.Center
-        outfitSelectorLabel.ZIndex = 9
-        local rightBtn = Instance.new("TextButton", container)
-        rightBtn.Size = UDim2.new(0, 26, 0, 26)
-        rightBtn.Position = UDim2.new(1, -26, 0.5, -13)
-        rightBtn.BackgroundColor3 = INP
-        rightBtn.BackgroundTransparency = 0.10
-        rightBtn.BorderSizePixel = 0
-        rightBtn.Text = ">"
-        rightBtn.TextColor3 = WHITE
-        rightBtn.Font = Enum.Font.GothamBold
-        rightBtn.TextSize = 13
-        rightBtn.AutoButtonColor = false
-        rightBtn.ZIndex = 9
-        MVPUI.styleArrow(rightBtn)
-        local function updateOutfit(direction)
-            pcall(VX7A.stop)
-            local newIdx = currentOutfitIndex + direction
-            if newIdx < 1 then newIdx = #OUTFITS end
-            if newIdx > #OUTFITS then newIdx = 1 end
-            currentOutfitIndex = newIdx
-            pcall(function() applyOutfitByIndex(currentOutfitIndex) end)
-            if outfitSelectorLabel then outfitSelectorLabel.Text = OUTFITS[currentOutfitIndex].label end
-            saveAllSettings()
-        end
-        leftBtn.MouseButton1Click:Connect(function() updateOutfit(-1) end)
-        rightBtn.MouseButton1Click:Connect(function() updateOutfit(1) end)
-    end
-
-
-    mkSect(visualsPage, "Effects")
-    setVividVisual = mkToggle(visualsPage, "Vivid Graphics", function(on)
-        toggleVividGraphics(on)
-        if setVividVisual then setVividVisual(on) end
-    end)
-    if setVividVisual then setVividVisual(vividGraphicsEnabled) end
-    do
-        local row = mkRow(visualsPage, 42)
-        mkLabel(row, "Stretch Rez")
-        local stretchPill, stretchDot = mkPill(row, 48)
-        local stretchOn = false
-        local function setStretch(s)
-            stretchOn = s
-            animPill(stretchPill, stretchDot, s)
-            if s then enableStretch() else disableStretch() end
-            stretchEnabled = s
-        end
-        local stretchClk = Instance.new("TextButton", stretchPill)
-        stretchClk.Size = UDim2.new(1,0,1,0)
-        stretchClk.BackgroundTransparency = 1
-        stretchClk.Text = ""
-        stretchClk.AutoButtonColor = false
-        stretchClk.ZIndex = 10
-        stretchClk.MouseButton1Click:Connect(function() setStretch(not stretchOn) end)
-        _G.stretchToggleSetter = setStretch
-    end
-    setAntiLagVisual = mkToggle(visualsPage, "Anti Lag", function(on)
-        if on then enableAntiLag() else disableAntiLag() end
-        antiLagEnabled = on == true
-        pcall(saveAllSettings, true)
-    end)
-    do
-        local baseTargets={Base=true,PlotSign=true,FriendPanel=true,Cash=true,Laser=true,Decorations=true,Skin=true,Unlock=true,Purchases=true}
-        local baseOriginal=setmetatable({},{__mode="k"})
-        local baseConn=nil
-        local baseXRayEnabled=false
-        local function belongsToBase(object)
-            local parent=object
-            while parent and parent~=Workspace do
-                if baseTargets[parent.Name] then return true end
-                parent=parent.Parent
-            end
-            return false
-        end
-        local function applyBaseXRay(object)
-            if not (object:IsA("BasePart") or object:IsA("Decal") or object:IsA("Texture")) or not belongsToBase(object) then return end
-            if baseOriginal[object]==nil then baseOriginal[object]=object.Transparency end
-            pcall(function() object.Transparency=math.max(baseOriginal[object] or 0,0.5) end)
-        end
-        local function setBaseXRay(on)
-            baseXRayEnabled=on==true
-            if baseConn then baseConn:Disconnect(); baseConn=nil end
-            if baseXRayEnabled then
-                for _,object in ipairs(Workspace:GetDescendants()) do applyBaseXRay(object) end
-                baseConn=Workspace.DescendantAdded:Connect(function(object)
-                    task.defer(function() if baseXRayEnabled then applyBaseXRay(object) end end)
-                end)
-            else
-                for object,transparency in pairs(baseOriginal) do
-                    if object and object.Parent then pcall(function() object.Transparency=transparency end) end
-                end
-                table.clear(baseOriginal)
-            end
-        end
-        setBaseXRayVisual=mkToggle(visualsPage,"Base X-Ray",setBaseXRay)
-    end
-    do
-        local row = mkRow(visualsPage, 42)
-        mkLabel(row, "Sky Theme")
-        sizeRowLabel(row, 164)
-        local container = Instance.new("Frame", row)
-        container.Size = UDim2.new(0, 144, 1, 0)
-        container.Position = UDim2.new(1, -156, 0, 0)
-        container.BackgroundTransparency = 1
-        container.ZIndex = 8
-        local leftBtn = Instance.new("TextButton", container)
-        leftBtn.Size = UDim2.new(0, 26, 0, 26)
-        leftBtn.Position = UDim2.new(0, 0, 0.5, -13)
-        leftBtn.BackgroundColor3 = INP
-        leftBtn.BackgroundTransparency = 0.10
-        leftBtn.BorderSizePixel = 0
-        leftBtn.Text = "<"
-        leftBtn.TextColor3 = WHITE
-        leftBtn.Font = Enum.Font.GothamBold
-        leftBtn.TextSize = 13
-        leftBtn.AutoButtonColor = false
-        leftBtn.ZIndex = 9
-        MVPUI.styleArrow(leftBtn)
-        skySelectorLabel = Instance.new("TextLabel", container)
-        skySelectorLabel.Size = UDim2.new(1, -64, 0, 26)
-        skySelectorLabel.Position = UDim2.new(0, 32, 0.5, -13)
-        skySelectorLabel.BackgroundTransparency = 1
-        skySelectorLabel.Text = skyTheme
-        skySelectorLabel.TextColor3 = WHITE
-        skySelectorLabel.Font = Enum.Font.GothamBold
-        skySelectorLabel.TextSize = 11
-        skySelectorLabel.TextXAlignment = Enum.TextXAlignment.Center
-        skySelectorLabel.ZIndex = 9
-        skySelectorLabel.TextScaled = true
-        do
-            local c = Instance.new("UITextSizeConstraint", skySelectorLabel)
-            c.MaxTextSize = 11
-            c.MinTextSize = 7
-        end
-        local rightBtn = Instance.new("TextButton", container)
-        rightBtn.Size = UDim2.new(0, 26, 0, 26)
-        rightBtn.Position = UDim2.new(1, -26, 0.5, -13)
-        rightBtn.BackgroundColor3 = INP
-        rightBtn.BackgroundTransparency = 0.10
-        rightBtn.BorderSizePixel = 0
-        rightBtn.Text = ">"
-        rightBtn.TextColor3 = WHITE
-        rightBtn.Font = Enum.Font.GothamBold
-        rightBtn.TextSize = 13
-        rightBtn.AutoButtonColor = false
-        rightBtn.ZIndex = 9
-        MVPUI.styleArrow(rightBtn)
-        local function updateSkySelector(direction)
-            local idx = 1
-            for i, name in ipairs(SKY_PRESETS_LIST) do
-                if name == skyTheme then idx = i; break end
-            end
-            local newIdx = idx + direction
-            if newIdx < 1 then newIdx = #SKY_PRESETS_LIST end
-            if newIdx > #SKY_PRESETS_LIST then newIdx = 1 end
-            local name = SKY_PRESETS_LIST[newIdx]
-            skyTheme = name
-            pcall(applyCustomSky, name)
-            if skySelectorLabel then skySelectorLabel.Text = name end
-            pcall(saveAllSettings, true)
-        end
-        leftBtn.MouseButton1Click:Connect(function() updateSkySelector(-1) end)
-        rightBtn.MouseButton1Click:Connect(function() updateSkySelector(1) end)
-    end
-
-
-    mkSect(visualsPage, "Overlays")
-    setESPVIsual = mkToggle(visualsPage, "Player ESP", function(on)
-        toggleESP(on)
-        PERSISTED_TOGGLES["Player ESP"] = on == true
-        pcall(saveAllSettings, true)
-    end)
-    setESPLineVisual = mkToggle(visualsPage, "ESP Line", function(on)
-        if on then startESPLine() else stopESPLine() end
-    end)
-
-    end
-
-    local visualPage = contentPages["Settings"]
-
-    mkSect(visualPage, "Interface")
-    setLockUIVisual = mkToggle(visualPage, "Lock UI", function(on) toggleLockUI(on) end)
-    setHideButtonsVisual = mkToggle(visualPage, "Hide Button", function(on) toggleHideButtons(on) end)
-    if setHideButtonsVisual then setHideButtonsVisual(hideButtonsEnabled) end
-
-    mkSect(visualPage, "Display")
-    do
-        local row = mkRow(visualPage, 42)
-        mkLabel(row, "UI Scale")
-        uiScaleBox = mkBox(row, uiScaleValue, 50, 56, function(v)
-            local n = _clamp(_floor(v+0.5), 50, 150)
-            uiScaleValue = n
-            if MVPUI.fit then MVPUI.fit() end
-            if pbScale then pbScale.Scale = n/100 end
-        end)
-    end
-    do
-        local row = mkRow(visualPage, 42)
-        mkLabel(row, "Button Scale")
-        local box = mkBox(row, _floor(floatingButtonScale * 100), 50, 56, function(v)
-            local val = _clamp(v, 50, 200)
-            floatingButtonScale = val / 100
-            applyFloatingButtonScale()
-            saveAllSettings()
-        end)
-        MVPUI.buttonScaleBox = box
-    end
-    do
-        local row = mkRow(visualPage, 46)
-        mkLabel(row, "Button Style")
-        local function styleIndex()
-            for i, v in ipairs(FLOATING_BUTTON_STYLE_IDS) do
-                if v == floatingButtonStyle then return i end
-            end
-            return 1
-        end
-        MVPUI.buttonStyleLabel = mkSelector(row, FLOATING_BUTTON_STYLE_NAMES[styleIndex()], FLOATING_BUTTON_STYLE_NAMES, function(direction, update)
-            local i = styleIndex() + direction
-            if i < 1 then i = #FLOATING_BUTTON_STYLE_IDS elseif i > #FLOATING_BUTTON_STYLE_IDS then i = 1 end
-            setFloatingButtonStyle(FLOATING_BUTTON_STYLE_IDS[i])
-            update(FLOATING_BUTTON_STYLE_NAMES[i])
-        end)
-    end
-
-    local configPage = contentPages["Settings"]
-    -- Music category and its option were removed as requested.
-    mkSect(configPage, "Appearance")
-    do
-        local row = mkRow(configPage, 150)
-        local title = MVPUI.text(row, "Background", UDim2.fromOffset(16, 6), UDim2.new(1, -32, 0, 30), 13, Color3.fromRGB(255, 255, 255), 8)
-        title.Font = Enum.Font.GothamMedium
-        local holder = MVPUI.new("ScrollingFrame", row, {Name = "BgCards", Position = UDim2.fromOffset(10, 40),
-            Size = UDim2.new(1, -20, 1, -46), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 8,
-            ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.new(0, 0, 0, 0),
-            AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 4,
-            ScrollBarImageColor3 = Color3.fromRGB(215, 219, 230), ElasticBehavior = Enum.ElasticBehavior.Always,
-            ClipsDescendants = true})
-        MVPUI.new("UIListLayout", holder, {FillDirection = Enum.FillDirection.Horizontal,
-            Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder})
-        for i, asset in ipairs(backgroundImages) do
-            local card = MVPUI.new("ImageButton", holder, {Name = "Card" .. i, LayoutOrder = i,
-                Size = UDim2.new(0, 140, 1, -10), Image = (tostring(asset) ~= "" and ("rbxassetid://" .. tostring(asset)) or ""),
-                ScaleType = Enum.ScaleType.Crop, BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-                BorderSizePixel = 0, AutoButtonColor = false, ClipsDescendants = true, ZIndex = 8})
-            MVPUI.round(card, 14)
-            local badge = MVPUI.new("Frame", card, {Name = "Badge", Size = UDim2.fromOffset(30, 22),
-                Position = UDim2.new(0, 8, 1, -30), BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-                BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 10})
-            MVPUI.round(badge, 8)
-            local bt = MVPUI.text(badge, string.format("%02d", i), UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 11, Color3.fromRGB(255, 255, 255), 11)
-            bt.Font = Enum.Font.GothamBold
-            bt.TextXAlignment = Enum.TextXAlignment.Center
-            bt.TextStrokeTransparency = 1
-            card.MouseButton1Click:Connect(function()
-                applyBackgroundMode("Background " .. i)
-                pcall(saveAllSettings, true)
-            end)
-            MVPUI.cards[i] = card
-        end
-        do
-            local ni = #backgroundImages + 1
-            local noneCard = MVPUI.new("ImageButton", holder, {Name = "CardNone", LayoutOrder = ni,
-                Size = UDim2.new(0, 140, 1, -10), Image = "", BackgroundColor3 = Color3.fromRGB(6, 6, 10),
-                BorderSizePixel = 0, AutoButtonColor = false, ClipsDescendants = true, ZIndex = 8})
-            noneCard:SetAttribute("BgNone", true)
-            MVPUI.round(noneCard, 14)
-            MVPUI.stroke(noneCard, Color3.fromRGB(215, 219, 230), 0.55, 1.2)
-            local nt = MVPUI.text(noneCard, "NONE", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 13, Color3.fromRGB(255, 255, 255), 9)
-            nt.Font = Enum.Font.GothamBold
-            nt.TextXAlignment = Enum.TextXAlignment.Center
-            nt.TextStrokeTransparency = 1
-            local nbadge = MVPUI.new("Frame", noneCard, {Name = "Badge", Size = UDim2.fromOffset(30, 22),
-                Position = UDim2.new(0, 8, 1, -30), BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-                BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 10})
-            MVPUI.round(nbadge, 8)
-            local nbt = MVPUI.text(nbadge, "—", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 11, Color3.fromRGB(255, 255, 255), 11)
-            nbt.Font = Enum.Font.GothamBold
-            nbt.TextXAlignment = Enum.TextXAlignment.Center
-            nbt.TextStrokeTransparency = 1
-            noneCard.MouseButton1Click:Connect(function()
-                applyBackgroundMode("None")
-                pcall(saveAllSettings, true)
-            end)
-            MVPUI.cards[ni] = noneCard
-        end
-        applyBackgroundMode(backgroundMode)
-    end
-    mkSect(configPage, "Management")
-    local function makeSmallBtn(row, text, textCol, bgCol, strokeCol)
-        local btn = Instance.new("TextButton", row)
-        btn.Size = UDim2.new(1, -20, 0, 28)
-        btn.Position = UDim2.new(0, 10, 0.5, -14)
-        btn.BackgroundColor3 = bgCol
-        btn.BorderSizePixel = 0
-        btn.Text = text
-        btn.TextColor3 = textCol
-        btn.Font = Enum.Font.GothamBold
-        btn.TextSize = 11
-        btn.AutoButtonColor = false
-        btn.ZIndex = 8
-        Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
-        local st = Instance.new("UIStroke", btn)
-        st.Color = strokeCol
-        st.Thickness = 1
-        st.Transparency = 0.35
-        return btn
-    end
-    do
-        local row = mkRow(configPage, 36)
-        local saveBtn = makeSmallBtn(row, "SAVE CONFIG", Color3.fromRGB(230,235,245), Color3.fromRGB(16,19,24), Color3.fromRGB(104, 116, 132))
-        saveBtn.MouseButton1Click:Connect(function()
-            local ok = saveAllSettings(true)
-            saveBtn.Text = ok and "SAVED" or "ERROR"
-            task.delay(1.2, function()
-                if saveBtn and saveBtn.Parent then saveBtn.Text = "SAVE CONFIG" end
-            end)
-        end)
-    end
-    do
-        local row = mkRow(configPage, 36)
-        local resetPosBtn = makeSmallBtn(row, "RESET POSITIONS", Color3.fromRGB(230,235,245), Color3.fromRGB(16,19,24), Color3.fromRGB(104, 116, 132))
-        local resetDebounce = false
-        resetPosBtn.MouseButton1Click:Connect(function()
-            if resetDebounce then return end
-            resetDebounce = true
-            resetFloatingPositions()
-            resetPosBtn.Text = "RESET"
-            task.delay(1.2, function()
-                if resetPosBtn and resetPosBtn.Parent then
-                    resetPosBtn.Text = "RESET POSITIONS"
-                    resetDebounce = false
-                end
-            end)
-        end)
-    end
-    do
-        local row = mkRow(configPage, 36)
-        local delBtn = makeSmallBtn(row, "RESET ALL SETTINGS", Color3.fromRGB(255,170,170), Color3.fromRGB(28,10,12), Color3.fromRGB(170,45,60))
-        local deleteState = 0
-        local delDebounce = false
-        delBtn.MouseButton1Click:Connect(function()
-            if delDebounce then return end
-            if deleteState == 0 then
-                deleteState = 1
-                delBtn.Text = "CONFIRM?"
-                delBtn.BackgroundColor3 = Color3.fromRGB(50,15,20)
-                task.delay(2, function()
-                    if delBtn and delBtn.Parent and deleteState == 1 then
-                        deleteState = 0
-                        delBtn.Text = "RESET ALL SETTINGS"
-                        delBtn.BackgroundColor3 = Color3.fromRGB(28,10,12)
-                    end
-                end)
-            elseif deleteState == 1 then
-                delDebounce = true
-                local ok = pcall(resetToFactoryDefaults)
-                delBtn.Text = ok and "DONE" or "ERROR"
-                deleteState = 0
-                task.delay(1.5, function()
-                    if delBtn and delBtn.Parent then
-                        delBtn.Text = "RESET ALL SETTINGS"
-                        delDebounce = false
-                    end
-                end)
-            end
-        end)
-    end
-
-    local keyPage = contentPages["Keybinds"]
-    mkSect(keyPage, "Keybinds")
-    addKeybindRow(keyPage, "Carry Mode", KB.CarryToggle)
-    addKeybindRow(keyPage, "Lagger Mode", KB.LaggerMode)
-    addKeybindRow(keyPage, "Auto Left", KB.AutoLeft)
-    addKeybindRow(keyPage, "Auto Right", KB.AutoRight)
-
-    addKeybindRow(keyPage, "Bat Aimbot", KB.AutoBat)
-
-    addKeybindRow(keyPage, "Drop Brainrot", KB.DropBrainrot)
-    addKeybindRow(keyPage, "TP Down", KB.TPFloor)
-    addKeybindRow(keyPage, "Hide GUI", KB.GuiHide)
-
-    local spacer = Instance.new("Frame", keyPage)
-    spacer.Size = UDim2.new(1, 0, 0, 16)
-    spacer.BackgroundTransparency = 1
-    spacer.LayoutOrder = getNextOrder(keyPage)
-    spacer.ZIndex = 7
-
-    MVPUI.fit()
-    MVPUI.fit()
-    do
-        local viewConnection
-        local function followCamera()
-            if viewConnection then viewConnection:Disconnect() end
-            local cam = Workspace.CurrentCamera
-            if cam then viewConnection = cam:GetPropertyChangedSignal("ViewportSize"):Connect(MVPUI.fit) end
-            MVPUI.fit()
-        end
-        local cameraConnection = Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(followCamera)
-        followCamera()
-        gui.Destroying:Connect(function()
-            cameraConnection:Disconnect()
-            if viewConnection then viewConnection:Disconnect() end
-        end)
-    end
-    -- (efecto de presionar eliminado: los botones y toggles ya no se ponen negros al mantener presionado)
-    task.delay(1.2, function() pcall(MVPUI.fitTexts, gui) end)
-    MVPUI.effectsLoop(gui)
-    task.spawn(function() pcall(function() game:GetService("ContentProvider"):PreloadAsync({bg}) end) end)
-end
-
-do
-    
-    local function findGlobalFunc(...)
-        local sources = {}
-        pcall(function() if getgenv then table.insert(sources, getgenv()) end end)
-        pcall(function() table.insert(sources, _G) end)
-        pcall(function() if getfenv then table.insert(sources, getfenv()) end end)
-        for i = 1, select("#", ...) do
-            local name = select(i, ...)
-            for _, env in ipairs(sources) do
-                if type(env) == "table" then
-                    local ok, val = pcall(function() return env[name] end)
-                    if ok and type(val) == "function" then return val end
-                end
-            end
-        end
-        return nil
-    end
-
-    local setHiddenProp = findGlobalFunc(
-        "sethiddenproperty", "set_hidden_property",
-        "sethiddenprop", "set_hidden_prop"
-    )
-    local function setHidden(instance, prop, value)
-        if not instance then return false end
-        if setHiddenProp then
-            local ok = pcall(setHiddenProp, instance, prop, value)
-            if ok then return true end
-        end
-        return false
-    end
-
-    local TP = {
-        enabled   = false,
-        conn      = nil,
-        char      = nil,
-        h         = nil,
-        hrp       = nil,
-        cooldown  = false,
-        
-        batSpeed     = 40,   
-        currentVersion = "V1", 
-        silentAim    = false,
-    }
-
-    local function isBatTool(tool)
-        if not tool or not tool:IsA("Tool") then return false end
-        local n = string.lower(tool.Name)
-        return n:find("bat", 1, true) ~= nil or n:find("slap", 1, true) ~= nil
-    end
-
-    local function getBat()
-        local c = LP.Character or TP.char
-        if not c then return nil end
-        local hum = c:FindFirstChildOfClass("Humanoid")
-        for _, ch in ipairs(c:GetChildren()) do
-            if isBatTool(ch) then return ch end
-        end
-        local bp = LP:FindFirstChildOfClass("Backpack") or LP:FindFirstChild("Backpack")
-        if bp then
-            for _, ch in ipairs(bp:GetChildren()) do
-                if isBatTool(ch) then
-                    if hum then
-                        pcall(function() hum:EquipTool(ch) end)
-                    else
-                        pcall(function() ch.Parent = c end)
-                    end
-                    return ch
-                end
-            end
-        end
-        return nil
-    end
-
-    local function getHitDelay()
-        local t = 0.12 - ((TP.batSpeed - 10) / 70) * 0.105
-        return math.clamp(t, 0.015, 0.12)
-    end
-
-    local function tryHit()
-        if TP.cooldown then return end
-        TP.cooldown = true
-        pcall(function()
-            local bat = getBat()
-            if not bat then return end
-            pcall(function() bat:Activate() end)
-            for _, d in ipairs(bat:GetDescendants()) do
-                if d:IsA("RemoteEvent") then pcall(function() d:FireServer() end) end
-            end
-            local ev = bat:FindFirstChildWhichIsA("RemoteEvent")
-            if ev then pcall(function() ev:FireServer() end) end
-        end)
-        task.delay(getHitDelay(), function() TP.cooldown = false end)
-    end
-
-    local function getClosest()
-        local myHrp = TP.hrp
-        if not myHrp or not myHrp.Parent then
-            local c = LP.Character
-            myHrp = c and c:FindFirstChild("HumanoidRootPart")
-            TP.hrp = myHrp
-        end
-        if not myHrp then return nil, math.huge end
-        local best, bestDist = nil, math.huge
-        for _, p in ipairs(Players:GetPlayers()) do
-            if p ~= LP and p.Character then
-                local hum = p.Character:FindFirstChildOfClass("Humanoid")
-                local tr  = p.Character:FindFirstChild("HumanoidRootPart")
-                if hum and hum.Health > 0 and tr and tr.Parent then
-                    local d = (myHrp.Position - tr.Position).Magnitude
-                    if d < bestDist then bestDist = d; best = p end
-                end
-            end
-        end
-        return best, bestDist
-    end
-
-    local function setupChar(newChar)
-        TP.char = newChar
-        task.wait(0.1)
-        TP.h   = newChar:WaitForChild("Humanoid", 5)
-        TP.hrp = newChar:WaitForChild("HumanoidRootPart", 5)
-    end
-
-    local function stopBatV2()
-        TP.enabled = false
-        if TP.conn then TP.conn:Disconnect(); TP.conn = nil end
-        TP.char = nil; TP.h = nil; TP.hrp = nil
-        TP.cooldown = false
-        if _unsuppressBodyLock then pcall(_unsuppressBodyLock, true) end
-    end
-
-    local function startBatV2()
-        if _G.__VisibleLagStop then pcall(_G.__VisibleLagStop) end
-        if autoBatEnabled then disableAutoBat() end
-        stopBatV2()
-        TP.enabled = true
-        TP.char = LP.Character
-        if TP.char then
-            TP.h   = TP.char:FindFirstChildOfClass("Humanoid")
-            TP.hrp = TP.char:FindFirstChild("HumanoidRootPart")
-        end
-        if _suppressBodyLock then pcall(_suppressBodyLock) end
-
-        TP.conn = RunService.Heartbeat:Connect(function()
-            if not TP.enabled then return end
-            local c = LP.Character
-            if not c then return end
-            TP.char = c
-            TP.hrp  = c:FindFirstChild("HumanoidRootPart")
-            TP.h    = c:FindFirstChildOfClass("Humanoid")
-            if not TP.hrp or not TP.h or TP.h.Health <= 0 then return end
-
-            local target, dist = getClosest()
-            if not target or not target.Character then return end
-            local tr = target.Character:FindFirstChild("HumanoidRootPart")
-            if not tr then return end
-
-            setHidden(TP.hrp, "PhysicsRepRootPart", tr)
-
-            local targetPos = tr.Position + Vector3.new(0, 0.9, 0)
-            targetPos = wallSafePosition(TP.hrp, targetPos) -- berhenti sebelum dinding
-            if dist > 4 then
-                TP.hrp.CFrame = CFrame.new(targetPos, tr.Position)
-            elseif dist > 1.5 then
-                TP.hrp.CFrame = CFrame.new(TP.hrp.Position:Lerp(targetPos, 0.55), tr.Position)
-            else
-                TP.hrp.CFrame = CFrame.new(targetPos, tr.Position)
-            end
-
-            pcall(function() TP.hrp.AssemblyAngularVelocity = Vector3.zero end)
-
-            local cam = workspace.CurrentCamera
-            if not TP.silentAim and cam then
-                cam.CFrame = CFrame.new(cam.CFrame.Position, tr.Position + Vector3.new(0, 0.5, 0))
-            end
-
-            if TP.currentVersion == "V1" then
-                tryHit()
-            end
-        end)
-    end
-
-    _G.__VisibleHubStartBatV2 = startBatV2
-    _G.__VisibleHubStopBatV2  = stopBatV2
-    _G.__VisibleHubIsBatV2    = function() return TP.enabled == true end
-    _G.__VisibleHubBatV2      = TP
-
-    LP.CharacterAdded:Connect(function(newChar)
-        task.wait(0.5)
-        setupChar(newChar)
-        if TP.enabled then
-            startBatV2()
-        end
-    end)
-    if LP.Character then task.spawn(function() setupChar(LP.Character) end) end
-end
-
-function createMobilePanel()
-    local panel = Instance.new("ScreenGui")
-    panel.Name = "VisibleHubMobilePanel"
-    panel.ResetOnSpawn = false
-    panel.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    panel.IgnoreGuiInset = true
-    panel.DisplayOrder = 40
-    pcall(function() if syn and syn.protect_gui then syn.protect_gui(panel) end end)
-    local okPanel = pcall(function() panel.Parent = game:GetService("CoreGui") end)
-    if not okPanel then panel.Parent = LP:WaitForChild("PlayerGui") end
-
-    local BTN_W, BTN_H = 72, 72
-    local buttons = {}
-    local buttonNames = {"AutoBat", "DropBR", "AutoLeft", "AutoRight", "TpDown", "Carry", "Lagger1", "Lagger2", "InstantReset"}
-    local buttonGlyphs = {DropBR = "↙", AutoLeft = "<", AutoBat = "V1", AutoRight = ">", TpDown = "↓", Carry = "C", Lagger1 = "L1", Lagger2 = "L2"}
-    local buttonTexts = {"BAT\nAIMBOT", "DROP\nBR", "AUTO\nLEFT", "AUTO\nRIGHT", "TP\nDOWN", "CARRY\nSPEED", "LAGGER\nNORMAL", "LAGGER\nCARRY", "INSTANT\nRESET"}
-    -- loadAllSettings() se ejecuta antes de crear este panel. No borrar aquí
-    -- las posiciones que ya fueron restauradas desde el archivo.
-
-    local function createButton(name, text, order, isToggle, callback)
-        local btn = MVPUI.new("TextButton", panel, {Name = name, Size = UDim2.fromOffset(BTN_W, BTN_H),
-            BackgroundColor3 = Color3.fromRGB(8, 16, 32), BackgroundTransparency = 0.04, BorderSizePixel = 0, Text = "",
-            AutoButtonColor = false, Active = true, ZIndex = 10})
-        local saved = savedButtonPositions[name]
-        local x, y = getDefaultButtonPosition(name)
-        btn.Position = UDim2.fromOffset(saved and tonumber(saved.X) or x, saved and tonumber(saved.Y) or y)
-        MVPUI.round(btn, 14)
-        MVPUI.new("UIGradient", btn, {Name = "BtnGrad", Rotation = 90,
-            Color = ColorSequence.new(Color3.fromRGB(48, 112, 190), Color3.fromRGB(5, 10, 22))})
-        -- Borde fino azul para el estilo NINE.
-        -- gambar background ikut berubah saat background diganti (Visual > Background)
-        local bgImg = Instance.new("ImageLabel", btn)
-        bgImg.Name = "StealBgImage"
-        bgImg.Size = UDim2.new(1, 0, 1, 0)
-        bgImg.BackgroundTransparency = 1
-        bgImg.BorderSizePixel = 0
-        bgImg.ScaleType = Enum.ScaleType.Crop
-        bgImg.ZIndex = 10
-        Instance.new("UICorner", bgImg).CornerRadius = UDim.new(0, 14)
-        do
-            local cfgBg = STEAL_BG_IMAGES[stealBgIndex]
-            local imgBg = cfgBg and cfgBg.id or ""
-            bgImg.Image = ""
-            bgImg.ImageTransparency = 1
-        end
-        _stealBgButtonImages[btn] = bgImg
-        -- lapisan warna tipis saat tombol ditekan (warna Misc)
-        local btnStroke = Instance.new("UIStroke", btn)
-        btnStroke.Name = "NINEButtonStroke"
-        btnStroke.Color = Color3.fromRGB(65, 150, 245)
-        btnStroke.Thickness = 1.35
-        btnStroke.Transparency = 0.28
-        applyFloatingButtonShapeTo(btn)
-
-        local gloss = Instance.new("Frame")
-        gloss.Name = "NINEButtonGloss"
-        gloss.Size = UDim2.new(1, -12, 0, 11)
-        gloss.Position = UDim2.fromOffset(6, 4)
-        gloss.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-        gloss.BackgroundTransparency = 0.88
-        gloss.BorderSizePixel = 0
-        gloss.ZIndex = 11
-        gloss.Parent = btn
-        Instance.new("UICorner", gloss).CornerRadius = UDim.new(0, 9)
-
-        local sideDots = {}
-        -- Los cuatro puntos se llevan a las esquinas reales del botón móvil.
-        local cornerDotPositions = {
-            UDim2.fromOffset(10, 10), UDim2.new(1, -10, 0, 10),
-            UDim2.new(0, 10, 1, -10), UDim2.new(1, -10, 1, -10),
-        }
-        for dotIndex, dotPos in ipairs(cornerDotPositions) do
-            local dot = Instance.new("Frame")
-            dot.Name = "CornerDot" .. dotIndex
-            dot.Size = UDim2.fromOffset(6, 6)
-            dot.Position = dotPos
-            dot.AnchorPoint = Vector2.new(0.5, 0.5)
-            dot.BackgroundColor3 = Color3.fromRGB(190, 198, 210)
-            dot.BackgroundTransparency = 0
-            dot.BorderSizePixel = 0
-            dot.ZIndex = 12
-            dot.Parent = btn
-            Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
-            sideDots[#sideDots + 1] = dot
-        end
-        btn:SetAttribute("NINESideDots", true)
-
-        -- Auto Left/Right usan solamente las ocho bolitas; se eliminan flechas y glyphs.
-        if name == "AutoLeft" or name == "AutoRight" then
-            local oldGlyph = btn:FindFirstChild("Glyph")
-            if oldGlyph then oldGlyph:Destroy() end
-        end
-        local label = Instance.new("TextLabel", btn)
-        label.Name = "TextLabel"
-        label.Position = UDim2.fromOffset(4, 0)
-        label.Size = UDim2.new(1, -8, 1, 0)
-        label.BackgroundTransparency = 1
-        label.Text = text
-        label.TextColor3 = Color3.fromRGB(245, 249, 255)
-        label.Font = Enum.Font.GothamBlack
-        label.TextSize = 11
-        label.TextWrapped = true
-        label.TextXAlignment = Enum.TextXAlignment.Center
-        label.TextYAlignment = Enum.TextYAlignment.Center
-        label.TextStrokeTransparency = 1
-        label.ZIndex = 11
-        if _G.__VisibleXmasDecorate then pcall(_G.__VisibleXmasDecorate, btn) end
-        pcall(paintFloatingBtn, btn, false)
-        local scale = MVPUI.new("UIScale", btn, {Scale = floatingButtonScale})
-        table.insert(_floatingUIScales, scale)
-        local active = false
-        local function setActive(value)
-            active = value == true
-            btn:SetAttribute("MobActive", active)
-            paintFloatingBtn(btn, active)
-            for _, dot in ipairs(btn:GetChildren()) do
-                if dot:IsA("Frame") and (dot.Name:match("^LeftDot") or dot.Name:match("^RightDot") or dot.Name:match("^CornerDot")) then
-                    dot.BackgroundColor3 = active and Color3.fromRGB(120, 195, 255) or Color3.fromRGB(175, 185, 200)
-                    dot.BackgroundTransparency = active and 0 or 0.12
-                end
-            end
-            local stroke = btn:FindFirstChild("NINEButtonStroke")
-            if stroke then
-                stroke.Color = active and Color3.fromRGB(125, 205, 255) or Color3.fromRGB(0, 112, 255)
-                stroke.Transparency = active and 0 or 0.08
-                stroke.Thickness = active and 2.5 or 1.8
-            end
-        end
-        local pointer, dragStart, origin, moved = nil, nil, nil, 0
-        local function clampPosition(pos)
-            -- Sin límites: los botones se pueden arrastrar fuera de la pantalla.
-            return pos
-        end
-        local function finish(input)
-            if not pointer then return end
-            if pointer.UserInputType == Enum.UserInputType.Touch and input ~= pointer then return end
-            if pointer.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
-            pointer = nil
-            MVPUI.activeInput = nil
-            _isDraggingButton = false
-            TS:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = floatingButtonScale}):Play()
-            if moved < 8 then
-                local ok, err = pcall(callback, setActive, active)
-                if not ok then warn("[MVP Button] " .. name .. ": " .. tostring(err)) end
-            elseif not uiLocked and not mobileButtonsLocked then
-                savedButtonPositions[name] = {X = btn.Position.X.Offset, Y = btn.Position.Y.Offset}
-            end
-            paintFloatingBtn(btn, active)
-            pcall(saveAllSettings)
-        end
-        btn.InputBegan:Connect(function(input)
-            if MVPUI.activeInput then return end
-            if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
-            pointer, dragStart, origin, moved = input, input.Position, btn.Position, 0
-            MVPUI.activeInput = input
-            _isDraggingButton = true
-            TS:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = floatingButtonScale * 0.91}):Play()
-            pcall(function() paintFloatingBtn(btn, btn:GetAttribute("MobActive") == true) end)
-        end)
-        local moveConn = UIS.InputChanged:Connect(function(input)
-            if not pointer then return end
-            if pointer.UserInputType == Enum.UserInputType.Touch then
-                if input ~= pointer then return end
-            elseif input.UserInputType ~= Enum.UserInputType.MouseMovement then return end
-            local delta = input.Position - dragStart
-            moved = math.max(moved, delta.Magnitude)
-            if moved >= 8 and not uiLocked and not mobileButtonsLocked then
-                btn.Position = clampPosition(UDim2.fromOffset(origin.X.Offset + delta.X, origin.Y.Offset + delta.Y))
-            end
-        end)
-        local endConn = UIS.InputEnded:Connect(finish)
-        btn.InputEnded:Connect(finish)
-        btn.Destroying:Connect(function()
-            moveConn:Disconnect(); endConn:Disconnect()
-            if pointer then MVPUI.activeInput = nil; _isDraggingButton = false end
-        end)
-        btn.Position = clampPosition(btn.Position)
-        buttons[name] = {btn = btn, setActive = setActive, label = label, clampPosition = clampPosition}
-        setActive(false)
-        return setActive
-    end
-
-    for i, name in ipairs(buttonNames) do
-        local text = buttonTexts[i]
-        local callback
-        if name == "DropBR" then
-            callback = function(setActive)
-                if autoBatEnabled then return end
-                setActive(true)
-                executeDropWithToggle(function(v)
-                    if dropBrainrotSetVisual then dropBrainrotSetVisual(v) end
-                end)
-                task.delay(0.3, function() setActive(false) end)
-            end
-        elseif name == "AutoLeft" then
-            callback = function(setActive)
-                autoLeftEnabled = not autoLeftEnabled
-                setActive(autoLeftEnabled)
-                if autoLeftEnabled then startAutoLeft() else stopAutoLeft() end
-                if autoLeftSetVisual then autoLeftSetVisual(autoLeftEnabled) end
-            end
-        elseif name == "AutoBat" then
-            callback = function(setActive)
-                if not autoBatEnabled then enableAutoBat() else disableAutoBat() end
-                setActive(autoBatEnabled)
-            end
-        elseif name == "AutoRight" then
-            callback = function(setActive)
-                autoRightEnabled = not autoRightEnabled
-                setActive(autoRightEnabled)
-                if autoRightEnabled then startAutoRight() else stopAutoRight() end
-                if autoRightSetVisual then autoRightSetVisual(autoRightEnabled) end
-            end
-        elseif name == "TpDown" then
-            callback = function(setActive)
-                doTpDown()
-                setActive(true)
-                task.delay(0.2, function() setActive(false) end)
-            end
-        elseif name == "Carry" then
-            callback = function(setActive)
-                if not speedMode then
-                    speedMode = true; laggerToggled = false; laggerCarryToggled = false; setActive(true)
-                    if buttons.Lagger1 and buttons.Lagger1.setActive then buttons.Lagger1.setActive(false) end
-                    if buttons.Lagger2 and buttons.Lagger2.setActive then buttons.Lagger2.setActive(false) end
-                else
-                    speedMode = false; setActive(false)
-                end
-                refreshSpeedModeLabel()
-                if _G.__VisibleHubApplySpeedNow then pcall(_G.__VisibleHubApplySpeedNow) end
-                refreshSpeedModeLabel()
-            end
-        elseif name == "Lagger1" then
-            callback = function(setActive)
-                if speedMode then speedMode = false; if mobSetCarry then mobSetCarry(false) end end
-                if not laggerToggled then
-                    laggerToggled = true; laggerCarryToggled = false; setActive(true)
-                    if buttons.Lagger2 and buttons.Lagger2.setActive then buttons.Lagger2.setActive(false) end
-                else
-                    laggerToggled = false; setActive(false)
-                end
-                refreshSpeedModeLabel()
-                if _G.__VisibleHubApplySpeedNow then pcall(_G.__VisibleHubApplySpeedNow) end
-                refreshSpeedModeLabel()
-            end
-        elseif name == "Lagger2" then
-            callback = function(setActive)
-                if speedMode then speedMode = false; if mobSetCarry then mobSetCarry(false) end end
-                if not laggerCarryToggled then
-                    laggerCarryToggled = true; laggerToggled = false; setActive(true)
-                    if buttons.Lagger1 and buttons.Lagger1.setActive then buttons.Lagger1.setActive(false) end
-                else
-                    laggerCarryToggled = false; setActive(false)
-                end
-                refreshSpeedModeLabel()
-                if _G.__VisibleHubApplySpeedNow then pcall(_G.__VisibleHubApplySpeedNow) end
-                refreshSpeedModeLabel()
-            end
-        elseif name == "InstantReset" then
-            callback = function(setActive)
-                setActive(true)
-                if _G.__VisibleRunInstantReset then pcall(_G.__VisibleRunInstantReset) end
-                task.delay(0.3, function() setActive(false) end)
-            end
-        end
-        local setActive = createButton(name, text, i-1, true, callback)
-        -- Instant Reset es una acción manual: nunca se restaura ni se pulsa al iniciar.
-        if name == "InstantReset" then setActive(false) end
-        if name == "AutoBat" then mobSetAutoBat = setActive end
-        if name == "AutoLeft" then mobSetAutoLeft = setActive end
-        if name == "AutoRight" then mobSetAutoRight = setActive end
-        if name == "DropBR" then mobSetDropBR = setActive end
-        if name == "TpDown" then mobSetTpDown = setActive end
-        if name == "Carry" then mobSetCarry = setActive end
-        if name == "Lagger1" then mobSetLagger1 = setActive end
-        if name == "Lagger2" then mobSetLagger2 = setActive end
-        if name == "AutoBat" then
-            _G.__VisibleBatMobLabel = buttons[name] and buttons[name].label
-            if _G.__VisibleBatVersionRefresh then pcall(_G.__VisibleBatVersionRefresh) end
-        end
-    end
-
-    if buttons.AutoBat and buttons.AutoBat.setActive then buttons.AutoBat.setActive(autoBatEnabled) end
-    if buttons.AutoLeft and buttons.AutoLeft.setActive then buttons.AutoLeft.setActive(autoLeftEnabled) end
-    if buttons.AutoRight and buttons.AutoRight.setActive then buttons.AutoRight.setActive(autoRightEnabled) end
-    if buttons.Carry and buttons.Carry.setActive then buttons.Carry.setActive(speedMode) end
-    if buttons.Lagger1 and buttons.Lagger1.setActive then buttons.Lagger1.setActive(laggerToggled) end
-    if buttons.Lagger2 and buttons.Lagger2.setActive then buttons.Lagger2.setActive(laggerCarryToggled) end
-
-    -- Aplicar el estado guardado también al crear/recrear el panel móvil.
-    applyHideButtons(hideButtonsEnabled)
-
-    local viewportConn
-    if Workspace.CurrentCamera then
-        viewportConn = Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
-            for _, entry in pairs(buttons) do entry.btn.Position = entry.clampPosition(entry.btn.Position) end
-        end)
-    end
-    panel.Destroying:Connect(function() if viewportConn then viewportConn:Disconnect() end end)
-    return panel
-end
-
-batCounterV2Enabled = false
-batCounterV2Debounce = false
-batCounterV2Conn = nil
-batCounterV2HitCooldown = false
-BAT_COUNTER_V2_SWING_CD = 0.08
-setBatCounterV2Visual = nil
-
-local _batCounterV2OriginalTpState = false
-local _batCounterV2SuppressCount = 0
-local _lastBatCounterV2Time = 0
-local _batCounterV2Cooldown = 0.01
-
-local function isPlayerRagdolled(player)
-    if not player or not player.Character then return false end
-    local hum = player.Character:FindFirstChildOfClass("Humanoid")
-    if not hum then return false end
-    local state = hum:GetState()
-    return state == Enum.HumanoidStateType.Physics or state == Enum.HumanoidStateType.Ragdoll or state == Enum.HumanoidStateType.FallingDown
-end
-
-local function hasAnimalEquipped(player)
-    if not player or not player.Character then return false end
-    for _, child in ipairs(player.Character:GetChildren()) do
-        if child:IsA("Tool") then
-            if child:FindFirstChild("Handle") or child.Name:find("Animal") or child.Name:find("Pet") then return true end
-        end
-    end
-    return false
-end
-
-local function getAttackingPlayerWithAnimal()
-    local myChar = LP.Character
-    if not myChar then return nil end
-    local myRoot = myChar:FindFirstChild("HumanoidRootPart")
-    if not myRoot then return nil end
-    local closest, minDist = nil, _huge
-    for _, plr in ipairs(Players:GetPlayers()) do
-        if plr ~= LP and plr.Character then
-            if not hasAnimalEquipped(plr) then continue end
-            local tRoot = plr.Character:FindFirstChild("HumanoidRootPart")
-            local hum = plr.Character:FindFirstChildOfClass("Humanoid")
-            if tRoot and hum and hum.Health > 0 then
-                local dist = (tRoot.Position - myRoot.Position).Magnitude
-                if dist < 12 and dist < minDist then
-                    minDist = dist; closest = plr
-                end
-            end
-        end
-    end
-    return closest
-end
-
-local function getBatV2Counter()
-    local char = LP.Character
-    if not char then return nil end
-    for _, child in ipairs(char:GetChildren()) do
-        if child:IsA("Tool") then
-            local name = child.Name:lower()
-            if name:find("bat") or name:find("slap") or name:find("sword") or name:find("knife") then return child end
-        end
-    end
-    local bp = LP:FindFirstChildOfClass("Backpack")
-    if bp then
-        for _, child in ipairs(bp:GetChildren()) do
-            if child:IsA("Tool") then
-                local name = child.Name:lower()
-                if name:find("bat") or name:find("slap") or name:find("sword") or name:find("knife") then
-                    child.Parent = char
-                    return child
-                end
-            end
-        end
-    end
-    if bp then
-        for _, child in ipairs(bp:GetChildren()) do
-            if child:IsA("Tool") then child.Parent = char; return child end
-        end
-    end
-    return nil
-end
-
-local function tryHitBatCounterV2()
-    if batCounterV2HitCooldown then return end
-    batCounterV2HitCooldown = true
-    pcall(function()
-        local bat = getBatV2Counter()
-        if bat then
-            bat:Activate()
-            local ev = bat:FindFirstChildWhichIsA("RemoteEvent")
-            if ev then ev:FireServer() end
-        end
-    end)
-    task.delay(BAT_COUNTER_V2_SWING_CD, function() batCounterV2HitCooldown = false end)
-end
-
-local function executeBatCounterV2()
-    local now = _tick()
-    if now - (_lastBatCounterV2Time or 0) < (_batCounterV2Cooldown or 0.01) then return end
-    if batCounterV2Debounce then return end
-    batCounterV2Debounce = true
-    _lastBatCounterV2Time = now
-    local attacker = getAttackingPlayerWithAnimal()
-    if not attacker then batCounterV2Debounce = false; return end
-    if isPlayerRagdolled(attacker) then batCounterV2Debounce = false; return end
-    if not hasAnimalEquipped(attacker) then batCounterV2Debounce = false; return end
-    local function doCounterHit()
-        local char = LP.Character
-        if not char then return end
-        local hrp = char:FindFirstChild("HumanoidRootPart")
-        if not hrp then return end
-        local attChar = attacker.Character
-        if not attChar then return end
-        local attRoot = attChar:FindFirstChild("HumanoidRootPart")
-        if not attRoot then return end
-        if not hasAnimalEquipped(attacker) then batCounterV2Debounce = false; return end
-        if sethiddenproperty then sethiddenproperty(hrp, "PhysicsRepRootPart", attRoot) end
-        local targetPos = attRoot.Position + _V3new(0, 0.9, 0)
-        if (hrp.Position - targetPos).Magnitude > 8 then hrp.CFrame = _CFnew(wallSafePosition(hrp, targetPos)) end
-        tryHitBatCounterV2()
-        task.delay(0.05, function() tryHitBatCounterV2() end)
-        task.delay(0.1, function() tryHitBatCounterV2() end)
-    end
-    doCounterHit()
-    task.delay(0.2, function()
-        batCounterV2Debounce = false
-    end)
-end
-
-function stopBatCounterV2()
-    if batCounterV2Conn then
-        batCounterV2Conn:Disconnect()
-        batCounterV2Conn = nil
-    end
-    batCounterV2Debounce = false
-    batCounterV2HitCooldown = false
-end
-
-function startBatCounterV2()
-    if batCounterV2Conn then return end
-    batCounterV2Conn = RunService.Heartbeat:Connect(function()
-        if not batCounterV2Enabled then return end
-        if batCounterV2Debounce then return end
-        local character = LP.Character
-        if not character then return end
-        local humanoid = character:FindFirstChildOfClass("Humanoid")
-        if not humanoid or humanoid.Health <= 0 then return end
-        local state = humanoid:GetState()
-        local isBeingAttacked = state == Enum.HumanoidStateType.Physics or
-                               state == Enum.HumanoidStateType.Ragdoll or
-                               state == Enum.HumanoidStateType.FallingDown or
-                               state == Enum.HumanoidStateType.GettingUp or
-                               state == Enum.HumanoidStateType.Stunned
-        if isBeingAttacked then
-            local attacker = getAttackingPlayerWithAnimal()
-            if attacker then
-                if not isPlayerRagdolled(attacker) then
-                    if hasAnimalEquipped(attacker) then
-                        executeBatCounterV2()
-                    end
-                end
-            end
-        end
-    end)
-end
-
-function toggleBatCounterV2()
-    batCounterV2Enabled = not batCounterV2Enabled
-    if batCounterV2Enabled then startBatCounterV2() else stopBatCounterV2() end
-    return batCounterV2Enabled
-end
-
-function applyPersistedTogglePreferences()
-    -- NINE safety: movement modes stay OFF after execution; enable them manually in the UI.
-    local unsafeAutoRestore = {
-        -- Se conservan valores, skins, temas y keybinds; las acciones de juego
-        -- quedan apagadas al ejecutar para evitar que muevan/lancen al personaje.
-        ["Auto Left"] = true, ["Auto Right"] = true, ["Auto TP Down"] = true,
-        ["Unwalk"] = true, ["Auto Carry"] = true,
-        ["Auto Bat"] = true, ["Bat Bypass"] = true, ["Bat Bypass V2"] = true,
-        ["Bat Bypass V3"] = true, ["Aimbot"] = true, ["Aimbot V1"] = true,
-        ["Aimbot V2"] = true, ["Aimbot V3"] = true,
-        ["Drop Brainrot"] = true, ["Lagger"] = true, ["Lagger Normal"] = true,
-        ["Lagger Carry"] = true, ["Carry Mode"] = true, ["Instant Reset"] = true,
-    }
-    if type(PERSISTED_TOGGLES) == "table" then
-        for name in pairs(unsafeAutoRestore) do
-            PERSISTED_TOGGLES[name] = false
-        end
-    end
-    -- Primero apagar los modos guardados como OFF y después encender los ON;
-    -- así se limpian estados viejos antes de restaurar la selección del usuario.
-    if type(PERSISTED_TOGGLES) ~= "table" then return end
-    -- Mientras se restauran los toggles, los guardados forzados de cada callback no deben
-    -- sobrescribir las opciones que todavía no se han encendido.
-    _restoringToggles = true
-    _restoreToken = (_restoreToken or 0) + 1
-    local _tok = _restoreToken
-    task.delay(3, function() if _restoreToken == _tok then _restoringToggles = false end end)
-    for _, wanted in ipairs({false, true}) do
-        for name, value in pairs(PERSISTED_TOGGLES) do
-            if value == wanted and name ~= "Drop Brainrot" then
-                local setter = PERSISTED_TOGGLE_SETTERS[name]
-                local callback = PERSISTED_TOGGLE_CALLBACKS[name]
-                if setter then
-                    pcall(setter, wanted)
-                end
-                if callback then
-                    local ok, err = pcall(callback, wanted)
-                    if not ok then
-                        warn("[Visible] apply toggle '" .. tostring(name) .. "': " .. tostring(err))
-                    end
-                end
-            end
-        end
-    end
-end
-
-function updateUIFromLoaded()
-    task.wait()
-    local function ss(fn, v)
-        if fn then pcall(fn, v) end
-    end
-    pcall(function()
-        ss(setCustomToolsVisual, _G.AmbitiousCustomToolsEnabled == true)
-        ss(setCustomSoundsVisual, _G.AmbitiousCustomSoundsEnabled == true)
-        if CONFIG and CONFIG.AUTO_STEAL_ENABLED and setInstaGrab then
-                pcall(setInstaGrab, true)
-                pcall(startAutoSteal)
-            end
-            if autoStealModeBtn and autoStealMode then autoStealModeBtn.Text = autoStealMode end
-            if radInput and CONFIG then radInput.Text = tostring(CONFIG.STEAL_RANGE or 60) end
-            if stealBarSizeBox then stealBarSizeBox.Text = tostring(math.floor(((stealHudScale or 1) * 100) + 0.5)) end
-            if MVPUI and MVPUI.stealBarSizeBox then MVPUI.stealBarSizeBox.Text = tostring(math.floor(((stealHudScale or 1) * 100) + 0.5)) end
-            pcall(applyStealBarScale)
-            if CONFIG and CONFIG.STEAL_RANGE and Steal then Steal.StealRadius = CONFIG.STEAL_RANGE end
-            
-            if setCustomSkinBatLabel then setCustomSkinBatLabel(_G.AmbitiousCustomToolSkins.Bat) end
-        if setCustomSkinMedusaLabel then setCustomSkinMedusaLabel(_G.AmbitiousCustomToolSkins.Medusa) end
-        if stealSkinSelectorLabel and OUTFITS[currentOutfitIndex] then
-            stealSkinSelectorLabel.Text = OUTFITS[currentOutfitIndex].label
-        end
-        pcall(visibleApplySkinFlags)
-        if colorSelectorLabel then
-            colorSelectorLabel.Text = COLOR_THEME_LABELS[currentColorTheme] or currentColorTheme
-            colorSelectorLabel.TextColor3 = getThemeColor()
-        end
-        if MVPUI.buttonScaleBox then MVPUI.buttonScaleBox.Text = tostring(_floor(floatingButtonScale * 100)) end
-    end)
-    if normalBox then normalBox.Text = tostring(NS) end
-    if carryBox then carryBox.Text = tostring(CS) end
-    if laggerBox then laggerBox.Text = tostring(LAGGER_SPEED) end
-    if lagger2Box then lagger2Box.Text = tostring(LAGGER_CARRY_SPEED) end
-    if batSpeedBox then batSpeedBox.Text = tostring(BYPASS_AIMBOT_SPEED) end
-    if uiScaleBox then uiScaleBox.Text = tostring(uiScaleValue) end
-    if dropModeBtnRef then dropModeBtnRef.Text = dropMode == 1 and "Fling" or "Jump Drop" end
-    if bodyLockRangeBox then bodyLockRangeBox.Text = tostring(bodyLockRange) end
-    if infJumpModeBtn then infJumpModeBtn.Text = string.upper(InfiniteJump.mode == "manual" and "manual" or "hold") end
-    refreshSpeedModeLabel()
-
-        local savedInfJumpEnabled = InfiniteJump.enabled == true
-        InfiniteJump.stop()
-    if savedInfJumpEnabled then
-        InfiniteJump.start()
-        if infJumpSetVisual then infJumpSetVisual(true) end
-        elseif infJumpSetVisual then
-            infJumpSetVisual(false)
-        end
-
-        -- Sincronizar también los toggles principales con los valores cargados.
-        -- Antes sólo se actualizaban varios botones móviles, por lo que al guardar
-        -- y volver a cargar la configuración el estado visible parecía apagarse.
-        ss(autoBatSetVisual, autoBatEnabled)
-        ss(autoLeftSetVisual, autoLeftEnabled)
-        ss(autoRightSetVisual, autoRightEnabled)
-        ss(setAntiBatVisual, antiBatEnabled)
-        ss(setAntiFlingVisual, antiFlingEnabled)
-        ss(setAntiDieVisual, antiDieEnabled)
-        ss(setAutoTPDownVisual, autoTPDownEnabled)
-        ss(setUnwalkVisual, unwalkEnabled)
-        ss(setBatCounterVisual, batCounterEnabled)
-        ss(setBatCounterV2Visual, batCounterV2Enabled)
-        ss(setMedusaVisual, medusaCounterEnabled)
-        ss(setAntiLagVisual, antiLagEnabled)
-        ss(setESPVIsual, espEnabled)
-        ss(setESPLineVisual, espLineEnabled)
-        ss(setVividVisual, vividGraphicsEnabled)
-        ss(setHideButtonsVisual, hideButtonsEnabled)
-        ss(setLockUIVisual, uiLocked)
-
-    for _, ref in ipairs(keyButtonRefs) do
-        local entry = ref.entry
-        local label = (entry.gp and entry.gp.Name) or (entry.kb and entry.kb.Name) or "None"
-        ref.btn.Text = label
-    end
-
-
-    applyBackgroundMode(backgroundMode)
-    pcall(applyStealBackground, stealBgIndex)
-    applyFloatingButtonScale()
-    if MVPUI.fit then MVPUI.fit() end
-    if MVPUI.motorLabel then MVPUI.motorLabel.Text = useVenixCarryEngine and "Carry Boost" or "Direct" end
-    if MVPUI.carrySetter then MVPUI.carrySetter(MVPVenixCarry.softStealEnabled) end
-    if MVPUI.carrySpeedBox then MVPUI.carrySpeedBox.Text = tostring(MVPVenixCarry.softStealSpeed) end
-    if MVPUI.carryRadiusBox then MVPUI.carryRadiusBox.Text = tostring(MVPVenixCarry.softStealRadius) end
-    if MVPUI.effectsSetter then MVPUI.effectsSetter(MVPUI.effects) end
-    if MVPUI.lockButtonsSetter then MVPUI.lockButtonsSetter(mobileButtonsLocked) end
-
-    if uiLocked and setLockUIVisual then setLockUIVisual(true) end
-
-    if antiRagdollMode == "v1" or antiRagdollMode == "v2" then
-        if _G.updateAntiRagdollUI then _G.updateAntiRagdollUI(antiRagdollMode) end
-        setAntiRagdollMode(antiRagdollMode)
-    else
-        if _G.updateAntiRagdollUI then _G.updateAntiRagdollUI("off") end
-    end
-
-    if antiDieEnabled then
-        if setAntiDieVisual then setAntiDieVisual(true) end
-        AntiDieModule.start()
-    else
-        if setAntiDieVisual then setAntiDieVisual(false) end
-    end
-
-    if antiBatEnabled then
-        if setAntiBatVisual then setAntiBatVisual(true) end
-        startAntiBat()
-    else
-        if setAntiBatVisual then setAntiBatVisual(false) end
-    end
-
-    if antiFlingEnabled then
-        if setAntiFlingVisual then setAntiFlingVisual(true) end
-        startAntiFling()
-    else
-        if setAntiFlingVisual then setAntiFlingVisual(false) end
-        stopAntiFling()
-    end
-
-    if autoTPDownEnabled then
-        if setAutoTPDownVisual then setAutoTPDownVisual(true) end
-        startAutoTPDown()
-    else
-        if setAutoTPDownVisual then setAutoTPDownVisual(false) end
-        stopAutoTPDown()
-    end
-
-    -- El valor cargado no debe quedarse sólo en el aspecto visual del toggle:
-    -- también hay que volver a levantar el proceso correspondiente.
-    if autoLeftEnabled then
-        if autoLeftSetVisual then autoLeftSetVisual(true) end
-        pcall(startAutoLeft)
-    elseif autoRightEnabled then
-        if autoRightSetVisual then autoRightSetVisual(true) end
-        pcall(startAutoRight)
-    end
-
-    if autoBatEnabled then
-        autoBatEnabled = false
-        enableAutoBat()
-    end
-
-    if medusaCounterEnabled then
-        if setMedusaVisual then setMedusaVisual(true) end
-        if LP.Character then setupMedusaCounter(LP.Character) end
-    else
-        if setMedusaVisual then setMedusaVisual(false) end
-        stopMedusaCounter()
-    end
-
-    if batCounterEnabled and setBatCounterVisual then
-        setBatCounterVisual(true)
-        startBatCounter()
-    end
-    if batCounterV2Enabled and setBatCounterV2Visual then
-        setBatCounterV2Visual(true)
-        startBatCounterV2()
-    end
-    if unwalkEnabled and setUnwalkVisual then
-        setUnwalkVisual(true)
-        task.spawn(function() task.wait(0.5); startUnwalk() end)
-    end
-    if antiLagEnabled then
-        if setAntiLagVisual then setAntiLagVisual(true) end
-        enableAntiLag()
-    else
-        if setAntiLagVisual then setAntiLagVisual(false) end
-        disableAntiLag()
-    end
-    if espEnabled then
-        toggleESP(true)
-        if setESPVIsual then setESPVIsual(true) end
-    else
-        toggleESP(false)
-        if setESPVIsual then setESPVIsual(false) end
-    end
-    if espLineEnabled then
-        if setESPLineVisual then setESPLineVisual(true) end
-        startESPLine()
-    else
-        if setESPLineVisual then setESPLineVisual(false) end
-        stopESPLine()
-    end
-
-    if vividGraphicsEnabled then
-        enableVividGraphics()
-        if setVividVisual then setVividVisual(true) end
-    else
-        disableVividGraphics()
-        if setVividVisual then setVividVisual(false) end
-    end
-
-    if stretchEnabled then
-        enableStretch()
-        if _G.stretchToggleSetter then _G.stretchToggleSetter(true) end
-    else
-        if _G.stretchToggleSetter then _G.stretchToggleSetter(false) end
-    end
-
-    if mobSetAutoBat then mobSetAutoBat(autoBatEnabled) end
-    if mobSetAutoLeft then mobSetAutoLeft(autoLeftEnabled) end
-    if mobSetAutoRight then mobSetAutoRight(autoRightEnabled) end
-    if mobSetCarry then mobSetCarry(speedMode) end
-    if mobSetLagger1 then mobSetLagger1(laggerToggled) end
-    if mobSetLagger2 then mobSetLagger2(laggerCarryToggled) end
-    if mobSetBatV2 then mobSetBatV2(_G.__VisibleHubIsBatV2 and _G.__VisibleHubIsBatV2() or false) end
-
-    if bodyLockEnabled and bodyLockSetVisual then
-        if _blSuppressCount == 0 then
-            bodyLockSetVisual(true)
-            startBodyLock()
-        else
-            bodyLockSetVisual(false)
-        end
-    end
-
-    startEnemySpeed()
-
-    toggleLockUI(uiLocked)
-
-    pcall(function() applyOutfitByIndex(currentOutfitIndex) end)
-    if outfitSelectorLabel and OUTFITS[currentOutfitIndex] then
-        outfitSelectorLabel.Text = OUTFITS[currentOutfitIndex].label
-    end
-    pcall(applyPersistedTogglePreferences)
-end
-
-local _bootErrors = {}
-
-local function _bootSection(name, fn)
-    print("[Visible Boot] Iniciando:", name)
-    local ok, err = pcall(fn)
-    if not ok then
-        print("[Visible Boot] FALLÓ:", name, tostring(err))
-        table.insert(_bootErrors, {name = name, err = tostring(err)})
-        warn("[Visible Boot] Error en '" .. name .. "': " .. tostring(err))
-    else
-        print("[Visible Boot] OK:", name)
-    end
-    return ok
-end
-
-_bootSection("buildGui", function()
-    buildGui()
-end)
-
-if gui and main then
-    _bootSection("loadAllSettings", function()
-        if loadAllSettings() then
-            updateUIFromLoaded()
-        end
-    end)
-
-    _bootSection("createMobilePanel", function()
-        MobilePanel = createMobilePanel()
-    pcall(buildVisibleAutoStealBar, gui)
-    if CONFIG and CONFIG.AUTO_STEAL_ENABLED then
-        pcall(startAutoSteal)
-        pcall(updateProgressBarVisibility)
-    end
-    if savedProgressBarPos and pbFrame and pbFrame.Parent then
-        local p = savedProgressBarPos
-        pbFrame.Position = UDim2.new(tonumber(p.XScale) or 0, tonumber(p.XOffset) or -296, tonumber(p.YScale) or 0, tonumber(p.YOffset) or 18)
-    end
-    pcall(applyStealBarScale)
-    end)
-
-    if hideButtonsEnabled then
-        _bootSection("applyHideButtons", function()
-            applyHideButtons(true)
-            if setHideButtonsVisual then setHideButtonsVisual(true) end
-        end)
-    end
-
-    _bootSection("localizeVisibleHubInterface", function()
-        if gui then localizeVisibleHubInterface(gui) end
-        if MobilePanel then localizeVisibleHubInterface(MobilePanel) end
-    end)
-
-    if LP.Character then
-        task.spawn(function()
-            task.wait(0.1)
-            if waitForCharReady(LP.Character, 5) then
-                pcall(function() captureOriginalAppearance(LP.Character) end)
-                pcall(function() setupMovementAndIndicators(LP.Character) end)
-                if hyAnimOn and hyAnimPreset then
-                    pcall(hyAnimApply, hyAnimPreset, false)
-                end
-                pcall(function() applyOutfitByIndex(currentOutfitIndex) end)
-            end
-        end)
-    end
-
-    -- Los errores de arranque se registran internamente, pero no se muestra
-    -- ningún panel rojo con el nombre NINE.
-else
-    warn("[Visible Boot] Fatal: buildGui falló. El script no puede continuar.")
-end
-
-if LP and LP.CharacterAdded then
-    pcall(function()
-        local _respawnQueue = 0
-        LP.CharacterAdded:Connect(function(char)
-            pcall(function()
-                _respawnQueue = _respawnQueue + 1
-                local myId = _respawnQueue
-
-                local resumeLeft = PERSISTED_TOGGLES["Auto Left"] == true or autoLeftEnabled
-                local resumeRight = PERSISTED_TOGGLES["Auto Right"] == true or autoRightEnabled
-                local resumeAutoTPDown = PERSISTED_TOGGLES["Auto TP Down"] == true or autoTPDownEnabled
-                local resumeUnwalk = PERSISTED_TOGGLES["Unwalk"] == true or unwalkEnabled
-                local resumeInfiniteJump = PERSISTED_TOGGLES["Infinite Jump"] == true or InfiniteJump.enabled == true
-                if stopAutoLeft then stopAutoLeft() end
-                if stopAutoRight then stopAutoRight() end
-                if stopAutoTPDown then stopAutoTPDown() end
-                if stopUnwalk then stopUnwalk() end
-                if resumeInfiniteJump then InfiniteJump.stop() end
-                if stopBatCounter then stopBatCounter() end
-                if stopBatCounterV2 then stopBatCounterV2() end
-                if stopMedusaCounter then stopMedusaCounter() end
-                if stopUnwalk then stopUnwalk() end
-                if stopDropBrainrot then stopDropBrainrot() end
-                local resumeBypass = autoBatEnabled
-                if autoBatEnabled and disableAutoBat then disableAutoBat() end
-                if bodyLockEnabled and stopBodyLock then stopBodyLock() end
-
-                local deadline = _tick() + 5
-                while (not char.Parent) or (not char:FindFirstChild("HumanoidRootPart")) or (not char:FindFirstChildOfClass("Humanoid")) do
-                    if _tick() > deadline then return end
-                    if myId ~= _respawnQueue then return end
-                    task.wait(0.05)
-                end
-
-                _hookedVelParts = {}
-                local _hrpRespawn = _setupVelChecked(char)
-                _hookVelHRP(_hrpRespawn)
-
-                if not _originalAppearance then task.defer(function() captureOriginalAppearance(char) end) end
-                if setupMovementAndIndicators then setupMovementAndIndicators(char) end
-                if resumeBypass then enableAutoBat() end
-                if antiRagdollMode == "v1" then
-                    AntiRagdollV1.start()
-                elseif antiRagdollMode == "v2" then
-                    startAntiRagdollV2()
-                end
-                if antiBatEnabled then startAntiBat() end
-                if antiFlingEnabled then startAntiFling() end
-                if AntiDieModule.enabled then task.defer(function() activateOnCharacter(char) end) end
-                if resumeLeft then
-                    autoLeftEnabled = true
-                    if autoLeftSetVisual then autoLeftSetVisual(true) end
-                    pcall(startAutoLeft)
-                elseif resumeRight then
-                    autoRightEnabled = true
-                    if autoRightSetVisual then autoRightSetVisual(true) end
-                    pcall(startAutoRight)
-                end
-                if resumeAutoTPDown then
-                    autoTPDownEnabled = true
-                    if setAutoTPDownVisual then setAutoTPDownVisual(true) end
-                    pcall(startAutoTPDown)
-                end
-                if resumeUnwalk then
-                    unwalkEnabled = true
-                    if setUnwalkVisual then setUnwalkVisual(true) end
-                    pcall(startUnwalk)
-                end
-                if resumeInfiniteJump then
-                    InfiniteJump.enabled = false
-                    pcall(InfiniteJump.start)
-                    if infJumpSetVisual then infJumpSetVisual(true) end
-                end
-                if bodyLockEnabled and _blSuppressCount == 0 then startBodyLock() end
-
-                if medusaCounterEnabled then
-                    setupMedusaCounter(char)
-                    if setMedusaVisual then setMedusaVisual(true) end
-                else
-                    stopMedusaCounter()
-                    if setMedusaVisual then setMedusaVisual(false) end
-                end
-
-                if batCounterEnabled then startBatCounter() end
-                if batCounterV2Enabled then startBatCounterV2() end
-                if unwalkEnabled then startUnwalk() end
-
-                            refreshSpeedModeLabel()
-
-                pcall(function() applyOutfitByIndex(currentOutfitIndex) end)
-                if outfitSelectorLabel and OUTFITS[currentOutfitIndex] then
-                    outfitSelectorLabel.Text = OUTFITS[currentOutfitIndex].label
-                end
-                pcall(applyPersistedTogglePreferences)
-            end)
-        end)
-    end)
-end
-
-local lastLaggerToggle = 0
-local LAGGER_COOLDOWN = 0.3
-
-UIS.InputBegan:Connect(function(input, gpe)
-    if _anyKeyListening then return end
-    if input.UserInputType == Enum.UserInputType.Keyboard then
-        if gpe or UIS:GetFocusedTextBox() then return end
-    elseif not isGamepadInput(input) then
-        return
-    end
-    if not isBindableInput(input) then return end
-
-    local kc = input.KeyCode
-    if not kc then return end
-
-    if kbMatch(KB.LaggerMode, kc) then
-        if _tick() - lastLaggerToggle >= LAGGER_COOLDOWN then
-            lastLaggerToggle = _tick()
-            toggleLaggerCycle()
-        end
-        return
-    end
-    if kbMatch(KB.CarryToggle, kc) then toggleCarryMode(); return end
-    if kbMatch(KB.DropBrainrot, kc) then
-        if not dropActive then
-            if dropBrainrotSetVisual then dropBrainrotSetVisual(true) end
-            executeDropWithToggle(dropBrainrotSetVisual)
-        end
-        return
-    end
-    if kbMatch(KB.TPFloor, kc) then doTpDown(); return end
-    if kbMatch(KB.AutoLeft, kc) then
-        autoLeftEnabled = not autoLeftEnabled
-        if autoLeftEnabled then startAutoLeft() else stopAutoLeft() end
-        if autoLeftSetVisual then autoLeftSetVisual(autoLeftEnabled) end
-        if mobSetAutoLeft then mobSetAutoLeft(autoLeftEnabled) end
-        return
-    end
-    if kbMatch(KB.AutoRight, kc) then
-        autoRightEnabled = not autoRightEnabled
-        if autoRightEnabled then startAutoRight() else stopAutoRight() end
-        if autoRightSetVisual then autoRightSetVisual(autoRightEnabled) end
-        if mobSetAutoRight then mobSetAutoRight(autoRightEnabled) end
-        return
-    end
-    if kbMatch(KB.AutoBat, kc) then
-        if not autoBatEnabled then
-            enableAutoBat()
-            if autoBatSetVisual then autoBatSetVisual(true) end
-            if mobSetAutoBat then mobSetAutoBat(true) end
-        else
-            disableAutoBat()
-            if autoBatSetVisual then autoBatSetVisual(false) end
-            if mobSetAutoBat then mobSetAutoBat(false) end
-        end
-        return
-    end
-    if kbMatch(KB.GuiHide, kc) then
-        if main then
-            if main.Visible then hideGui() else showGui() end
-        end
-        return
-    end
-end)
-
-do 
-    local function isHoldingBrainrot()
-        local char = LP and LP.Character
-        if not char then return false end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum and tonumber(hum.WalkSpeed) and hum.WalkSpeed < 25 then return true end
-        for _, child in ipairs(char:GetChildren()) do
-            local name = tostring(child.Name or ""):lower()
-            if (child:IsA("Tool") or child:IsA("Model")) and
-               (name:find("brainrot", 1, true) or name:find("animal", 1, true) or
-                name:find("carry", 1, true) or name:find("grab", 1, true) or
-                name:find("steal", 1, true) or name:find("hold", 1, true)) then
-                return true
-            end
-        end
-        return false
-    end
-
-end
-
-
--- ===== SKIN & SUARA BAT / MEDUSA (dipindahkan persis dari Blaxing: Custom Tools + Custom Sounds) =====
-do
-    local _Players    = game:GetService("Players")
-    local _RunService = game:GetService("RunService")
-    local _LP         = _Players.LocalPlayer
-
-    -- Item riconosciuti (Bat / Slap Bat / Medusa's Head)
-    local CT_ITEMS = {
-        { key = "Bat",    match = function(n) n = n:lower() return n:find("bat") ~= nil or n:find("slap") ~= nil end },
-        { key = "Medusa", match = function(n) return n:lower():find("medusa") ~= nil end },
-    }
-
-    local function ctMatchItem(inst)
-        if not (inst:IsA("Tool") or inst:IsA("Model") or inst:IsA("Accessory") or inst:IsA("BasePart")) then
-            return nil
-        end
-        for _, item in ipairs(CT_ITEMS) do
-            if item.match(inst.Name) then return item end
-        end
-        return nil
-    end
-
-    local function isReplicaStuff(d)
-        if d.Name == "LocalReplica" then return true end
-        return d:FindFirstAncestor("LocalReplica") ~= nil
-    end
-
-    -- ------------------------------------------------------------
-    -- GESTORE TRASPARENZA CONDIVISO
-    -- Evita che Transparent e Custom Tools si sovrascrivano a vicenda.
-    -- Ogni modulo "prenota" un valore, vince la priorita' piu' alta,
-    -- e il valore originale vero viene letto una sola volta (baseline).
-    -- ------------------------------------------------------------
-    local CT_Trans = {}
-    do
-        local PRIORITY = { "custom", "rainbow", "transparent" }
-        local baseline = setmetatable({}, { __mode = "k" })
-        local claims   = setmetatable({}, { __mode = "k" })
-        -- Connessioni GetPropertyChangedSignal("Transparency") per parte:
-        -- servono a rimettere subito il valore se il gioco lo sovrascrive
-        -- (e' il motivo per cui la bat originale ricompariva sopra la custom).
-        local guards   = setmetatable({}, { __mode = "k" })
-
-        function CT_Trans.getBaseline(part)
-            local b = baseline[part]
-            if b ~= nil then return b end
-            local ok, val = pcall(function() return part.Transparency end)
-            if not ok then return nil end
-            baseline[part] = val
-            return val
-        end
-
-        local function wantedValue(part)
-            local c = claims[part]
-            if not c then return nil end
-            for _, who in ipairs(PRIORITY) do
-                if c[who] ~= nil then return c[who] end
-            end
-            return nil
-        end
-
-        -- Scrive solo se il valore e' davvero diverso: il watchdog dei
-        -- Custom Tools richiama claim() sulle stesse parti ogni 0.4s e
-        -- senza questo controllo sarebbero centinaia di property write
-        -- inutili al secondo.
-        local function setIfDifferent(part, v)
-            local ok, cur = pcall(function() return part.Transparency end)
-            if ok and cur ~= nil and math.abs(cur - v) <= 0.001 then return end
-            pcall(function() part.Transparency = v end)
-        end
-
-        local function resolve(part)
-            local v = wantedValue(part)
-            if v ~= nil then
-                setIfDifferent(part, v)
-                return
-            end
-            local b = baseline[part]
-            if b ~= nil then
-                setIfDifferent(part, b)
-            end
-        end
-
-        -- Riapplica subito il valore prenotato se qualcun altro lo cambia.
-        local function armGuard(part)
-            if guards[part] then return end
-            local ok, conn = pcall(function()
-                return part:GetPropertyChangedSignal("Transparency"):Connect(function()
-                    local v = wantedValue(part)
-                    if v == nil then return end
-                    local ok2, cur = pcall(function() return part.Transparency end)
-                    if ok2 and cur ~= nil and math.abs(cur - v) > 0.001 then
-                        pcall(function() part.Transparency = v end)
-                    end
-                end)
-            end)
-            if ok and conn then guards[part] = conn end
-        end
-
-        local function disarmGuard(part)
-            local conn = guards[part]
-            if conn then
-                pcall(function() conn:Disconnect() end)
-                guards[part] = nil
-            end
-        end
-
-        -- Rete di sicurezza: se un evento e' andato perso (o la parte e'
-        -- stata sostituita) il sweep periodico rimette tutto a posto.
-        function CT_Trans.enforce()
-            for part, _ in pairs(claims) do
-                if part.Parent then
-                    local v = wantedValue(part)
-                    if v ~= nil then
-                        local ok, cur = pcall(function() return part.Transparency end)
-                        if ok and cur ~= nil and math.abs(cur - v) > 0.001 then
-                            pcall(function() part.Transparency = v end)
-                        end
-                    end
-                end
-            end
-        end
-
-        function CT_Trans.claim(part, who, value)
-            if not part then return end
-            if CT_Trans.getBaseline(part) == nil then return end
-            local c = claims[part]
-            if not c then c = {}; claims[part] = c end
-            c[who] = value
-            armGuard(part)
-            resolve(part)
-        end
-
-        function CT_Trans.release(part, who)
-            if not part then return end
-            local c = claims[part]
-            if not c then return end
-            c[who] = nil
-            if next(c) == nil then
-                claims[part] = nil
-                disarmGuard(part)
-            end
-            if part.Parent then resolve(part) end
-        end
-    end
-
-    -- ------------------------------------------------------------
-    -- JANITOR: ogni 10s scarta le entry di oggetti non piu' esistenti,
-    -- cosi' le tabelle non crescono in sessioni molto lunghe.
-    -- ------------------------------------------------------------
-    local CT_JANITORS = {}
-    task.spawn(function()
-        while true do
-            task.wait(10)
-            for _, fn in ipairs(CT_JANITORS) do pcall(fn) end
-        end
-    end)
-
-    -- Sweep trasparenze: 4 volte al secondo rimette i valori prenotati.
-    -- Gira solo se almeno uno dei tre moduli e' acceso.
-    task.spawn(function()
-        while true do
-            task.wait(0.25)
-            if _G.AmbitiousCustomToolsEnabled == true
-            or _G.AmbitiousTransparentToolsEnabled == true
-            or _G.AmbitiousRainbowToolsEnabled == true then
-                pcall(CT_Trans.enforce)
-            end
-        end
-    end)
-
-
-    -- ############################################################
-    -- ##                     CUSTOM TOOLS                       ##
-    -- ## Bat -> Diamond Sword  Medusa's Head -> Golden Desert Eagle ##
-    -- ############################################################
-    do
-        -- Catalogo skin. "cat" e' la categoria di oggetto su cui si applica.
-        local ASSETS = {
-            DiamondSword      = { cat = "Bat",    label = "Diamond Sword",
-                                  mesh = "rbxassetid://8827558932", tex = "rbxassetid://8827558969",
-                                  scale = Vector3.new(0.2, 0.2, 0.2),
-                                  c0 = CFrame.new(-0.05, -0.1, -0.12) * CFrame.Angles(math.rad(90), math.rad(180), 300),
-                                  -- view = distanza della camera nell'anteprima:
-                                  -- piu' alta, piu' piccolo appare l'oggetto
-                                  view = 4.9 },
-            Katana            = { cat = "Bat",    label = "Katana",
-                                  mesh = "rbxassetid://13528902482", tex = "rbxassetid://13528902373",
-                                  scale = Vector3.new(1.4, 1.4, 1.4),
-                                  c0 = CFrame.new(0, 0.6, 0) * CFrame.Angles(math.rad(270), math.rad(180), math.rad(180)),
-                                  view = 6.6 },
-            Skull             = { cat = "Medusa", label = "Skull",
-                                  mesh = "rbxassetid://2050312704", tex = "rbxassetid://2050313393",
-                                  scale = Vector3.new(1, 1, 1),
-                                  c0 = CFrame.new(0, 0.65, -0.4) * CFrame.Angles(math.rad(330), 0, 0),
-                                  view = 4.2 },
-            GoldenDesertEagle = { cat = "Medusa", label = "Golden Desert Eagle",
-                                  mesh = "rbxassetid://430251413", tex = "rbxassetid://435840335",
-                                  scale = Vector3.new(0.01, 0.01, 0.01),
-                                  c0 = CFrame.new(0, 0, -0.8) * CFrame.Angles(math.rad(330), math.rad(180), 0),
-                                  view = 3.0 },
-        }
-        _G.AmbitiousCustomToolAssets = ASSETS
-
-        -- Skin attualmente scelta per ogni categoria.
-        _G.AmbitiousCustomToolSkins = _G.AmbitiousCustomToolSkins
-            or { Bat = "DiamondSword", Medusa = "GoldenDesertEagle" }
-
-        local function skinFor(cat)
-            local key = _G.AmbitiousCustomToolSkins[cat]
-            if key and ASSETS[key] and ASSETS[key].cat == cat then return key end
-            return (cat == "Bat") and "DiamondSword" or "GoldenDesertEagle"
-        end
-
-        local enabled       = false
-        local tracked       = setmetatable({}, { __mode = "k" })  -- [tool] = { hidden, conns }
-        local watchers      = setmetatable({}, { __mode = "k" })
-        local pendingHandle = setmetatable({}, { __mode = "k" })  -- [tool] = conn
-        local teardown
-
-        local function buildReplica(handle, mode)
-            local existing = handle:FindFirstChild("LocalReplica")
-            if existing then existing:Destroy() end
-
-            local data = ASSETS[mode] or ASSETS.DiamondSword
-
-            local m = Instance.new("Model")
-            m.Name = "LocalReplica"
-
-            local p = Instance.new("Part")
-            p.Name        = "MainPart"
-            p.CanCollide  = false
-            p.CanQuery    = false
-            p.CanTouch    = false
-            p.Massless    = true
-            p.Size        = Vector3.new(1, 1, 1)
-            p.Transparency= 0
-            p.Anchored    = false
-            p.Parent      = m
-
-            local mesh = Instance.new("SpecialMesh")
-            mesh.MeshType  = Enum.MeshType.FileMesh
-            mesh.MeshId    = data.mesh
-            mesh.TextureId = data.tex
-            mesh.Parent    = p
-
-            local w = Instance.new("Motor6D")
-            w.Part0 = handle
-            w.Part1 = p
-
-            -- Scala e impugnatura vengono dal catalogo, non da un if per skin
-            mesh.Scale = data.scale
-            w.C0 = data.c0
-
-            w.Parent = p
-            m.Parent = handle
-            return m
-        end
-
-        -- Nasconde (NON distrugge) solo la grafica: parti, decal e texture.
-        -- Suoni, script e componenti di gioco restano intatti.
-        -- Idempotente di proposito: il watchdog lo richiama sulle stesse
-        -- parti per ri-prenotare la trasparenza se e' stata persa.
-        local function hideNode(entry, d)
-            if isReplicaStuff(d) then return end
-            if d:IsA("BasePart") or d:IsA("Decal") or d:IsA("Texture") then
-                entry.hidden[d] = true
-                CT_Trans.claim(d, "custom", 1)
-            end
-        end
-
-        local function setupTool(tool)
-            if tracked[tool] then return end
-
-            local handle = tool:FindFirstChild("Handle")
-            if not handle then
-                if pendingHandle[tool] then return end
-                local c
-                c = tool.ChildAdded:Connect(function(child)
-                    if child.Name == "Handle" then
-                        pcall(function() c:Disconnect() end)
-                        pendingHandle[tool] = nil
-                        if enabled then setupTool(tool) end
-                    end
-                end)
-                pendingHandle[tool] = c
-                return
-            end
-
-            local entry = { hidden = {}, conns = {} }
-            tracked[tool] = entry
-
-            for _, d in ipairs(tool:GetDescendants()) do hideNode(entry, d) end
-
-            local item = ctMatchItem(tool)
-            local mode = skinFor((item and item.key == "Bat") and "Bat" or "Medusa")
-            entry.cat = (item and item.key == "Bat") and "Bat" or "Medusa"
-            buildReplica(handle, mode)
-
-            table.insert(entry.conns, tool.DescendantAdded:Connect(function(d)
-                task.defer(function()
-                    if tracked[tool] then hideNode(entry, d) end
-                end)
-            end))
-            table.insert(entry.conns, tool.AncestryChanged:Connect(function(_, parent)
-                if not parent then teardown(tool, false) end
-            end))
-        end
-
-        function teardown(tool, doRestore)
-            local entry = tracked[tool]
-            if not entry then return end
-            for _, conn in ipairs(entry.conns) do pcall(function() conn:Disconnect() end) end
-
-            local handle = tool:FindFirstChild("Handle")
-            if handle then
-                local rep = handle:FindFirstChild("LocalReplica")
-                if rep then pcall(function() rep:Destroy() end) end
-            end
-
-            for obj in pairs(entry.hidden) do
-                CT_Trans.release(obj, "custom")
-            end
-            entry.hidden = {}
-            tracked[tool] = nil
-        end
-
-        local function tryRegister(inst)
-            if not enabled then return end
-            if inst:IsA("Tool") then
-                local item = ctMatchItem(inst)
-                if item and not (_G.VisibleToolSkinOff and _G.VisibleToolSkinOff[item.key]) then
-                    setupTool(inst)
-                end
-            end
-        end
-
-        local function unwatch(container)
-            local conns = watchers[container]
-            if not conns then return end
-            for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
-            watchers[container] = nil
-        end
-
-        local function watch(container)
-            if not container or watchers[container] then return end
-            watchers[container] = { container.ChildAdded:Connect(tryRegister) }
-            for _, child in ipairs(container:GetChildren()) do tryRegister(child) end
-        end
-
-        local function watchAll()
-            watch(_LP:FindFirstChildOfClass("Backpack"))
-            watch(_LP.Character)
-        end
-
-        _LP.ChildAdded:Connect(function(child)
-            if enabled and child:IsA("Backpack") then watch(child) end
-        end)
-
-        _LP.CharacterAdded:Connect(function(char)
-            for tool in pairs(tracked) do teardown(tool, false) end
-            for _, c in pairs(pendingHandle) do pcall(function() c:Disconnect() end) end
-            table.clear(pendingHandle)
-            -- pulizia totale: il vecchio Character e il vecchio Backpack sono morti
-            for container in pairs(watchers) do unwatch(container) end
-            if not enabled then return end
-            watch(char)
-            task.defer(function()
-                if enabled then watchAll() end
-            end)
-        end)
-
-        table.insert(CT_JANITORS, function()
-            for tool in pairs(tracked) do
-                if not tool.Parent then teardown(tool, false) end
-            end
-            for tool, c in pairs(pendingHandle) do
-                if not tool.Parent then
-                    pcall(function() c:Disconnect() end)
-                    pendingHandle[tool] = nil
-                end
-            end
-            for container in pairs(watchers) do
-                if not container.Parent then unwatch(container) end
-            end
-        end)
-
-        -- ------------------------------------------------------------
-        -- WATCHDOG INTEGRITA'
-        -- Copre i due bug segnalati:
-        --  1) la replica custom sparisce e resta solo l'arma originale
-        --     (tool ri-parentato, Handle sostituito, replica distrutta);
-        --  2) l'arma originale ricompare sopra la replica
-        --     (trasparenza sovrascritta dal gioco -> ri-nascosta).
-        -- ------------------------------------------------------------
-        local function rebuildIfNeeded(tool, entry, deep)
-            local handle = tool:FindFirstChild("Handle")
-            if not handle then return end
-            local rep      = handle:FindFirstChild("LocalReplica")
-            local mainPart = rep and rep:FindFirstChild("MainPart")
-            local motor    = mainPart and mainPart:FindFirstChildOfClass("Motor6D")
-            local broken   = (not rep) or (not mainPart) or (not motor) or motor.Part0 ~= handle
-            if broken then
-                local item = ctMatchItem(tool)
-                buildReplica(handle, skinFor((item and item.key == "Bat") and "Bat" or "Medusa"))
-            end
-            -- Ripassata completa solo se la replica era rotta o su richiesta
-            if broken or deep then
-                for _, d in ipairs(tool:GetDescendants()) do hideNode(entry, d) end
-            end
-        end
-
-        -- deep = ripassa anche tutti i descendant dei tool (piu' costoso).
-        -- Il giro leggero controlla solo che la replica esista: la
-        -- trasparenza e' gia' coperta dai guard + sweep di CT_Trans.
-        local function integrityPass(deep)
-            if not enabled then return end
-            -- ri-aggancia i container (Backpack ricreato, respawn, ecc.)
-            watchAll()
-            local bp = _LP:FindFirstChildOfClass("Backpack")
-            if bp then for _, ch in ipairs(bp:GetChildren()) do tryRegister(ch) end end
-            local chr = _LP.Character
-            if chr then for _, ch in ipairs(chr:GetChildren()) do tryRegister(ch) end end
-            for tool, entry in pairs(tracked) do
-                if not tool.Parent then
-                    teardown(tool, false)
-                else
-                    rebuildIfNeeded(tool, entry, deep)
-                end
-            end
-        end
-
-        _G.AmbitiousCustomToolsRecheck = function() pcall(integrityPass, true) end
-
-        -- Cambio skin: aggiorna la scelta e ricostruisce subito le repliche
-        -- gia' agganciate, senza dover spegnere e riaccendere il modulo.
-        _G.AmbitiousSetCustomToolSkin = function(cat, key)
-            if not ASSETS[key] or ASSETS[key].cat ~= cat then return end
-            _G.AmbitiousCustomToolSkins[cat] = key
-            for tool, entry in pairs(tracked) do
-                if tool.Parent and entry.cat == cat then
-                    local handle = tool:FindFirstChild("Handle")
-                    if handle then pcall(buildReplica, handle, key) end
-                end
-            end
-            if saveAllSettings then pcall(saveAllSettings) end
-        end
-
-        task.spawn(function()
-            local n = 0
-            while true do
-                task.wait(0.4)
-                if enabled then
-                    n = n + 1
-                    pcall(integrityPass, (n % 5) == 0)   -- deep ogni 2s
-                end
-            end
-        end)
-
-        -- Riapplica subito quando equipaggi/sganci un'arma, senza aspettare
-        -- il giro del watchdog.
-        _LP.CharacterAdded:Connect(function()
-            task.delay(0.6, function() if enabled then pcall(integrityPass, true) end end)
-        end)
-
-        _G.VisibleToolSkinTeardownOff = function()
-            local off = _G.VisibleToolSkinOff or {}
-            for tool, entry in pairs(tracked) do
-                if entry.cat and off[entry.cat] then teardown(tool, true) end
-            end
-        end
-
-        _G.AmbitiousCustomTools = {
-            setEnabled = function(on)
-                on = on and true or false
-                enabled = on
-                _G.AmbitiousCustomToolsEnabled = on
-                if on then
-                    watchAll()
-                    pcall(integrityPass, true)
-                else
-                    for tool in pairs(tracked) do teardown(tool, true) end
-                    for _, c in pairs(pendingHandle) do pcall(function() c:Disconnect() end) end
-                    table.clear(pendingHandle)
-                    for container in pairs(watchers) do unwatch(container) end
-                end
-            end,
-            isEnabled = function() return enabled end,
-        }
-    end
-
-    -- ############################################################
-    -- ##                    CUSTOM SOUNDS                       ##
-    -- ##   Bat -> katana slash      Medusa -> gunshot           ##
-    -- ##   Indipendente da Custom Tools: funziona anche da solo ##
-    -- ############################################################
-    do
-        local SOUNDS = {
-            Bat    = { id = "rbxassetid://5713085119", skip = 0.2 },
-            Medusa = { id = "rbxassetid://3102797479", doublePlay = true, delay = 0.5 },
-        }
-
-        -- Un Sound puo' essere agganciato UNA volta sola: senza questo le
-        -- connessioni si accumulavano a ogni re-equip (memory leak).
-        local hooked = setmetatable({}, { __mode = "k" })
-
-        local enabled       = false
-        local tracked       = setmetatable({}, { __mode = "k" })  -- [tool] = { sound, data, conns, muted }
-        local watchers      = setmetatable({}, { __mode = "k" })
-        local pendingHandle = setmetatable({}, { __mode = "k" })
-        local teardown
-
-        local function playCustom(entry)
-            local cs = entry.sound
-            if not cs or not cs.Parent then return end
-            local d = entry.data
-
-            -- cancella un eventuale secondo colpo ancora in coda
-            if entry.timer then
-                pcall(task.cancel, entry.timer)
-                entry.timer = nil
-            end
-
-            pcall(function()
-                cs:Stop()
-                cs.TimePosition = d.skip or 0
-                cs.Volume = 1
-                cs:Play()
-            end)
-
-            if d.doublePlay and d.delay then
-                entry.timer = task.delay(d.delay, function()
-                    entry.timer = nil
-                    if not enabled then return end
-                    if cs and cs.Parent then
-                        pcall(function()
-                            cs:Stop()
-                            cs.TimePosition = d.skip or 0
-                            cs.Volume = 1
-                            cs:Play()
-                        end)
-                    end
-                end)
-            end
-        end
-
-        -- Silenzia il suono originale e fa partire quello custom
-        local function hookSound(entry, snd)
-            if not snd:IsA("Sound") then return end
-            if snd.Name == "CustomSound" then return end
-            if hooked[snd] then return end          -- gia' agganciato: niente doppioni
-            if entry.muted[snd] ~= nil then return end
-
-            entry.muted[snd] = snd.Volume
-            hooked[snd] = true
-
-            local function trigger()
-                if not enabled then return end
-                if snd.Playing or snd.TimePosition > 0 then
-                    pcall(function()
-                        snd.Volume = 0
-                        snd:Stop()
-                    end)
-                    playCustom(entry)
-                end
-            end
-
-            local c1 = snd:GetPropertyChangedSignal("Playing"):Connect(trigger)
-            local c2 = snd:GetPropertyChangedSignal("TimePosition"):Connect(trigger)
-            table.insert(entry.conns, c1)
-            table.insert(entry.conns, c2)
-
-            -- il Sound viene distrutto: si liberano subito le connessioni
-            local c3
-            c3 = snd.AncestryChanged:Connect(function(_, parent)
-                if parent then return end
-                pcall(function() c1:Disconnect() end)
-                pcall(function() c2:Disconnect() end)
-                pcall(function() c3:Disconnect() end)
-                hooked[snd] = nil
-                entry.muted[snd] = nil
-                if entry.timer then
-                    pcall(task.cancel, entry.timer)
-                    entry.timer = nil
-                end
-            end)
-            table.insert(entry.conns, c3)
-
-            if snd.Playing then trigger() end
-        end
-
-        local function setupTool(tool)
-            if tracked[tool] then return end
-
-            local item = ctMatchItem(tool)
-            if not item then return end
-            if _G.VisibleSoundOff and _G.VisibleSoundOff[item.key] then return end
-            local data = SOUNDS[item.key]
-            if not data then return end
-
-            local handle = tool:FindFirstChild("Handle")
-            if not handle then
-                if pendingHandle[tool] then return end
-                local c
-                c = tool.ChildAdded:Connect(function(child)
-                    if child.Name == "Handle" then
-                        pcall(function() c:Disconnect() end)
-                        pendingHandle[tool] = nil
-                        if enabled then setupTool(tool) end
-                    end
-                end)
-                pendingHandle[tool] = c
-                return
-            end
-
-            local old = handle:FindFirstChild("CustomSound")
-            if old then pcall(function() old:Destroy() end) end
-
-            local cs = Instance.new("Sound")
-            cs.Name        = "CustomSound"
-            cs.SoundId     = data.id
-            cs.Volume      = 1
-            cs.Looped      = false
-            cs.RollOffMode = Enum.RollOffMode.Inverse
-            cs.MaxDistance = 1000
-            cs.MinDistance = 1000
-            cs.Parent      = handle
-
-            local entry = { sound = cs, data = data, conns = {}, muted = {} }
-            tracked[tool] = entry
-
-            for _, d in ipairs(tool:GetDescendants()) do hookSound(entry, d) end
-
-            table.insert(entry.conns, tool.DescendantAdded:Connect(function(d)
-                if tracked[tool] then hookSound(entry, d) end
-            end))
-            table.insert(entry.conns, tool.AncestryChanged:Connect(function(_, parent)
-                if not parent then teardown(tool) end
-            end))
-        end
-
-        function teardown(tool)
-            local entry = tracked[tool]
-            if not entry then return end
-            if entry.timer then
-                pcall(task.cancel, entry.timer)
-                entry.timer = nil
-            end
-            for _, conn in ipairs(entry.conns) do pcall(function() conn:Disconnect() end) end
-            if entry.sound then pcall(function() entry.sound:Destroy() end) end
-            for snd, vol in pairs(entry.muted) do
-                hooked[snd] = nil
-                if snd and snd.Parent then pcall(function() snd.Volume = vol end) end
-            end
-            tracked[tool] = nil
-        end
-
-        local function tryRegister(inst)
-            if not enabled then return end
-            if inst:IsA("Tool") and ctMatchItem(inst) then setupTool(inst) end
-        end
-
-        local function unwatch(container)
-            local conns = watchers[container]
-            if not conns then return end
-            for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
-            watchers[container] = nil
-        end
-
-        local function watch(container)
-            if not container or watchers[container] then return end
-            watchers[container] = { container.ChildAdded:Connect(tryRegister) }
-            for _, child in ipairs(container:GetChildren()) do tryRegister(child) end
-        end
-
-        local function watchAll()
-            watch(_LP:FindFirstChildOfClass("Backpack"))
-            watch(_LP.Character)
-        end
-
-        _LP.ChildAdded:Connect(function(child)
-            if enabled and child:IsA("Backpack") then watch(child) end
-        end)
-
-        _LP.CharacterAdded:Connect(function(char)
-            for tool in pairs(tracked) do teardown(tool) end
-            for _, c in pairs(pendingHandle) do pcall(function() c:Disconnect() end) end
-            table.clear(pendingHandle)
-            for container in pairs(watchers) do unwatch(container) end
-            if not enabled then return end
-            watch(char)
-            task.defer(function()
-                if enabled then watchAll() end
-            end)
-        end)
-
-        table.insert(CT_JANITORS, function()
-            for tool in pairs(tracked) do
-                if not tool.Parent then teardown(tool) end
-            end
-            for tool, c in pairs(pendingHandle) do
-                if not tool.Parent then
-                    pcall(function() c:Disconnect() end)
-                    pendingHandle[tool] = nil
-                end
-            end
-            for container in pairs(watchers) do
-                if not container.Parent then unwatch(container) end
-            end
-        end)
-
-        _G.VisibleSoundTeardownOff = function()
-            local off = _G.VisibleSoundOff or {}
-            for tool in pairs(tracked) do
-                local it = ctMatchItem(tool)
-                if it and off[it.key] then teardown(tool) end
-            end
-        end
-        _G.VisibleSoundRescan = function()
-            if not enabled then return end
-            local bp = _LP:FindFirstChildOfClass("Backpack")
-            if bp then for _, ch in ipairs(bp:GetChildren()) do tryRegister(ch) end end
-            local chr = _LP.Character
-            if chr then for _, ch in ipairs(chr:GetChildren()) do tryRegister(ch) end end
-        end
-
-        _G.AmbitiousCustomSounds = {
-            setEnabled = function(on)
-                on = on and true or false
-                enabled = on
-                _G.AmbitiousCustomSoundsEnabled = on
-                if on then
-                    watchAll()
-                else
-                    for tool in pairs(tracked) do teardown(tool) end
-                    for _, c in pairs(pendingHandle) do pcall(function() c:Disconnect() end) end
-                    table.clear(pendingHandle)
-                    for container in pairs(watchers) do unwatch(container) end
-                end
-            end,
-            isEnabled = function() return enabled end,
-        }
-    end
-end
-
--- ============================================================
--- AIMBOT V2 (dipindahkan dari Ryzen: mode Normal + Anti Bypass)
--- ============================================================
-do
-    local AV = {
-        mode = "Normal", on = false, autoSwing = true,
-        swingGap = 0.12, swingRange = 12, nextSwing = 0,
-        speed = 58, laggerSpeed = 40, abSpeed = 58, abLaggerSpeed = 40,
-        conn = nil, charConn = nil, target = nil, lastScan = 0,
-        stickyTarget = nil, stickyUntil = 0, prevAutoRotate = nil, swingCd = false,
-    }
-    _G.VisibleAimbotV2 = AV
-    local STICKY_TIME, STICKY_MAX_DIST = 1.25, 85
-
-    local function isLagger()
-        return laggerToggled == true or laggerCarryToggled == true
-    end
-    local function curSpeed()
-        -- la velocidad no baja al activar Carry/Lagger
-        if AV.mode == "Anti Bypass" then return AV.abSpeed end
-        return AV.speed
-    end
-    local function findBat()
-        local char = LP.Character
-        if char then
-            for _, t in ipairs(char:GetChildren()) do
-                if t:IsA("Tool") then
-                    local n = t.Name:lower()
-                    if n:find("bat") or n:find("slap") then return t end
-                end
-            end
-        end
-        local bp = LP:FindFirstChildOfClass("Backpack")
-        if bp then
-            for _, t in ipairs(bp:GetChildren()) do
-                if t:IsA("Tool") then
-                    local n = t.Name:lower()
-                    if n:find("bat") or n:find("slap") then return t end
-                end
-            end
-        end
-        return nil
-    end
-    local function closest()
-        local root = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
-        if not root then return nil, math.huge end
-        local best, minDist = nil, math.huge
-        for _, plr in ipairs(Players:GetPlayers()) do
-            if plr ~= LP and plr.Character then
-                local tRoot = plr.Character:FindFirstChild("HumanoidRootPart")
-                local hum = plr.Character:FindFirstChildOfClass("Humanoid")
-                if tRoot and hum and hum.Health > 0 then
-                    local d = (tRoot.Position - root.Position).Magnitude
-                    if d < minDist then minDist, best = d, tRoot end
-                end
-            end
-        end
-        return best, minDist
-    end
-    local function stickyValid(root, tRoot)
-        if not tRoot or not tRoot.Parent or not root then return false end
-        local hum = tRoot.Parent:FindFirstChildOfClass("Humanoid")
-        if not hum or hum.Health <= 0 then return false end
-        return (tRoot.Position - root.Position).Magnitude <= STICKY_MAX_DIST
-    end
-    local function getTarget()
-        local root = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
-        if not root then return nil end
-        local now = tick()
-        if AV.stickyTarget and now < AV.stickyUntil and stickyValid(root, AV.stickyTarget) then
-            AV.target = AV.stickyTarget
-            return AV.stickyTarget
-        end
-        if now - AV.lastScan <= 0.08 and AV.target and stickyValid(root, AV.target) then
-            return AV.target
-        end
-        AV.lastScan = now
-        local c = closest()
-        AV.target, AV.stickyTarget, AV.stickyUntil = c, c, now + STICKY_TIME
-        return c
-    end
-    -- klik otomatis: equip bat -> Activate (klik) -> fire remote bat (sama seperti Bat Aimbot V1), ada cooldown
-    local function swing()
-        local now = tick()
-        if now < AV.nextSwing then return end
-        AV.nextSwing = now + AV.swingGap
-        local char = LP.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        if not char or not hum or hum.Health <= 0 then return end
-        local bat = findBat()
-        if not bat then return end
-        if bat.Parent ~= char then
-            pcall(function() hum:EquipTool(bat) end)
-        end
-        pcall(function() bat:Activate() end)
-        local remote = bat:FindFirstChildWhichIsA("RemoteEvent")
-        if remote then pcall(function() remote:FireServer() end) end
-    end
-    -- ===== AIMBOT V1 (dari Zurichi: aimbot Zurichi dipindahkan persis, mesin ada di blok akhir file) =====
-    local A1 = {speed = 60}
-    -- status ON Aimbot V1 dibaca dari mesin Aimbot Zurichi (blok di akhir file)
-    setmetatable(A1, {__index = function(_, k)
-        if k == "on" then return (_G.__VisibleA1ZIsOn and _G.__VisibleA1ZIsOn()) and true or false end
-    end})
-    _G.VisibleAimbotV1 = A1
-    local function refreshVisual()
-        local on = AV.on or A1.on or ((_G.__VisibleAV3IsOn and _G.__VisibleAV3IsOn()) and true or false)
-        if _G.__VisibleAV2SetVisual then pcall(_G.__VisibleAV2SetVisual, on) end
-        if _G.__VisibleAV2MobSet then pcall(_G.__VisibleAV2MobSet, on) end
-    end
-
-    local function ensureLV(root)
-        if AV.lv and AV.lv.Parent and AV.att and AV.att.Parent == root then
-            AV.lv.Enabled = true
-            return AV.lv
-        end
-        if AV.lv then pcall(function() AV.lv:Destroy() end) end
-        if AV.att then pcall(function() AV.att:Destroy() end) end
-        local att = Instance.new("Attachment")
-        att.Name = "VisibleAV2Attachment"
-        att.Parent = root
-        local lv = Instance.new("LinearVelocity")
-        lv.Name = "VisibleAV2LinearVelocity"
-        lv.Attachment0 = att
-        lv.RelativeTo = Enum.ActuatorRelativeTo.World
-        lv.ForceLimitMode = Enum.ForceLimitMode.Magnitude
-        lv.MaxForce = math.huge
-        lv.VectorVelocity = Vector3.zero
-        lv.Enabled = true
-        lv.Parent = att
-        AV.att, AV.lv = att, lv
-        return lv
-    end
-    local function releaseLV()
-        if AV.lv then pcall(function() AV.lv:Destroy() end); AV.lv = nil end
-        if AV.att then pcall(function() AV.att:Destroy() end); AV.att = nil end
-    end
-
-    local function stop()
-        AV.on = false
-        releaseLV()
-        if AV.conn then pcall(function() AV.conn:Disconnect() end); AV.conn = nil end
-        if AV.charConn then pcall(function() AV.charConn:Disconnect() end); AV.charConn = nil end
-        AV.target, AV.stickyTarget, AV.stickyUntil, AV.swingCd = nil, nil, 0, false
-        local char = LP.Character
-        local root = char and char:FindFirstChild("HumanoidRootPart")
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        if root then
-            root.AssemblyLinearVelocity = Vector3.zero
-            root.AssemblyAngularVelocity = Vector3.zero
-        end
-        if hum then
-            hum.AutoRotate = (AV.prevAutoRotate == nil) and true or AV.prevAutoRotate
-        end
-        AV.prevAutoRotate = nil
-        refreshVisual()
-    end
-
-    -- ===== MODE NORMAL: kode Ryzen persis (lock target sticky, terbang ke target, auto bat/klik) =====
-    local function normalStep()
-        local char = LP.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        local root = char and char:FindFirstChild("HumanoidRootPart")
-        if not char or not hum or not root then return end
-        if hum.Health <= 0 then return end
-        -- Ryzen: PlatformStand recovery
-        if hum.PlatformStand then pcall(function() hum.PlatformStand = false end) end
-        -- Ryzen fling recovery
-        pcall(function()
-            local lv, av = root.AssemblyLinearVelocity, root.AssemblyAngularVelocity
-            -- no confundir el spike del Anti Bat con un fling
-            if not _G._AmbitiousAntiBatSpiking and lv.Magnitude > 220 then root.AssemblyLinearVelocity = lv.Unit * 60 end
-            if av.Magnitude > 25 then root.AssemblyAngularVelocity = Vector3.zero end
-        end)
-        -- equip bat
-        if not char:FindFirstChildOfClass("Tool") then
-            local bat = findBat()
-            if bat then pcall(function() hum:EquipTool(bat) end) end
-        end
-        local target = getTarget()
-        if not target then
-            hum.AutoRotate = true
-            root.AssemblyAngularVelocity = Vector3.zero
-            return
-        end
-        AV.target = target
-        hum.AutoRotate = false
-        local targetVel = target.AssemblyLinearVelocity or Vector3.zero
-        local myPos = root.Position
-        local targetPos = target.Position
-        local predictPos = targetPos + targetVel * 0.14 + target.CFrame.LookVector * 0.3
-        local direction = predictPos - myPos
-        local flatDir = Vector3.new(direction.X, 0, direction.Z)
-        if flatDir.Magnitude > 0.01 then flatDir = flatDir.Unit else flatDir = Vector3.new(0, 0, 1) end
-        local chaseSpeed = curSpeed()
-        local desiredHeight = targetPos.Y + 3.7
-        local yVel = (desiredHeight - myPos.Y) * 19.5 + targetVel.Y * 0.8
-        if hum.FloorMaterial ~= Enum.Material.Air then yVel = math.max(yVel, 13) end
-        yVel = math.clamp(yVel, -70, 110)
-        local desiredVel = Vector3.new(flatDir.X * chaseSpeed, yVel, flatDir.Z * chaseSpeed)
-        root.AssemblyLinearVelocity = _G.__VisibleCleanVel(root):Lerp(desiredVel, 0.8)
-        pcall(_G.__VisiblePublishAntiBatVel, root)
-        -- Ryzen rotation with CFrame
-        local predictedPos = targetPos + targetVel * math.clamp(targetVel.Magnitude / 150, 0.05, 0.2)
-        if (predictedPos - myPos).Magnitude > 0.1 then
-            local look = Vector3.new(predictedPos.X, myPos.Y, predictedPos.Z)
-            root.CFrame = CFrame.new(myPos, look)
-            root.AssemblyAngularVelocity = Vector3.zero
-        end
-        -- auto swing (Ryzen: bat:Activate)
-        if AV.autoSwing then
-            local bat = char:FindFirstChildOfClass("Tool") or findBat()
-            if bat and bat:IsA("Tool") then pcall(function() bat:Activate() end) end
-        end
-    end
-
-    -- ===== MODE ANTI BYPASS: kode Ryzen persis =====
-    local AB = {SPEED = 63, VERT_SPEED = 52, DISTANCE = -2.8, HEIGHT = 4.75, V_OFFSET = 1, MAX_TURN_RATE = 28}
-    local function abEnsureBat()
-        local char = LP.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        if not char or not hum then return nil end
-        local equipped = char:FindFirstChildOfClass("Tool")
-        if equipped then return equipped end
-        local bat = findBat()
-        if bat then pcall(function() hum:EquipTool(bat) end) end
-        return bat
-    end
-    local function abTrySwing()
-        pcall(function()
-            local bat = abEnsureBat()
-            if bat and bat:IsA("Tool") then bat:Activate() end
-        end)
-    end
-    local function antiBypassStep()
-        local char = LP.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        local root = char and char:FindFirstChild("HumanoidRootPart")
-        if not char or not hum or not root or hum.Health <= 0 then return end
-        hum.AutoRotate = false
-        abEnsureBat()
-        local target, targetDist = closest()
-        if not target then
-            root.AssemblyAngularVelocity = Vector3.zero
-            return
-        end
-        local aimTargetPos = target.Position + Vector3.new(0, AB.V_OFFSET, 0)
-        local look = aimTargetPos - root.Position
-        local flatLook = Vector3.new(look.X, 0, look.Z)
-        if flatLook.Magnitude > 0.01 then
-            local targetYaw = math.deg(math.atan2(-flatLook.X, -flatLook.Z))
-            local yawDelta = (targetYaw - root.Orientation.Y + 180) % 360 - 180
-            local yawRate = math.clamp(yawDelta * 8, -AB.MAX_TURN_RATE, AB.MAX_TURN_RATE)
-            root.AssemblyAngularVelocity = Vector3.new(0, yawRate, 0)
-        else
-            root.AssemblyAngularVelocity = Vector3.zero
-        end
-        if look.Magnitude > 0.01 then
-            local dir = look.Unit
-            local standPos = aimTargetPos - (dir * AB.DISTANCE) + Vector3.new(0, AB.HEIGHT, 0)
-            local moveDir = standPos - root.Position
-            local hDir = Vector3.new(moveDir.X, 0, moveDir.Z)
-            local hVel = hDir.Magnitude > 0.1 and hDir.Unit * AB.SPEED or Vector3.zero
-            local vVel = Vector3.new(0, math.clamp(moveDir.Y * 3, -AB.VERT_SPEED, AB.VERT_SPEED), 0)
-            root.AssemblyLinearVelocity = hVel + vVel
-            pcall(_G.__VisiblePublishAntiBatVel, root)
-            if hDir.Magnitude > 0.5 then hum:Move(hDir.Unit, false) end
-        end
-        if AV.autoSwing and targetDist < 13 then abTrySwing() end
-    end
-
-    local function start()
-        -- matikan fitur lain yang bentrok
-        pcall(function() if autoBatEnabled and disableAutoBat then disableAutoBat() end end)
-        pcall(function()
-            if bodyLockEnabled then
-                bodyLockEnabled = false
-                if stopBodyLock then stopBodyLock() end
-                if bodyLockSetVisual then bodyLockSetVisual(false) end
-            end
-        end)
-        if AV.conn then pcall(function() AV.conn:Disconnect() end); AV.conn = nil end
-        AV.on = true
-        AV.target, AV.stickyTarget, AV.stickyUntil, AV.lastScan = nil, nil, 0, 0
-        local hum0 = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
-        if hum0 and AV.prevAutoRotate == nil then AV.prevAutoRotate = hum0.AutoRotate end
-        AV.conn = RunService.Heartbeat:Connect(function()
-            if not AV.on then return end
-            if AV.mode == "Anti Bypass" then antiBypassStep() else normalStep() end
-        end)
-        if AV.charConn then pcall(function() AV.charConn:Disconnect() end) end
-        AV.charConn = LP.CharacterAdded:Connect(function(char)
-            if not AV.on then return end
-            task.wait(0.25)
-            local root = char:FindFirstChild("HumanoidRootPart") or char:WaitForChild("HumanoidRootPart", 3)
-            local hum = char:FindFirstChildOfClass("Humanoid")
-            pcall(function()
-                if root then
-                    root.AssemblyLinearVelocity = Vector3.zero
-                    root.AssemblyAngularVelocity = Vector3.zero
-                end
-                if hum then
-                    hum.PlatformStand = false
-                    hum.AutoRotate = false
-                    local bat = findBat()
-                    if bat then hum:EquipTool(bat) end
-                end
-            end)
-        end)
-        refreshVisual()
-        return true
-    end
-
-    local function refreshBoxes()
-        local n = AV.mode == "Anti Bypass" and AV.abSpeed or AV.speed
-        local l = AV.mode == "Anti Bypass" and AV.abLaggerSpeed or AV.laggerSpeed
-        if _G.__VisibleAV2SpeedBox then _G.__VisibleAV2SpeedBox.Text = tostring(n) end
-        if _G.__VisibleAV2LaggerBox then _G.__VisibleAV2LaggerBox.Text = tostring(l) end
-    end
-
-    function A1.stop()
-        if _G.__VisibleA1ZStop then pcall(_G.__VisibleA1ZStop) end
-        refreshVisual()
-    end
-
-    function A1.start()
-        local okA1 = _G.__VisibleA1ZStart and _G.__VisibleA1ZStart()
-        refreshVisual()
-        return okA1 == true
-    end
-
-    -- ===== satu toggle/tombol Aimbot untuk V1 dan V2 (versi dipilih lewat aimbotVersion) =====
-    function A1.isOn() return AV.on or A1.on or ((_G.__VisibleAV3IsOn and _G.__VisibleAV3IsOn()) and true or false) end
-    function A1.startSel()
-        pcall(function() if _G.__VisibleLagStop then _G.__VisibleLagStop() end end) -- matikan Bat Bypas V2 (Bat Bypass)
-        if aimbotVersion == 3 then
-            if AV.on then stop() end
-            if A1.on then A1.stop() end
-            local okV3 = _G.__VisibleAV3Start and _G.__VisibleAV3Start()
-            refreshVisual()
-            return okV3 == true
-        end
-        if _G.__VisibleAV3Stop then pcall(_G.__VisibleAV3Stop) end
-        if aimbotVersion == 1 then
-            if AV.on then stop() end
-            return A1.start()
-        end
-        if A1.on then A1.stop() end
-        return start()
-    end
-    function A1.stopSel()
-        if _G.__VisibleAV3Stop then pcall(_G.__VisibleAV3Stop) end
-        if AV.on then stop() end
-        if A1.on then A1.stop() end
-        refreshVisual()
-    end
-    _G.__VisibleAV2Start = A1.startSel
-    _G.__VisibleAV2Stop = A1.stopSel
-    _G.__VisibleAimbotIsOn = A1.isOn
-    _G.__VisibleAimbotVersionRefresh = function()
-        local v = (aimbotVersion == 3 and 3) or (aimbotVersion == 1 and 1) or 2
-        if _G.__VisibleAimbotVersionLabel then pcall(function() _G.__VisibleAimbotVersionLabel.Text = "V" .. v end) end
-        if _G.__VisibleAimbotMobLabel then pcall(function()
-            _G.__VisibleAimbotMobLabel.Text = "AUTO\nBAT"
-            local g = _G.__VisibleAimbotMobLabel.Parent and _G.__VisibleAimbotMobLabel.Parent:FindFirstChild("Glyph")
-            if g then g.Text = "V" .. tostring(v) end
-        end) end
-    end
-    _G.__VisibleAimbotVersionSet = function(v)
-        v = tonumber(v)
-        v = (v == 3 and 3) or (v == 1 and 1) or 2
-        if v == aimbotVersion then _G.__VisibleAimbotVersionRefresh(); return end
-        local wasOn = A1.isOn()
-        if wasOn then A1.stopSel() end
-        aimbotVersion = v
-        if wasOn then A1.startSel() end
-        _G.__VisibleAimbotVersionRefresh()
-        refreshVisual()
-        if saveAllSettings then pcall(saveAllSettings) end
-    end
-    _G.__VisibleAimbotVersionCycle = function()
-        _G.__VisibleAimbotVersionSet(aimbotVersion % 3 + 1)
-    end
-    _G.__VisibleAV1SetSpeed = function(v)
-        A1.speed = v
-        if _G.VisibleAimbotV1Z then _G.VisibleAimbotV1Z.speed = v end
-    end
-    _G.__VisibleAV1RefreshUI = function()
-        if _G.__VisibleAV1SpeedBox then pcall(function() _G.__VisibleAV1SpeedBox.Text = tostring(A1.speed) end) end
-    end
-    do -- terapkan setelan V1 yang sudah dimuat dari config
-        local pend = _G.__VisibleAV1Pending
-        if type(pend) == "table" and tonumber(pend.speed) and pend.speed > 0 then A1.speed = pend.speed end
-        _G.__VisibleAV1RefreshUI()
-        _G.__VisibleAimbotVersionRefresh()
-    end
-    _G.__VisibleAV2SetMode = function(mode)
-        mode = (mode == "Anti Bypass") and "Anti Bypass" or "Normal"
-        local wasOn = AV.on
-        if wasOn then stop() end
-        AV.mode = mode
-        refreshBoxes()
-        if wasOn then start() end
-    end
-    _G.__VisibleAV2SetSpeed = function(normal, lagger)
-        if AV.mode == "Anti Bypass" then
-            if normal then AV.abSpeed = normal end
-            if lagger then AV.abLaggerSpeed = lagger end
-        else
-            if normal then AV.speed = normal end
-            if lagger then AV.laggerSpeed = lagger end
-        end
-    end
-    _G.__VisibleAV2SetAutoSwing = function(on) AV.autoSwing = on == true end
-    do -- terapkan setelan Aimbot V2 + status ON yang dimuat dari config
-        local pend = _G.__VisibleAV2Pending
-        if type(pend) == "table" then
-            local function sp(v, d) v = tonumber(v); if v and v > 0 and v <= 250 then return v end return d end
-            AV.mode = (pend.mode == "Anti Bypass") and "Anti Bypass" or "Normal"
-            AV.speed = sp(pend.speed, AV.speed)
-            AV.laggerSpeed = sp(pend.laggerSpeed, AV.laggerSpeed)
-            AV.abSpeed = sp(pend.abSpeed, AV.abSpeed)
-            AV.abLaggerSpeed = sp(pend.abLaggerSpeed, AV.abLaggerSpeed)
-            AV.autoSwing = true -- auto klik selalu aktif saat aimbot dipakai
-            _G.__VisibleAV2Pending = nil
-        end
-        pcall(refreshBoxes)
-        if _G.__VisibleAV2ModeLabel then pcall(function() _G.__VisibleAV2ModeLabel.Text = AV.mode end) end
-        if _G.__VisibleAV2AutoSwingSet then pcall(_G.__VisibleAV2AutoSwingSet, AV.autoSwing) end
-        if _G.__VisibleAimbotPending then
-            _G.__VisibleAimbotPending = nil
-            task.delay(2, function() pcall(A1.startSel) end)
-        end
-    end
-end
-
-
--- ============================================================
--- BAT BYPAS V2 (dipindahkan persis dari "Bypass Bat" milik Fira Duel:
--- lock target terdekat, terbang/dorong ke target pakai Velocity + AngularVelocity,
--- bersihkan lock/anti-aim di badan, putar badan ke target, auto klik bat saat dalam jarak 12).
--- Bat Bypas V2 lama (versi Blaxing) sudah dihapus dan diganti dengan ini.
--- ============================================================
-xpcall(function()
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local Player = Players.LocalPlayer
-local LP = Player
-local LAG = {on = false, speed = 58, laggerSpeed = 40, suppressed = false, target = nil}
-_G.VisibleAimbotLagger = LAG
-do
-    local pend = tonumber(_G.__VisibleLagPendingSpeed)
-    if pend and pend > 0 and pend <= 250 then LAG.speed = pend end
-    local pendL = tonumber(_G.__VisibleLagPendingLagger)
-    if pendL and pendL > 0 and pendL <= 250 then LAG.laggerSpeed = pendL end
-end
-
-local lagStop
-local circleConnection = nil
-local circleSafetyConn = nil
-
-local function getChaseSpeed()
-    if laggerToggled == true or laggerCarryToggled == true then
-        return tonumber(LAG.laggerSpeed) or 40
-    end
-    return tonumber(LAG.speed) or 58
-end
-
-local ADAPT_BP_ANG = "_AdaptBP_AngV"
-local ADAPT_BP_ATT = "_AdaptBP_Att"
-local ADAPT_BP_CLEAN = {
-    "LockBAV", "LockAngVel", "LockBodyAtt", "BatLock", "LockBAVAtt",
-    "AutoBatAtt", "AutoBatAV", "AntiBatDet", "AntiAim", "VelocityLock",
-}
-local ADAPT_BP_SWING_RANGE = 12
-
-local adaptBP = {
-    equipped = false,
-    target = nil,
-    intendedVelocity = Vector3.zero,
-    angularVelocity = nil,
-    attachment = nil,
-    respawnConn = nil,
-}
-_G.__VisibleHubBubbleAimbotState = adaptBP
-
-local function adaptBPClean(root)
-    if not root then return end
-    pcall(function()
-        for _, n in ipairs(ADAPT_BP_CLEAN) do
-            local c = root:FindFirstChild(n)
-            if c then c:Destroy() end
-        end
-        for _, child in ipairs(root:GetChildren()) do
-            if child.Name ~= ADAPT_BP_ANG and child.Name ~= ADAPT_BP_ATT then
-                local ln = child.Name:lower()
-                if ln:find("lockb") or ln:find("lockangv") or ln:find("batlock")
-                   or ln:find("antiaim") or ln:find("velocitylock") then
-                    child:Destroy()
-                end
-            end
-        end
-    end)
-end
-
-local function adaptBPEnsureAngular(parent)
-    pcall(function()
-        local a = parent:FindFirstChild(ADAPT_BP_ANG); if a then a:Destroy() end
-        local b = parent:FindFirstChild(ADAPT_BP_ATT); if b then b:Destroy() end
-    end)
-    local att = Instance.new("Attachment")
-    att.Name = ADAPT_BP_ATT
-    att.Parent = parent
-    local angV = Instance.new("AngularVelocity")
-    angV.Name = ADAPT_BP_ANG
-    angV.Attachment0 = att
-    angV.RelativeTo = Enum.ActuatorRelativeTo.World
-    angV.MaxTorque = math.huge
-    angV.AngularVelocity = Vector3.zero
-    angV.Parent = parent
-    adaptBP.attachment = att
-    adaptBP.angularVelocity = angV
-end
-
-local function adaptBPRemoveAngular()
-    pcall(function()
-        if adaptBP.angularVelocity and adaptBP.angularVelocity.Parent then adaptBP.angularVelocity:Destroy() end
-    end)
-    pcall(function()
-        if adaptBP.attachment and adaptBP.attachment.Parent then adaptBP.attachment:Destroy() end
-    end)
-    adaptBP.angularVelocity = nil
-    adaptBP.attachment = nil
-end
-
-local function adaptBPFindBat()
-    local char = LP.Character
-    if not char then return nil end
-    for _, child in ipairs(char:GetChildren()) do
-        if child:IsA("Tool") then
-            local n = child.Name:lower()
-            if n:find("bat") or n:find("slap") then return child end
-        end
-    end
-    local backpack = LP:FindFirstChildOfClass("Backpack")
-    if backpack then
-        for _, child in ipairs(backpack:GetChildren()) do
-            if child:IsA("Tool") then
-                local n = child.Name:lower()
-                if n:find("bat") or n:find("slap") then return child end
-            end
-        end
-    end
-    return nil
-end
-
-local function adaptBPNearest(fromRoot)
-    local best, bestDist = nil, math.huge
-    for _, plr in ipairs(Players:GetPlayers()) do
-        if plr ~= LP and plr.Character then
-            local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
-            local hum = plr.Character:FindFirstChildOfClass("Humanoid")
-            if hrp and hum and hum.Health > 0 then
-                local d = (hrp.Position - fromRoot.Position).Magnitude
-                if d < bestDist then bestDist = d; best = hrp end
-            end
-        end
-    end
-    return best, bestDist
-end
-
-local function startCircleCombat()
-    if circleConnection then return end
-    adaptBP.equipped = false
-    adaptBP.target = nil
-    adaptBP.intendedVelocity = Vector3.zero
-
-    local c0 = LP.Character
-    local r0 = c0 and c0:FindFirstChild("HumanoidRootPart")
-    if r0 then
-        adaptBPClean(r0)
-        adaptBPEnsureAngular(r0)
-    end
-
-    circleConnection = RunService.Heartbeat:Connect(function()
-        if _mySession ~= _G.VisibleHubSession then
-            if circleConnection then circleConnection:Disconnect(); circleConnection = nil end
-            return
-        end
-        if not LAG.on then return end
-        local char = LP.Character
-        local humanoid = char and char:FindFirstChildOfClass("Humanoid")
-        local root = char and char:FindFirstChild("HumanoidRootPart")
-        if not root or not humanoid or humanoid.Health <= 0 then return end
-
-        adaptBPClean(root)
-        if not adaptBP.angularVelocity or not adaptBP.angularVelocity.Parent then
-            adaptBPEnsureAngular(root)
-        end
-
-        if not adaptBP.equipped then
-            adaptBP.equipped = true
-            if not char:FindFirstChildOfClass("Tool") then
-                local b = adaptBPFindBat()
-                if b then pcall(function() humanoid:EquipTool(b) end) end
-            end
-        end
-
-        local target, dist = adaptBPNearest(root)
-        if not target then
-            adaptBP.target = nil
-            LAG.target = nil
-            humanoid.AutoRotate = true
-            if adaptBP.angularVelocity then adaptBP.angularVelocity.AngularVelocity = Vector3.zero end
-            return
-        end
-        adaptBP.target = target
-        LAG.target = target
-
-        local aimPos = target.Position
-            + target.CFrame.LookVector * (target.Velocity.Magnitude < 0.1 and 1.5 or 5)
-        local delta = aimPos - root.Position
-        local flat = Vector3.new(delta.X, 0, delta.Z)
-        humanoid.AutoRotate = false
-
-        if delta.Magnitude > 0.01 and flat.Magnitude > 0.01 then
-            local curY = root.Orientation.Y
-            local yawD = (math.deg(math.atan2(-flat.X, -flat.Z)) - curY + 180) % 360 - 180
-            local curX = root.Orientation.X
-            local pitchD = (math.deg(math.atan2(delta.Y, flat.Magnitude)) - curX + 180) % 360 - 180
-            local rotY = math.clamp(math.rad(yawD) * 40, -28, 28)
-            local rotX = math.clamp(math.rad(pitchD) * 40, -28, 28)
-            local yawR = math.rad(root.Orientation.Y)
-            local fwd = Vector3.new(math.cos(yawR), 0, -math.sin(yawR))
-            adaptBP.angularVelocity.AngularVelocity = Vector3.new(0, rotY, 0) + fwd * rotX
-        else
-            adaptBP.angularVelocity.AngularVelocity = Vector3.zero
-        end
-
-        local spd = getChaseSpeed()
-        if spd ~= spd or spd <= 0 or spd == math.huge then spd = 58 end
-
-        adaptBP.intendedVelocity =
-            (flat.Magnitude > 0.1 and flat.Unit * spd or Vector3.zero)
-            + (math.abs(delta.Y) > 0.8
-                and Vector3.new(0, math.sign(delta.Y) * spd, 0)
-                or Vector3.new(0, -2, 0))
-        root.Velocity = adaptBP.intendedVelocity
-
-        if flat.Magnitude > 0.5 then
-            pcall(function() humanoid:Move(flat.Unit, false) end)
-        end
-
-        if dist <= ADAPT_BP_SWING_RANGE then
-            local bat = char:FindFirstChildOfClass("Tool")
-            if bat and isBatTool and isBatTool(bat) then
-                pcall(function()
-                    bat:Activate()
-                    local re = bat:FindFirstChildWhichIsA("RemoteEvent")
-                    if re then re:FireServer() end
-                end)
-            end
-        end
-    end)
-
-    circleSafetyConn = RunService.RenderStepped:Connect(function()
-        if not LAG.on then return end
-        local char = LP.Character
-        local root = char and char:FindFirstChild("HumanoidRootPart")
-        if not root then return end
-        local v = root.Velocity
-        if math.abs(v.X) > 350 or math.abs(v.Z) > 350 then
-            root.Velocity = adaptBP.intendedVelocity
-        end
-        adaptBPClean(root)
-    end)
-
-    if not adaptBP.respawnConn then
-        adaptBP.respawnConn = LP.CharacterAdded:Connect(function(character)
-            task.wait(0.5)
-            adaptBP.equipped = false
-            adaptBP.target = nil
-            if LAG.on then
-                local root = character:WaitForChild("HumanoidRootPart", 5)
-                if root then
-                    adaptBPClean(root)
-                    adaptBPEnsureAngular(root)
-                end
-            end
-        end)
-    end
-end
-
-local function stopCircleCombat()
-    if circleConnection then
-        circleConnection:Disconnect()
-        circleConnection = nil
-    end
-    if circleSafetyConn then
-        circleSafetyConn:Disconnect()
-        circleSafetyConn = nil
-    end
-    adaptBP.equipped = false
-    adaptBP.target = nil
-    LAG.target = nil
-
-    local char = LP.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if root then
-        pcall(function() root.Velocity = root.Velocity * 0.3 end)
-    end
-    if hum then hum.AutoRotate = true end
-    if adaptBP.angularVelocity then
-        pcall(function() adaptBP.angularVelocity.AngularVelocity = Vector3.zero end)
-    end
-    adaptBPRemoveAngular()
-    if root then
-        local a = root:FindFirstChild(ADAPT_BP_ANG); if a then a:Destroy() end
-        local at = root:FindFirstChild(ADAPT_BP_ATT); if at then at:Destroy() end
-    end
-end
-
--- ===== start / stop untuk Bat Bypas V2 (dipilih lewat selector Bat Bypass) =====
--- (isi lagStop = stopAimbotAdapt milik Fira Duel)
-lagStop = function()
-    if not LAG.on and not circleConnection then return end
-    LAG.on = false
-    pcall(stopCircleCombat)
-    local char = LP.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if hum then
-        hum.AutoRotate = (_prevAutoRotate == nil) and true or _prevAutoRotate
-        hum.PlatformStand = false
-        pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
-    end
-    if root then
-        root.AssemblyLinearVelocity = Vector3.new(0, -0.1, 0)
-        root.AssemblyAngularVelocity = Vector3.zero
-    end
-    _prevAutoRotate = nil
-    if LAG.suppressed then
-        LAG.suppressed = false
-        pcall(_unsuppressBodyLock, true)
-    end
-end
-
--- (isi lagStart = startAimbotAdapt milik Fira Duel)
-local function lagStart(fromBat)
-    if LAG.on then return true end
-    local char = Player.Character
-    if not char or not char:FindFirstChildOfClass("Humanoid") or not char:FindFirstChild("HumanoidRootPart") then
-        return false
-    end
-    -- matikan aimbot / fitur lain yang bentrok
-    pcall(function() if _G.__VisibleLagStop then _G.__VisibleLagStop() end end)
-    pcall(function() if _G.__VisibleAV2Stop then _G.__VisibleAV2Stop() end end)
-    if not fromBat then pcall(function() if autoBatEnabled and disableAutoBat then disableAutoBat() end end) end
-    pcall(function()
-        if _G.__VisibleHubIsBatV2 and _G.__VisibleHubIsBatV2() then
-            _G.__VisibleHubStopBatV2()
-            if mobSetBatV2 then mobSetBatV2(false) end
-        end
-    end)
-    pcall(function()
-        if autoLeftEnabled then
-            autoLeftEnabled = false
-            if stopAutoLeft then stopAutoLeft() end
-            if autoLeftSetVisual then autoLeftSetVisual(false) end
-            if mobSetAutoLeft then mobSetAutoLeft(false) end
-        end
-        if autoRightEnabled then
-            autoRightEnabled = false
-            if stopAutoRight then stopAutoRight() end
-            if autoRightSetVisual then autoRightSetVisual(false) end
-            if mobSetAutoRight then mobSetAutoRight(false) end
-        end
-    end)
-    if not LAG.suppressed then
-        LAG.suppressed = true
-        pcall(_suppressBodyLock)
-    end
-    local hum0 = Player.Character and Player.Character:FindFirstChildOfClass("Humanoid")
-    if hum0 and _prevAutoRotate == nil then _prevAutoRotate = hum0.AutoRotate end
-    LAG.on = true
-    startCircleCombat()
-    return true
-end
-
-_G.__VisibleLagStart = lagStart
-_G.__VisibleLagStop = lagStop
-_G.__VisibleLagIsOn = function() return LAG.on end
-_G.__VisibleLagSetSpeed = function(normal, lagger)
-    if normal and normal > 0 then LAG.speed = normal; _G.__VisibleLagPendingSpeed = normal end
-    if lagger and lagger > 0 then LAG.laggerSpeed = lagger; _G.__VisibleLagPendingLagger = lagger end
-end
-_G.__VisibleLagRefreshUI = function()
-    if _G.__VisibleLagSpeedBox then pcall(function() _G.__VisibleLagSpeedBox.Text = tostring(LAG.speed) end) end
-    if _G.__VisibleLagLaggerBox then pcall(function() _G.__VisibleLagLaggerBox.Text = tostring(LAG.laggerSpeed) end) end
-end
-pcall(_G.__VisibleLagRefreshUI)
-end, function(e) warn("[Visible] Bat Bypas V2 gagal dimuat: " .. tostring(e)) end)
-
-
--- ============================================================
--- AIMBOT BYPAS V3 (aimbot "Bat Bypass" milik Vape dipindahkan persis: lock target terdekat,
--- terbang/dorong ke target pakai AssemblyLinearVelocity + prediksi ping, auto klik bat saat dekat)
--- ============================================================
-xpcall(function()
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local localPlayer = Players.LocalPlayer
-local V3 = {on = false, conn = nil, speed = 60, laggerSpeed = 40, suppressed = false}
-_G.__VisibleBV3 = V3
-do
-    local pend = _G.__VisibleBV3Pending
-    if type(pend) == "table" then
-        if tonumber(pend.speed) and pend.speed > 0 then V3.speed = pend.speed end
-        if tonumber(pend.lagger) and pend.lagger > 0 then V3.laggerSpeed = pend.lagger end
-    end
-end
-
-V3.Z = {
-    targetPlayer = nil, lastTargetPos = nil, targetVelocity = Vector3.zero, smoothedVelocity = Vector3.zero,
-    velocityHistory = {}, accelerationHistory = {}, aerialVelocityHistory = {},
-    previousDirection = nil, lastDirectionChangeTime = 0, airborneTime = 0,
-    lastActivationTime = 0, currentPing = 0.1, realPingMs = 0,
-}
-V3.ZCFG = {
-    FOLLOW_SPEED = 60,
-    ACTIVATE_DISTANCE = 13,
-    MIN_FOLLOW_DISTANCE = 1,
-    PREDICTION_TIME = 0.22,
-    PREDICT_AHEAD = 3,
-    MAX_VELOCITY_CHANGE = 150,
-    VELOCITY_SMOOTHING = 0.2,
-    MAX_HORIZONTAL_VELOCITY = 80,
-    SERVER_TICKRATE = 0.016666666666666666,
-    MIN_PING_COMPENSATION = 0.03,
-    MAX_PING_COMPENSATION = 0.25,
-    ACCELERATION_PREDICTION_WEIGHT = 0.3,
-    DIRECTION_CHANGE_DETECTION_TIME = 0.12,
-    QUICK_DIRECTION_CHANGE_MULTIPLIER = 1.5,
-    GRAVITY = 196.2,
-    AIR_CONTROL_FACTOR = 0.8,
-    MIN_AIRBORNE_TIME = 0.08,
-}
-
-local function averageVectors(vectors)
-    if #vectors == 0 then return Vector3.zero end
-    local sum = Vector3.zero
-    for _, entry in ipairs(vectors) do sum += entry end
-    return sum / #vectors
-end
-local function pushBounded(history, entry, maxEntries)
-    table.insert(history, entry)
-    if #history > maxEntries then table.remove(history, 1) end
-end
-
-local function findBat()
-    local character = localPlayer.Character
-    if not character then return nil end
-    local tool = character:FindFirstChildOfClass("Tool")
-    if tool then
-        local lowercaseText = tool.Name:lower()
-        if lowercaseText:find("bat", 1, true) or lowercaseText:find("slap", 1, true) then return tool end
-    end
-    local backpack = localPlayer:FindFirstChildOfClass("Backpack")
-    if backpack then
-        for _, child in ipairs(backpack:GetChildren()) do
-            if child:IsA("Tool") then
-                local lowercaseText = child.Name:lower()
-                if lowercaseText:find("bat", 1, true) or lowercaseText:find("slap", 1, true) then return child end
-            end
-        end
-    end
-    return nil
-end
-
-local function resetPredictionState()
-    local z = V3.Z
-    z.targetPlayer = nil
-    z.lastTargetPos = nil
-    z.targetVelocity = Vector3.zero
-    z.smoothedVelocity = Vector3.zero
-    z.velocityHistory = {}
-    z.accelerationHistory = {}
-    z.aerialVelocityHistory = {}
-    z.previousDirection = nil
-    z.airborneTime = 0
-end
-
-local function findClosestPlayer(rootPart)
-    local closestDistance = math.huge
-    local closestPlayer = nil
-    for _, player in ipairs(Players:GetPlayers()) do
-        if player ~= localPlayer and player.Character then
-            local humanoidRootPart = player.Character:FindFirstChild("HumanoidRootPart")
-            local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
-            if humanoidRootPart and humanoid and humanoid.Health > 0 then
-                local magnitude = (rootPart.Position - humanoidRootPart.Position).Magnitude
-                if magnitude < closestDistance then
-                    closestDistance = magnitude
-                    closestPlayer = player
-                end
-            end
-        end
-    end
-    return closestPlayer
-end
-
-local function applyAngularAim(rootPart, direction)
-    if direction.Magnitude < 0.01 then return end
-    local crossVector = rootPart.CFrame.LookVector:Cross(direction.Unit)
-    local angle = math.asin(math.clamp(crossVector.Magnitude, -1, 1))
-    rootPart.AssemblyAngularVelocity = crossVector.Magnitude > 0.1 and crossVector.Unit * angle * 80 or Vector3.zero
-end
-
-local function updatePing()
-    local ok, result = pcall(function()
-        return game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()
-    end)
-    local z = V3.Z
-    if ok and type(result) == "number" then z.realPingMs = math.floor(result) end
-    z.currentPing = math.clamp(z.realPingMs / 1000, V3.ZCFG.MIN_PING_COMPENSATION, V3.ZCFG.MAX_PING_COMPENSATION)
-end
-task.spawn(function()
-    while _mySession == _G.VisibleHubSession do
-        pcall(updatePing)
-        task.wait(0.5)
-    end
-end)
-
-local function v3Stop()
-    if not V3.on and not V3.conn then return end
-    local z = V3.Z
-    V3.on = false
-    if V3.conn then
-        pcall(function() V3.conn:Disconnect() end)
-        V3.conn = nil
-    end
-    local character = localPlayer.Character
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    local root = character and character:FindFirstChild("HumanoidRootPart")
-    if humanoid then humanoid.AutoRotate = true end
-    if root then root.AssemblyAngularVelocity = Vector3.zero end
-    resetPredictionState()
-    z.lastActivationTime = 0
-    if V3.suppressed then
-        V3.suppressed = false
-        pcall(_unsuppressBodyLock, true)
-    end
-end
-
-local function v3Start()
-    if V3.conn then return true end
-    local character = localPlayer.Character
-    local humanoid1387 = character and character:FindFirstChildOfClass("Humanoid")
-    local rootPart = character and character:FindFirstChild("HumanoidRootPart")
-    if not humanoid1387 or not rootPart then return false end
-
-    -- matikan aimbot / fitur lain yang bentrok (sama seperti Bat Bypas V2)
-    pcall(function() if _G.__VisibleLagStop then _G.__VisibleLagStop() end end)
-    pcall(function() if _G.__VisibleAV2Stop then _G.__VisibleAV2Stop() end end)
-    pcall(function()
-        if _G.__VisibleHubIsBatV2 and _G.__VisibleHubIsBatV2() then
-            _G.__VisibleHubStopBatV2()
-            if mobSetBatV2 then mobSetBatV2(false) end
-        end
-    end)
-    pcall(function()
-        if autoLeftEnabled then
-            autoLeftEnabled = false
-            if stopAutoLeft then stopAutoLeft() end
-            if autoLeftSetVisual then autoLeftSetVisual(false) end
-            if mobSetAutoLeft then mobSetAutoLeft(false) end
-        end
-        if autoRightEnabled then
-            autoRightEnabled = false
-            if stopAutoRight then stopAutoRight() end
-            if autoRightSetVisual then autoRightSetVisual(false) end
-            if mobSetAutoRight then mobSetAutoRight(false) end
-        end
-    end)
-    if not V3.suppressed then
-        V3.suppressed = true
-        pcall(_suppressBodyLock)
-    end
-
-    V3.on = true
-    humanoid1387.AutoRotate = false
-    local tool = findBat()
-    if tool and tool.Parent ~= character then
-        pcall(function() humanoid1387:EquipTool(tool) end)
-    end
-    V3.conn = RunService.RenderStepped:Connect(function(deltaTime)
-        if _mySession ~= _G.VisibleHubSession then v3Stop(); return end
-        if not V3.on then v3Stop(); return end
-        local z = V3.Z
-        local zcfg = V3.ZCFG
-        zcfg.FOLLOW_SPEED = ((laggerToggled == true or laggerCarryToggled == true) and V3.laggerSpeed or V3.speed)
-        local character2 = localPlayer.Character
-        local rootPart1394 = character2 and character2:FindFirstChild("HumanoidRootPart")
-        local humanoid = character2 and character2:FindFirstChildOfClass("Humanoid")
-        if not rootPart1394 or not humanoid or humanoid.Health <= 0 then return end
-        humanoid.AutoRotate = false
-        rootPart = rootPart1394
-        humanoid1387 = humanoid
-        tool = character2:FindFirstChildOfClass("Tool") or findBat()
-        if tool and tool.Parent ~= character2 then
-            pcall(humanoid.EquipTool, humanoid, tool)
-        end
-        z.targetPlayer = findClosestPlayer(rootPart)
-        local character3 = z.targetPlayer and z.targetPlayer.Character
-        local rootPart1442 = character3 and character3:FindFirstChild("HumanoidRootPart")
-        character3 = character3 and character3:FindFirstChildOfClass("Humanoid")
-        if not rootPart1442 or not character3 or character3.Health <= 0 then
-            resetPredictionState()
-            return
-        end
-        local position = rootPart1442.Position
-        local sampleDeltaTime = math.max(deltaTime, 0.0041666666666666666)
-        if z.lastTargetPos then
-            local targetVelocity = (position - z.lastTargetPos) / sampleDeltaTime
-            local vector = targetVelocity - z.targetVelocity
-            if zcfg.MAX_VELOCITY_CHANGE < vector.Magnitude then
-                targetVelocity = z.targetVelocity + vector.Unit * zcfg.MAX_VELOCITY_CHANGE
-            end
-            local vector3 = Vector3.new(targetVelocity.X, 0, targetVelocity.Z)
-            if vector3.Magnitude > zcfg.MAX_HORIZONTAL_VELOCITY then
-                local vectorH = vector3.Unit * zcfg.MAX_HORIZONTAL_VELOCITY
-                targetVelocity = Vector3.new(vectorH.X, targetVelocity.Y, vectorH.Z)
-            end
-            pushBounded(z.accelerationHistory, (targetVelocity - z.targetVelocity) / sampleDeltaTime, 4)
-            pushBounded(z.velocityHistory, targetVelocity, 8)
-            z.targetVelocity = targetVelocity
-            z.smoothedVelocity = z.smoothedVelocity:Lerp(targetVelocity, zcfg.VELOCITY_SMOOTHING)
-        end
-        z.lastTargetPos = position
-        local isAirborne = character3.FloorMaterial == Enum.Material.Air
-        z.airborneTime = isAirborne and z.airborneTime + sampleDeltaTime or 0
-        if isAirborne and z.airborneTime >= zcfg.MIN_AIRBORNE_TIME then
-            pushBounded(z.aerialVelocityHistory, z.targetVelocity, 6)
-        elseif not isAirborne then
-            z.aerialVelocityHistory = {}
-        end
-        local smoothedVelocity = z.smoothedVelocity
-        if isAirborne and #z.aerialVelocityHistory > 0 then
-            local vectorA = averageVectors(z.aerialVelocityHistory)
-            smoothedVelocity = Vector3.new(vectorA.X, z.targetVelocity.Y, vectorA.Z) * zcfg.AIR_CONTROL_FACTOR
-        end
-        local changedDirectionQuickly = false
-        local flatTargetVel = Vector3.new(z.targetVelocity.X, 0, z.targetVelocity.Z)
-        if flatTargetVel.Magnitude > 5 then
-            local unit = flatTargetVel.Unit
-            if z.previousDirection and z.previousDirection:Dot(unit) < 0.5 then
-                local lastDirectionChangeTime = z.lastDirectionChangeTime
-                changedDirectionQuickly = tick() - lastDirectionChangeTime < zcfg.DIRECTION_CHANGE_DETECTION_TIME
-                z.lastDirectionChangeTime = tick()
-            end
-            z.previousDirection = unit
-        end
-        local predictionTime = z.currentPing + zcfg.SERVER_TICKRATE
-        if changedDirectionQuickly then
-            predictionTime *= zcfg.QUICK_DIRECTION_CHANGE_MULTIPLIER
-        end
-        local accelerationPredictionWeight = zcfg.ACCELERATION_PREDICTION_WEIGHT
-        local predictedPosition = position
-            + smoothedVelocity * predictionTime
-            + averageVectors(z.accelerationHistory)
-                * accelerationPredictionWeight
-                * predictionTime
-                * predictionTime
-                * 0.5
-        local leadTime = zcfg.PREDICTION_TIME * 1.1
-        local leadPosition
-        if isAirborne then
-            leadPosition = predictedPosition
-                + smoothedVelocity * leadTime
-                + Vector3.new(0, -0.5 * zcfg.GRAVITY * leadTime * leadTime, 0)
-        else
-            leadPosition = predictedPosition + smoothedVelocity * leadTime
-        end
-        local vector4 = Vector3.new(smoothedVelocity.X, 0, smoothedVelocity.Z)
-        if vector4.Magnitude > 1 then
-            leadPosition += vector4.Unit * zcfg.PREDICT_AHEAD
-        end
-        local targetDirection = leadPosition - rootPart.Position
-        applyAngularAim(rootPart, targetDirection)
-        local withinActivationRange = (position - rootPart.Position).Magnitude <= zcfg.ACTIVATE_DISTANCE
-        if withinActivationRange then
-            local lastActivationTime = z.lastActivationTime
-            withinActivationRange = tick() - lastActivationTime >= 0.3
-        end
-        if withinActivationRange then
-            if tool then
-                pcall(tool.Activate, tool)
-            end
-            z.lastActivationTime = tick()
-        end
-        if zcfg.MIN_FOLLOW_DISTANCE < targetDirection.Magnitude then
-            rootPart.AssemblyLinearVelocity = targetDirection.Unit * zcfg.FOLLOW_SPEED
-        else
-            rootPart.AssemblyLinearVelocity = Vector3.new(0, rootPart.AssemblyLinearVelocity.Y * 0.5, 0)
-        end
-    end)
-    return true
-end
-
--- ===== sambungkan ke sistem Bat Bypass (selector versi) + semua tempat yang sudah memanggil hook V2 =====
-local prevLagStop, prevLagIsOn = _G.__VisibleLagStop, _G.__VisibleLagIsOn
-_G.__VisibleLagStop = function()
-    if prevLagStop then pcall(prevLagStop) end
-    v3Stop()
-end
-_G.__VisibleLagIsOn = function()
-    if V3.on then return true end
-    return (prevLagIsOn and prevLagIsOn()) and true or false
-end
-_G.__VisibleBV3Start = v3Start
-_G.__VisibleBV3Stop = v3Stop
-_G.__VisibleBV3IsOn = function() return V3.on end
-_G.__VisibleBV3SetSpeed = function(normal, lagger)
-    if normal then V3.speed = normal end
-    if lagger then V3.laggerSpeed = lagger end
-end
-_G.__VisibleBV3RefreshUI = function()
-    if _G.__VisibleBV3SpeedBox then pcall(function() _G.__VisibleBV3SpeedBox.Text = tostring(V3.speed) end) end
-    if _G.__VisibleBV3LaggerBox then pcall(function() _G.__VisibleBV3LaggerBox.Text = tostring(V3.laggerSpeed) end) end
-end
-pcall(_G.__VisibleBV3RefreshUI)
-end, function(e) warn("[Visible] Aimbot Bypas V3 gagal dimuat: " .. tostring(e)) end)
-
--- ============================================================
--- AIMBOT V1 (diganti dengan Bat Aimbot V2 milik SleepyDuels dipindahkan persis: lock target
--- terdekat tiap frame, terbang ke target pakai AssemblyLinearVelocity + prediksi posisi + tinggi,
--- putar badan ke target, auto klik bat saat jarak <= 8 stud)
--- ============================================================
-xpcall(function()
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local Player = Players.LocalPlayer
-local A1Z = {on = false, speed = 60, suppressed = false}
-_G.VisibleAimbotV1Z = A1Z
-do
-    local pend = _G.VisibleAimbotV1 and tonumber(_G.VisibleAimbotV1.speed)
-    if pend and pend >= 1 and pend <= 120 then A1Z.speed = pend end
-end
-
-local _v2Conn = nil
-local _v2PrevAutoRotate = nil
-local _v2Enabled = false
-
-local function v2FindBat()
-    local char = Player.Character
-    if not char then return nil end
-    local names = { "Bat", "Slap", "SlapHand", "Hand", "ClassicBat", "BatTool" }
-    for _, name in ipairs(names) do
-        local t = char:FindFirstChild(name)
-        if t and t:IsA("Tool") then return t end
-    end
-    local bp = Player:FindFirstChildOfClass("Backpack")
-    if bp then
-        for _, name in ipairs(names) do
-            local t = bp:FindFirstChild(name)
-            if t and t:IsA("Tool") then return t end
-        end
-        for _, ch in ipairs(bp:GetChildren()) do
-            if ch:IsA("Tool") then
-                local n = string.lower(ch.Name)
-                if string.find(n, "bat", 1, true) or string.find(n, "slap", 1, true) then
-                    return ch
-                end
-            end
-        end
-    end
-    for _, ch in ipairs(char:GetChildren()) do
-        if ch:IsA("Tool") then
-            local n = string.lower(ch.Name)
-            if string.find(n, "bat", 1, true) or string.find(n, "slap", 1, true) then
-                return ch
-            end
-        end
-    end
-    return nil
-end
-
-local function v2IsBatTool(tool)
-    if not tool then return false end
-    local n = string.lower(tool.Name)
-    return string.find(n, "bat", 1, true) ~= nil or string.find(n, "slap", 1, true) ~= nil
-end
-
-local function v2GetClosestTarget()
-    local char = Player.Character
-    if not char then return nil end
-    local root = char:FindFirstChild("HumanoidRootPart")
-    if not root then return nil end
-    local rpos = root.Position
-    local closest, minDist = nil, math.huge
-    for _, plr in ipairs(Players:GetPlayers()) do
-        if plr ~= Player then
-            local c = plr.Character
-            if c then
-                local tRoot = c:FindFirstChild("HumanoidRootPart")
-                local hum = c:FindFirstChildOfClass("Humanoid")
-                if tRoot and hum and hum.Health > 0 then
-                    local d = (tRoot.Position - rpos).Magnitude
-                    if d < minDist then
-                        minDist = d
-                        closest = tRoot
-                    end
-                end
-            end
-        end
-    end
-    return closest
-end
-
-local function v2TrySwing()
-    pcall(function()
-        local char = Player.Character
-        if not char then return end
-        local currentTool = char:FindFirstChildOfClass("Tool")
-        if currentTool and not v2IsBatTool(currentTool) then return end
-        local bat = v2FindBat()
-        if not bat then return end
-        if bat.Parent ~= char then
-            local hum = char:FindFirstChildOfClass("Humanoid")
-            if hum then pcall(function() hum:EquipTool(bat) end) end
-        end
-        pcall(function() bat:Activate() end)
-    end)
-end
-
-local function v2Stop()
-    _v2Enabled = false
-    if _v2Conn then
-        pcall(function() _v2Conn:Disconnect() end)
-        _v2Conn = nil
-    end
-    local char = Player.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if hum then
-        hum.AutoRotate = (_v2PrevAutoRotate == nil) and true or _v2PrevAutoRotate
-        hum.PlatformStand = false
-        pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
-    end
-    if root then
-        root.AssemblyLinearVelocity = Vector3.new(0, -0.1, 0)
-        root.AssemblyAngularVelocity = Vector3.zero
-    end
-    _v2PrevAutoRotate = nil
-end
-
-local function v2Start()
-    if _v2Conn then return end
-    _v2Enabled = true
-    local hum0 = Player.Character and Player.Character:FindFirstChildOfClass("Humanoid")
-    if hum0 then
-        if _v2PrevAutoRotate == nil then _v2PrevAutoRotate = hum0.AutoRotate end
-        hum0.AutoRotate = false
-    end
-    _v2Conn = RunService.RenderStepped:Connect(function()
-        if _mySession ~= _G.VisibleHubSession then
-            if _v2Conn then pcall(function() _v2Conn:Disconnect() end); _v2Conn = nil end
-            return
-        end
-        if not _v2Enabled then return end
-        if not A1Z.on then return end
-        local char = Player.Character
-        if not char then return end
-        local root = char:FindFirstChild("HumanoidRootPart")
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if not root or not hum then return end
-        if not char:FindFirstChildOfClass("Tool") then
-            local bat = v2FindBat()
-            if bat then pcall(function() hum:EquipTool(bat) end) end
-        end
-        local target = v2GetClosestTarget()
-        if not target then return end
-        local speed = 58
-        pcall(function()
-            if tonumber(A1Z.speed) then
-                speed = math.clamp(tonumber(A1Z.speed), 1, 120)
-            end
-        end)
-        local targetVel = target.AssemblyLinearVelocity
-        local myPos = root.Position
-        local targetPos = target.Position
-        local predictPos = targetPos + targetVel * 0.14
-        predictPos = predictPos + target.CFrame.LookVector * 0.3
-        local direction = predictPos - myPos
-        local flatDir = Vector3.new(direction.X, 0, direction.Z)
-        if flatDir.Magnitude > 0 then
-            flatDir = flatDir.Unit
-        else
-            flatDir = Vector3.new(0, 0, 0)
-        end
-        local desiredHeight = targetPos.Y + 3.7
-        local yVel = (desiredHeight - myPos.Y) * 19.5 + targetVel.Y * 0.8
-        if hum.FloorMaterial ~= Enum.Material.Air then
-            yVel = math.max(yVel, 13)
-        end
-        yVel = math.clamp(yVel, -70, 110)
-        local desiredVel = Vector3.new(flatDir.X * speed, yVel, flatDir.Z * speed)
-        root.AssemblyLinearVelocity = _G.__VisibleCleanVel(root):Lerp(desiredVel, 0.8)
-        pcall(_G.__VisiblePublishAntiBatVel, root)
-        local speed3 = targetVel.Magnitude
-        local predictTime = math.clamp(speed3 / 150, 0.05, 0.2)
-        local predictedPos = targetPos + targetVel * predictTime
-        local toPredict = predictedPos - myPos
-        if toPredict.Magnitude > 0.1 then
-            local goalCF = CFrame.lookAt(myPos, predictedPos)
-            local diffCF = root.CFrame:Inverse() * goalCF
-            local rx, ry, rz = diffCF:ToEulerAnglesXYZ()
-            rx = math.clamp(rx, -2.5, 2.5)
-            ry = math.clamp(ry, -2.5, 2.5)
-            rz = math.clamp(rz, -2.5, 2.5)
-            root.AssemblyAngularVelocity = root.CFrame:VectorToWorldSpace(Vector3.new(rx * 42, ry * 42, rz * 42))
-        end
-        local distToTarget = (root.Position - target.Position).Magnitude
-        if distToTarget <= 8 then
-            v2TrySwing()
-        end
-    end)
-end
-
--- ===== start / stop untuk Aimbot V1 (tombol, menu, keybind) =====
-local function a1zRefreshVisual()
-    local av2 = _G.VisibleAimbotV2
-    local onNow = A1Z.on or (av2 and av2.on) or false
-    if _G.__VisibleAV2SetVisual then pcall(_G.__VisibleAV2SetVisual, onNow) end
-    if _G.__VisibleAV2MobSet then pcall(_G.__VisibleAV2MobSet, onNow) end
-end
-
-local function a1zStop()
-    if not A1Z.on and not _v2Conn then return end
-    A1Z.on = false
-    v2Stop()
-    if A1Z.suppressed then
-        A1Z.suppressed = false
-        pcall(_unsuppressBodyLock, true)
-    end
-    a1zRefreshVisual()
-end
-
-local function a1zStart(fromBat)
-    if A1Z.on then return true end
-    local char = Player.Character
-    if not char or not char:FindFirstChildOfClass("Humanoid") or not char:FindFirstChild("HumanoidRootPart") then
-        return false
-    end
-    -- matikan aimbot / fitur lain yang bentrok
-    if not fromBat then pcall(function() if autoBatEnabled and disableAutoBat then disableAutoBat() end end) end
-    pcall(function()
-        if _G.__VisibleHubIsBatV2 and _G.__VisibleHubIsBatV2() then
-            _G.__VisibleHubStopBatV2()
-            if mobSetBatV2 then mobSetBatV2(false) end
-        end
-    end)
-    pcall(function()
-        if autoLeftEnabled then
-            autoLeftEnabled = false
-            if stopAutoLeft then stopAutoLeft() end
-            if autoLeftSetVisual then autoLeftSetVisual(false) end
-            if mobSetAutoLeft then mobSetAutoLeft(false) end
-        end
-        if autoRightEnabled then
-            autoRightEnabled = false
-            if stopAutoRight then stopAutoRight() end
-            if autoRightSetVisual then autoRightSetVisual(false) end
-            if mobSetAutoRight then mobSetAutoRight(false) end
-        end
-    end)
-    if not A1Z.suppressed then
-        A1Z.suppressed = true
-        pcall(_suppressBodyLock)
-    end
-    A1Z.on = true
-    v2Start()
-    a1zRefreshVisual()
-    return true
-end
-
-_G.__VisibleA1ZStart = a1zStart
-_G.__VisibleA1ZStop = a1zStop
-_G.__VisibleA1ZIsOn = function() return A1Z.on end
-end, function(e) warn("[Visible] Aimbot V1 gagal dimuat: " .. tostring(e)) end)
-
--- ============================================================
--- AIMBOT V3 (aimbot "Bat Aimbot" milik Draku dipindahkan persis: lock target terdekat tiap frame,
--- terbang ke target pakai AssemblyLinearVelocity + prediksi gerak + tinggi, putar badan ke target,
--- auto klik bat saat jarak <= 8 stud). Aimbot V3 lama (Grok) sudah dihapus dan diganti dengan ini.
--- ============================================================
-xpcall(function()
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local LP = Players.LocalPlayer
-local V3 = {on = false, speed = 58, suppressed = false}
-_G.__VisibleAV3 = V3
-do
-    local pend = _G.__VisibleAV3Pending
-    if type(pend) == "table" and tonumber(pend.speed) and pend.speed > 0 then V3.speed = pend.speed end
-end
-
-local BAT_COUNTER_SLAP_LIST = {"Bat","Slap","Iron Slap","Gold Slap","Diamond Slap","Emerald Slap","Ruby Slap","Dark Matter Slap","Flame Slap","Nuclear Slap","Galaxy Slap","Glitched Slap"}
-
-local function findBat()
-    local char = LP.Character
-    if not char then return nil end
-    for _, tool in ipairs(char:GetChildren()) do
-        if tool:IsA("Tool") and (tool.Name:lower():find("bat") or tool.Name:lower():find("slap")) then return tool end
-    end
-    local bp = LP:FindFirstChildOfClass("Backpack")
-    if bp then
-        for _, tool in ipairs(bp:GetChildren()) do
-            if tool:IsA("Tool") and (tool.Name:lower():find("bat") or tool.Name:lower():find("slap")) then return tool end
-        end
-    end
-    return nil
-end
-
-local function isBatTool(tool)
-    if not tool then return false end
-    for _, name in ipairs(BAT_COUNTER_SLAP_LIST) do
-        if tool.Name == name then return true end
-    end
-    return tool.Name:lower():find("bat") or tool.Name:lower():find("slap")
-end
-
-local _aimbotConn = nil
-local _prevAutoRotate = nil
-local _hittingCooldown = false
-
-local function getClosestTarget()
-    local char = LP.Character
-    if not char then return nil end
-    local root = char:FindFirstChild("HumanoidRootPart")
-    if not root then return nil end
-    local closest, minDist = nil, math.huge
-    for _, plr in ipairs(Players:GetPlayers()) do
-        if plr ~= LP and plr.Character then
-            local tRoot = plr.Character:FindFirstChild("HumanoidRootPart")
-            local hum = plr.Character:FindFirstChildOfClass("Humanoid")
-            if tRoot and hum and hum.Health > 0 then
-                local dist = (tRoot.Position - root.Position).Magnitude
-                if dist < minDist then
-                    minDist = dist
-                    closest = tRoot
-                end
-            end
-        end
-    end
-    return closest
-end
-
-local function trySwing()
-    if _hittingCooldown then return end
-    _hittingCooldown = true
-    pcall(function()
-        local char = LP.Character
-        if not char then return end
-        local currentTool = char:FindFirstChildOfClass("Tool")
-        if currentTool and not isBatTool(currentTool) then
-            _hittingCooldown = false
-            return
-        end
-        local bat = findBat()
-        if bat then
-            if bat.Parent ~= char then
-                local hum = char:FindFirstChildOfClass("Humanoid")
-                if hum then pcall(function() hum:EquipTool(bat) end) end
-            end
-            pcall(function() bat:Activate() end)
-        end
-    end)
-    task.delay(0.1, function() _hittingCooldown = false end)
-    task.delay(0.2, function()
-        if _hittingCooldown then _hittingCooldown = false end
-    end)
-end
-
-local function v3Stop()
-    if not V3.on and not _aimbotConn then return end
-    V3.on = false
-    if _aimbotConn then
-        pcall(function() _aimbotConn:Disconnect() end)
-        _aimbotConn = nil
-    end
-    local char = LP.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if hum then
-        hum.AutoRotate = (_prevAutoRotate == nil) and true or _prevAutoRotate
-        hum.PlatformStand = false
-        pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
-    end
-    if root then
-        root.AssemblyLinearVelocity = Vector3.new(0, -0.1, 0)
-        root.AssemblyAngularVelocity = Vector3.zero
-    end
-    _prevAutoRotate = nil
-    _hittingCooldown = false
-    if V3.suppressed then
-        V3.suppressed = false
-        pcall(_unsuppressBodyLock, true)
-    end
-end
-
-local function v3Start()
-    if V3.on or _aimbotConn then return true end
-    local char0 = LP.Character
-    if not char0 or not char0:FindFirstChildOfClass("Humanoid") or not char0:FindFirstChild("HumanoidRootPart") then
-        return false
-    end
-    -- matikan aimbot / fitur lain yang bentrok (sama seperti Aimbot V1/V2)
-    pcall(function() if _G.__VisibleLagStop then _G.__VisibleLagStop() end end)
-    pcall(function() if autoBatEnabled and disableAutoBat then disableAutoBat() end end)
-    pcall(function()
-        if _G.__VisibleHubIsBatV2 and _G.__VisibleHubIsBatV2() then
-            _G.__VisibleHubStopBatV2()
-            if mobSetBatV2 then mobSetBatV2(false) end
-        end
-    end)
-    pcall(function()
-        if autoLeftEnabled then
-            autoLeftEnabled = false
-            if stopAutoLeft then stopAutoLeft() end
-            if autoLeftSetVisual then autoLeftSetVisual(false) end
-            if mobSetAutoLeft then mobSetAutoLeft(false) end
-        end
-        if autoRightEnabled then
-            autoRightEnabled = false
-            if stopAutoRight then stopAutoRight() end
-            if autoRightSetVisual then autoRightSetVisual(false) end
-            if mobSetAutoRight then mobSetAutoRight(false) end
-        end
-    end)
-
-    V3.on = true
-    if not V3.suppressed then
-        V3.suppressed = true
-        pcall(_suppressBodyLock)
-    end
-    local hum0 = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
-    if hum0 then
-        if _prevAutoRotate == nil then _prevAutoRotate = hum0.AutoRotate end
-        hum0.AutoRotate = false
-    end
-    _aimbotConn = RunService.RenderStepped:Connect(function()
-        if _mySession ~= _G.VisibleHubSession then v3Stop(); return end
-        if not V3.on then return end
-        local BAT_AIMBOT_SPEED = V3.speed
-        local char = LP.Character
-        if not char then return end
-        local root = char:FindFirstChild("HumanoidRootPart")
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if not root or not hum then return end
-        if not char:FindFirstChildOfClass("Tool") then
-            local bat = findBat()
-            if bat then pcall(function() hum:EquipTool(bat) end) end
-        end
-        local target = getClosestTarget()
-        if not target then return end
-        local targetVel = target.AssemblyLinearVelocity
-        local myPos = root.Position
-        local targetPos = target.Position
-        local predictPos = targetPos + targetVel * 0.14
-        predictPos = predictPos + target.CFrame.LookVector * 0.3
-        local direction = predictPos - myPos
-        local flatDir = Vector3.new(direction.X, 0, direction.Z)
-        if flatDir.Magnitude > 0 then flatDir = flatDir.Unit else flatDir = Vector3.new(0,0,0) end
-        local desiredHeight = targetPos.Y + 3.7
-        local yVel = (desiredHeight - myPos.Y) * 19.5 + targetVel.Y * 0.8
-        if hum.FloorMaterial ~= Enum.Material.Air then
-            yVel = math.max(yVel, 13)
-        end
-        yVel = math.clamp(yVel, -70, 110)
-        local desiredVel = Vector3.new(flatDir.X * BAT_AIMBOT_SPEED, yVel, flatDir.Z * BAT_AIMBOT_SPEED)
-        root.AssemblyLinearVelocity = _G.__VisibleCleanVel(root):Lerp(desiredVel, 0.8)
-        pcall(_G.__VisiblePublishAntiBatVel, root)
-        local speed3 = targetVel.Magnitude
-        local predictTime = math.clamp(speed3 / 150, 0.05, 0.2)
-        local predictedPos = targetPos + targetVel * predictTime
-        local toPredict = predictedPos - myPos
-        if toPredict.Magnitude > 0.1 then
-            local goalCF = CFrame.lookAt(myPos, predictedPos)
-            local diffCF = root.CFrame:Inverse() * goalCF
-            local rx, ry, rz = diffCF:ToEulerAnglesXYZ()
-            rx = math.clamp(rx, -2.5, 2.5)
-            ry = math.clamp(ry, -2.5, 2.5)
-            rz = math.clamp(rz, -2.5, 2.5)
-            root.AssemblyAngularVelocity = root.CFrame:VectorToWorldSpace(
-                Vector3.new(rx * 42, ry * 42, rz * 42)
-            )
-        end
-        local distToTarget = (root.Position - target.Position).Magnitude
-        if distToTarget <= 8 then
-            trySwing()
-        end
-    end)
-    return true
-end
-
-Players.LocalPlayer.CharacterAdded:Connect(function()
-    task.wait(0.5)
-    if _mySession ~= _G.VisibleHubSession then return end
-    if V3.on then
-        local h = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
-        if h then h.AutoRotate = false end
-    end
-end)
-
-_G.__VisibleAV3Start = v3Start
-_G.__VisibleAV3Stop = v3Stop
-_G.__VisibleAV3IsOn = function() return V3.on end
-_G.__VisibleAV3SetSpeed = function(v) V3.speed = v end
-_G.__VisibleAV3RefreshUI = function()
-    if _G.__VisibleAV3SpeedBox then pcall(function() _G.__VisibleAV3SpeedBox.Text = tostring(V3.speed) end) end
-end
-pcall(_G.__VisibleAV3RefreshUI)
-end, function(e) warn("[Visible] Aimbot V3 gagal dimuat: " .. tostring(e)) end)
-
-
--- ============================================================
--- BLOK LONCAT SAAT AIMBOT DIPAKAI: selama Aimbot V1/V2/V3/V4 atau Aimbot Bypas V1/V2/V3/V4 menyala,
--- tombol loncat (Space, tombol A gamepad, tombol loncat HP) tidak berfungsi dan state Jumping dimatikan.
--- Begitu semua aimbot mati, loncat kembali normal (state Jumping dikembalikan seperti semula).
--- ============================================================
-xpcall(function()
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local CAS = game:GetService("ContextActionService")
-local LP = Players.LocalPlayer
-local ACTION = "VisibleNoJump"
-local STEP_NAME = "VisibleNoJumpStep"
-local bound = false
-local appliedHum, priorEnabled = nil, true
-
-local function anyAimbotOn()
-    if _G.__VisibleAimbotIsOn and _G.__VisibleAimbotIsOn() then return true end -- Aimbot V1/V2/V3/V4
-    if _G.__VisibleLagIsOn and _G.__VisibleLagIsOn() then return true end       -- Bat Bypas V2 (+ Bypas V4)
-    local bb = _G.__VisibleBB
-    if bb and bb.on then return true end                                  -- Aimbot Bypas V1
-    if _G.__VisibleBV3IsOn and _G.__VisibleBV3IsOn() then return true end       -- Aimbot Bypas V3
-    if _G.__VisibleBV4IsOn and _G.__VisibleBV4IsOn() then return true end       -- Aimbot Bypas V4
-    return false
-end
-
-local function bindSink()
-    if bound then return end
-    local ok = pcall(function()
-        CAS:BindActionAtPriority(ACTION, function()
-            return Enum.ContextActionResult.Sink
-        end, false, Enum.ContextActionPriority.High.Value + 1000,
-            Enum.PlayerActions.CharacterJump, Enum.KeyCode.Space, Enum.KeyCode.ButtonA)
-    end)
-    bound = ok
-end
-
-local function unbindSink()
-    if not bound then return end
-    pcall(function() CAS:UnbindAction(ACTION) end)
-    bound = false
-end
-
-local function release()
-    unbindSink()
-    if appliedHum then
-        local hum = appliedHum
-        appliedHum = nil
-        if hum.Parent then
-            pcall(function()
-                hum.Jump = false
-                hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, priorEnabled)
-            end)
-        end
-    end
-end
-
-local function step()
-    if _mySession ~= _G.VisibleHubSession then
-        release()
-        _G.__VisibleNoJumpActive = false
-        pcall(function() RunService:UnbindFromRenderStep(STEP_NAME) end)
-        return
-    end
-    local on = anyAimbotOn()
-    _G.__VisibleNoJumpActive = on
-    if not on then
-        release()
-        return
-    end
-    bindSink()
-    local char = LP.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if not hum then return end
-    if hum ~= appliedHum then
-        appliedHum = hum
-        local ok, enabled = pcall(function() return hum:GetStateEnabled(Enum.HumanoidStateType.Jumping) end)
-        priorEnabled = (not ok) or enabled ~= false
-    end
-    pcall(function()
-        if hum:GetStateEnabled(Enum.HumanoidStateType.Jumping) then
-            hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
-        end
-        if hum.Jump then hum.Jump = false end
-    end)
-end
-
-pcall(function() RunService:UnbindFromRenderStep(STEP_NAME) end)
-RunService:BindToRenderStep(STEP_NAME, Enum.RenderPriority.Last.Value, step)
-end, function(e) warn("[Visible] Blok Loncat gagal dimuat: " .. tostring(e)) end)
-
-
--- ============================================================
--- COOLDOWN TIMER (dipindahkan persis dari Clean: hitung mundur 2.5 detik di atas kepala
--- saat karakter ragdoll / jatuh, lalu tampil "READY!")
--- ============================================================
-xpcall(function()
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local LP = Players.LocalPlayer
-local _V3new = Vector3.new
-
-do
-    local _ragCountdownRunning = false
-    local function _getRagBillboard()
-        local char = LP.Character
-        if not char then return nil, nil end
-        local head = char:FindFirstChild("Head")
-        if not head then return nil, nil end
-        local pGui = LP.PlayerGui
-        local existing = pGui:FindFirstChild("RagCountdownBillboard")
-        if existing then existing:Destroy() end
-        local bb = Instance.new("BillboardGui")
-        bb.Name = "RagCountdownBillboard"
-        bb.Size = UDim2.new(0, 84, 0, 42)
-        bb.StudsOffset = _V3new(0, 7.0, 0)
-        bb.AlwaysOnTop = true
-        bb.Adornee = head
-        bb.Parent = pGui
-        local lbl = Instance.new("TextLabel")
-        lbl.Size = UDim2.new(1, 0, 1, 0)
-        lbl.AnchorPoint = Vector2.new(0.5, 0.5)
-        lbl.Position = UDim2.new(0.5, 0, 0.5, 0)
-        lbl.BackgroundTransparency = 1
-        lbl.Font = Enum.Font.GothamBlack
-        lbl.TextScaled = true
-        lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-        lbl.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-        lbl.TextStrokeTransparency = 1
-        lbl.Text = ""
-        lbl.Parent = bb
-        local grad = Instance.new("UIGradient", lbl)
-        grad.Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(200, 200, 210)),
-            ColorSequenceKeypoint.new(0.3, Color3.new(1, 1, 1)),
-            ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)),
-            ColorSequenceKeypoint.new(0.7, Color3.new(1, 1, 1)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 200, 210)),
-        })
-        grad.Rotation = 45
-        grad.Offset = Vector2.new(0, 0)
-        if visiblePaintTimerLabel then visiblePaintTimerLabel(lbl) end
-        return bb, lbl
-    end
-
-    local function _ragPunch(lbl, text)
-        if not (lbl and lbl.Parent) then return end
-        lbl.Text = text
-    end
-
-    local function _startRagCountdown()
-        if _ragCountdownRunning then return end
-        _ragCountdownRunning = true
-        task.spawn(function()
-            local bb, lbl = _getRagBillboard()
-            if not bb then _ragCountdownRunning = false; return end
-            local timeLeft = 2.5
-            local step = 0.1
-            while timeLeft > 0 and bb.Parent do
-                _ragPunch(lbl, string.format("%.1f", timeLeft))
-                task.wait(step)
-                timeLeft = timeLeft - step
-            end
-            if bb and bb.Parent then
-                _ragPunch(lbl, "READY!")
-                task.wait(0.5)
-                if bb and bb.Parent then bb:Destroy() end
-            end
-            _ragCountdownRunning = false
-        end)
-    end
-
-    if _G.__VisibleV2TimerConn then pcall(function() _G.__VisibleV2TimerConn:Disconnect() end) end
-    local _wasRagdolled = false
-    local _ragConn
-    _ragConn = RunService.Heartbeat:Connect(function()
-        if _mySession ~= _G.VisibleHubSession then
-            if _ragConn then _ragConn:Disconnect(); _ragConn = nil end
-            local oldBb = LP.PlayerGui and LP.PlayerGui:FindFirstChild("RagCountdownBillboard")
-            if oldBb then oldBb:Destroy() end
-            return
-        end
-        local char = LP.Character
-        if not char then _wasRagdolled = false; return end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if not hum or hum.Health <= 0 then _wasRagdolled = false; return end
-        local st = hum:GetState()
-        local inRag = st == Enum.HumanoidStateType.Physics
-                   or st == Enum.HumanoidStateType.Ragdoll
-                   or st == Enum.HumanoidStateType.FallingDown
-        if inRag and not _wasRagdolled then
-            _wasRagdolled = true
-            _startRagCountdown()
-        elseif not inRag then
-            _wasRagdolled = false
-        end
-    end)
-_G.__VisibleV2TimerConn = _ragConn
-end
-end, function(e) warn("[Visible] Cooldown Timer gagal dimuat: " .. tostring(e)) end)
-
--- Restauración final: el panel se crea antes que algunos módulos auxiliares.
--- Si se carga sólo al inicio, esos módulos pueden volver a poner sus defaults
--- y el usuario ve los toggles apagados aunque el archivo sí se haya guardado.
-task.defer(function()
-    -- Espera a que GUI + paneles móviles + módulos de aimbot/bypass terminen de registrarse.
-    task.wait(1.5)
-    if not _G.VisibleHubRunning or _isResetting then
-        _isBootstrapping = false
-        return
-    end
-    local ok, loaded = pcall(loadAllSettings)
-    if ok and loaded then
-        pcall(updateUIFromLoaded)
-        task.wait(0.2)
-        -- Aplicar otra vez: los setters/callbacks ya existen tras createMobilePanel + aimbot modules
-        pcall(applyPersistedTogglePreferences)
-        pcall(function()
-            if CONFIG and CONFIG.AUTO_STEAL_ENABLED and setInstaGrab then
-                pcall(setInstaGrab, true)
-                pcall(startAutoSteal)
-            end
-            if autoStealModeBtn and autoStealMode then autoStealModeBtn.Text = autoStealMode end
-            if radInput and CONFIG then radInput.Text = tostring(CONFIG.STEAL_RANGE or 60) end
-            if stealBarSizeBox then stealBarSizeBox.Text = tostring(math.floor(((stealHudScale or 1) * 100) + 0.5)) end
-            if MVPUI and MVPUI.stealBarSizeBox then MVPUI.stealBarSizeBox.Text = tostring(math.floor(((stealHudScale or 1) * 100) + 0.5)) end
-            pcall(applyStealBarScale)
-            if CONFIG and CONFIG.STEAL_RANGE and Steal then Steal.StealRadius = CONFIG.STEAL_RANGE end
-            
-            if setCustomSkinBatLabel then setCustomSkinBatLabel((_G.AmbitiousCustomToolSkins or {}).Bat or "Off") end
-            if setCustomSkinMedusaLabel then setCustomSkinMedusaLabel((_G.AmbitiousCustomToolSkins or {}).Medusa or "Off") end
-            local sc = _G.VisibleSoundChoice or {}
-            if setCustomSoundBatLabel then setCustomSoundBatLabel(sc.Bat or "Off") end
-            if setCustomSoundMedusaLabel then setCustomSoundMedusaLabel(sc.Medusa or "Off") end
-            if _G.VisibleApplyToolSkinState then _G.VisibleApplyToolSkinState() end
-            if _G.VisibleApplySoundState then _G.VisibleApplySoundState() end
-        end)
-        pcall(function()
-            -- Refrescar solo visuales sin re-ejecutar lógica pesada dos veces
-            if autoBatSetVisual then autoBatSetVisual(autoBatEnabled == true) end
-            if autoLeftSetVisual then autoLeftSetVisual(autoLeftEnabled == true) end
-            if autoRightSetVisual then autoRightSetVisual(autoRightEnabled == true) end
-            if setAntiBatVisual then setAntiBatVisual(antiBatEnabled == true) end
-            if setAntiFlingVisual then setAntiFlingVisual(antiFlingEnabled == true) end
-            if setAntiDieVisual then setAntiDieVisual(antiDieEnabled == true) end
-            if setAutoTPDownVisual then setAutoTPDownVisual(autoTPDownEnabled == true) end
-            if setUnwalkVisual then setUnwalkVisual(unwalkEnabled == true) end
-            if setBatCounterVisual then setBatCounterVisual(batCounterEnabled == true) end
-            if setBatCounterV2Visual then setBatCounterV2Visual(batCounterV2Enabled == true) end
-            if setMedusaVisual then setMedusaVisual(medusaCounterEnabled == true) end
-            if setAntiLagVisual then setAntiLagVisual(antiLagEnabled == true) end
-            if espEnabled == true then
-                if not espLoopConn then pcall(enableESP) end
-            else
-                pcall(disableESP)
-            end
-            if setESPVIsual then setESPVIsual(espEnabled == true) end
-            if setESPLineVisual then setESPLineVisual(espLineEnabled == true) end
-            if setVividVisual then setVividVisual(vividGraphicsEnabled == true) end
-            if setHideButtonsVisual then setHideButtonsVisual(hideButtonsEnabled == true) end
-            if setLockUIVisual then setLockUIVisual(uiLocked == true) end
-            if infJumpSetVisual then infJumpSetVisual(InfiniteJump.enabled == true) end
-            if _G.__VisibleAV2SetVisual and PERSISTED_TOGGLES["Aimbot"] then
-                _G.__VisibleAV2SetVisual(PERSISTED_TOGGLES["Aimbot"] == true)
-            end
-            if mobSetAutoBat then mobSetAutoBat(autoBatEnabled == true) end
-            if mobSetAutoLeft then mobSetAutoLeft(autoLeftEnabled == true) end
-            if mobSetAutoRight then mobSetAutoRight(autoRightEnabled == true) end
-        end)
-    else
-        -- Si no hubo archivo, igual liberar bootstrap
-        warn("[Visible] No se pudo cargar VisibleHub.json (¿primera vez o writefile no disponible?)")
-    end
-    _isBootstrapping = false
-    -- No forzar save aquí: evita sobrescribir el JSON del usuario con estado a medias
-end)
+-- static string recovery (no execution; family-agnostic)
+-- literals: 2792  urls: 1  decoded blobs: 0
+
+-- urls
+local _u0 = 'https://polsec.net'
+
+-- literals
+local _s0 = ',B[145])ac(1,B[87])return function(bJ)local z=R[3][av(bJ)]return if not z then B[127]else z end end)())or aQ[7]end)(),B[16];ef=B[15];ed,dU=B[0],(function()local cm,aK=B[169](function(z)return-z end)local cm,bJ=B[169](function(z)return-z end)return if aK~=bJ then 6853 else 6849 end)();dW=B[32];dT,dn,ek=(function()local R={}local aK=B[159]R[4]=aK(1,B[58])R[5]=B[79]({},{[B[50]]=function()return if R[4]~=aK(2,B[108])then 1112197 else 1112204 end})return R[5].. 1 end)(),B[114],'
+local _s1 = 'wZ5[%DbM9`kyBPU}~REj?'
+local _s2 = 't#j&fH+kC`&s$A0AX/ySdn>37eaU`V}WDA/Y3.o#N40T,ahfm]XPk@h*L_n^twKYM[x'
+local _s3 = 'YpJ/>fJTh?Sb,A6m|:jVf?H\\E2u*Vq=XiP6AmfgZa<H;KLirL4]Kot-|#IQ;+@_e:EC.9f[aTEheT+p\\zlI_;lHG_Qx'
+local _s4 = 'o%S9W0DNv1E1fx>9{@J\\#$fvq~3,7pDP`2NQk/=I*Ejf89y(C_UM^s>64L)'
+local _s5 = '0ZJ`x0C.(f9q\\_KP-b<i*y|3h;-j<NVx:g3rZ/Pz0Iu;?QL[:qmb}yLkX5?Hdg+::xoZ2QdU:SmFF(x2~uYi.r=;d#N$%CKtZQfANQABw7C4dzt=;?S^lbG</yb0F$qNy5S%zkIW{Q*k$;&gXp2-s.sgA(#*C%arJMmDX/uZUI+qS3Z3@;NnYO<>>p1PV39@OPhGjBb>`#/[44&&a+;-s1`FwG6bam0?RYi,,fQQD<WVE9T4GE?>32D\\<h&z0AQ_Q[H0^iZBakiWAns;9JPCAAQ|e0pCVePEN/i2'
+local _s6 = '4;^hF&i>3<'
+local _s7 = '24O>QeT>9j#5iY_>Z:%v)TrlT_fFnkp-.5J2jI<xasFT*AXSM}-WaihlOL_Ae~GYrhfc`On6OH_`2`72,`5`6lZR;E<5+oFoE3BXW.`GBP<84MsNY>`#+(G<-t<l]xWH4Qaa3jSnz.rwYqvaQ3<{OGr8|@^RD}J51d28|ne[k?lK=,|c5aRaH15#Rp#D.&N^Ia7~l2^fA$*}bZ,EOJKY)tka>Ge+Cnp|S_mVl5LGW9|hdlCk{ytNttXX`B/8h;<^~C/[dHjM_g@o{@jowqjQcqOxhc\\DA2e9jVGnV<g,5?b9D1C8PQ3KKX\\m7;(;mt\\{US%4`]-A7)&l3)nF,9~vrCoAnA*y_vlw|eTD4hnARo~slRor3fP'
+local _s8 = '{1H[D9NLQA]?&$vqTL48((cs-^C<.\\yG8lq'
+local _s9 = '%5[u-fr9s}&z68Oe]9wNHOj1V];a-]Y5zS-|x:jIiR~yeMt`zZS[rIREs3pMi}YuQA3'
+local _s10 = '9h<|r|Bvp./Ck4h9wTeT,F0;`BQIhDt|2[Py\\J=EF^UT\\OlNQtScB'
+local _s11 = 'S>G+7-0F=a-FUXoeI'
+local _s12 = 'sv<cZbh#a;X.]d(GYjG+<RAdb(M7h'
+local _s13 = '))6JM>o,>(]`b&2[~c,PWJ\\)FG??+LO,mG>5dS'
+local _s14 = '#gDo+J:r3fUCEs{IGn;>z_rNhJ=?PMnzA%+RN$q#9q_tkJ,Cf|+u'
+local _s15 = '{AoD|kGDuKC?LGzUJ'
+local _s16 = 'R\\?xkCz(jogoG5`@.v4?)}bo@D/DG(rpwtTDbr[\\4da#%NP;L*B.5,k7,x{_M'
+local _s17 = 'fS&D)M%=2~u)Wyh_q`;;PY+<XlNmTrR[er{#vl\\|`:wijYi64]i%1D4y+->#J8oE5?e(.(^I*;@*'
+local _s18 = '?p_L;lpWd6cGAmG=An=0CcAOx^XNUVbFLe|\\Z6'
+local _s19 = 'l<K&p_I=+2aR1KeS,R=?^)~vaL&O|b)GOn_SYBDL^c?R{U)..+18][A&)L~]Q//6q?UG-pwD`*1)`{bBOo_`v,ekCZ.x+Gr#mV/g9^c&U>FzlZnqVc9FN6$Vg}rG)-B]$0RC?7{&{h>`2e}t/5{5-\\X)Pld=$3AUs%wrZFs%D]9NofIq;ETXk/\\TtiNT2N0)K^Eh$DZx>=pL\\r~0$EdPRR_Ri`4X4iA_ILAEVA?tTw*&}l?ez9{(~L0v{*(fYQT\\@1Ey[m+)J2sGR_@*{NUr?YAu{8UG>]hBNi-+1Hk}[0Wl;q>(OXi],nhnxXT+ts^I|;@v%o0_LxCWi;jt&B\\Rx<<]TW['
+local _s20 = '2oo~saN#mLMn'
+local _s21 = '?wP'
+local _s22 = 'JCl,i`6/JkQv[5]#%1?E6pKtesatd)e\\1<l%5)ih(iSb(EeGiZ+>4{F;p~wf.Cy,7<=cN<^>~n];zl\\ysIk/~Jz9H.^:aMeqry=RBL0dV715y]inlK-M529OL06_PV%UA^*g#VaUcs2b=0/7h7O,9D\\r:AXO;aeAk_Q>KrBsP)6CY<ThPX]?RBZiwhS<+:D?1uKUw}T(IugR'
+local _s23 = 'G*j9{-kSrV;0s{DFd/n`nKa<`U0KYQH7+0x0v8yl:(ApNoN,VA[L{AL9RS#h89b\\cAd_y:8kC4/blk0>?kc^aq@=Jie=>ifV^^.IYOB]eS'
+local _s24 = '5LVvf]Ti<R4tOw}c.2j5W;'
+local _s25 = '8zhI<gm#:CCShMRUcamW'
+local _s26 = 'Y3Xl/4Vb(38+z:I^G;=;\\2uB_YTNK-Hj-,%W||4a,Trw%$|V]DxC6MuK\\+q:`V9zZ=-g&bDUzjL=4ETQ(0[CPw$w*Lxl0+XN8QM-;@NYWP<J0QS$0VbGL+Eh)_tdA~/O9qx+MoteNz`1=K8hn|.2LdfU(Ibf=e3R[o^.WyrSDF-~8>,nJD^cn6[;?ME3{`EtzE9b09_?Vb@[Au-elrYbo54f6QnU0_XkO?+?F`)iNUoY/vST[wNtqNa^)HxN`>{'
+local _s27 = 'BuBYs&\\%<Mh.ibCM=dm/y2N/tvl%}u5G#R:hM0RUTbI~bl=(/K[i+;#nm8Z*N~]tr\\vyb^#XZ5LhE'
+local _s28 = 'z?0Ch<m=}xnt>5zk>#C;#WS{L,o,y\\xlsDg%c)#<(t?{Ga]\\0*hn]Zuz+K>.cW*mI?#F*y_/u5l9y?B{@+Bsd5~_j>|hOz_YISs+Pkp6,,hK|>*{;iP1,P)UwAtlTt*B#TgUf'
+local _s29 = 'bj)L<&H%xsmy9|aeCPD{RL$g)7\\~I/Aycp<b1O6IGKmTc$OYgI~)@C4b/;UT3J5\\vssSF)~`*%mzvT39{8S,EUwC#izq$rAt%[47MV+|5{%q,W6VUdn-W0E9>S@,g%uP*8+=g'
+local _s30 = 'p3J)1Z7mz$g[U=,3XA5d2r(|l,cKxVIu%fv(`6g,Zti>4?2lq^qJy#:EZKWZA@XI|t)nSnBv8t44ee4%{efA`5g*>:n~ZlYXkoEEQM])F(Jx4;ttR77*q0kmnA1QnRp.aj0Bb@H&{,hx^NmYfOO5%J9863eB3*Gj7:ofRso,%IOS?8_D0VNKZ|Yjh+CBlq}tHS&A/]OTPH%LK1e@j9e0T8^*3/G[J=BFM,pg+k)+V-V#E'
+local _s31 = 'sS:uB`v5uq1\\1xc49M-Uj,QZt52A,W6&|f~n+bp~MUIj02u?-Ec^RF-[.D@8{{5a}/HM$L'
+local _s32 = '1-hd85\\yhV7In^.L`d4#3$NAc|>qIR5?eub`F5`Ok~b$WtDB>]_g?/-;-\\yG86Xg0M}U?0>toX%F\\AODe`r{rb-(OPMGD;K&]toUD#9*oEss_^)+b_|AEk3pEU/-k)i:^Ud50s2b@Dby-v.[4qO0YGbEnA#eqz*RX0PyF&*K9dUa%qJ`E%LfR:D}M4bg.B3nR}h<[(5/G>lOn@M2yv]S{7VGZ>p1P1X^jc~W]cH:e,pf0Ag3y)ZC#o5$k%F\\uC&VIu|-0SMk[Rvf`+JsczU6@T`&b8'
+local _s33 = 'v&6uNJWN1WmzF)\\wY;E>@'
+local _s34 = 'mUdGpju^pZ4bt$=9T,BgKJZNl9FYr+BM^d1OhKp^J(57\\E1'
+local _s35 = '4fo(ZnX\\NdPD%&)7S\\ko6_ALAla5t\\82+86M<_IIRx\\bOI-zR%{/j:`MOWO<Z1PYA?hn|*$/,oxDyKUqX+*],i/?`wfY?\\lX2{]Jz5YBA=ErTo+~BVCt$pi=CJa6<JzZ0]>wgw=Oii:iCCiWl_YM^0F3R=c&$TvR1v@^86Aw>mq|e|\\gY$l=Pyz]Ie)0~XP[(k<ugreUurnxs<&<xFD$BX{Ht<]Au)U?s[K]tirHKI'
+local _s36 = '=|4o2-@+OOSBRIJNUxR6\\zIQ|\\rkOLo/@KeT:srivcd'
+local _s37 = 'Bm\\IhgsS$@?iI&jAD)8`BVd282]vX'
+local _s38 = 'm?{7du[?<Zp,P|I#9>1PCfgDR;AW]|vJ$8Ka/>RPCZ6@IyY*tH5T@kOppI.|]u=.d6L>8JO1ZXN'
+local _s39 = 'M|yc~7EadUm.jDCM7A*L^dMn-;O$wuJj%(]80,.(j@\\L}|A,+4:YHI0|Ys,P8ISe'
+local _s40 = '7p:*ECQd0hb%RALLTXrLNWUOi`Q$_p?VSt;ni`:wqjq)f2QvP(3K38Al(5Wv3haWOR9?.xw&Kk[=f.*Y%4SGtF0k1V|hRz{?KYca,2.I<EsG7'
+local _s41 = 'pR@L}X(#EcM`~7r`e>3%=|]9lc=9x?:e+qNMMA_.g^hbe0eXAF?ac|M>kQnU^Gn#N]3iHEEQ%`\\F.9i(QQm$H8KZeUEk1v#PO.AhL-l^[[wT]n/,IC)d5(u,wFpSK]V\\T1J279^W,mW+CYL*#-wVU?;3N]{YsLZ5w7R7MJq>[uKIa'
+local _s42 = 'ixb\\arXsKr8q.WvmsL]pguLW0@$Ly0ic2xOdY4G'
+local _s43 = '|ye~tOZ#Qz1b]$TT|lt>'
+local _s44 = '>P55[x*ZZ[ajQ)s|D})&uTL$o6yC93n&m:L4KpEx%bs&mutDB=\\FER'
+local _s45 = 'U0mVKnrt#&:I#mmT2E*Y'
+local _s46 = '^F#FJ|yH6oMq?fDhtiHtc@:c*UhWnDc'
+local _s47 = 'APfmBQm#6-RWc85`P]KSkeu[#-Eu}0|Gx'
+local _s48 = 'L`@xaL;+m4)h,bKe9o9bGI%L_0[wMSQ`z-.zv3hiw_DKhrgLG1%N*%h~j,boD-,g5=FN`c1_.DTf^Uv+V1QiV$=MM)BT%n|E|aIt&:`sK;)dR8y?r:|I.s_.I2~qdJJT'
+local _s49 = '{og0-v5L50sOr^lxXjJQHanN'
+local _s50 = '-Gn}fE5U'
+local _s51 = 'ZA5M~R~_a-jrY.>O~;7X_db_MOkRwjsT@8SoQ-S`{Nnt9MFQY(4zd;J^E[W+rE;8He'
+local _s52 = 'KsI{Q1i*}2E-:ealCJtlV;\\2hEN8.Op08B{s\\abSP1-[E*oUkR6)zr?Gh$QBp237Lx,ayxLf2Ms$qwBFI#.a{>:[T]'
+local _s53 = 'fz(U}JU751$;kTuXz0Osu]Q?u8w#MWo'
+local _s54 = 'hox[/9vq}.IS,-g?ed=MpC>N0OL'
+local _s55 = '0oB~_3he'
+local _s56 = ',UA6aqQ#xTCQE>*b^YcZOlyFlDvc;|\\p}h98L'
+local _s57 = 'UK2Rd=|j-4fX8~&x%3J@K{dbVFxP3sgn-LZ[w[6W&QVBUG$oT\\vZy`TjxA9=Ni=lsw9xBQNR=fe%KEd2h(8:Ennwc{,Wt>y;KuMPY}v2NXyKI|vFzexTcgHT>:DarR@<d8\\H[G(>RmJX;b]V`lJaF{Vo'
+local _s58 = '?FL+tUc2_&muU,aDDpc#vW%&l;$NCm&j;.uU1?|WN,.d:6:h{S7J$-q;<~2+mMUW-<+*H'
+local _s59 = 'r0%F[MH)VkAZ3DLQWqGg|7x<hlvS:L8K\\-Lei[WXJSb$L6?VHn}8[2~6A{4wB=fWkI3Reby}t8#:+<X#4I%'
+local _s60 = 'RDcud5,2^n=N'
+local _s61 = 'hJbrqN$C_4p5X2S<k79xRKrg>dtU8p2dd*Ro2Nk.WDDux1M]w(IhI;~]hUJ(ckep5PLztTPsyR/>F7d?SSD@)ovd.dt8K,Nn`e)o>xb-`R>r<&b.RKs^TYw_+(KxYgdb8q\\Y5NUD:)?M:C+F:~B+w>Y}u4jgSA&{z/^]LK'
+local _s62 = 'NK2eWuxp0(THL~WsvsmIf^X~7C?=/Wa+[Oh>Z@DBV$5,2'
+local _s63 = '*Ji2tJ8mX-2>I_7f~7a>0q).3[iSsa\\^xx@9XbZJ=m%P)/56U|1w'
+local _s64 = '%(]WUD+?e>9R`.*ZQ2g-z7=,i;1=M`1BYy(5ZEk8e%UzP11I?+qrotp`q$1$n3)Xj0?|*Z@uy7l\\Hku.H^wdAYvSpYXKA$TqjA[55:-[lD}ig<cx'
+local _s65 = '&H-,5(ypQN)GdZ/)`s{KD4t<GWnhm2(e|%g&h4:hd)<^~.ooC3t0{~pv\\5I\\91XD/mL]LY;3@yWZ8Lo#n&xDVP5~3kcT4]w[lR{cXVx2(p>{ep\\Q>3J|D9m0I=o,4kDl8WU&{v/67L(k(</-fal_]{XY57^d\\pLVK|I*:{(jzwkF4%,AoO2i[Npq`@8./wjUun7t-|G9D^r=f1yh\\cA9oP=ppEYC'
+local _s66 = '94`v$q7rF7N+cfd-eaQ1HtWmVZV{$J,zjk1O%puNU&7c`d=8Lt+[ZXOITzkO&)?D+PPqRnvT4XKk>h.q]p.,yz5-xPj)\\9Y8BPvO`>0NCN}X.#^cK<e]ct8=PEB2LTqWB~dc_SQ6`BCQk2l6;(yPZ_uZfBYJg#HrNe02#xInL\\q\\NbtAvl:PDK-D}MJWPCI'
+local _s67 = 'UlOy/EVP5}Jjq5m<>~[`XU2#/I/'
+local _s68 = '[5s5#kQT+8=2sq>t/YK\\&CBep%Y~\\(JzQh[S}LH`gVoZXVowFBtvNt{1tkp4@X4fAwexk>}c/^Mxb}}dvEbRXG`>)I:U8Z:]E}E=t'
+local _s69 = '`{>OwE^eW6sdkpQzcyI{\\B)rgQZd>-^g9bH.+FYN8/rEE3A'
+local _s70 = '(/hIb(#e3Ix@O_i2&ZH?Z*jXkIt&9;>{|B[P1=i@x>EMNeYmO[0yNud$vrgQ=OMK?>'
+local _s71 = 'y9&f\\:`?p/S8Dmf/|ZZxZ-eZ&8zw>20`u-7I[bL<+kzc^IA/D.j4.%iKn_7})/zZIk.30q>`7V=gh3G6QY?g,^UQ|OJf$gV\\0}I0r^rM4vgco.FZ0KphT@*JtyT}NyA2}3z8P_).P$}`5#/s{XOI3&OOEk#MO-@ST>M<&|@1ah<%0cFhPh|Xox^CAQao>NrIVx{}&XO6XE2M|VJ]o({B];^9vvVdru[rvJn[:xq]$k_&CKr[(MIByX`nUJ~qLE;=z0<51FA/PTR>kbGcxEAvVG=bfZTRQ`+.l=?u/J`UpiA;EW|tdRNO^%kx>'
+local _s72 = '4j&nJ|x`8&;\\i~e9linJ[slmv:`h?|uzH{er1^@Fmr<81CDZX;^8PXEa@n99%OtHukVt24Ikq,Zl#;I)H9*54k]6]R)7[,kKG#uR|&a+@`bG*evEmUAN<jrwwBi-6t2%,,}n^iTmQ~LN75|tqJXtDHDMXXM[fs%X%dK/H%`3e%x69W&E*72g^tkAN,pNk6_9TSuh?]8cRV+|n%vWUpK>WrRJHE]b>?[qSogueC8R.`4rL^3nP4G]Xn1<AfDZ`g\\]QpOIu%Vio4MS{u)2/<CM(iFG_/Q)3,Q*fm:*J;6U,`}zW1&F+b`{.Itcb.hYOX@JiO.6oOv@D(LXO<9qDW26dU0:`kpS:`T`KnpxM:&;.i)7uOe{pPRr3Mp3HZNI$X=ufc])3$g8;EQB.?%M8YNsqS*-+_g7EC-Yt~tAV`p?K`<6{Sz}yj95ng1kGJ=s|OS%_E1`GhK)x3|ix5./v{E7ivBRAbr.ot|'
+local _s73 = '|u6:Qd22m|<KshG&eBU]`/5[NJa['
+local _s74 = 't0\\@$DjwN|Efo%*M\\@HagZaIovTX4#T*U.5Q(+i<b??KIis2QYX}zNN.0?\\%Jtm-pJsjNYhH}'
+local _s75 = 'egkcPC$FCV9pg01JPn=]nH)/1bB}%lm\\cq{exarNlI-@T:^o2aQ:TF9b:^aVnb{l,~(jHC%GtM2lI7?WRKd;;;.?Q'
+local _s76 = '<AZ(_?d{Mu_6/gePoTiK(^t-~8i)&OZyjgQrTbc_TJm}J=h9LIB->;3Ut-GRu`Z:'
+local _s77 = 'SWtt6)g\\mB$oOMmd>kP^obw[6CdrT@M<5e&L)-${GL-Cv@B?8;ZWdjW+DiMSJ^Ezz^\\b2\\4=fV3oKnBNrzl1>k[4gsjUK1~x/kjQb`hxQ\\I[C(<My}|@\\qyuk]J[Q*QEF0o_'
+local _s78 = 'aq_?x}tcDC9-+hV@niQ1+Jp?dO0q{gm(SF0cyJ<Q3GbeY)EL12Bd8<(\\z6D3y@m1Dm-R4QyiR.1:Y#5\\A{Gzwrin~kep[yX?P.6?h/f%uyg*(]nsg+(ds}O/)qhJ.?vvj?tHK<l}}bh$)'
+local _s79 = '-:qzs|DyJ@&Hn2HrM|&c9x#+]m+\\FWlU%\\Mfd3)c~aHySNQx#E)2oa`m8BWP{sp5G/p{'
+local _s80 = '&9#g[U5t0NDr=I#uLPTA}}#NDEqH+gssX&$rAp({wF:k3Rek1%\\Aeq7z4'
+local _s81 = 'wfE=gFxOCJKp<^$l;}oE6sJB>s;tDH]La'
+local _s82 = '[?cPXO8Pm\\`e1rN}VPjKSJ7&JaZ9sLS8T&[<c'
+local _s83 = 't=%I^rGX:]-laUe2kqb5aQ~x@z2>_5TZWhCrp.iBDi_d=>*sa*5O7-SN{6C[#^d<MU0>R:.e,24Q)H~i\\mZdgs]-b%XwZ|UdYt9]-Sjc^YmVa@Sn<8k;xL&(bRgZB>Ov'
+local _s84 = 'Bvm_7VVhex2M4@Mu@sMHC^TgX}*wFk5RBnCMfPT_5M|PCm)8ogRRtG;TUPan}2b\\Em/fF'
+local _s85 = '</6@~_#Z&Mw*smU{ONOyGKa#;sX;nZJrb^\\b.S:rd6;pBXxh&uXVAeCGuy3<7a'
+local _s86 = ',odYZd\\funb8E}O*U:#=DcP2US/\\,%C[s&jJMD,<_Nl>}(s%#_jRF5Z1V|:pZ+N\\KHA]^YKxnai/S+cD(A.rZ:Pq6&F~w-}SW_7dv}JhM?hAa:B&mMLVaXG]_Nef9^&P>Og]mbIeSQ%:9W/,S{BC_O[y[9.x6r:O30_JSKirf&B?UQ^:rKg`_T#EJbocPz(%%9m1%|@ED?j+O=_Sa|jz$,jY2QP}EdmMA`qTX@OpjLzh>TM_JIIR_qYTsw=B2HVNU]G|`]h6`N0.RdgcA|N.U)bU?>7kkHPgq9ldH+3f+EbX:Epx'
+local _s87 = 'i4NR]kttEJV8N_7Ql;1`_KBI8m[8GH4NmH3#Y;jNroD;^V/cG@+N9=840?`k]bn:>;}zHvL]]cijqWFO>8F^J9gCjmf(QH}G,NdzmUAX_6SJ.FFfEp2t|a):*/ak1TChU%tPld]G;AL4m4U}QA($`\\uvE'
+local _s88 = '0W/b{ztf2#bD\\4\\bPqI9Gvtb;HL[%eXzJhsjRp(%;ra^56:4v@Im})`Zn_yIN,w(F*/\\cxqnR&ZP2ZktWO/XLhdLt{_,6SOWZ{9gGC\\MVgcO;NH,#'
+local _s89 = 'rX^yM'
+local _s90 = '[V|}/5v,67w1@O&ZJ7>B-P-('
+local _s91 = '.VUXA7g^M}mqBIMF#QW1`v@TNVwFM~r3Bhl;|smc{L$#PH$=`p1p2MX+L1s@w?cQ+8K*G6C.QI<<K*>P8/jW$hph'
+local _s92 = '\\3TfZQMOFKdqnB=LgOOYsehQK&?iC:w];F\\XK-bJ7upQ2j9V~T]YUM/6g(Y?xFnU<tj+n,d+b@mm}F9bRh8YO/?=H.'
+local _s93 = 'g6+\\ZEg^EOR`khnu^c[2`I|D<wQR$A:bEtGZAuFMGSY[M1Pj49B1IzB_OX^PX&Lw.D<t08dr{9@:A4uMctpNpVK79?Mo|Lhmb-/[c7k7dmaebB>CYv:-2HNj9|C[Sd)X^UW}S_l2\\>_0\\rU|$[Z|Tk<gO.@otWx9HDUP6s6e7|Z[.--2AJ}|3EG{Hosya\\+skZ=[lo/V6.3FDY'
+local _s94 = 'NAn.g4&'
+local _s95 = 'dO?KU@(jVG>6p-uS$?KIlY~O<5$fP&,Ccj9+Y9D<R1:jYa\\CK{#VCt/wt.VHeRtRT3sl7[;@7\\]\\1HXwbiaT&OmRDr(NxAZtEoT>:DpC2Sk<.wP;}U&j9~Fw/TWA[+k9:u8Qz<vtQoD@JL,^*Y/y]tA}I]lTw.jQSB@f[&&VZnl+EC?=Gq2wz@w`M|AG+A3A0Pix8/*z^w/Xo`GEL#{+#+j:l@F1RS&G6rld[{_AyhH^AJu}{+YT-/o~bAAo?]s+qij\\h95_V3Rcw~KA=$;?V2;lNi>k|c}EChI`z#O19ZP^Y2)R}]6|/Leg:<aNv+?zVWiP]*C:S,[g^8$kDf2LIO9n<ZHi*=8n?R0P.uw0;Bpi0BSb;BvxG0)$_6GDy&q72.Z2[al>0b+F%}/kDY_gH|HW$d\\>\\iiBxg)dBwB)HLdvlC5Cy`bs&q?'
+local _s96 = '`EQ,J'
+local _s97 = '(.;<(MuO`sRV)3BF4p7.NTf/$=5sZhpom2pfQq\\xu[>.)x7=}V?'
+local _s98 = 'NEK|ii(O'
+local _s99 = 'F|m@E'
+local _s100 = 'c0j(`rQdMZmNu-@)SAE%3G+0_6o^-TN3.^3Sv:jPF_s/CB0pL`2qlfR\\0#a:PUUBU'
+local _s101 = '.rUI_&sI_lDO45)-o[C-PS,8ybn'
+local _s102 = 'fxwVok9hNB+6CFefUT5%/>?o=G0LY3g>$cA])$>kG{L@kMFp4Y('
+local _s103 = 'H]+3]&gj^2G/q\\^nJO&,z3WeP(MG-457T3u5@4{T^2y838N+BEImnNUg=\\>kWjd7OngZ2DbG22IU\\$S,FvGvdm0S9m0^9r}v4MJ^{1LPA]Ak2B@g\\mBkG#VbZyzQBBP?S@PV\\Q(#]k;]s)xlaKOEzJpukHN;mc<zS<)uh(@[9eg=y)Mgv'
+local _s104 = 'pk)@Kdsr`G%Rwyq;5&o%L,JjfI-q(Kz#IoOs,gpx8:bK7_-n.eP&c&&Tw~:&f76K+B>=F~^h?FfyTeI?@8M2LH4AKj?b{Xei7&(D/lNpRMij\\>v0gw7r|:1jRis~yBG0(*MQbX/gZX'
+local _s105 = 'KP_/d0c9iQbSm$(xTDmoehEc57d355Adzu\\`5sR~S`q((r{iOUk'
+local _s106 = 'P(=[;BPL/2^+*Q,,r3l9^HIsNUDAgW0#U*'
+local _s107 = 'b2FIk9:]?`GNn~i{Np-a0S>Y#V-],}^k\\R]5c'
+local _s108 = '_Q:}~afsS}N7tsq0,Jj44j:xCRMh<M1C#+PiFy/UovDYy5.1eb79;cziNL_alhpw1_@Z%45T@)/TLBK3gE4^>mH=Q7@e6P@<5sCLq&P&,3/c#Uh~9MkvhNVDnNfH\\9s_]Gd6<%x*cK(Z^qa8FA$LDGQ^DZB[y&W{Sdf`W9$oC<1gC=gDC?0~%bV?x6D,]y]X%Hb9h~-aai%OMV<jTbv3q'
+local _s109 = '.|M{faU1qTE]$PG@nSOt5F%2)OR-rYP3:I[p@q%Pq_yM&nR~5^:`y-CEd5*r=71YAlG?[oWIc|vp<mBTL'
+local _s110 = '%CV<\\b~UmR6tWM$](&f0=+:MH\\_,+Vo02]R#,gQ>@giE`NWEW8Z$JhFCgAfZ8]udV3Nop)30+{4#xDBmU+Rm'
+local _s111 = 'Z<=W)m'
+local _s112 = '2&RpBgUd;NR`4fp\\fEee3lMAqEXui.?Q4FG=&N)&)7h\\v_,[%A:f/t2('
+local _s113 = ':UAurorDT-6(YnyIDiIC\\y9bMELiqIhg@B9t],C?Sd(ED<STC<zj,'
+local _s114 = 'b:(j=K_#`ZKkChX.E@Na)/ZH[Sz|aUvXPolt<&=>$HsQ\\pvKmH;;Nc:1f;I,Wy'
+local _s115 = '&s,zCY*utoiN4)Pc1W6SGCupOqm-P+'
+local _s116 = '{;EY7F81tx=jA38$tc>x_9.d\\FeT`SowwAvFIdYHM/;3ueG1/fSK`9#hof~<B@q;.;&NtJRZK92ApHs:UT~ZW3w#tGElSUcu\\n%n@ja]T=Yj{a3M;VmTO$l_-g2L>kH:P=(-n1qVLG<A$antRnf\\1zQJ+d/{;>|)bhOtY`P^o>\\YeE9r>)RsJyk+}>Z(&?Ys4OR8N#kD0bP1hSyq]vDE>sO5q/V~x'
+local _s117 = '%<QA;U\\a0iB1W%z;`z7B/2,Prou,La+On?0,zYVVe^;VqOXAh>o8EaPK7GpMBls_2S|a}<v@yKXvf^`0h?}ql-.cGVM{Z.\\s+J1|^{STR\\*\\opJtLklnUdB;{.[@cVpu_rfuEa;9}e*OjJ13CM]}N0kZNqIr*mG1l{1;Y-slzus3b>WiAeej\\ZK`%<2=+$WkIW<E@&X6:-zzY#T0M^K,yh$$9H~)&Riu/os)5@q}r0`j35nf=)PzO-@o4d11T}s@eUC/Jkhk[h`[ls%w%ngt(mhR5gW%&TZ0&tgJGsua~hJ#6Nue(,VL._k`P1iIh#M[*O?etNC\\P;WXr:pu\\)5o^2[*twN99w>EIw1>t8sr^fzEb:5WJZ4EhafIiy3V-IGFykcY5j%&c4,95)J`]Y3WA4cB9oB8{:.dJrbKM<ztn0b,9ip;-lHd}~ld-jHghEu&(M+j7<&\\UcX)Gr*H+*gPM;|rooIOE,~{#^'
+local _s118 = '&lE#T//UgoJ[5TaILZF#9yM:1|Y*v>T><f^w}FNgL*,;wmC|*0|.UbV-7V8<KJD^vXovO9>pb=R&r^/Hn3jbkJT$tE(&02&VbzCVL3W>dAsz8LFb|1h#1qFVL8TuH}mdrz^t\\+-HzE`8+\\fnDUb~>T(&M^I/gb1C)HiIa52KcOj:>{GQ%MNJ[xs'
+local _s119 = '{H{cNM#+,loX[-tO;Lucev09_wty1*lv\\_SvHd~FpI<>vyA^;Ao1'
+local _s120 = 'pn*b,_>`5;,bZm{o2Q~fC.o2'
+local _s121 = '/*<N@x4,edzS23rW|[g[Yp4I?EFnVGI=HA/n9n?F-;;Bg7j7jQB#cCQR,P})-)_R3$6JI@)o?BcFN/7S)atEpM5,HC}{Is1[Iu/EdD\\`;x^<jdr8rpM4_DDMLf`kg&E:dt~y1;N`|^Zr>Im;wRS1~C8.YNB[Of$_\\;Tj-`7[enx:(8z#JaO>2SL8B4n8s)_:[Nl6T;HWmjId8DNXiA&>/nV#}<$/t^d'
+local _s122 = '%Mpv5DeIsjSI$;X=G;9,DZ{0T+I}lD)$Sa10H|koTg[(S2m1p^K=EB7y`]?BmAI,#FCRM)/]k?ZTspw^SKsD&9h`\\u{HL)4YX,IKI:B32[b[vv`4jGxV{L_97f4^=j@maSP<Ez10IW~x*Ph>T9Fq)MT,_4rpCMVW[@yewZ0`?&MPF@=53=8fD.FC).#te)b1IPj~%udKv[~G;Zv?T^[8|o[cm?Blojnov7\\S?+^;e&8lhE'
+local _s123 = '3@<)E[)*lM2~\\[eD'
+local _s124 = 'K.G~i+$Ls=(pN]$5XX&T`LI/Ne,J@hMFf\\<D$}yzmLxT6xs67}6m~;q=;j%@9^R1*E:<.oF~p(Bc:phUzzX={`A'
+local _s125 = '<LV<~-DUty\\C%j9\\,\\LSB_^>h@=zJF`[*rYcU$wZ8RD]+iziTg&Bn*HRp~+UXB$@/3mcfyF()BOl`8sGJ_7fr*=|2^t39DaTPvE^}kY[xjU%RG:'
+local _s126 = '2J(9+%pxo&j|--+a[ppu48iipZmZ,S0);Ozfnz^q/C/WEP~Ed'
+local _s127 = 'p.x:/;I:R0)OPH8z6Tz,zC8U\\)quO(Lqj3qlIix~G#Dha1uiICt$N2Ng'
+local _s128 = '0JY_aOzszKx~k\\RW[fW7#fAyUOx,5,VA&nai$&6feDn4pilZ(Leq=}5Iu21|e5Mun@.Ah|VTuG@v_=lOWL]M;b+<cH&:t~LMA(st-zLtKl1leMKCAbBF\\hgk&m6dWMPmu$3]>v'
+local _s129 = 'yI(kSwJU~TQcXmtWKMbR1pQSG^-Qi(r\\9`6^]_sc.1Quo&dwD?PB2\\t#{lHdKVJn7.P=qDY?(wv;6*h-):K7uSQY+fCsz(}-}bU3kK+%g7LmuZDdTz=fvnIO)<FBO_Ja>$3463<[obH7PP+Eq_=d,wsYBqie(a|3Q0i<]X@XSM.l%Gc~^b#E$i2]mOnH=XrZL:L&7YpIIdesJyN*$l4Kvk\\`WDlSoXAbh1JPC2{u*`=TT2g@SAQ\\L)~,O~iA%|D_=WWFLd;+fV3,\\~:e+?AGWR_J0WY0WO/@Di4:4ps\\_7qlH,8f^yP'
+local _s130 = '#%_Sd'
+local _s131 = 'Sk$#C(EM|XO\\#iN)c}?B[Yq[[T:h.^GD{D]OS(G|IEF^N#_evYwyV;MOU+GyR-/lG2C13lb=PLhcK/(9g'
+local _s132 = 'mjN=-P]:e9Mn&{H1Y\\`q-3=*d]Yzfkr*A:s|Mt{=ab\\\\?7e^xAEV`,wk$0@sgP.+f=f|^E:'
+local _s133 = 'Wspb+enOZu&IXo}N~JW)]@\\wLwty:lX{k|XdgYS]B?L7lE*%3KT]Bli,(2k|cgI+[-^.\\]hk0mr]jX[se&hr.+fEh#Mt?LGGs*>a,+@Sy>*K[P(X,1+'
+local _s134 = 'r;nf4`/V{ajT(V?}hIrk[l~w/Ii^$WRtP3qL\\/gcsry:_Geh`42X]'
+local _s135 = '.g><T=Sv6v8?0*?P>PcD`GkRZ`1B;u]0$\\kwe0\\5e71>xPfTV7STNnZy7vHTlsP9l_W>{=RjY_[lf7ga=y)]t1@OJ#J<cgd*cQDL<@9||f/TlYPw}_S-$2G^fnVLet4it~y#qnRXmDe`XK{p'
+local _s136 = 'Ue=x^dI{T_/GTYRJ.lX&IsR>D=%:Uw.C);#gv_#qy@sb>1Xh*m?i9ZPYf/%FzYn;er)U`4`lGpXCqW)4/n}tW<6?]FLH?OpynC.o{cYs'
+local _s137 = 'zBo;yi/HGJL=VMstA>~~,;~m|0<4XCK/m{jH?Fp+?u*8i$7cze:Q$0g&.v7.eZ2S[*Op$[)4XRh-C(|G`r];l\\YVF5F.GpJki,B?_=m=f`S[j#N:Zs}\\3vSnRwyYFROvBoX$P6?R^-jNZPof^5dR<~AUgAfV+awSk6F3z(39qF(ux&(B5HmI*\\E-+U8,LT|hkBjhH022C#|zCyGTeD+x*LCbX^5wp<I2oljSF^VrQpH@O/=7bLlP4o5SlxX`|7D^><c<;IE2TOLg#s8HUq<n&yDb85aCj;_]KWKi[RcoQ8P<0h(95*rzvcn<a'
+local _s138 = 'e/8:,i98,uB%k}Md;]lO0$>'
+local _s139 = 'Gp`Ln5<LnFzdTJqp)gYvhr*L2TX~e@ZsN*-]C'
+local _s140 = '=03Qx-XpD;P8rcZ5+cMD`ps}0920y_hMR2E0d~uJsfA>pb9jcI.`cyQ?TsWPc-2IH9QOP{yQ-O8$N,b\\|.KS`k3p:u-ha>GZ_MF_F_)0]e3:(x]xiPwP)\\VkC<dqeC*>+8OL#I#o:h|PtPTt0c=d@AR5o/5onQ$k]ApenmU63Emfi:?+zOCyV`{D%AQ5rrOjw6Pd>~~1xB1)D1xUwLDl4I(d=@U97izE-(L)WIb$QWC+~?%N~C8]ZN]JN8P&yPjTo&h|+Qf,Vr+}yN9x`]L^+aSCVQS{aqBg<24uNj}V7<1e#]oIcDM~s|?2($Xz%}dtL4_FApA.VBkT3kyx:6f,8^olwH^[.cu*A2=C<2KK:gR&2Q5.$I\\)@$~q5-d0=(PrxS=~v[~09Bo0D;SOJCJQF(U1D+q1wYe+K}{D?Px]l4v(V2;8mgyWu,/(&iTCFha'
+local _s141 = 'Bk@PW$6>uP*w,6<shux[l=/65;E8UX9M1|HEWNdnnM<HVb@Kv{uyh.`z\\>vxiY$zZiYzBdzJvGy7F-i\\y^~Fj~%)f)L[9'
+local _s142 = 'M`?:v:+=cIp,&pBv75qwj1zfdt1%UJVS+vs;-Eg=o{pGG-66v12<BCRfQbGZl-3@pB_RCU&Z^Tdlu_ZMF9d6H~Hr]ESufgwMc*kU}2sj0lrJnlXwZ)sEz/PTlmXMv0G)rQnRFQ2-i-np.u_|51[BkPivM4iV)oJcfC#&dc8zgX3a7u(RVy<W8u<7d|2'
+local _s143 = '#g.//h6YP.,[l(WAJ0pe=cDto}yTiYY._J%MyWx:pfooxj5wHRY*J/lA1m@o>L^l>RRT>6%<18C9aG>'
+local _s144 = '9WR=Ao.C[?;cQ>]*<RF,Zpv_oH<$}F:|_##;;lfIuu1`aE?=WtWI4rV|GXme:d]=3t)W\\_=vO%0]Wlqni5tC$ZYV~b.,'
+local _s145 = 'grB~*^n=%k21=@vykRmk^v9'
+local _s146 = 'GViFx6*by|.hkM..m2fmG'
+local _s147 = '4mv*0|ZsOxwmZF^>*;kD[fDI,W/1]Jw8.OE/5W.2VK;@cD4NHSw@5\\n&op0uu%z|$5;~7xjr*O/Ul'
+local _s148 = 'qebN@vVb(sVTrF+KyOZ`~VpR-3-|6t..s'
+local _s149 = 'q-}9/8mFgl_iR=e;su+B#>TAd|`'
+local _s150 = 'Ujvh6&?lWHwfJpMpN^~3??,tpU_UpQcj7\\KjwzeuiU5o)LNWd~;[/4I{coK5InB|uvsx2biLE'
+local _s151 = '30o|oZyDka.&eGh8%i}N7?A&IPBVjyc7b~8ri\\8|wq7k-4TmC&f#j_qKWOJ>[J%M$Cdd%@7dh2`:NAQ9).Jgvu_iQMU-i)B@0@cE~xm-zReBi@isO+2[[Go:PMDi2it@F)yq'
+local _s152 = 'c-L:VGDd:N*:hc3&3i\\mY*yO+%2`PS,0FM^=H.))4(s@X$Z`F>G1?^5[ZAzhvi~e.)~z$Z?_R5uE/sy`=]7<`],?:lx'
+local _s153 = '@66Ga+:R)?9fYNsvrjZMGonK^P-Q3mp8Ft1s>5AS*qD|VcC,yO.&::S?jJwN@$@cImaco7u@JtM~<#Peg?H-=VWpSgY{vNg:sXiOBP1T'
+local _s154 = 'AoFn%r.Rbf}O{i5W=iz/wqTqv<:YN2oa9o@D_WtV)Zt1=Eq:-tuf@nO;Z;o$6S0hY0]rNW1i0Np@C^FvEe267;t=-uHZ4t`F@:H)-#6h77aPU`$TRf#f78dj;IxeMN5*N<%XI$c^#=OS]Kn&ZEQ_&@{5&^K8S1t;@dx$0]RFD2;zWjB{sWnd`P8l#LQUez.d\\0KTt{2Dzbwino))`h5v<b2|#gkBk0,C@o61C776X#\\^i<f4(mBO0vGA8i-Oxu'
+local _s155 = 'QClzhipnSa'
+local _s156 = 'tq<V_#D,61=YbN&q>)Q\\y#@Bw}YgX\\99|.%9XWHav0cWgm07fGsN}b<1a/QBz=L4xirV]_'
+local _s157 = 'AgCs<+0,?h}BRo'
+local _s158 = '~1_6iy6Kk_Ln41{c8r8~j0j_G&8Qe({LW|xsr,#YaVP;D:tJe.F~#j]}^n#0R(aW2Sy3CUu}hx9saH}KeNd.>Cx.l-XF);UKlZ>SfN.K4WS?qljnk]*cs/e8vyug];Q[jOS|mP0]}lM:LL}<4Oa.vHG'
+local _s159 = 'HSLGIaZJCD;rfZbY7cAGFk@m@@:n0u?5@o1'
+local _s160 = '4K14#J1g?,]V#Lb,FUNg_o'
+local _s161 = '2_4}gYq;@R>(Vw.?'
+local _s162 = 'oc+[0izQ\\to*'
+local _s163 = ';zAihwSZkQac?(6C>+tD><e=Ve2rVf*$OY4Wc8CjdVD(&Jsh`N3urF/1vL[Z+{uF%XAaz^6;`Mjyc@qo.7c63qQ6L`K@.[cgRGiyHHn\\ohu^\\2Z++9{k1dywhe]sC\\_6dUuZ$@)Ek3Ln:zTU=v(EW^;krj?KV?{#K6}(t)5-eb9IZqAL;Jzd0Ma%|xI&*KsHla}2.Np7-8c*[d7}23LAtpC`#ER+g&KD.~gA)3&h,2ILOH<Twj6r>m'
+local _s164 = 'OgtKe_UZ|1^;%N#`WRTRB^[O8or.DqX1j7no:XQzYg;fF5FdSp06r;H?|5>xS28`)Lo:p^e/p:{U5rPM|,V{~<9^?61F(=G;=7IcIH26A.JPoP=A`[zv2=lP:aHs\\0&3zq3Aeb$TVj3[c)mi+3$gIDA^w-F@XMh.jjQYBqqI?`@h/yw|K]E5UfVxn}q,rJ:L/vqI(\\2;#pT8/J'
+local _s165 = 'Ha,()F5sm0x``*[q>3^`@3XK5'
+local _s166 = 'P>Ofh.#(J)*{d>7fF(}v;o#\\;$E'
+local _s167 = '?lg4k+Or=CpK-k&.4(We\\LFVOw.W.a\\DQn~#lOYzX-V_[8C2^T_O`rf(S1o=a+rb$vbI>}b=n@W|zWVLfM:{'
+local _s168 = 'KlmPS>9gsHK[rJdi4%]8t]JWF3f6`0n\\EqIn-4/*m56]2]nC9AydWlCeF8X|5bF<v;%.,g3)@{<D9,feup'
+local _s169 = 'EE\\bA&aU]Jce?L/<$Xt)DEZ|U:f7'
+local _s170 = '9:9C0'
+local _s171 = '::S`1(*44ialRo;=uZ;Q+%LCF1chf(%/7RB<?M7BZS)soX`LR%REpk_Iam0)u?.r?Pu*y`pO5hW`W_k;LYJv}4$&AOS.96x^r-tq\\e`|NpAS:|^RdCZWv*Exo[^?u0+3Ns7?-eu,x~\\FH`bNSv/uRL1-yoT'
+local _s172 = 'bmvmSU%&9b<s)='
+local _s173 = ':`7AF{u7aS?\\*E6\\l'
+local _s174 = ':%tbf099^8R2f*=`W<}wl0q9|T@E?P/~ymnUkaPLX$tauCdaBIwHQa,?#%c3e#ViI[,&7+hHIv[[FS6%Blv:CmnN:@w)]F*mi>p'
+local _s175 = ',MmFfF8sW}n}sQ&rNec0A#M,|Kb]tfl$##5<;RdG^w(>fYUF6,)i>f(t'
+local _s176 = '0E<b2#A1f?{<O>lJFBBz&d]\\lR+_){pz(u,/QUzDc6o&ovK.dsw7H^=%>('
+local _s177 = '.^C.M&~<k'
+local _s178 = 'mvU..)ZqC)k75{kG)ZK9Cgm9+qQ8$.(aJ|+l::a~C`u|_B^|~|RFpe>b/kho?=:;THs<6^bhGh2qWW3EimiHO=2&ONa*(y.@uz#Gz`t9%Gt7cGvD{,?T|py.frtqv-i_+MVzA0)FV.0X=q+^p&4GazV5PS(xLfs&)EAdp}~4k9.QM]Zy%+7~/nxCMIkhSP6$3,T(33~)i^{HzVV24@,+*JWLB'
+local _s179 = 'R1b=B_Mv,s<e2AShYmN<_]%RpdV+|iBBfGgV%eo<}i<4\\c*]uY>kpQBrVuDb4`*MxP/Hy|)uBtdFU<?PfHQ@CSNLgM'
+local _s180 = 'sX23<F;U6d(%oTjK[\\C~(RC@80ry&KU~Ms&e*MX#U*tsI%28+*W;tzDH,1WY|GqE'
+local _s181 = '[R^-+/+m+m#/Ti5aF6z'
+local _s182 = '`9%C4n*YJS$)bPZ@Zg#\\YS;QkKW6|XA;zeK\\7Xcd-#Kfa}*O8V(oyV53QfOh2'
+local _s183 = ':<VmZ5&QR[;3Tio1:EDg9]owq0;0jH*hew?V@mfers]JY@src8YTu`#cl:y.[@R_V^jER2i^8Y@g,]c1SE8X&z'
+local _s184 = 'L[3s0-.V2&n7kjyno'
+local _s185 = 'jM[nWIj+w~A76@.k`+:hP$q/8r0%oR@d;h6MLRq3Pw*|#3tNBm3G&YVuMu@nf.P+teKedtJ~DW6)29$pmKCR2cT{+}|apKv)A^O0SHqfRA/]?js=g/H/d:%D;eI[3E)pajo*z(6s,*VAI`Ic8`:s9?B/=#1=;sZH^DKA]5.sYXbE>YG#azQT)oXDmakF:Lz0d=@7b}X4IP<b&[$/9U4D$c~+pZQn}L`w?gMq\\9KpXR<H=TQxPaEr_p-m3MJ@w/}_#SRF,<@APkXjV5DhS}({19BSa~@m{-JV@?{7PP5Wua6f>O:0{:Cev/ua4n-'
+local _s186 = '?R@rx)oFw2?{pZIBdu*x,T_~I1q/B*?+s/w8zxJh#;_|8=jLfX&>9]F||cME:3P]m[EhLtWrix`;PrJ8f8=*Kp?M9YX|F<IBTe,18zam+'
+local _s187 = 'GlfGHSBsH(;9NWn;uWR^4Ur1(dl:_Dkvymr9k9DAo/G_d)k{3gG~^wqw)'
+local _s188 = 'YeC|4qP|uO8{F$J3&A*5j_yFPa_((aj;:-nnj'
+local _s189 = 'C//188cqUW]i:~v8>[r/;)k*'
+local _s190 = 'n=BtQ.4VaP_fVv:+fpFxC2?Tj2,Nw2jF/\\+M9r;>K7g[w1xD/ScV;(9$]p-\\<ZAjW<b5MpOLDl_pn1+D/{<&TTx4@CP73:Y|b[,\\Nu>SC:0NggJ)ScG:R?lK.~_DZ=pObGo-7]XR/fL[aO59U{)xZz6g@ua(vnYU:;{$vI7n%aaB\\r2^'
+local _s191 = 'U63Ln.moTz<JXUE[J;g&JB{M^-f@DTC<Av^D2#)g^z+K,g7jqD,1e-FULkp7-z=:F9Xk]XC,B`|+tYhp*LbiZ8:OAEan*{G8qwrtKtqIA~G\\[ZbO%/PX,}VM~k.}swUJ$Yl-n^dAB0GRzq+%E_/3o>9RGAi,y;9S?t>,c7-.l,pM:^'
+local _s192 = '1Rv*rG~UAlKYB.zQGoGjxo5_Q-GC^^?W1F|h$9n:hFU_NXL9|+t{8BduI*X,jHh48%?`^N/:]*ZxYj)+kw;/I[4p\\MN[M\\q;?_*v#o,(*PiRy3z:>d$mjU=VnBj{kWpFVw1]vG0:@z%5U18Q_QDLZ3krbqDK}Q&*HImz64Sv|ACGClDucdQiZfhj6LlNijORq/L'
+local _s193 = '|S#7pkq[I0XesB=+ZBxFb=V:p5&(3VX{qdaq?{o|BarCC^Tf?-ZroJ<3/[;Z~)l[>2fzE/~VxQR}IHV~~L_Hg4U+'
+local _s194 = '0RH&$hA^rMDYi?~,X8jjsYLwDFa[Bi)V0mE%48}udc>RIfqt_Q?MKxZoYY`v+`x/o>%2Pi_zIDl{2w|J8m9*|@K@2K<a/@~CVXoOkxM@8mZ~G9efmPPW1/zKsm&2&olxhOD5/N9_,Nj@<`3-kY@qn-P,a$FF%sGw#aNopGj.;>}HRD5h$Ju;M3IqKkdE=u29N>&xAfAmHRP.9pN~xc025__}g_BUjP=,$Q3Z:]ZbIQ4#GSy%v}<>b6^>KuycFt(ZIXV`D>Ew?QvQn1T;'
+local _s195 = 'FzZneLX-V8g;I1:n5IW}@,Id/VFSbP2ITtXXy7`'
+local _s196 = 'v1eH)lwu/jx?JFw|q29?K#6Z9GJG9AOv'
+local _s197 = '6+36nEtyOOX0s%_^;#873Qn\\c=H0|A)o25}T'
+local _s198 = 'KG{m8xPEbapY6'
+local _s199 = 'SiZ\\xUfvo,J9dXH;jVvC^w56hVwX}JT<MT3O9;U$imjC8PMBI,nM9Y1C`]?:Xl32lD\\PTtp8eLRouo3?y>AnhKciNBANQB59n\\dZqQ9%A:$6revl5-VBD+usR@nz0Z$1wVpM\\%c9/:+v0O{IH>7o{qi70v%buQ@X@gLiZBbW0<@]LT,YR`IsPm@GxnpL9e>1cAM)u-Zijatp20;/>sw]9v-d-ex#s.Q]Ac#I'
+local _s200 = 'Z#ju51>L$y72TOdyVGb=Mmh+`&Hw(8&vQA>q_6,]9_B`\\Bn\\27L6PDg$d$EU-);d$6*E+?3/5B#yDCYHpN56xi#8TLbrk96rr6glbpsw8,Cg+1k#shA{$NdOXl~Q/hdK'
+local _s201 = '~e~0q6GjS$X>[LpL7a-dcR7-'
+local _s202 = '-)5nK\\;@Oa)_U^)n|fkc\\]|FPZ5j}~*onkM/72%C=hqeaNdA5duGl{^`1y<Q4XOg;_Qnf%TPU;6}9k-u5f04KR=pPY'
+local _s203 = 'YYp(EWW{6nk'
+local _s204 = '%~89^*I.DsGDvM^a#F(u<_x<JE>)Bp4tI.L8SH0(>e^2+1c{]bA9)u,TnQG2Y;wGE$4pYPweZ?-lpq=:ZhVQ4gLu1{%Q</?_;rc\\p]`75LcvXPM/UD%Pu?g#PW$i@\\F|MO]@F0RGGY(UDFB\\MOm>I[{C[_Y&_i}w?y[tO>zDn9S/>T0oOt3|ww#`p`6[o~]:Oa*_/}saC:cR[eEY^qG;v):{/lM;L]|k4U]w?^olXETOH4{i9/Aa:1w)Q[?:[euBe%ERlo3tOk`z+I;7mf2dV/[KH/#9`0EaTr=j76GF#Mz2VJKK+9X>x^]yXUFNtdi\\[4rnrxoj+|X6W11P/E/J2}:hTjsh8sC8]^Q,J=tg\\es4^A,-]tDNO.TRo(vvZnu?VUm?JpHTO-v|'
+local _s205 = '34@Dy}0jV.|2\\@BhB?5D@e)CP^s#izbyfZ(_x.zjxoU\\TQ8&.4fdua+\\SB6Uq5^Q'
+local _s206 = '5GQf\\)4;;HtR[X{]oP'
+local _s207 = '^Orz,+mP:If;JGG)4w9|T,p\\@E^P8u%|<BZm;)3S5[e;'
+local _s208 = '`9|Jdl^r\\SQ(KbBdm@*>?2NnmrmjxN'
+local _s209 = 'Z,L'
+local _s210 = ']Qk2ZV<T:[@/`EMUib<8l`-F2A)~~ZBFiX)q?Zx?KNqK'
+local _s211 = ')\\,^&V_#-tk'
+local _s212 = 'skjHg'
+local _s213 = '{^,8n&K+N`j.;Q6MMl~p}HO[S]r{VntEX&<~\\4WF0w_k59wbM&{Vbc(P}WXaKaU4IV,4L+~PaHiI~X@<V-CF$nV-:d#M@?0d9KWEs,VqciQ@j9*n=RrpO-E))^7#3KAeD-(9%p8OBGdiBIe@J)YA9[_p'
+local _s214 = 'xZF9Q\\9g{/chE#$>bM@fF9:)o9&l37/U)_J_egJy*y:=I03#DGEsb(>(:tKw(A=Hi|gXdyMv3B[#}j+$@1/xy.~l/LW#;o_d|j{7GMS%.bs4l5/:h7~gh3eY+Vo/^|B^^ulFAR>DlDm&XeS]:'
+local _s215 = '5CDcZ:co'
+local _s216 = '7=@$dm)ot+Lj/W+47M?Q)O:W(a8N9Vc`WFc^q>d|EBCw#|GcWi?F}v1cJqN*A+8XBga/*GZL9|,P_I2GR^2}Z3mUTpBNk_@dZbclpAL^Vplk2OVs+u_4Rfw|bJ;`5gnP|CWvW\\#G_:bd$)JVLAUeFfbA&pu;Xr4fw*-d5lK470Kt1t%zc,37}9S@`BqB2`O'
+local _s217 = '#IWMgg(yN(K0ch4+QVM%j)`v:>'
+local _s218 = 'e{3yV80m=\\Nb|Yh9(LAap#lWOFHWT#pA?wh3)Gk_#f#PV:@Lc_m+?HfYK,pK+yD{]yMQwvelnj@3ae(KW2_89hyUMA9^b6PqkBZT{oMZU_+M8d~iKIZ03/]c$bbmKM2B1).vw(e&ZGn.Ag'
+local _s219 = 'A$7K*oL^/O4=o:OZr8HXCW+<=tx]^pabh3xenf$,3SS#Lw6JK{UE}HKzEI<~/tQ,^lZ:j35WPs:FZ97C>Zm+)k.a%l+^A'
+local _s220 = '^X:UhqTyklKqVop2yHSINb)wCiOSfg-78|<.qQzEUur;sSQ]5F3(#3Onn^q9[0.7[aaKK(7s=V.,sq6c3+q|/+N(X<\\dczQZN.z5URr~Gl88rcmCW[Ew?6U90kyU#s;12kd;c_kmDN,IBpqFGQr:uH?ZO4n{S>V~O(c5v30A+1&4DUy;Fp$IZXWW+'
+local _s221 = 'Pi;,b[6k6P&V*b)]w,6U8P'
+local _s222 = 'VK#/XQ9L$+eV\\<~XcPkY4k4H:&0o)y>\\/?q+&}:{+AC<OL1k'
+local _s223 = '_L8H70-R{n[R.auU6\\6'
+local _s224 = '+D/3FC]{_l-A;4_d?UWT=BrU:C|}xu|;(hc)*qXxtvU4L4?tp9_}[;LMg,Vngp}KQ;FAsY-$t{B}\\%?,a%F6\\+pDo#<4Z>2(%P|+*9VD^)LHw#<L?&6}C'
+local _s225 = 'K|t>@+EgjNr]TAC9>xxmo8'
+local _s226 = 'gschW@e|@S9m:CD^RS\\a_HgsnM$A~Zd]Tm7Vr}6/Mrd4/EU&kqF/jyO\\/88\\}ON02iP:\\bK@w3P8,Z+Slz>9}lF^h2f|a+#:,oXE0m}=J6Fpr<t%Wz[.xq19k71p&3'
+local _s227 = '.5uP|AuPENGAgQUbIx)3]1m[$gld[xz1baM#yy\\Fki3bg@<l-6b[S}?u4gpSV7c@FoqN'
+local _s228 = '9\\Yzx*SiAa[+dv'
+local _s229 = '3OqKz`|RfIR;w/K30d:/9]4bqc78<p<6Ghb5u[W6Pxi8&2Vwu3J2^7ll<{2;pOq$u8r$t,hOeskM}*BW_z58\\s}oT0-BB)7NR4|mZ@Dk%3FK|m(TYz-.>2H+)bgrbhW{Z~LB~.gLKu)Gyr3R;S{^WcU\\q]urbNprwi#me1W5qG`l#b>F&NN>B5o#{z&Q7f8ZPX>7P,2<TOJol64Vv@.BH;65rV?g\\&q7Fg3Z=/Up-3{P)<XHoN9mq;of4%<>bu@;NKtkJSB+fjPYy@JGWO8w:p7R)$q55v,^K^pOfX]YJ/7[CIEo?O`Tz_QOCgHCa]JR}Ee-],qvFOR7'
+local _s230 = '.j:dbE5QZgnq;HvX<~9J=r9MyMmgp0)HkmrBf#?Q?$a`SR\\K@kE;^LT;)_TKM|/0^ZC:zdB)7{dOO&Vyq5,*:f^#P5Pf4R`EQN*u<B~-1Gfh_3Ue6YeD<6K:xIaP/=RZUM='
+local _s231 = '&|7I'
+local _s232 = 'M<#(Rrc@0Q>gI|+Rv_<LBiXwIq%`fCf9$1fq3BY]y$1imi<]-8%7KTUkd5fjza=#'
+local _s233 = 'w*bBqb+>{bP99ieMO(8Y]C/('
+local _s234 = 'M;m}=A^dSu^)W\\yM`7sWg+h3Cim83*OV^HzVS@MEQd)PKH`skF^5>_rW7t%;^B%Vdy,NHJDk=L#F?v8e.lev}/^){+ig67Kea*CQ{Pb:t1xTW3uXgv3NR3mg'
+local _s235 = 'b#3*-w7'
+local _s236 = '1uQxC5[MJ~+G'
+local _s237 = ']3r{l=`k#>:u*3-Xsr$7W90F<H>&UF3H/h4u9W9~T-)`dfAZd6Cid@4Hmh+WE0.d^z^:{>_TLQFxO.UfQR#Zw,^F@DnibY60G|=gSh#973*]FP)T&;}*?ke.aWKMuqq%).-HTS:Frc(^vF2IF+-ZK0Q+0VlR3k+a}k(GuH[,APq{CF-tC*l)]x2i<RH|kA'
+local _s238 = 'igjD`)E2cD^b|plqn2=$hd5j|ll9-88P2IBH^N1A}.fIM#`@gBXra3'
+local _s239 = '6|jZ&X$E~nl8[~z,x9u$}DVS6W,{Zybt8bfH,TJ7UJRq;+v>Q7;+ZfjGwIY-RGi;Er4^y+Z[I%~qD*E94%9G<a5$O8A[0VWM[,2ZSi|%>1rg%{H{6%x&Re)ys4#X\\~WJ;}{Fi_u+5vx=gF{^.91UZH?[Dg~`h[(GoH3rr0qk6*A-`#^K0euXyS^?^x<Qe5?iXjgjGOl8gf{,@9x$$Dt29]KU0/atl$k#YcR{Q_`j(-yFAq#HXtHqi$Kb@694N_AKAu3fdwJYC$O~vg229K~6@XPb9:)z6H+jMzBH[r^\\]gy5RSkG_YHFu~PiQCV,2D7p{]rnDDk6Jr4SG*lny2z,|m%o}e}|r2m]\\uFW\\Z/<O[Db34%wX(R8\\<Wnl;Xu\\~9odkN2iVU^}Gw5Re^ROqib)%FKG]Zr]U[{`w+MDY;`6*Z~qvIU%p.l]yr~k6bV^N)>UQAZh\\6ug(nu=0bf3syyF;U;^kYmQk#l1|KTz2tG51YE~KFPKVNgf`OPw%h'
+local _s240 = 'CT(ub0(N6*nE48Q*>2[O~3BaW=zd>pUXcLh8?U[&zSP:r|+*v=/,L~&C=fEt+07XL8|iocroV<gLKJaUN)eQf'
+local _s241 = 'b%D$iacfRP)oJ:sWo4scsxg:<5`qQ3-R+dxX4l==$LQj1WG`t|Gpc|G8U}W8r~A-l\\[6B_Xz/1Rd:`4hUBtQ1IKVnS@P;c^)(GT~B^:x=+w,o_F?Lyb?p/DSUhQBW}a:amKucitBVn;h)AMkuniHF`uzXI^,qqrUkDet7:SkS)BB@[1Yii)>2z|*\\?o%LQI~:Q_IF+>wI`X4ND$04K=<,xm@Tdqttl_rSbd[H`2A/.3'
+local _s242 = 'b:XNr[s`T0n=rd+4q>pkP#s]@(AO#7J$&i'
+local _s243 = 'P0rNs*ktPF$s|IYVX}#6.:q#J&WpYh'
+local _s244 = 'MIAZ)TvbI'
+local _s245 = '6Fpl9B-`x|jd}ylLF$0-7jk|kMl[t,ihf^.euU[Z7Mf1l,L8,;wmo#7k]Um3kV16O]Wy$5-L;D}qa@t(?Gl@-`r:%BRC|9q2,&TWN,;9wrRH<X=]i|B-}<CGg7j_K%(u=<HjQEjfsCmvtZF3(>/~]Lj125rE.,v~DtgSm8Oys$f'
+local _s246 = 'M`(UH|gLc`FK^0-:9Yuz0CRctW|Sj=L1'
+local _s247 = 'n3tmG-Pm~HsQIv_}52?yn;P#&IlKh:|0uT^T3BJjG?8$r)iq(\\A%|-Ohw^uzU(Kg$&D,ZZlsL)JcOyD@qAPPSekrj2a6,KG8]}~J(#LbU`a@Ro>e=lg?y/u?}AK(=O%GqcWs[i9B<~jT~&czf.iC&e#IrYFqc8gDIVtc3AMm<RE0hGj>qLv`zKf*>f2(+37/Eup>_@Tg=R/0G<UN7dM+4>&SxEScIR`,q<ngBDSKHNn^hc6s^>CC>/&~X,AZzb_.Fh~?f6f?'
+local _s248 = '+X)PW8]yydzHUU6NeL?N)~_=0R19~BUB45)O{NXaOu^gyrL@u3K;/.fT?JCvtZ_3QBI5.&~WR@erH.6qQaOlkL-8ytL(]sbJ1qrxTexe3wPMjE:-Z`#?/y*</\\)Kl70dDPb#-3hYfAq1O.v^fF,.%XbU,mIzV~T\\l^tbx&ILr2j.wsc\\qHQUlM.NfE]y>/H\\X-s=p<;s32J$*t3jzq99dF)W;Fce:-yh0X'
+local _s249 = '*@6'
+local _s250 = '}z]+?03vy&Aub9|1BVl:<2DTDv_oNb.}K\\WQ;k@M/\\l0pbMUy]1pp92Ll\\I.>={],6GDkhB0N?W(n'
+local _s251 = '&3c#m69]|-nU)u]Rhd}m.8aG$}obcGWN*|qZEyY-f@e]st^i):P^}g?{R?Yo{HX/;^4WxWt|F#F0nk}znN}b*bnvQ'
+local _s252 = 'A6t\\rSC)L:>R)5GL`W$URYo81j}IP5F>Sap9IueQ\\VJs%jq$tZ3rtIh'
+local _s253 = 'J#[=}unZI*pgp><u230m+pF=3:m1XZ_UA1X|/JlfbpR^W.p<c?v.k+7)#h|ot5t?w_6J/zx+1S[)ZM8cqRA*~s2O).t>+Q(5%XINRm4;ozY@hJ<{vFBQY4X)0TP]`O9O,s/Y?*f/r>2&XxV%nYdi1U7Hp~+%iYl8y,eX^$L1oFbOyVj#+]B]JMrF-.|{-]/N)?qLB|<5@?uM2<^ydQc7k&,iVo#FT7AdqQqUMLmS{L~*2V:tldhpNul^jaGrS97I[UEgheII?I@V?.np9gxep}$Y5{AnAIh{CsG5'
+local _s254 = 'd+,gOInd/GW%E?5.pu^qkmKv]ZWn#%WldU{trwEzbXQ;$nNsq/4lTN`.4|$:&F(gy~~FBkVbT-2~ooaW;ZYHR\\d*[mpAL_-=)9fOk6tZ@^ky=aAt:6+u?<m2h<q<R>&;c3$xAg-saptuIa73T_1l@I}z)52MJ/&n,1w;KeU$D&/%7qY>0aDY<0[hB{fbeO6>xqr>S>M=1bxgln+ovN8TwG'
+local _s255 = '(/)g6kG-v0FF8wNfG+>>p<F<B7ki^X,BZC^A=Rt|h<v{\\nj}@\\|@:E/]^P7.7uA.Oq:,bix+[BS_Jj.IC0W8HSWeXB}$q@6EQ|(^<@4a/M5hjH~fwDsI{2Hh[/|s]HNMN\\0bb4[N`9~F{w2Ko4-C+LJ&p+=Wyihim,|AMdq`\\@DE6yeo)1[E~HVGu7k;:zud%=Y0V@8*4UM@9w\\cBi&|m_r>|E'
+local _s256 = 'VmZixTmABEgp~O9z<l[c9.>hOz\\g)`{6%j;.$^f9hN&,if[zg$J8A{]}lTvUw`g*-c2la^Pb#@SZR)d.zCeceL-:ZN9i52UzFU.^q[t$ol2l31LmZ`<#Js$`J-K36DONs?UpGK.6tNDoEv,Ub0`y}'
+local _s257 = '?4h84Z:5|_*Dz>y?.}_G{f`UjX3dZa1i9+R07B{BJH5^X48Rg#(N%$\\Z,H~|a|?P|;M^`q]O)p{NlO(T^smDkE(9xIgn?a/`K~`-=<#GBs*]@0~7W}N}sf6G1PGjI}0R*1l^pSK|frR9D87s%RbzIj>QU1*1IBc,73dShl(j9s+YS%fn2:FRJ|}4r~$9uUUN0ylS0[x_,~>X~EO}HLq_a.j)jGs#U|rHmv?hi}WsE|Qst:E\\nq19T`5j16Lzgl:7464QpPGk2f<VPP{mHz,:C3)l.7S%IQRd5ENKA_2:IKt<v]J*Z@boC)dJ0/u&<*o?w'
+local _s258 = '-nci=*p($4aI/v3uuJ5f30iyh2s%#/vj6m-DOPn#jS:95\\;#.`^a{%__d}^ovQIm]?n6ccDzHFod$\\{Q<hx7Az\\KOVbi~a3eg<.J)zVy'
+local _s259 = '85=|}LiFeJG5W*74po]+CVG$I$JBi}jbYbJX5aZx]+GzHb<PaCvkriwm[({y:LIRnShriPJ(*&|%v[\\1],1MDx#iP^{FwgPnjh&,P9Pm]d?>B@m]uOjp8Uo1=}'
+local _s260 = '/q?tnpGqsmiV0\\8GLko>O0\\F7lb_MSl9j'
+local _s261 = 'RQai2,,hs_JirjgLtxjl^bQ>*mQ)yNK%wz4iz%1^pRBvh+|^t}3@c6p,9M5|t*PPnBMMnoJFId4F3GVy3upaG}$4S-RlkD2R[hV)v]|(XJ-V^._FWRj[>N==$E?H^F3+5|#t;xrHphhf5xC{MNv&3_OQMA`0+\\q\\m]#ZbjGF_D5-ERC,?Z2HC[~9+H}f__)Q()?D$@d<}~-rQmBicVt(qD_:kpGo=Itb&W1*VZ4;rjMxB3xLrI/'
+local _s262 = 'Eo_n<L8UQ}r_}je#KeXop>WJ9)1^8-T?+Pq_6^LIN]@opH{&R4O0zqGi'
+local _s263 = 'O3o8FS>~6s`^rF2]P<>lCY^s|KMxT}w8VP'
+local _s264 = '1LYP3tB}$J-pfq0&1`sq6OHAkgw9mJ9zD/\\62oPz+ag56VdfktC~bt5IP1+Z3Tm`u`2?_^~_F0P(wTo/v+.m'
+local _s265 = 'rABMyd99q-tfm-y$'
+local _s266 = 'bogl%RT{~)9.Ydmvha-m+O2r]<<PYG_3ugrEg]eh<}x*TbL{#kPO.NxSO=3c+oldGRs5Wmx`aC#RDOBS^7>x3-CPNPwCp/&N49}IlJw>RD2,0{$ITX:VP89Y+tk$T9\\)~rG185dWpY{:gHmtwF?ZNAOv$vTZGgE;WT$F(nqw4M591k\\=S<9ti6J}+d@U0@=PWA=}/'
+local _s267 = 'TK#U<]_>tkthDvv$7n>/U*k.it#=gKGsrkr^phh?~q;'
+local _s268 = 'xleR.g+CW2P6JrmcuY4yTG_@&E*G}k#4g`vO:S{;J{Kqs~-1.3'
+local _s269 = ':,~m:.L__qj.A(R|C]4EBs$Dzi`q)9T^SqxUg~K#lvka5RbKD28egO;5Nhk4q6c|~i`|l.7gekdygq}%<UVKxL[>)'
+local _s270 = 'u,\\a1f'
+local _s271 = 'Me+-AgUlLwQTHZ1DJD=4.#MTeo=1&?X8u3FQgCg?M<KrJ+Bz9{:o;c2z.\\2jhMK~yj&BydJO-N5up>7QQJdKYh@#/Wk2fnHxma4R4,)DDqAABQ=JPMNI6y4vJ(+_{jz$]]fdVN/5NGSI7dIMHO(^;RHFq{HdS=0Cj#*K2)jk>qcW[^'
+local _s272 = '2HVr{)KX*l/23[agL4@*qRI7FZ^q=_8Z(nS^50Ew^$/X9BbP:/SIP^]j-~aZX.W}o,bvn>M?@t+6CV'
+local _s273 = '1=H6T;bhDL)?jiD[A@X0pgw?$B$_'
+local _s274 = 'QKu`=6<nr<P{pW5vuLeZrNI8z>9OW+yWaJbwk+j4l*)[<hL5;~m_O|y7h8{29VtXI#q2l#?Qix)4iJzYG5Vh<mC<\\erKLP$a`Yeh|Sw3G-v)'
+local _s275 = 'VKBh8>lybmoi_0T5cC3a$*|TV]?o_xLnM9swPb-.~$Bj07GLiNqoT&Dz;`=`u6?I?k)H=I6QH|xI{LeWZ-Y;p[e'
+local _s276 = '(>f=fr:}aezD>rEW7QUMn2I[5q*&depU=i8C\\eTzopVO05fV=eB],%yPnp&jmLh:_bDqf_$9B`3=zkFq'
+local _s277 = '^@{i3f1pieE0Wn{d]5*JO7NS29(U_JMk(]50aM$fh@{\\%S'
+local _s278 = 'T^Bj_uG~-~X7@8BwvHT]C5NneFL9n?t/Rc[iFGv(zuz8?a;:^}A*qi<`~`FbVQIt-D|6]~-PKbi5n#1?%0Vcz9Y+|_T4tdEv.YG/6-v?D0Aa*S}X-/SdLD2t;}'
+local _s279 = '{1ZPQ2&\\O2Eo8Zrl^O6@7A>27^r3Ki4z{RP;&RkZEZl,<1Xn10_e]e\\q?gc%5Otd*A1u#4?u2[?^SDol&0%V%$cqaw9d88xjav73]-MO/tdnX$D(l@|B?0#[n>$vyxQ1,Zng&;RuKTt=9[d6tA#)wutadw)O/(IGL\\j_At36NbnRHeTI3[DE*Zh_{`<V=~~u/5VzJnfNWb]}vR3Dgam$v7a8Ocxf-<oBfG`?n|fu{/Z[:[[fzB/jRNu@IEK2b5MWFw|**2*CFr/6]JlBn{/B}0nU}rKPol`UC>#}GnVXDN'
+local _s280 = ';D3\\dE,z=w]UB8Z2)T|z2S~@`-`:==]7eR$/_XDo`,-Y#5D4kYUGA73k[XkRpY3[Hba=%NQG6?Y$+rlIs1&oD>`%fc_z_NU,O[)pfznr#k-;)uCe'
+local _s281 = 'Xz.ifO0}w8LHO:86\\Ua5g(#g6[TqD{tkJ,PM*j/w7nmmK;+%J\\<+~:6eA%rtQE}eDW>'
+local _s282 = '|%\\<s1#lL'
+local _s283 = '?7qFQa1+,1-HJ*$82qUT#T@Y68^inRCQd\\H>@S`19$SaBzED0/oH+^P{#H?7vCy:qMr%'
+local _s284 = '@7I@6$naE.;8ZoHAl`p4|]75~QseWCY{y/Wqnze&SyKKb/70)%@3A|-*sM`eIl43r8\\u~Kj1:V}cwo+b2~u\\)i}S^_=SoHM`#vaYI|c)(p%,0{=VMIcFigvlJ2>+NWhP/RRW-RGnPI>D*lgn@Ht[WJot:eX^BW8]3Uy:ibL1m1+z9.gT;fdkUbuG~iD3`w?CahT^7R~_KS/1[[QQR6(HRE4@@N&5fM`mDoDMsxt@]*xyNK^TTs6?g{dPo%.r<JC1HD4:K'
+local _s285 = '`+.knyR_>l~3``>Y1//g5{Q`,^j2V#H}^N~ZeR^o@SVWRwKn-UD&v>XL8>4|b`@v>Qu?w,Bn>a1p#KB,seu-jg\\Y-h]g&</-QCf2O&t?$_,GP,q_Ee8{)$-s`o1s|&EzZsY0s>^KE_#Db/\\T;;KKQVt7~ij.f|eABo[L6Om0g08mQsxaCn,]Pyhpc^&wb[/{8^$&LXPm(l1A|Pp3>i>3xyJd{I;9??c~Cvh;*JVlZt]DKWt6(h~\\zbWu*I0/F'
+local _s286 = '{Nuo5AoC_P~e$FsY[K5MZgi7QOU,8lcw1B_T1$&[J:O~Yp%ivp7%Vc`Aiof//GZ}AVQ3~X]g#-/NJq0p?.XwkpXGL2QCr~YWNL`XDIBe;C|4]~?n6Idg-|HCc983Fcc4&DNpdhN?F9c*d[EpZ|Ssi'
+local _s287 = 'UZ`~mTs.TdLz-Y2wS5E2xeFW,L::A0[?Yu3@c)49Vx[X,I:%_2f`8{,B[cYg]/V3zd28cOUYm*S-COI(gG&,Vu=hjiW'
+local _s288 = 'E/rIJDpRut2p/bO)GS|][[^}tDDMri4CT4FvFt?~5F0W;dd[T7lAPfFx3C?v;7?kN+eT@v/73H.*}h\\c@=*t[1EA-VS[J&3k8pjQE5n[oI|\\dmes}0v=kA1XXPrQpv\\Ioz5fpbuE$hA1Q2R)?HWg_dYD,$}8Lb5l%f5KB8Mb-)[t53goL:wWV3&uOID9s9FG\\?X?B>\\jz{K[YA09RnCa3at5+SA~gLx|Z,a0;lTJG\\-+YQo]F?E)p^<:PV(94}H{wqO9_u3-2&iAX-FgZ&<2;u/|MY<K?W}e`vZa7ic.$Uzx_9S8PcTs%'
+local _s289 = 'V.w{yr=2QleT8UNBt1}YF0\\[Tc>JKsHg]KKChQoR$Fe>@~B[i^:&MlWaYg>)19vtINe#'
+local _s290 = ')}$lc(-Kv(C8<6j00W%nI%+n-9nexBJB_61|$u8+yl0gO7<P[Gs{aM[n6<=MWt|`DUM~K9wFUhK.Y>RynhdEG7</Ui_bOV(Bum=PPue&wS%.xg$^\\^mp&ArS_m7<ARP.|&YN>=7K)|DBs#6S5t`/=z6|TPzZbSvCo;9B<X)/6},u*t6%MjDD,Hl<OW(fySZBS{f['
+local _s291 = '6r7Y@a\\F)3HxQj|Zm?#>Vs-oZfin;c3,rs<4\\,bK7.{Sj>K1/SUee_c'
+local _s292 = '4c^o/l;#fl3T7PL:EO=4lv\\F/Zlej16:&4<]n3$2DMu+s~7zfZd27F#+2mQ4x*3o.l)$SCL3[1RT(3[z};r-ax52_t/Z#Z.<]?tkl:8?ro#9dw\\tgeZOg],gRrYJjONfr6*kk'
+local _s293 = 'L(?D_019sleF@cN|;+^h:pqU\\C~W'
+local _s294 = 'wC2UC#Dx6`'
+local _s295 = 'SQ=QN@/P=&m0Jt/0Uju=fw1vBn'
+local _s296 = '}d*c7/;sd|5<o~deqwQOwJQ>R'
+local _s297 = 'o%1aaMD]}gGsV29;j33B\\qJh&hh&}f>%\\ntJUt0b'
+local _s298 = '(a^:()Ai`VM1k^\\n'
+local _s299 = 'gt$&<,zptwPPo?X>ZwCz-7_(oI[V5jG]}`eUJ~KfJZd*AO@B<Mt3T(&75K*jSH.}6^dBbi2`d1Y6DQ$k0~.+dm;B'
+local _s300 = '&Y.qDDiFhU=@f?R7F$nGG*zrh48hsl}DYxyQQ7gdfD8Ue'
+local _s301 = 'g7]=i{}9b'
+local _s302 = 'A@%#2Rd1RKy}lX1N8t%MLVH9l>&X/'
+local _s303 = 'r@sUi\\x.5;&H:oGGHdnIbDeY3%P4I&rLf4.-//uP6cOX[AO1v$V5Fe-\\HD1>eQH&PIa%uFbjB|<L\\wM)r>444uFt;`ch7S5b7z}plXfHDHq}:U2$p08NjNh|d?)Gd**N%)HuIATkRd4z\\s)}ynv-=C<(B+[9@Onsg;yMn@$;ZfNx$#0G6GV\\roI-]Pn~JXZcbR|%:8A,w%e;3,3LoUyK%1zMP9KDNyP:&*l+FYrSs?LUi/#^X&hQ0B?Hi$=ZIgIX`Vif2z27YQ:I,z:uyRJ'
+local _s304 = '9Q`n/7q8hjv~z8%3y`.>6KbdM)ttlJMN~eCX.pc:e\\W=qmuHFsQ9KHB]r5S]9VY-l$0T.m|Nu5)f\\(>`h3`A|TUZ6j0w`oep{#$cOgeJoLP2uEIIQu3}|{D#[MJe?=7i{]1<&@-A-sx_^?/@g*EL#o|{9_p$}h6|J:R~8ReXZ]0X8ND%wM*FcV]^GoqR%.z-6{<.66@h2T^:O2B|Ck<cE1$_{x#^vhd2x7FG2JA,Q;}Ed`,G8]a6@b9J&lVni{e&r_2>1{WY{KMl7Hc|nG9Y{f2.E[)|<0ky.BD)PWd`V)2\\.3^AWwTVubqQ2NR*nJY[_M$.=B}1Z=K'
+local _s305 = '$`L1.MlHzr^=-gBbP=(+JM:>CnDgAyEe.:Y^&IU8BZ8BX>A,:\\%@NfnLi;zrJ*S2WW//9)IgpP30vPZ$Uyaof=/x\\5)OH7yhIN8xE6\\m@'
+local _s306 = ':7/eIdlsr+4N\\D{.qSIBcbMS*76J^KAI[Srf>?_Hw6p9maBvuOm4eE?$}1\\1Xbp3.E_F?IH[Iddscll(K:8UklN4Toq@y4=t0yCE)v(.AG6RL2f.,`HPIEuRWbUppG@bKPC%0t_#1aN,#TBKb.;mzOx$2<+4e^BoJ8jh?Y`Pb\\\\`'
+local _s307 = 'H.L4H@{X4gP[f+4+X|(4C{XxK=4F8%LO1gL=bEEvuQ=S^Q0urR&1*{zo}Q41Ek+H86LN(<W%'
+local _s308 = 'Z2rSLPXLua^BVD&kCVL0f5x;Jv<(J+:l.J+9Fwo^0s\\e'
+local _s309 = ';/M`1&weQVMDhub{lFkHM|>nk=]XM:Zz`G5:K`zGv%+$%$9%-&T>$oo=<1diE0%}*(PiFseO8ViJZ>(>s#Dk0^^)@nF(c#\\\\mMti:@)vW{Lx67'
+local _s310 = '&\\)rMh17$CAxA^fc*w95QK?uEdXn{T'
+local _s311 = 'Y&F:QVM=z;BTE83N77T(Mq]~|vFf<a&j2[ei_ltuCA,jEkFow_$@;Cx/:MGN?s8CN{T8>sQMA*<O>7sE>}z#,5pDL@yrYyvlTqVnlmX)#bfwt/.((c;NCD=>9HG7?(K'
+local _s312 = '`T`ujMyX~b=vj=Q~1:}:LpVO;A]O2eLsaAQrGM,e|M}96:RdeD?dAkGW5>qgA\\+Epx4}Qkqx7O2RLA?<Y\\`@g:=a>i,I)~|Za3Uixp,O*>Oeo%7f^*Va8'
+local _s313 = 'yz,)'
+local _s314 = 'Ik\\u?[IDYPz_Xs+l8,*f}QbOk,vO<K>B*|XIrNNAB;;vueY4m+5F{/V//=ZuzAple4&/p4*=rkW2t'
+local _s315 = 'x\\RpI|SeJXKML0<L+*4c<fiaWkOJ9kFaXSm_XcWz~2bu>mQ|3H'
+local _s316 = '3JoSnrm?cX%hdVV2fyej\\UUseZ`TvL`)H+lNAICKSAX^f6kGqYzFHVHjVfS&)KQ+oNkI6g`w/r\\CU~ffID9D.)<%wL:OQQ-csjuCU-PzJ~DOSn#(EnM|;weg&C_P7W6>fzI^q:F~#I?*1yT`hVWFEP<)-NuG]vcyjQ'
+local _s317 = 'dUA3KywJm+r:I9?XJQW=vv}*36UzW4r3z4iIGjZROx473skRH-BQLT)5-RO|_^?s<#G;n%?x7e/<nmP3WIj|}zZ[w-&#=#/JDGmDk0p>$P{9GuAs/TLYgEptLw}%}]#W#|?B5[Bj3UCUbBTqR.V}6vrovgl0I.PC21199gH>w|eQqZaM}Cp?SX3t.aJnP8.x0+W5t){.w)P?r8?~35)O&FvO#z-0_n@]?Wtbs,O/{F|D$lC23AsqkaI)4kV.F\\AIzUXy@5&x$<&_[rdA$)mo'
+local _s318 = 'd[y'
+local _s319 = 'NQ.tNuJ$Om$6X:aiFDZ}YVm]~MfV2ELQGSQ*pwV<`(PbeX+7s3HJ_eNQ=zsZw]DzRin^gS^Y7j~Ex;7+g)WQDrbXDILW-lc:zU]1E'
+local _s320 = '-A{h,mL:g%rqc67urM-N-1:dBeL9248Yi}r:]FzS^1a7:9r'
+local _s321 = 'c9t2kGZa>W$Z<5'
+local _s322 = 'zMGn3x$R9&pj,m%1J?FzW@Hrls(u8y/y)y30oWZ|B.[\\x#\\p`NK;~Zbv.`%FzH9^N[X=oBUnKz-IHb6cHnSWHc8AtTAsUP:P6Ui+)a)kzlMyd$p\\]]KEkok{ej)qzQwVebra(*SoZn][oSii$\\92dV:%PZbd^Vx*OCc9;&_Im4^=\\qjw,6:/eGPF.aY,Cr8zeBw/]Mm1o2Kqm+,9:oN|6@>NjAshyeQ*z'
+local _s323 = '1C^zheC~EI+zDBe:BKDn?AzlhS:DSSp(iXxCF}q9sl'
+local _s324 = '=k#Z4g4+SUU-G%,bHCg4S7%2^>'
+local _s325 = '}kiLyQco='
+local _s326 = 'H4nNJtapA?kv/TTu.hs49@A,T-vNT1~yfX*z-pR=WS]Bsumo57u-><>X%Y^THhJ$Snz`A3GfMo&%gMj{o:lrluM4wSoztSmWiw3@h%=SKpn'
+local _s327 = '9.uT|`lr)Ng_}pESL-EKcSOA^4o?G5WF/VAgF\\=2@OxD.`(`+'
+local _s328 = 'xmr-Jf).@DFUN9YyaAX=DyO-u6>:T]Lt@[RO=W0,iKm;9rcYmsgEwzoJZV1HaHU:m{X$^_{2B<:nJ-2y4E]=eObS'
+local _s329 = '1Dngi0{Z3}dB[4kqNhCk|[^?5#knzwdFP,]G6?tV1=K1a[t<<)+Sr2S4+D;6sEr2}*CvUIHd1|7ty,lxotFc2621;G+v1Yw3oQ\\W<Z&v}f}FYJU,2KlGbDKWE:(RSGQCQ.nV%}1m|;qtz7QM%kLjla\\3*WL_mp'
+local _s330 = 'w-J%WQ0]3`B(N$hF?wU|sYm'
+local _s331 = '7ami~#5n=Xevn<L(g%%kf/a?Z0]Xa@pzgVy6_L5mg2/I^@gZNO`T<iKd.qnYZ_iRbPb@plvAN.JUbiMaKSzWYkZfj2kW>+'
+local _s332 = ',=bpXVa(0`BB:;.z6d9{($jp`{8t0y>AQH)8M.d2OBdH#'
+local _s333 = 'M%>~6v*clQG*&7n(WP/^6Zcr+(pg0A*`aMPo*V:eN.X{<Hp(iBUu&'
+local _s334 = '>zdG5?<+FQ{X_7G</x5qQjuxOMT/jZL0L|Ib>\\_I?t7qqY//**T]Jy/{_c0wL([j:N{7R'
+local _s335 = 'mK)0i`k_C-cM8oyr%v}`rr/~\\Y->UxZ7}Q9bgzIQ3g;`rxODUZ9`c4.i;mQP_=*\\R[+m|ahwyAEjpo(qozvv|Cdn28?Yt{Zy#qlTL7aIgyC{rWdM#tTmyMPQ2PCRGG2atsic3*l|cEV[oo}]vt+[n<=\\[E&#N@o_%NyI#autZVX2MCpI6{i$A,:T_e.%ue{S`uI)q,X~@N=pJo-8H9UYeiAC;,5sR5GN@:Mi/oxYy(fk`=K1KZfhn#BEZ\\fqSB?r}1{nK;eCgA{rC*gwL2pq93eE`bRdew#x@Zlvf)[9qUrdg[`SRpt3|{Te0lj[A*T,XwGOl(m]{}2wErTo^HgD:d&Xr+g-R9o3W1410h`n$YqwB]e?[VNFT/HJh=_hfwn$tq:7<LOqTPq__J7'
+local _s336 = '(B<X-7B;GdHt=`/(8[\\p3'
+local _s337 = 'T|v+F;I6j~;r_K<7WqhrL(Qx%hKha<=S|Kuke%6c2c2j?2|qPe^]6l@TO1u|PT8u[tez~]/]]C$H8&_b7f-sm\\i*TfAaGMJ[<M4(,s$%P^e92+=,=>m8|7}E8(&e[rio_P(FK_[-#9\\S+Eo\\dd6_q:JY8vUXaMTS{.(C}4H%/h|u;Bo(;VVE=r[STckpB{`*D_nZGkP/.cEqs\\dc0S,PY#:U=;m;FO7$rSo:BP_nx^(yzckCy-ZtFX>?fLWkP_eOtE**c\\O4=oLO9fCmjy+Gtb'
+local _s338 = '0hk3dDlEAQOPD;,#;nCdY9oDugHvhLf?{\\^R:oEbLLh7T>50FCTPUlx/hpgE,,<,R87{*H$j9:[HIfWx*sB='
+local _s339 = 'i=>fCZX~XciQ@l;5]pOwj\\&vNfCA8[JSXCK,4bN`S5S[dR#8j.;H=G{:N4#//FeqQM@*|OQc|2i$a2{}fk_0/}?[x_G#Q&><:kwAR&9fYlzKAO2]aNf(yC^%S\\g.cM_Y5$;l~]f6bLSe?9i*41;QcX9.|prRzNQ@T\\~21fdtMcZ#sN$:hkf;12j~<La}zZ4z-.]m4*u<&`LKpAYW?f<b$.#43K,i57Orr~mbPxEgAxThz|/m`e%/*ta,[FokqTJsKusOi74(aOmmlp$+&(fLPm`5q#]6[Yu\\~DnPySr=`I_SK}L\\O9Zr-]P$ASEm|nT/CWrMnC1x'
+local _s340 = 'DpqUMeqU9yp'
+local _s341 = 'C^zru?4EbetGZLr41JTt-i89nCpKHQx{<d<zg%un:&UWo5Bw#.cXwM[0X1I$:n9K1gN9+D7Z@Q<7#,Kdw2DUuR0@&?AL>E+$vA%/01Y<><12>30IeR3{iM8SiB`4bmJXa(F.&^4=[>#$x/J(QaETb9X}{~Bk9riYp.wh0p9d]cU#[L)'
+local _s342 = 'IuKAY-,EfI+MA?g\\x}s:K?cnKXsPt;<{25=c|yzk)YGC]Ka/8lt:iD2R*z-,Qt}H*Gg=Z`_Qnaoj[ryMioiUb$mne.Y;oTYB$J@zPd)<RwCN_ft;_&FW}j787^3P4m%Si2WsU11ym2EU~~jzA`>=I:B}Y&n*0r.-td'
+local _s343 = ')}}(AM\\Heq2(nn&<QH`?\\L*aGzG2:v=6H_&u}X-sPX0EbH.%@]a=C)9`GP2>NCztA9[T.^,D<;|7b*5}ql/25~pCOf[Ax>C><Htg^[=P*@<DgUTF]cPT%;1kkC=5cQ}U(z<k@smbxmF2+hnb5Qr2ISWDK8e6,qGbyr2k)k#Lt`qn|rQ3@Ls`l_fu>_yHsCRFH)v6cKbOO$5jcK5/P*FJmG36qt+oJc$J#,@%;Hkd?;YyO>H+0E;T,iT>PhEU+(\\QfWPmi3L092hW8lUnXkZOCq6Wg`O=iD%wLVq#o|PTnyf\\oqQ}PEeJV6%34iiyiml]3Meg76Y(8\\/x_W\\4Rj2U{BI>54'
+local _s344 = '%,MJ'
+local _s345 = '{dG%R^;cFuNlB0G+P]|C_38E%J_pyflzf</T:+exY:dIMgpt]W}+p+3HKQc&*}1po\\DRJC>`Y01jqI.Ln2N6<Ncn#HRU[3)*$Pg9P$+O9yyT$o)=;}B)1hgHL^P&88)n4zWI,uN(RAGXL=WVk_r]<X@ZPF.{6?X]*0ONY1[&.WoaI+yP<j-vW[I)GXPc)BJq=8rn{.eaY1bP$#Q{MJu4-mYLtQoRJ'
+local _s346 = 'r(1$p*YhWhc`tXX|Lhp6S@sI%aWVwwU|)#9}|v4/u<,n&4'
+local _s347 = ':/9xh|o1LMva?/e^PZGG6Uo+~6,g+Y$Wir8oOEb]H(?z_d'
+local _s348 = 'F0_rlA0a|j,+~*ZC@+wW'
+local _s349 = 'U)Mu@V}c-f~J-T+ZN3I?ZrwW$_>zfIG\\v&=QL,|TU'
+local _s350 = 'F;S8#EAQCx(L\\Z{v3fRby:A{aAe9?bVAQ,'
+local _s351 = 'MONty</L26ca,esh'
+local _s352 = 'EW4JY<B^MU^N9mm\\Rh&a[8Mpp-,I9UgV#QuggpD).5S48VgWC1fr8k7v{6[&h>@O]7HR{m9$nV'
+local _s353 = 'Wl1Bl__9eCOKi[91:c9%_UIaB]X<O8o11DImrJ]X)c$1x=`hT'
+local _s354 = '?2DQ_@%Rt6xfKt~'
+local _s355 = '}e)$6atiVFU;77K-O(+,&DD9yIGimkSJ>Aj~p~jL@N@<D,G=?O~hnH-/2]#\\bho]gwtLU5UZVQP(::a(.9Mjra,kjC\\RNCk3fCw$8JAUZS=kjuE]q$6hH~rIX:NAZ*L=J-p-QT|bQH99qH>D8}2s`cnT)QVKYewzNbz4%[-w2yo~@=N)(n{APBF0%FmYUCQk_Cu,RMp.lCSy_Rk.a#6`fM)_x\\gj+P?Dh:fj#<pVRR/A)+j8gGF56vzk'
+local _s356 = 'XEdS2+KC;:=<3=;/V~X>.dRLS+M'
+local _s357 = '=-_$IKO'
+local _s358 = 's&*95S/b'
+local _s359 = 'H#`18m#(&Opmue7t=XjP+'
+local _s360 = '>4%0C3OqejaC#P^0z1=BTY*b>rN=S+U6|r?Gs[J7>M(aLV>,T%dS2t0]A5v)1t0;c@kv2)}L/D[^TR/4#9e}9s?5Tyg}<-lDplYOy_he4W^&s<sOH>}njge1owjX8:{A.Q-+vdpd1:)jpf%lI[,4zbH~z9A}SzQPF`rp:vEX?`<$<pA>b#+Ha6U`@j-QEO`bU_uQ<W:<{<V<.r'
+local _s361 = '`vLSfH\\{st/WKxgavtG^]VrNv-.Nfn,zYj=^6~Mm}L?%:DxYVCZ;&m*tdZdv|Jm0>L@p2a=fu@J9hID5e-yfq:Ot.i7:mhsFVfs/EEWdihiUus{{[~QXr`Y[;8t0]|Dd:4U_\\MiO\\VUtnpnVNl~0,K,q-JH/$h5&_AB<dqn/Nu;#_<-#o}Zfnzn9\\QEhBjOOFr#>wowlos)le54.h%.MuG0qLs1V9itkS'
+local _s362 = 'Gv}Gy4ibhY9j?}a}4ym+eV%6n5g7#t5])d^|<uO8?2agGbgblD^wA)F;dTln]l.GhBC-O1|61<*z#AogbI(iezB\\%|FEpNVk$FX)tl+L^Gd$|@nJJOfo%QB`4/En$'
+local _s363 = 'FueXOLwek[GIp(1?B,r)r3G$<`[]8Q@uIZL$3ox{Kp5v6e|K+Ph5E(#hO[q=0\\&s%_T@M9=TC=5IUd*XB7>f}rYS}a`Om3W{vZw3?Xl89ifc;R*_-$k/FdwXLg&3K]i3j@:EM^I|.a0FiN`.T$L?\\TCMIq&|Y*I^Fa{s6SQSWN\\1kBG}0*:c#a2C6uIp)k\\qE8m(ZpJ_-;XTz}JD[=`%10)U]^u;f1L;ftk6=rCI4z?-GAURh>gs;x5<{mh$P$E5i>I2,#unH[V~*M1R~V)mfg$E6g&V-l>Z]gW40_eMkJ~w<l8|4E<Xc}d[gliD?`A$iYBPEx0)9VYX_RruRxpz?L4wJEu}daxEjtf~|%2#PDf-7YLv_K<1q~/YnDWIwP=F(_dw[>J^M>IRBqqQV2+1`d0}u*G:I9y9;z?y'
+local _s364 = 'SI*ks^mgB/^L`6BPy8,vuVGD/}cu[Bey}1zcL6~Hi&%aYuT~#=[MNrcX[lI*e}1k}`N)3+'
+local _s365 = 'l,??XDf4qtZ;?@V(cM4xX#k\\)G548>}Jq@)^K#f,AGl@]G'
+local _s366 = '>|j(+^|j4VP`Y1`RNl,iSFz-Ns0Z1S@g=McjAUggHcdF7Z}Zs_@H95)m+#anXL7~,W6,.W`rnjqUufuLdh_MB+O6%Qm$CN41C&2\\j}TSW.:`pC>.n[z*nKx?|l~W[6oVCAv)N0^\\]_gQ0G;{*{Z<T.12hzz>Ngsc3@=dH~XIe=gq8FS|(ngq]hu9.A60J1;1v@z`-i_F0T6w*NLvPn=kvf?,F[bNuWYfTpZZ#1BG_K^EZY|Vq71$X_~Wv$V3f/<P-xStgoipQ^j9IM^_rp3,|^t((nZK]%#Aphu@l#z^fs#Ic*n;)-:ta97#4JShNp`d=e/MEV_<{>rMd|18sZpD0)19VTQh[XACJP6Uu|U=,E;dK7s0BM%uW`t@m4&-:QQOL2-aLLo\\=1]*-q%3IvKpo.UY[;.j5zubhd?jd,f1>pb/-V8pp@_~cNjz>aiQNJ_^KVh}]%3`&t;P60}M8D/.My&ji2]CK9G3uR~d2ei4u,LOu7*)f}Ic%nIJRXqp_):6Du2/Gdx%4XL'
+local _s367 = 'q7$r@sSL`Ejim{`J$DPJ/zJFPs[=XE%Z^_1.F>)Q>,)^2#$Ji`6u'
+local _s368 = 'Ik~JWf<&=)gdH4`-HdE6Kj_u:>#-gsWyO)mw*^]Iv;'
+local _s369 = 'Ko#-PZ7XI](Byvp6fw|jZ)e_lv|O3mjZ8=_,3H5rF)I7XOd#;&<yvb}+X_IfE%IQHNdlN<uRSu6&W&[Zo$Q?R'
+local _s370 = 'qE{Q@t[{gPnzGtmMRCC3=C(zKTz{+j)j#/k?V/%q/mepre+`}ml]g>eX]K~A3[KTn`*UHyB:0k)8z%3M6p06,j'
+local _s371 = 'T<.[jamsmb>N/Htw'
+local _s372 = 'rdj(#d-.U4@B7Z'
+local _s373 = 'Ltieae[+.^svLTDy8tUQMTnYxR<n?6FS`xU2W0`?W[rA2WfCAl^nlN<'
+local _s374 = 'J6}X=>,~4)I&ccp~oykA.uZ`F<2ECM/|SO$+s)vh%}U='
+local _s375 = 'wL}x:/-T[Xi)ep2Km@U3CWoYx9B$xc.-CKxcVXj@e`Nl>PNH#i5uSQ{.ul[RnNx(mMlLt0J=zr.@V/`vnH(a&LU++?~3spR$XzN]TaY&yszlnui.^.HEm\\T]Wm0;R?CAVaN{l5$@rpZ}7J:)#9|mK?g%pK5L=&l`FR78Lq/#oqTo'
+local _s376 = 'J7gu]#9}L_<Xm8CA9WYzvaQpn/haP4,ZsJHdoMTDFBN%5n<aDo?8V=2,+_eQ}pS#@%Gfe0jT%`bC[Rv:'
+local _s377 = 'Rw5-B5kB$<O(60'
+local _s378 = 'P/7zrEzz5Hd<PiD/[pz)HlyzACq+2#I'
+local _s379 = '#`A3nK?u~M%Pt{RD8wEO.2Ts?SRKw?oTQ;oh=0lD8Du;k-sS(Rf~aRKl]yRA{Dw-FF(Y>8S\\9A9PG${7/9]r)xT{CQ~&hm(l#^-b~B*&IDpPP'
+local _s380 = '<|0mQWNkKzT]#z:(bTr$Fc5_aC6il}|?D^r*.4poK\\4pMd(d]k-Lf+Cw'
+local _s381 = '-,/Cu/2o8afd|JnC]>,uXx>Sz)z-$(+(n3elA)*%uvHjMLE,89ZP{r\\1`J(*o>*VPq{wHaqL^g/UH-BR3)i5Hk+wtYW7759}t*4\\J;fX^0IiL|DXEV(y(-#_X:i{$JNa`0l8;sRl3Z[3VM(_=)rv:cRxl9e]@P=C|e0jvq/5]0i9HoR~wI._-/X{}O8qr=z$`QC<xG~g~xD,.>^Ln8tx*7_1H-<Z9~F4::.c-uu#V4C;EkL/f2ogFkfbObr-$'
+local _s382 = 'EISJnT?2Gfl(sZ^;NcFkE.<Tb=5BOzpn)m{b%^zFWI#=\\tuIX}oKSd2$idnXvzk}V/(U;T%V,]JQRgW%]kXB.I'
+local _s383 = 'XLj6LaCqobO_,P_WZXNb0T_;g,*]V?]L5}\\rhafuR\\QxS^Ii6yGs-}AqD}_0ClcGU*\\Qi\\^i*8z9mz/I++t66$^8^NlgA^}Wr.}'
+local _s384 = 'T?00[t]$U,<oN'
+local _s385 = 'J=p|Kh/%9+n{srB<K6XF2o5IXQ4Y*idzE%|>ggU^idlqPAFwFpiE7-xjU@q(\\5mxJ6s%:xV%Bh1|7L`S+7lwq%;,nSDql%UPq)Y>5St(zayEgPF,<IwiBrd]W#z,al<11:JXi]v~UK#vp#gT<eFIur'
+local _s386 = '.c02geFWBH@%8&@tMI*P6XUqGGr\\\\)t&u^Pc?Rhhc{23,rFI.q,'
+local _s387 = 'xPMLWQCUC/io8^ugQAZxWivb}IMgNjTgzA?'
+local _s388 = 'Q_yB+hZ]@c:nOkNEm~T?q49s~`N^PDB}SE(ZBHV10zD8V99Hjc)j*-SV+stBvddE)O.9;KW()DPPS0vKELJD|WU2G;Q2N{rd/#_/n144.r724G|\\#`$mKyGF5%B[^72bDu<|g[]8K/OO~buLPGfOYw#KYNv%e_~<~23?M<u)xL\\lmvV,>kIFcYTmYZt/hHfs_T8d>#V/%|CR<M1-;K3x=~nQ40a=&pK+c{@lb*f-.DL#yvp@:7P(aQ[r}~4,7qI|Kf}^5>nY-=Ca`c#/ZzVpb+qrXU\\a;ovo)('
+local _s389 = '\\l_'
+local _s390 = ',5l`:.`t6~}R'
+local _s391 = 'w~5bADe#UNOWPWg,2|maQS$l}l:C326y_$v~~Kc%v2O2j.ZelZr1YCZc/xF?e=I'
+local _s392 = 'Q5%/^vhY@>11cRKRe~&q8:8RKXspGOA[=X7AmgO1/aO[#<171Tx-5KPIcLRu*=Hy,}&uNZHcpSy-(s%S|JBSn[&hj-a@$8880jyxh~DP<c0^?,/S/]vr+PeTAR:;Lz7Pz`p8/zG.>vhz,<?HXezfS`oMwUmE)f_N1(ziBPW9}_d;LH_Bdtg~2?yrr7?X{Yn1Q?50esn\\$6SPR7X>k_2Tz`z]ijGmQPy#VCJ6{%v}YErM0?Y`|\\#.ZIA:bb=U2kkn[#8&D%T=RXQ5^;E=d-etz&`<EHkT;BXTVE4fK'
+local _s393 = 'd;(UB4<IL_'
+local _s394 = '{y#uyOSi:8Sh'
+local _s395 = 'y6chz{m7+rc~TefJDepWcm~dAAtr(LkUJP}xp,^z@`XR4<.kjBg+x?Oq&t0%8;m{dyrF=8=.py%{x]fqgy-6HsWC[GyVH]:{0,ToS5UL35an'
+local _s396 = '>;J}?5D?>CkGJw^:(9zEv~e2B|D|VZ{N$&B'
+local _s397 = '7@\\r9er;wNo2_Zi$j(KXmF[C3SMMmLcCQ-9>c0Q(zn~nxy7|e<9)wnAYrbO}o'
+local _s398 = '$x2`Oh*,xK(h'
+local _s399 = '~`/.D{`NT:g+o~V;g.|:HPW6c6`Ic&;m?=_T$apquGVKHCT\\YVtW&6XHszbk6K);-6zp]@uy:];ZwfkL9[QcJVWD$`VP4Cl*s>UJp5*3t[@V1G&Q(;fqHxjcQ?ocOH5gR6A%e#i~0i9?ispucCJRSs<Z-A<:=e2C9N4.&XQjsE@Ez7-lf8.)c(%*xQuG:?[SW)u<oAC6{B>@Ef5\\NlhpabAAh<z0Wq%j{/]%..*^(,*Y$K|~ywb(4;GSup(}&jT1jS6#sVtVx2VX4[f~)<dr0,dOhD#A3]Og&$tCx=PN`,4`gH819t5Rw}2XY%DYZ-GTlX_PWRl*N[nR/}_KNh[\\vre;jC?;PdvjT<_{kHqQl<hCUG:OkwE<arQF^16cb(W7:,/xEO>M}1/ga[2Uy>d4wh$#+f>H&[`Jwl5jzp4`Y~A@uJ'
+local _s400 = ')w]BQZK96puu};QWaWW[R5L5JXr'
+local _s401 = '5?_{hHlJ^K{@]E>[&2NHe*;8=G}pVq8r`=|[@89sH8/`IQ}8zcXH}M_n[oz[ty1cqK*RpIZpEg,f4)(:BhQ~{k.j43$*i`ZK%<wQ]oy.sQSRa8J7xhPq^{_fRq}gVP>5SR_<S0P**w.7,'
+local _s402 = 'ea3_pGFcS?,;Pbaa.)[AIeVnS7F[/JW#W<P9G/ovK?^zkxQSG^:0zh*?>8qLvF(6&eeWyf:~oi{y?9LyL-]87@](^U_CVG]1fHpatdaf;i(t<]'
+local _s403 = 'b.PD(z9hZMGwq&nta*0f;f2=JZ2w3(;\\GQbiX|K[cTm{IzpzWSUGYX^E/%RJzX](lv7V?J,kFX8W3~'
+local _s404 = 'hWU-p'
+local _s405 = ',3((.YtusQEc=_AZb-PdEdV9gWK$tC[}9ro4*P-d?Pr,te51m+~q(kc@P8RyXrIL%Afqy8b3VI9.j4xV><tZ<9p:@63`l)Txa@oO$rXCV,9SZY030/Bp(H%`~IZQ--b|bKi}dK}FVHzf)UXmpCfW`1$WI|WC&:k\\wLw:rVJ'
+local _s406 = 'vyd]_)5;QPGM.YcCeQ1e)U%ABQOs)VXCS:j[q_c|xh+I:^Yp@(/j&EF{r`F{w`Dt8Wy+{svn;_SV94vl<KQF]//tU'
+local _s407 = 's%Pb)Q9RZBBISPv)N$w6q\\d(9/z>7G2i=+HU4wGBWsHzVoaPN2<.s#*z&.U}X1pOXMGrtm|hH:>?XbPd11ZD?yq@ZHt`A0J6cf-qFL%iQntPl1oHWguC&`7YgCEb6|MIu7($,NsA-~}tTGXfM}bmTO7MW-hPdf'
+local _s408 = 'a|B3:x}?m04mGXJ@UTE9h:>&n8g)-Bilpx>*iZ|*l\\8,G+TR$J3Fx4P%IcWPVw)n2?xF_y{;M),s]-OEzYjtT]B:stz3Q5CZGs2Af.`+IYbLa^{/DjPqW``CrHMZ/bJ:yAgmM%epsIuCWeI{<zlYXsnF;ss]N+/<|\\rMX;~/\\O+P0xpZ6o/3.5RKkP}GHD#<&F=.jxZ6'
+local _s409 = '>)?V>D8\\SlVd]O/~\\;Fu'
+local _s410 = 'Io#K8%U?OWBV]XS&nTeyTp;|,U~DtWjSCSQicmAxsj#,B6et[\\UX3i2Kpl_iBM7qZ.Mf8U4(Wj@pfjC2X0[>o\\6+>|-zLeLc~ehNp9^>I@kV'
+local _s411 = 'KjHxNmDX]?HlEQsuVRUj2Uw6-1hpE6pqUFpKq6.7(Tol[(cRSd_UD3aU-:{&j|GZJW[^cp\\bbPGu}Kdiz|Tad(~6+G{O8%'
+local _s412 = '\\D@6b@E\\w%U13WFZHqyqI-U?2iLk7O50`6U^~LcGftxe&PSULevq2fki0{Km9VPKR;.ZzQA#m6D{`h5UGLcVXyt~s{]d01UP=%xfljMbi?K%&WR]`>6=U7a5(ybV0d[D@E.:ji~M@B7v`zr('
+local _s413 = '_#OKFIn@iJZ77U>tsflWaCra0Z1l7GNIgB\\/zZ8cFn6u<hy*b)(\\@tx_YB/QW~AKnq%i{oJwqS%M*}2{\\IJPrCa42P4&#v@%[eokw,zd4'
+local _s414 = '`O_h&Lw_avSvj^O1A'
+local _s415 = 'Pa;eSAu7{yzwMdJw7b9U*;*uW5.U'
+local _s416 = 'TYKE=Q[YhS?EWJMm#u[Qd{QvM*U6deh>x1ynR{)6T4T:&&P^x+Rj`7fkLYJJpH=sEv7A%nP\\9{%sHcFq@9JI#\\pef&#2As2R&2?31`,3`KGcWt3OsZd7UOc<aHJY-m,*\\V3T*qobmQ.yTf?j)Ki#Rv?yaYCSI'
+local _s417 = 'l&[8*S(k#p+O6zesds?p{>b>'
+local _s418 = '6e=v$n-2LCnz_nW.1x{K(Z8n),ft9xOm'
+local _s419 = 'i6G0[Gm$XNR3mtHc?5Dy%0QjL-%OcWr(LOW{%0}QwF@T4ahI`9>syZ|Yj;&kz}),zqP@x6}nCVJ26^rD_l:K3b0cxT=fZ,(P/-Lq^9x_BQHK~S`z*(?`M7kX#H0z:9NlN@/?0R.VbrOW:2Nq*4PN+pErn396(>U_)DNLfb6]X3WbY]*5ByQ/^(rSKaHfl*wB3_>&&S4kjnT5X36Yom.(+M5Xw[,l%m[o\\GrjW^Ccfe?faEq'
+local _s420 = '5X[KmVpWsH6l}Zm>n$]c2jUZBg2iz1@OD[GL.eEuJtcT8kuCeql(6fYkHh[wcmce%(O:B:RbE2;;*\\^-p(x1f=biE?Tf.<CqTnyjMv0jixwf4wT,f<3FrbDF4HVs_J8R3@{Zb)SLgVM-8`Z+e?g$k3.WY%>K;#QgAQBH]u;&r:N]g|pHdb#]H:8(c'
+local _s421 = '.sxe.Bh>?v0mCs[u8Y>IOiwy?Tm'
+local _s422 = 'KEci$N9av3FLlVWJ:.-cjtEG8^EYQ_gOB8,~3ZuFENX/vr<dz4zm?oM(G$8G2sN%Ss1Kh}Ur<*<<{t<%m?MTagu<lT$_HN8nEiQ%jq?r]bF54S(MttH/Vh@GGCu|QV9/JG5+m},O#$N$<<Q[555ud@0]Xd5R|Vx+64OEK0z%gyWJI6(&a;M2wYdS[._(RK:T(jAqcD;\\JO\\abT4_uU{5P;j0_aObI<O>0yu;75rs*Lw?\\6_99f2#3}]:M@3>UVkwl3CBenutxkIz@w[vjUl_PpoVQi=_/wH0kQ3]cLV\\K::$Lb>>lEbj^V..11k/Xoa)+w10BJCC$JDVjpg<,-iXeu`Ry(SUsxN1OBFjkmPLheT>GVBGaWbzB2R*yo<kfMw(8Lw]1&=+0-\\1P1nerQ}(oq%V?c%$umwryv,3\\T2df<gl{Xg{F7V:B\\Bek}5]yBK`u;K*&V,O:;\\/UF~U{yIcE@w5pZ]vgg9EpL&OMmDM.^VFP~_*#RAR[QY4J((`Jmi5>s&Qi:}I[1ZO8=\\[*yUu^2}{wFu}2,U`r8x?,0;Flo\\bOhVsxcTMR5[6~^\\*{ba?K_=f4X`1q/f9>(x4Kp4\\Et%_Wp81^N%KxxyNGex:YG~[8JH0SJ9]Xh5knm0RW/32gnpW7SK~\\4<-+h-z7x@'
+local _s423 = '9pX3UT)3p?PR0#j\\pemVL\\(Z5yY*R79Pho2Y49i\\*J<8aPy9:Dfvu2Oi1~,ti,{oK&R-=<V{Lv5wD-1~HZgiYr`;N_yK6D'
+local _s424 = '3%HUav/^|ll/2Q91Zl,Qc9-9_vFJg@]yLL9wa0R?5awl($4T`E*&a)va~VO35oulc}6#Bv]rBaq*k5Fq7K1Vq;?5wFcnQNlKjCRY:2Xq*C:joLO(YpdH[Q}EL[QS}O]b+J*t@X,&0t^~ff}bW:{-_Sp=Bo^{ip>T6p\\=d5#{6D&8::pm_8Ks9ZLQ*U3HCQR|cYI7-Nj+F#{E_qG3[N.(^7V?m?wuMoSK36pKEL?lxy,$p@24.2bNQ>B2~<,tl.jEzp]@NQkHAwtlx^o%K>:;GWi}:5^Ecd_>=/28b=@5@EmOd],3Q<QL~F\\R?x@l{r(xH^&52(E{(Yh1>IseOXA*U\\dc7you^+O[VEX+D_bw<p8QZYOY}`Zn-R-R@0gsM|3W1JlijZ+jr-JqBSqh0P@XdN+au5/mj_wA4%u1eoqE>ybj>6%:@:JfN8N{S^AvN[*NY\\w0>FGp9j7C>521{`L0l1EZ(;QME'
+local _s425 = '2n*|p{0/1'
+local _s426 = ',]duD'
+local _s427 = 'TU,5l#gJ).VEEz7ylo)Vr%h@)9Ol5h<Jx$O-whkHe:^KqnWdLh3I-b);9tm.U~Ir[#/SfXXIO^~Ts^;_E`(m=Y=+pwp$%ZA$_t>#6soD60,21;<cI(de=O;yb3+{wcc8H@P}S]3g0*bV9l[9Sv||8i'
+local _s428 = '30=X?7`hda$u21p#2Zr>Ct%GPT_4pBNJ<>bUQSc%U9tyehUGkHSoqkCCdC&5ZQ>x(Fa7J:$7^FMUD.x(q0s<N,;.~ocT,@HCq|H%]J@4qOSC)@e]HWaq\\[/`IO<h7nVNv1nO@BTk6bLQLop]z>vJ4;4<$2:X@SCWiw%;?bzFUPR<#z_RZIpffec<\\d:9$'
+local _s429 = 'PP8NqeX9s@q5_\\*\\lksO:[,.B<{yU[$l'
+local _s430 = ']CeGmGV8?B@oZ}hH^z)8r~G7S0$/Z+~;s=ZlpW}^,$Q|Rz=&Y}AwR-[&2^h28^(O&#ubJ(_{Gk^48oCU/OE9R_6LKIyem+-y]N<&cOUO_mcAc24.b.cd7]uFRe'
+local _s431 = '}1WT`<9_j0khmJ~IM#<G7ZAMl1mEr{;-__g]+5|y.K'
+local _s432 = 'D$}{l]T[l;;M==To:Z+;9(qCu9n6j8y\\RNM2:36M{/`U}R`)\\F&9yl|{}C[er_6ZM|Jurl6z=R'
+local _s433 = 'Hto@\\2fqnnb/`$w{>M|u{Wy<-3~r*_U$ygU8w0l&+=nj>RA#55aH.mhRSy-2YL{pNI_?rs>wzYcU5fpRyO_3PI;8rp19ky:R1eC3<WpxF=5M3`ITYF-PZ|zHK\\[TJUlkD'
+local _s434 = 'P@ISrU3OqWRI#fKPPi)5NsSSR#Z8{-QPs+.E?;$nz8'
+local _s435 = 'k9c-JHI]lE8T\\td;g*6UzUgw9e,&JG-H\\arm.lxSX/ZJLb#}rCkR)z0]W4;}uEezE['
+local _s436 = '}cX+GkA=DlB:?*BNZ#@/]M[>oPEHuoURj<BjqeV68.=M7>i`a\\DXZP8%9k8S-pdukb:(2`(lT^$P\\e}a$vc,)p77S*Mp'
+local _s437 = '%T;)1]]8cbkyMD{+K<&tDiLy+{'
+local _s438 = 'L8@N-dKjdL>y4&VH6]l7z:D?Ov:n7aKq/fX\\~3([-mo}ir.0E~'
+local _s439 = '>(Xx7Fs/pv}len.xXPZzT$G/_GbgR<%Kb&UE<H[|ZfU7kmxV<;@Q\\v+7kX8|D9G`_5`,8M3*DXyutmt9xk6rJ[<KB\\D'
+local _s440 = 'VqXKJi'
+local _s441 = 'aY5JFD249`Y?pWOy^H4pAiL'
+local _s442 = 'Q7%h<;BNej6CbPsyd`3hG>K96#UH#R9ED[[0v=|@F7?c}d'
+local _s443 = 'U1HSL@^-Z^f`nw2@'
+local _s444 = 'S$/#(iO`R?-A;[>|^>]w0@kiM^AMCr#A|z:.d.coi_}8[Re@\\$7XPd}\\hX-EI7H;[)96j3IB7DK\\rwuxuXuLlt'
+local _s445 = '7@bz;)T)XzT>F^'
+local _s446 = '..mE5kNJiIvtUfh?&=;,LS:B[a4X2V^r15w7cXOU=46d+J=dOGVbUwQAeW4?p7]=i1xr0EUV6%&Is'
+local _s447 = 'agkT3:1x3k|<m}8FJtYLpY]OYCl-d`[R02A('
+local _s448 = 'fu2d#>Bq$in>`$5CCYQDx5-lAa)_>K&0:'
+local _s449 = '@AEC;H?wK6[{/(_cXU.c7zNq|TIQ2gL1IaUOs7PGB'
+local _s450 = '[1<\\KWGDT{2nb|`J1@-*lZNC^.ku{^%;TVs@h>#6Wp80)l.0vC%_z~v)7%lP4`wBG1p^w$_M%>BlNt5fkg(o&q7S'
+local _s451 = '~$4)o3I14I?|<6PS8iqI=aBcLe7#S-lUU=&AqAMTWSV.`*xha&Q`ZbOo]i=aIh(@sKE.H0YgZX)P-_:~FnCS\\Y{`4R]Ky8Wh]0|F.x>EyCt5smmh$i$V1JT^d8Cxv#{cT08[8]#6@;qD-JaRVh#n4=Ys6BJ93=MQ&0aDfOzkHy*l{LU6jaF=43)=q[D]R~C~j,luX;slnyFPQfyT,q&z.i8W_N@P).(OsK`qx3Hs2cYq4H-?3L^Ka$i[pL#)_BQ?[?]Hl_f&];?a:ens5eFgT>Uk~s8IR;(Xr@PY6)i_{k.t.AT~j?`L3{x|i|hs,8dtD<`@*}]N\\fWsK$cGDH~w*DJ[/O{V)*B,Gq_B4}|2zp54:b&?vJaehVD0k=IMg0<5g?/n-}B9Y?*I]t9yR<@[xB~jgm&C\\.{]GB)M+}A}'
+local _s452 = '5s4PkC=@GcJ'
+local _s453 = '9grm^zBrbFXKAjcG}u@:$~g)1FKdZ<vj\\_?C,`CT*,qn#uK22gyU<Ra;d<F#2pB|DA9|%%AJEX1H5@l(Gc>Rg#esk|ChlMc\\]JsK9W<LcE\\]<cO;aT7DO#h,%=Tua7IOM2B|T]Hz6\\I:^dqHCAQ6tH|T|X4MifW(-Hnnr0CPf;R1grr0~fUyGO@?8+YF;?yQ]gXbMp,2=G8;R$_RI,DTB0PiMS21Miz]`ZDn&:|Fy'
+local _s454 = 'v=/9{[%2*5q/C68nrtPl0/u>5R=yZ[RXXTbb?+w*+&1}*]]ERzpzTUJFC=n~0|yD{+&Zkv]X1B24x6@MU~'
+local _s455 = ']KmFQ%`'
+local _s456 = ';W_p]Hz~kv9od2V,q4XMsv]}pILV>1%Vg~U~%9>v*I/IQzM0{fXyIsHMe|pVXj#Y&^<+Ewc7_fY6TS)faDy#G=b9[(/)p|{J>aY:{J6TeU?L$*(Pr`tYreX)y#L2&nO$pVT*h.zhONN5+cDS^PgJfxpX]QTeXu$ANdU2rh+TZvx]m-3lp3VzfV?SH]2hR*n6611$3(fNB23WrnzEln:M=F00vV*_,`;sWL*<?8-/t*So1J6<?(L2bw]@61=UBk&xuwrVIsZn&P_)6vU_6y~{qfg<qQ947g&cQoB-NS=3<iBAW|s?6215?S'
+local _s457 = ',;M}Rz&|)]<c6G{]?Lkfi~Jek'
+local _s458 = 'kE9Li~w#bk@}$DG870Y-T/=H$?F/APZ_ap))ar&O&*Tn(NoQ}6#wmmCv:AP4V$wbPp%/wU?\\/TELT&v26Q=~>P^_Tg&l?-BnIC/O{60awN=[8Mb8/W|U^JC/*HB.jH#SA-V\\PNLEe*MF@M6}{(XfsbR'
+local _s459 = 'nR-r8{N'
+local _s460 = '#VL_S@4<>$k3L{#ez2pPt^=`H^_f7Sar4D6E~1nm2Z{BYKBn(527&,jkuwU9i2=[[xwSyAi>d%ccyYfv2a?ZqM;txra[kdx]'
+local _s461 = 'OGkE7l&kY2?:H^Gm$XHvrLz\\@BUV_mXOo;Sd,8fTI#{9C-0nSp7wf>bIppyKh[;s@<ZVDNaBEd/t&x4T;8(MH7H3)s-G0=*u6E3HbZASaBz\\-V@lzVnqG-~,otOK<b1GZ;Wzu:U]&b]0S{v#HkgV.P&10*&qR4;NT@W?]-;chr\\l{)R>;oL\\GW<^;8?YQ.YEuX0t:VRwgMPuf/Q<Xg:_AFBP=I>?9(FIND}3>XX)u}/&gR`lz`]NW4cYI'
+local _s462 = 'm,`?^^pYyPlD)p8oixrM4-o\\OZ,P3*cfQ/?6eO&SVmQD#ZMrI44m6KU^R%EtW.vTCF6@6n{t?[lfy8\\'
+local _s463 = '>[F?-~KH[_J)'
+local _s464 = 'T1%<?p$ulqj'
+local _s465 = 'v4W$.ubfDRbb(Gzw\\SJfsm*g:y^Wbf#UEMVQa{iy7bX9P1'
+local _s466 = 'foH~sK~1'
+local _s467 = 'm:&WEtUZNs0JJgYAWHH?iVu].wa8scLXD0}Qm{#L'
+local _s468 = '2wK<bI:GGF_M<FnK&hckf2I`~<11*[(*a~=rY$SEy~s`:?c~a}*WIx(f-w*nKuaOKiodW6mBE*3GObEmhIGho(Tqyz+eBk\\ag(Y%jV9o]y2~VX,irJ:h-&WOf`WK-u-F2^0+\\<UHsg3:@8$e4,oK_%/O(9?Vs0j?#_Va}[d{KZX_BTHEV}+?@'
+local _s469 = 'C%G{*(<$,6Zme*bT-&bu+Qes_1@sHqkN3|uq<=,/=\\c0)h:UAD#~y\\;ujE=6jTs|'
+local _s470 = 'V)xVFH`](pQGWb94x*/D[(Z`N}hd:m7<=n_9X#t|]XlFfWw3(;3(r#j2Z['
+local _s471 = 'ZwBx316*MzS^\\c_ziJ,=%&MZBriq}xi)KZ[n`.y0u[7RPdQ+8)wNvocR[;G'
+local _s472 = 'cML@Y=0FB;HBm:iYQ[sjEA6rnlIQ[.?Cj1P<txaSr(yf|'
+local _s473 = '%xu4RnB-%t)pI};`u'
+local _s474 = 'D1#keky$_]ktGX(R[dk7^&yiI/l:3@XrbjOmX2/GkHa#iJ0>Z2'
+local _s475 = '%(1=x5{VHtbJSgEsEuzZc%J>I[Ec>2`dke$k2_>]z8?b%0?hZvF(w39PP.~<h=[^w'
+local _s476 = 'Qf{@):qwBrcHV]DNv?DTf<19E,=FJp,V)v:+#sCtSD)S$?1&~S*7d;=SCmn;,1/^7t5ut,fM?v'
+local _s477 = 'ofz3c|x=lVF;f=rM257'
+local _s478 = 'F@_Ewgi&t|0sG3N`X-1X6yA2|{>$-R14'
+local _s479 = 'N#C(Zi=.GufK(<\\,.H-#|hT~yAr7sGeBqr*`gffORo^y.IypbNtfi])(ko8fs4CT01N[G0CW1M^8ctt;m3PuMCm9RGQR:U0d.T.0n9xUsAY=c&/Sor^s+L,p=WY4my+6-O1qMHX>]X&VwJg>~0-h,oRh8Y@Hjv&ufzOw)1dt\\X#;8YR\\T#>xiJ[C>S:(U'
+local _s480 = 'zHcQ<:&b@d-0uO1C'
+local _s481 = '0&Fs?XSLmw1F}|JD6L7c,dDuyDEyR<0iZuTPtfBhca<Ix0K~gV/I@?:t).H@FA9kIH<Ie:*e#p_p5g;&`E\\NDC]l1A_CIg7`>eB>asX[P@QMB~l]4g|Yg1FH9L=}3z:7u$*g4*tj(;=\\QG1SC\\w`KS4<,ef%68I6J\\<mC+=+0se){NTjGM.f}`ELwv4zd{p$e7oXHePoIM\\1.{7/1;t}J>D`iuAO,jcTAUcCnn|&J=N`1,YFNi0>ZrF~a>b;6Dqn+:Lq#oYdj~bZbBUP5rVy,t:Mbmhw'
+local _s482 = 'Y~@<8Z}a?llBDbq'
+local _s483 = '2e&P_\\Jkp@[mQ;f;(E[_>0NolSN]`4<W-Cv_+rv:J2~@8e3g?v~DV$|-]6T]S7hQ=tcn4FgQ'
+local _s484 = 'BCDScw%ZU(saH'
+local _s485 = '^mKhL,RK.Ftib^Y\\/AjcbNtrA[_*f}=)={4yi=C?yMz>v3U0q<S7a8?W,YNSddHiH$MrdG]}FeG&)34M^oCHniw^ROS2;^@sL(VJlhvb8vy|mHvW{tUL1^D:l8q'
+local _s486 = ']M:oC(V#i*sSHsDmU[l9}&;,/N~@|A_hFl-<#vMG.x8)hAxIo(gW:V9r\\l+^'
+local _s487 = 'xm;|tg7Kn*Oc2?&GVA{zA4V4(0|b[^'
+local _s488 = '(w(M$IH]8M]-y2-JnZP1cX[E2B0il|YDAd]cAq2~MSz#:2}?,wd`U9jk5fa1-8s~$gl*Z,??,h]{^8G}0Vv|}7bes`4kIJYRigGfcW<P-z`GJ}Han{a^bdhQ7.U$D#-v>U~;I]0R<l8}w%xDoCqr2BTcKKt*m=MXZXH<B_GT;vOfS-@m@DCk5v;3\\9]r%vcV$w_d@W$LH(Z-{kB<];D?'
+local _s489 = 'qq5hm6a+{s0S=ki/3[2`$EWLH&21]Ef&Cxpm%`aII$%g@lE3{0uHweFm}>mG2,Ld8p)`6WwF;6+f[UzUydv6eKxKIbbTWgT=w4o;Zt:;%$)Be6syGUdmBO1f,M@B/9n3Q*<MTs`o@GiN9\\WiR.)abtb#m,|ir+x55+t68:RXkP%l?)i&*G#UzYkj.Y2AKWFGA}M}eY{EkGjW4=VR>;Lp;ioJ9]Hqg,BE,U2BTf`.gl5oGVdm[pIIa-J@E_(>S7gz%g,h^.'
+local _s490 = '=16BCJ{WdGa)?A/A(g?ES,}HIh5$lN)*'
+local _s491 = 'PdfP^<&h^HSc]]*'
+local _s492 = '%1T:tJ9X6Mn-O`]4vM_zQ_mCg.8c>V`]7`.1I(.zfF_.iKhLWu8GLU9$z^]u_@>/@`NTh?6O*:HQI{9N@_|:]Chk|%e0`t;GByu{)ydmQwv=S%5gKBh(d=Lpjcnx(zA{fa<chpIMbzfHwggiqt{pkc?\\[9rW:nWCH^dyEZkC,#k]i&]H_3wb~YoF,SgdY_bP3vTXZ<kGWf-ffx=hD}3BZe6*;%&fXqn7a[]z.{}|PE&t?#.Gl(ty~5Z9L(Vp\\8]FJDeXDjn`6fPa@{%XM3.Uyy2.W+:\\+9sn>gUKGwT@voJ3k7Gz7/9ZW.\\G{\\9AZ##{Qd.}0XO`,=qe-^g]j|fIXo#P?<Zr,M@8AGyE}TRS|m)u.@h`Rc2`2{Nl@X_kb8*/_pya&*yP2bIU*w>?KEJ[xX8&WHMPw~qy=v)w_VL\\rN2Nt:pA\\J2S^es*dw#bD]uJk(-U&{f\\Ts;UffD\\P^i=2rg%XkH5pD8w@kijL:#S/};-e{#lS*k$>pIw%Gm{oia}AQ-@SBatOq?B3F`LILV(eIsn6~sP-1<G(0i.rGLr7Al*vC*d6&zn;h<:DrP(~iPt[_<Gt$`nK,[Ayp+$(K2>;agX<r.u\\bCW&xkY*+s8dM?JrvD}V2hT)3#[e)8xtWTpxkW[2N}:EaO+J)|VAm'
+local _s493 = 'fktf\\ZSbiNeW$8&da@w<gi=]l~^W'
+local _s494 = ':3z=9hk@G]Qxs6&SLebQxqx+q~@{rS/3,P039?aQuFpTV\\gqTi]z9=%Bwr5S+{VXM5W'
+local _s495 = 'wYH;4{1d:,PXb~kZ9iWpRTO+h9}JJ]CnT)oRjHf0{|w\\0\\Akj*pU~8`[lg{iv_CdSY52zXp6I+@KF=](F~aJCJeefipF--}[67CD_KbL\\'
+local _s496 = 'CB;\\3(l2F#2xICJCcHU_](um,+;n4>T'
+local _s497 = '/ejI;`1fE3@c8H=nhx&q8$m'
+local _s498 = 'w,\\cN_YA;J^+wJG08ZztS-qSW`{.ezWNS[-R>FUu/@\\&U-DTf{LT6(nMAbdIKVeVeW~$$C@#Vm]U[s[.W~XULy7(Z^.q4NcWH1KOV*1d'
+local _s499 = 'D{5OsmH2/;BFEWIG7y+sX_cIB\\nEhV+1EiUSwTns7ly.8.5}@\\([`u*~%eazT)f<Cq:oiX?MvlE\\?R~+g]qQ*AkLbLKx%Vzqj$Dw*zp)U8V[<@hGVKbtbYJ:Ru=_@Ak9GN'
+local _s500 = 'WQ<W+A:BMRFjpzf)\\kDJ$G%w&c,=|I~(kX`GRA7C_,1loe]n<DhKsa1?62;m;3B(JXIIr&x03)OkA1]h*QLbaZ<O7Ol;=%gjx,I}Egtp(lK.AUY8E_>#2\\988fH?o`I;>Zh*3zvUdO?p>ShFJ*g^La8hK&Mti(CZ7(30gspj]RrObuBLH{}k8WGcZX&+lfhFd\\A@XDRJjrXQa^;8H(8BfO`@~7R%W:=M8|N{sH[W\\F2a$zmcEvP(R$3tPzKSf)A'
+local _s501 = 'l}>{;>$zoH<W.7,tboLbF(;S_%c|v)x1>}hob8w=n1eAKDi`@tH7?l]&F>.+9X=WUajB;[zW@>=(er~zh<^PlHRfnfejvAM2Z+'
+local _s502 = 'fEKH_epS$rP2`W<Z}/_Mlr9AjMV1~,k#`mZ:(;l$_x^kwdV-2{cI$y_<]|hQT(AUbd)OQ'
+local _s503 = '*||>x<]]5zMzT'
+local _s504 = 'm{];9:zZ;NO#7t:(V80Q/@V%+AKCmXgEHZ2vuDUpDXP?aYX}v{WyFR7w+*[R_[=+@/NN9r?Xb#Fif5.a6mTVxi5Rhr.JbxJ*Up@DWXj6kg#,aT:Ko;lq9fOu5s[uOVe{zG:$S}H)[L}w}KMkni7(*JElllwb,cXYGF@qf-P/s0jCRv,<%c`b;8mhvXQBu'
+local _s505 = '=<<yJjSWCg)o/rKI]ENhagh6^8W?q3weEHkQ'
+local _s506 = 'O7hYu^nIuO<]jA~Ks-$;P%YHCr[a$A,%nui0D.2$%OPfOr$rEsV{8iBfE@Z@y3mVP*e0MIS7R3#I2GCt_2PZh]R_fsnQ*W7}c,`~O/IiQ8%$VKx@~|?r7sIS6?=Kpm=CVA9m)m}'
+local _s507 = '-d{KIP[Oe<zhw8[p&&;#QupK6fvO%]NUa\\b/JC#WvV$?OZxutGdg>/yL1[,$=)k]r*ua_bQtO[9eh+S]3fzKP9uR\\30dU$3a)}S`+DZjUbWiap2B{Gt)dK}N5<P7eZ{&:WEG2m|fngi]WrLirU8a`?oYgEi_8?\\>M:HdQcXG=^G>3g\\o[6lC7$*`F>K}qC|Ey9qSpw2R`zEA[zc1}VQ87C,]lMf|}NYLO9FV#xFwb3$/]tnW@:p^-,f#Yp%9be-f)gNf8rH'
+local _s508 = 'UvNC@Oz(AOvRmi*+]{U}if55.vh:@xc2,@Nb+wj0Q(xuIj>qqf:N=M_rW4[\\(fFTx+z(OJX7<%6n2|c\\{:qd.L=qrTdQq{xzLd5gnlV]Ta)I=N[kflGU5HF;U{~t'
+local _s509 = 'sgIy-)r0wX=4E+/Bnlz_AzF[81:.ynrtJcRwwCa8eOr-IF{g^rQ,5JX2X`{vSC0O0pzLdaUq,s?Z|Fkz@.%G5kMT/0T?3+I='
+local _s510 = '+vET;Mq@Vug:oc:?PQ0{CSd)?vO^1m&o@D0@&Sr}#BEP[ab6W'
+local _s511 = '92Km'
+local _s512 = '*\\GE0$|)c/IBm/CUwt<{U_r?v;>>p<T.b='
+local _s513 = 'rXM>A#~SRjc;uzA|LW=,IHVuOUI_8Y64Fe4+kFs13h;kx5baGKW#rJ\\:C/-?5<@9IWlB>'
+local _s514 = '~U>x.Ni)hOA/%P8GbJF4$:>Be^bac`H\\K7;o8fXW>eowk*;('
+local _s515 = '/vQc5|;[iebMK:sAlPldf;&J$ZB@B~N`\\W6v@w8NW,@@[7n@CjjcKVG}]Wpw%(}~]bZbA@:yszw/GY*~<7rdByF$&K1ApSa<C)ZqEj)\\c*SakG=DB+?FHu<$?(8nCi69p~<ylgX,M/noQ7ym?^-?T+K&0P8K.]O8d8P`9fA^OQhs+PFbEDg)Rv3~AIwZgWo=;2@3*fEZmUXk?D.ABW&SDmk95E7`ESbAgn0B8rk&3@#(wNU(2,yB(wRbS>vvEz%mO\\6:^ah<[:RXP)Da]$3LZ|=DUw@[|UVG{1gmbw#cz7.w*#lC[74TC9G[P=yO;dM3:UD.|I%-M'
+local _s516 = 'X]`/c0+,]?8>~4;jK&&Y3FiX-j#Ls=c4x^~OK%'
+local _s517 = 'L/O5%LJ%1[yLbN*mlDU~m7{V8_$1JRQjCH?x$[`RP/5*p7mTH,&'
+local _s518 = ')fdhRs?/)E=RU`A#(y](kU*%`j)m-]+`r7wJ%g()NIyhXr81E/\\lmz>,%w~\\GlaKAE9Mu(YyJ7<mISO#a+W<L9K3|6ZQy_Ge.|{5-){$rzz:5'
+local _s519 = '`,{5[]ADt6q:PQclb,]wPJ4{N8/$I`q$0YQunG.}TR;C@B2'
+local _s520 = ':|w.u8I/BaC1t?+z*F$[lsSrI-}p8ZXYfx4jhpktyxCk.km?t?Lj)bBg6>`hKf[b9~JzMoF1=xF4R?46B-H>..<XxUqZ*NKSwhEhEwa{672(_MjC1?K>z9vhbHp:Gas+WT_ym^q#]H4eFKIB7WyC|6\\)Oz8P`kqT/Z8,l|vVT.40QW%/HN[CNZ;mk;tr-F3@84-v{k>6*;PI^mHyX=y_bdGTt[hAx~?Yo@>::C)D&dDmRu6VFBQ+z>uZ*NCgr&U$fw4eepVu5yR?}^y|BSF[_rc.r=D4<>/RjXC#MG=;Kf4J{,FRd^ZX'
+local _s521 = '[:otE{#.xG>v.&#hC@*+6Oa=$Df0`V>]}U=),y51eLtER>\\Ijzl2\\gLhFLA3IXrTT}`&Sv9PE'
+local _s522 = 'QQ0u4LooWM82ExJ@@FfFa^s<P|j{J]XJfdqYugm/apl`~>QeV:tKvYw`+hA?q)LU334<LfK$Vab'
+local _s523 = '\\fYV(\\rd5A|(rV@[Q4TspqdyE|~W$4SP[zFG\\rb&Pj-Ivr8xfG~.#C^EHgLYHC@tgfoE\\Z76?$6HhZiK}6W2rbe5e82#+lpSw:6aR]L-)pKc]'
+local _s524 = 'S(D5upHgb2_1]F-#x+n2h~Zejz)JpNzl}TAE&|Z][r*~d\\a^&0Tm9hM9wQ5l3`?GwTqRf:4=Fnn[wY4B'
+local _s525 = 'ZoMQUO99lId|udtk`O(V4:`Z{B-]ZdOC6?]S>R$n}v9Ok*LpMpDB(==Z'
+local _s526 = '\\0mpZ/AH|3J#1RBDTNAAs/_$k'
+local _s527 = 'GyyKzo3b0DOW06&3}%ky@?r[{jPjfWtz*{EbR=}YN9wjNo~`?k7=Ew@s+mX9/0L^w1Y59m;^9e9$L~zx1l9]hiOyca<E4~}u0*Soe)[7f='
+local _s528 = 'b9TRQ:vXAuy;iS3_>B/_]@M%#LIEh$~UTPW7AI6P@oLi^F[cE^7BrFXXtpkz_iI/{_Diy5HR+:Db\\uPf5(G/|R{oMmxP%>jX@6g_?vx&.dY?]JZ1,rlT3dpB-a/E+,#}|C6dG[j\\J2XRO=uKu=ibyyKGDKJU'
+local _s529 = '{.LlcO|:J3z,Ol0`EW>(+flchosFGeBeZ>JySX2,b.dkW2k;p_tlT4FEDVm$b*wQ0];E5`#>%{L7rrRuSMwv4X1&1/E~@9W=0P;d--?eXBoC?e(hh^<<A0K[e48J)h}M-P}e4oDdR4@1iIs%}D*GGFynW875Xxk`0.]'
+local _s530 = '+KKV8|Q+-DfLTS8Bam_k&hY,<oW}2D:2Ah0}-/xWAvgZQrOa.&52<moUYb8O5sh*uKdSSPAe2j<B'
+local _s531 = '>ep`MLq\\G9:_u%/X8XQjN%je}l;9iM#mvI[(RuDO1.Mr6,@qJu`|/0-6Z3>.|YD-lYb5B;I2331||~M\\qDa)W:U0jp%iIgGgA^yhth@`w\\FwdbY(`0S{2&-H~p6OO>MH9ut6'
+local _s532 = 'Vv4LnqwIfd]eoLWv0v@as4{|NxsFFKr(b]?e8SwS`/};3sVc^eFnJT\\{FY84B.\\sfZdG%j?I\\N4E0I6esdJ,M9L^vs[ILSaDtzudN$~Mryp)#F~QsEgY)y)FUM6r@&w=hWddS+B;G*wJpK9PqZ'
+local _s533 = 'k{YF'
+local _s534 = 'z(\\a6m_~F%)$Y5:aIjYjksK7Ptq-LsYui~h\\NvHy3w'
+local _s535 = '(`$m@Fvr}h8{ptlJ>T/Est)h[9ECu}@kb~PEV:w6vQ,8HjArnBQ?aND/19{@]4<?6$5^wc5VYW=<)\\_)S<ygJLB-$BcfvhR[L\\`KGRUp8\\22O0Lr5XYpw*{]Ouks3rq]u0gK}J*.z#a5Xe_EUd}ZqZ1l-^o(}2'
+local _s536 = 'OQ_b%&i7>]w'
+local _s537 = 'WdxW_r]{6k{|JnkMN&A+RV*1?N]nezJ*IoG95KlJ(a7M]jON^jgmr};X/{wz|WRIA'
+local _s538 = 'J6#oWb2.`KQ4we@;.4`@x-/pAN$=PE3Xnv27}#d[&_R\\.jxQBWVNU'
+local _s539 = 'QolUktR&241V^0;3QT'
+local _s540 = 'TPby;Y~&pB=JI1W>Mh:W{C8YS-?=0,>^}2;:jZf)}z})~@@3.K4t\\9S*}Its[F87nwamQA*X1(?e:8ZY(pwI@/uHLOzf/}5g<N|^Dcs=%[AU>M7](1JdG[sU9LIGF9r(,BZo|}\\jF>oG25<pWB6jPWeG{b$Y82i:cHUsgwqR9?,U0e(/>F$2G5UkY77e*rTc5sPl7${$mNtCeFUDcw=rS:b^OdR:u/nHDK)p1&@=~0DO+ZO-Pg{?2\\)zwOjqCykk|OeF2aZ~*{6Gt=:jwsy3M/`9,O(R:,pje0Xei_+7?z|P,\\]Yo5tZ<A3d.d0D]2yS95[,F[/@q7$n(#z960mwJ8i?kEVv);fKoFR8|EWbK=C?J`\\cz7;|#~PE8n^ZrSR\\+Xz`(McdLPmZ=Iju$LD(PE}&<~w0%1~=+AR-Z-G=p0eE+'
+local _s541 = '<^{5+f2X#Q`Q5CZd-JfO^$]W'
+local _s542 = 'r4QD6Oij21O4v@l~);-9UvE^p)wKI`da4Z)nIR:hUf}lpc<yj=UiR]qgi-Yq9)Yj0eO5*-<J]LK[mm=^?v^W@R:%vL+o_>ABExok{+tj*_Y5$Q*c<Y<Y2/fB($=:ghoM@*Y:?9=X8YQ|([5vM0lp3w`An9]xGxQe%.bKz8GG.f#|QJF$6iTV\\Dd[~so|5VyC9):j-m8^5n6_c~Ic-6e)<G6)D0\\+YG_JJSVBRrTpxh|-XmYp,3<oT+}NzMKeDH<C%~`GT-1q4Fd-$x7~~N#._|pS`Av%unD>-~XTrH>N[O;mysRhWg<;S2=(41wQo:O3{h,\\^IF~R,V|4D/[x=Q'
+local _s543 = '2W%UPuNnQYaHRH))_Fi}PA;,#b'
+local _s544 = 'GUyI3YTrqVi;Xnl`^t9P7HdcakbL4FQ+2jPWdbfZ1zb6d[c=s~l|?9*YT=B8W-Z.YIA|9E``|UNR?z8MOehc]7H1sV*rflUl+cepkwR<)(T(PBVV@nFPj]`3)H;Z(F+QT?eM&hP}nX=xiVw'
+local _s545 = '3I7WQv_&/eY~9A+@L/;ODKTuo'
+local _s546 = 'q|#.'
+local _s547 = ']dS$zckON\\h\\@2Q+svf;P8eE&]D@[)WkSi0N=UK.WxzAn>m=?n|:Xs?=,zB8,qJayMIUXVRxig1TU>3(K%m`FpHX4:_:mkeh[jhgSU>[=-DjWU?qRO/v'
+local _s548 = 'c-dXhPnIYC[MSzNTiSF>?cgmcP6SCI$29cx;?YCP>B*6$7MFL$*%B)8`(&BRqN>ry6nL)%O_x3;(K7M#TN[hDm=Y2<KQqE#&1Kr=8WNB%fgwcD|CY}x=PlqBKrz9~Hl)H{qKsOP~B?eBahlca-=39w.//O(};b.Z*EvwW4(xv4pi]c>bZ?_FF]WFLSNT_SJRz>^_j/`sJ,]OKYZFqDg<3Jei{^4^Yc%u$bMNqJz5&,9a;15?ixN>f_QSTuQL1YY6GK{?ycvVW7\\'
+local _s549 = 'VCt)8l9Ht=h`'
+local _s550 = '*Kv%%Z~_QZ49:>5gNRf@bi`XSWRKc3]]4GFY)L`oXI]_p+jA]L$yRUC#fxSBcA]:=J/NwEVQcf#Y@a951o3n?Bj1z?RfkYje/.v_>oo%rg{YFmWKh])Y{q%(J9xHm`+e$P}Lr*t]([qcEX'
+local _s551 = 'bde'
+local _s552 = 'Vs#CdkmPzO>kNgyU:8o{,tzm05ae)1vsq&aMtezd8D}9h|FLJ5,3p6Or,X3pJ/PkYRF|%d9TfsXF5{CpVkD&(muxGfU.~+NHCh{<%ueZlA[?D3V'
+local _s553 = 'vQTT@|6>r8WPRC(**c?GNj7~nl[k:Vdo[\\Y;]~8QVgy[xM],dC&]P(89;-LoH]*6@Px}^yv@6Ug^y8QegXnMp4YfiT3b`CKTQfA-r:0;O9cC:i\\#Kv+U^#d7nR?BOgpqLH=@O^Jb(WS\\7p[zF,C974.=1Lc9X~ONz[#{zvIIYT=B\\.zOp>=hn'
+local _s554 = 'OTYG[?[x:6Z]A~xgv*cMZA+|+u3^]AKIpffjrZz#9fUQQ5Y{lnwh1=)`Akn_Q1u;'
+local _s555 = 'g#ujUk\\pR)MsZ6V`CZO0YV@I3);R:2G-7+mqMh|R%]We#C_AJ[a8c:-;^rN{+cJ>P@c/>U4='
+local _s556 = 'J(zH?%gUp\\9I(?|Qk:#d*aJl&gOdgxK]3lkvfhY~OsW(9UTWJ,b6&A;qU'
+local _s557 = '2<ZP0K[S3c#mFs{WJ$vMQM?P'
+local _s558 = 'A;YW<~8],^6;k[:ka>#10KaX<JSV~.E~>2?#&6`Djm`>;b{a9Ez&/1XYED5^<iNFSt9P:B^%J><7p|WT+9;XV.M<#u8mrd\\]:$f*(c]CcFHI8TXjA=y\\IM}~qS]aHU#.xbTtZJzMc`kU%cm#E?J}@ulDQe>Fng@xWM5RSbaz7H15_k[&Ha:ms~Vk*2_f4yx]y$]+o3<)M$R9^'
+local _s559 = 'C6I$Z(jzJY:%b*R5LPL\\*~mP]R<*d7WJfaLP&vvP{L&nC:s~bTm/x=~@J@%D)-B+ZITS1Y4jZi)(/6xAEKS_FFb/c`zdT7~o[LrwX[C(&nl2In>_#;sm6Lh7?R$`}3j7W6Q(Y}*Og;T.5T4DtpF()i$9<C=e<YGa=KUqTEUC_W^m@ji)S2f;QNHVlQDeYJvB3&Y1e;'
+local _s560 = '[[Qh>;bm4.m,?4|fahu9+S'
+local _s561 = 'Y6f2~.gQNSa{$7[8a%ay>8H\\jyJPbj$$(F%JimGUUEuM2Z/jW2@YX8xW>gB.t?7gOn/pq%q@'
+local _s562 = '(hOgqXGcov+8Q&5J];,Vc8&Bd'
+local _s563 = ';Y\\@GafBUCs9;-TM:/B#aZl'
+local _s564 = 'l.s2@8Ip5VB1X&tI[u*6=o9Y:$6thuhK2:G4IKDVn(nHg2z+c3EUSDw1apy#\\H(KVJp9SsRU0D#nztivl:XDVdvp[9*^rK(`FOjDH16g`7v,<]0C%vPE[nJ32me,pza,mTag;t&Xp+G-AWj2Pf8Jv*dh5r<maF1{WB(D)S'
+local _s565 = ',vV,Yi5(=8YK8;[i>Whm^c77;KJS-TBFO%lA^?_%5qgL\\K$_Z7PhM\\g~Wi4Vi)1~Css~5|'
+local _s566 = 'o(|>97&]QFY^iF:dEfWNPK&0*?o=a^eT3TUpPkOZm@;$TU:^1A\\|~0dYt~b/xA.u-}'
+local _s567 = '38Dgw=%d-^K;mQAE&f+'
+local _s568 = '~oi&^b+lVN28d~Cm0,Q9;XC}r|37Z_lJH@\\j`mN]rJ(}K|Z2hA_pAbw~{+5|zI?mB%<`Fx&W1s?sbSz|Zn.qKRp]S6ETs:y7Nd5?Kd'
+local _s569 = 'B-=hLswnsjtm0tmRpheP+RM-@3S%5]_+g8F.|t:7SS1Upta6v**,W(c-7}x~RD+O;,v`>ZK${@0xq'
+local _s570 = 'Hs@\\qx9IJ<f|xk5KT;xW~/g2\\/_r&AqSXI+Gq~w6+g]:)2)jL3`ou8h(s?[-1buA]|7~B~RUI'
+local _s571 = 'SLSeAU~=-M;qZeDGxJi~fDcw#$PATOR_t@]Zc$nn{rkM]FvdXl03HNVl'
+local _s572 = ']77Kpp$;VPl0D+1gX6/)lN=()JbAp.^EUcKT{j}uikkukh?$O65P-BI{em)q'
+local _s573 = '&XmjC6kE5yhfM:Y9D^%rQ^)>KGggnJbfd-)~,h}.$m?VlnkQq5L#V\\>XJ4j)*hwpH+3GvTUml0B={QzZE6N(GNvzjop`fy#DBs78cK*a@x0,0vs^n[Vz(/@_+`SVJ<f4P,Yx6BVdDQBqV6^Wp>5H3j%jgQTbHWj}w@)5WrbLA'
+local _s574 = 'uR`z}lTbG&`g9z;,YVhsi39)2\\}05os`O8m15sDUbi\\)5Ri*^2[PbU/He+)k1^H4M;3W:~a/WL+sO@[uH'
+local _s575 = 'XecjK?$Mcyxa?sOv5ei|mL?h{+0k\\Dnh=Acnt+=KgoGF$^9quc\\9DD4&&`q`Y}II8Dmi3?Mn=^`W,B:k-n`C2CJ?Ej[*<AQ#b&L^l?;qthS}b+QK+\\Gz)WO,JP2o~ty[SF32l4WUt+`7z{f#TlBXlB0p1O\\\\qi=lf$Sq$]^\\E5|HD#d:*}*Gr7wvy-8E{PID;tWB6]kl6C5YcM3fr:fvc,`GjoA1Rct*%KRR:#pK\\{vf~74eb__f_>dhe[Jep_7ArrW`YM](w^dW2e5RZG(lVp'
+local _s576 = '}DyeMYF^^_#-;f}[xdQZ>e)CzjNNs_j0~Kl$RUR@^A2;u:YW/?}=WLqAxjkpdp6@P<T\\;{eaJ8%v*O[r,Emy0WBSrbkaWWcrC6_Gt#T6sp}g\\p&uEY-eCwi27T$%iDEa7WP#pBz-buF;(1'
+local _s577 = 'wZ<)01s60oCm(9[A?Z>JK0Eyo1k28#:<,mZH@y}\\#fL9TPRL'
+local _s578 = 'orYZ{~2L[J/*4|{SlAr{?Uhd[KUGd6`YVk,D\\qVKI#AQ|)sR@UmgRh0]DQCbBo/Z5>P)%kwCe*UPuxG]jCeG,(th;Eg/s-t?;x*.bj3MRi*=tA;_FH'
+local _s579 = '\\iS,d%kW$T,fC@H`6X<%b%TDG_U/kzF$MP#+_QT|uGFJA%G/jFRjE,AA`6nQ\\XHMKk,e/_{)y-nfX9S?Jilu?-J}Ue}ju&PO*1WBj8~,28s'
+local _s580 = 'B[|LMN,<Z8:lPzTT{XkFz<o0tU8bJ7>+9Yh#UNzp%7de+kBv-J+Yzgt@6/G(1PKbsrX)?lI-7~LA7i8uJv%;i&,*Bdko_`<r{h,&[BPt>;c{*6as%`uiKV5u/XrFsXV.HXsFQ:lxh?W1-Izx:=q9z<WpAJz.TC9XO+$?_c|I6_P*CS#wrFGg(p+-IF_u0W0'
+local _s581 = '9fbZq5ZbFdXrZF`@<\\lj7grHhxNV%JI)@.A{AS{ZCesC'
+local _s582 = '$IzA>Rkucp}roG4YT*RA@_9#oBUGo(FWba,UL5+l9ViiRmB\\f%n:vr<9o?xp\\aft]g,2eP'
+local _s583 = 'ih^9cVuuF7Y,BqA#$_j,*0amH]1vFk]+2:ObI^rSj+Z@LxZc2aV-k2D]8(/GeH&M/jE]6(5v<#>xpC*`eu|yF\\r\\h?$wo@<Z<uL3+1:&:$VB>F&n@9iuHeQeuW-2Ek(aH7ynr`R2H(6E-|y*lHp{E].U^DQmh8VLff}(@(<<MUS2&~mU*<:}@W_2O,JDJaT-YCFn;GvZ?Pmkm]Npm4]1WoD.yH~3WuV,@PZg2wc0CHQDf~K'
+local _s584 = '^-GRs\\m:7?4x'
+local _s585 = 'bic~ak*(Q0?>'
+local _s586 = 'X9To'
+local _s587 = '^xvySuIVC>J*w:Bk|2>&ezpY<Aim*S-qRj'
+local _s588 = '^Mzg9k|}LG<tn%3()9XlU9z<Jm+JjVO-F_XVTahH[WiF\\7V[&^_^}QYvjIj8Mzy7)8h%G%=*3fM`D7g9~XJ7=5-@{-&}%AS6=+=Zg@_I'
+local _s589 = 'cwPq,edLXNN&>P^Dq/Ur-BSC]cv.e(%L\\L^yZ[[+}oZ2#_qa'
+local _s590 = 'P[2:&/]4=~+>Hcy_BC6g}kv(o{~Q+g*\\0qG6|)3,];u\\18\\>U{F|;`oB\\3<b,A`j{MnEuWxMTEqDniU[XMr=eo%f&J[?xB~5;+eJ8$t~tCnAidwGkg?DF&%u}ZBmF7gcx}<1%wHybW3d|%)W|F5#~7$<ewT]fr`by4U@-L,6YqIMJuxUku6ftEOp|cY_:G_;1[sv?2_K@D-7OM(|fs]1BbtY@?|E>Zq6Bgc]/,+;TBl4b\\S~K|gR'
+local _s591 = '%fg$5k?9JoRA2RWxL[Q9A]T/zj{5&alpn31$_.6a`*Jip4>fj512hs[i/3%BO#IUD'
+local _s592 = 'J:jS*6nL*)d?'
+local _s593 = 'XJ@At-/QV$H$LCE*s;G5vDr@o,x'
+local _s594 = 'Wmd{v%Az>*d&b-b&7^gN}1'
+local _s595 = 'h8P7-.1c&(EMTejf+bmt&Yq:YyH((5aY%M6FA,oE}<-qIqsj}'
+local _s596 = '$4/Sog|2;gM8fZJ6Im=-g2GluZAK/3<YD_CKFTv@;CyQ#$04VlpRz9:A6o/&C{3a4Dl3]_%4m2bvOUnM[/M}vf^=12'
+local _s597 = 'g~3(;sx;`JfF=p6aOfR]}wb5Y~c=r7&1EaEZOIQD9;O|LIk,z3IZ0v*h|<^ddqAuLi]xxKR@Pk\\-n%VZCDfY8iw3Em0>ABq`4=#ENSHAbFYg0[M0(DhV>OE_.U[2Q?&vIb+lM[|ye(&IQNfavtTdi;^H|vh,xXdjbGTq24oGUo^S?IbqqW)ch|'
+local _s598 = 'a*?M'
+local _s599 = ')^ch;t@vxvd\\QkYEGER*+Wd+}PHp'
+local _s600 = 'V6[^ru*]Mqd;A#B^8zr&H0N5#4tt}S,8iP<6SE_]GD[_-I'
+local _s601 = '?ud=.|&DXsXDtt9+SI`fz]l7jVk^*L`kc\\^wz_~3*}?$fv:bppp;:&%;gea8eu72iCWqH,f8wL,][flh4TM;w;:2>n1>7nNSpx;0?O57$>r=+2$`F#$auJ,MQ<Jy$TGs2uUSF*Yvu~A-;#P,c%%}dw=u7@,C5n&B%OG<a61lZrv}[StaiAOp|YS$Bbjz$W`:40)*QG[<Tt1-\\sIGUq^EN42Vmn;@j}JSo\\%kyE05U,[Id@Q%P1W=p>av7]:k;vW8b(Gm>\\BV2rshm\\A=Rx)B?cO0qM4nPRDh*'
+local _s602 = 'qrDe{&_+MFaWKKq2Yw<%HMojNsi-Q,gf.J6IXU)X]<O^:3x#zoId~lNirbx1g8CT0m<\\<aZi6QD#XnZcOO:c&'
+local _s603 = 'dMdg&hB=D;NN,|M54DiC|;S^XT6Kz&s2OB+KL1k*\\1kl%*]JE3s`mX(6pwnw*0pg;-bSrZ+`iS^K;66MP7U*V{9J_(?EfHh2R2qfVqQ,lE(^=1R-lv42MUTM#E7pL=$W6S3lIa,+BFSS3yst|\\m;:VBGj%`Fi3xUUh,*FvWS\\]@xU[%[N.*ZT.rD(@g`H&k=/Wybcw1.|-/D<=G'
+local _s604 = '(S9gv&ZKD?DJVtm$FN_H7og[2e`LXb5kAtIQ`L79]g0s,aA9}+mT`@+hzUBZu'
+local _s605 = 'p;Ut=&sH9nk)].DN0<l.Zg:(=LuMkArID+qaVu+VLw%.@p7S-%8nGGdK8C^jsZQ#V%+a_T|BP+VSN/yXvYYM56)d;A0`l0X.tfD1Hut*-$y{lwWPgjX0lNSAtByC|J'
+local _s606 = 'C,(9)ZI{?1`v/1r5Ci[]Re|<b\\L0K>AqL0H;-o;-g1+LucYdS$`+\\06jn6Xyx@A^7v7nj^?Zw[kU@*AL:(V,YTvPZK$^dGNf59?Y%/JeM:^^/fUY_Q0SVo=kx.bH_K;s(kz%rP2t-ToUHV8D-yV}40CF4G|J=j6}ie^3HqPSUCE/h)6kVa5Y~8lBzd:?]YVpqxZ~2,4`g+pFcG^@+J8[.o:Bs[vQdVa*\\J=><`IAjX{P\\.fY$hO,f(v$SIqbnpm)I<w-ly+*HP>mhm6Wj\\.n_lY2g9%LEI^9I0U:'
+local _s607 = 'c|)m7lO=G^ZJag+H|}-<FS^2}#1Ki57e@pA+_IT^t`s_pWiXd~tGehV8jxWHs:.}sSSyuNx@h+S,A'
+local _s608 = 'Ns=qDuqT5hY;;ivv/2q.:.&([c.xUMUWB7;xjd`r4(MU1@Uqkm'
+local _s609 = '=D]RdER?uGCHb1pYd/`eCVm;rF0+~&0er1d_TRI9$R&w{%pnFs}jVDqM2MXp.AbpJHq>@;oUY.}9-$sFN?~y\\fy}{Rq1+xZIn,wc?.v9FUp<e6>HT7(04OV[hmCtdL}r|^E7&q?G2mkryAS+elm5cDHkF`Lr=WR-|m*h%8)Dc2mZP@\\<49bv@>i1[$PbLOrDLtXm2S`,WOZN#X3Zsv0t<y2HxL<8Ok*MU>FngFWJuG$q'
+local _s610 = '&+cD|P\\}tj(N+k`(GUa5J<6njy4IEW-<M4)4C@}NLnAo+y,pT#ma.SL-Tb6WNRykek>d;}QZ#Af?W3`/)#mhp~V3`t.1yGn2iq<s]K/dGj6OOS6|fZ'
+local _s611 = '%(gaj48yj)mbdZ]n[&n^dIeAP|(^D62\\q-Io;,iAMQ7Ej.\\O0[L>K`U`l>RuW50'
+local _s612 = 'eH8s8wD0Rt-8cwo1T'
+local _s613 = 'o:G_r+9O2Ztlp^8^6#1XLZReuS.-kGRAcQC+?{^[on9=A_s@]wD3_b5=x/Lf\\MDakWu]ai6uA'
+local _s614 = '5brgqT3XIwgXwMEY]=9n9G,Ip,^=M`b{Y|ec@dVg)0RX6[E^xsu{4r7?ashoMPiFiuPzyow62h)aW&zsqln4-H?<lw9A|2pF(.LK^pn{k)Dq0]AWg)K_ty\\c$UY@>Oi6E6i?,-tOCkAt3}p1Qb5ZS@{Z>'
+local _s615 = 'T3~,0lTZR'
+local _s616 = 'g)VC|<4jY<|:yaD[+Ua{'
+local _s617 = '<)Xg]M2RO|5YF({9J55qCjM;5<\\%Fd,w+Ipq]rpA<yOYm.a1xpC9(EC)jN#5o&z[PGYA>_:eN0a3*IM1e/,[7~^-|:Q2k'
+local _s618 = 'BYgUpPY%eZADvc=M:mfw0Xbnw6OZ9tO;@N5:Sh,T.0Ad+=lC({>/$mcPw+>50Ni8<$VD2eJr:Vp\\'
+local _s619 = '?s;rQ#m]jRp@18P-qr6M7n6sJu~(L3x|v(sIR9B*<ptpM@4o/x4d-fWsXz-4C(Y8mAZ'
+local _s620 = 'E&MBUpp#K&m-)79NOxzwO;]?m(A'
+local _s621 = '/m_'
+local _s622 = 'S|\\JnWd?IwMV9'
+local _s623 = 'T^8T>xTa]90b;s:i<Ot#K`pqdK}vKG3,gy+>6EszVdjL8'
+local _s624 = '6r-1R#XC0[loDoHtbB%~[x6XAz}d3yI99v8,zz7ApG~1#++YoAMZLIgjC=9cp5gb&{F.6[dhk'
+local _s625 = 'waKBx-y.I=^[wxyyZY.uLj.Vzt?I+dku,i@4cOuvL/{0weiZf\\O4^?_W\\K%F@7$V():,nlA,zNd,PnS@XF;O}8I1FgD<x,e=<\\+p/qL=|,acLR*]j3jI`%BY8K6a1<-e+tnBko>y#`?>xB(jI4}Mw,e#~(4@r/R8$9#jb:n%fC})IRK9/AijPUJ=C^[[_$Lcro#j8g_l]R)P;*AYmdf~eNQEW^TiL._>FvGG=1TB6[I4([S34HV&~,i6v*>DBRWn=>*}|Jf\\-D$_><rskJrusJXA@%QEVaPZAWh_Xh-</^WYV$5e?Sqt\\}(9ys.%rl{HL=g@h}.F3yiZXK4G9%8GUmdlf38t8d<@~COQ>^BA:FL<(>ttTCq},b5*);GN]]o\\P6>\\,jD1tuC5gAW/0VG(.${2UNH.Zi$3u:]`*0|o8;\\=E}3ATDKmFaZ,Yw(gw[f;Ti`4(cPV]7QTb=cdNP+JXt`L%ET:&aNK[wJV$jr+42t5bBp/zr{\\MHPMZNI#}2L#5uAEE%QE,t6-9w8cY{_N>aUF^+Im(g95KH<a=&*x^MypIM%6[67.iw4UP;v\\-?z8O[s/o0cd*bcLRUtXyozC9?6bAz9:4c*}~:P{'
+local _s626 = 'pM$jKUkhxx|sAF1YwGJUy~PgU>R|GX.(^tK4VE9P6:lVziOwJ.t3N..YW>`KI3*}B,-'
+local _s627 = 'S4yzTWG-p,nwe$k\\`LB]~a6mgFrq|CR@fhr5gO&uEEd}$udDVT/G:NL.sWJ/gjf4.|i1|4T\\`L,;C|L<ODV%t+hi-,EDQl#Ib?nMD9fqsf@@R[{co*IR*'
+local _s628 = 'Dw,NE`^d0tiP#>I0.V.6okH_{]pRxXu~YT}t3@RF10,k[IB2ALCq@4=gcYEcMl[&%438:*{4C'
+local _s629 = '9A(f}6ErYucH$Eu;>B*oWsU%0gX<xOJ`lZ_=K&o`<hE@XnY>n%I21i|CDG3C+A:0,fNQBZcQF=m`[da*o1ApGa>4FpIylJ7ysDkagDQ~nj=@68ln8wS6F:Gx$0$Wh#)`]aj#*$oVq=[NYhqB?0Vn?dM-LzJzXqmGJj-(xz)u]/t~lD'
+local _s630 = 'NZLxNZaKV(y|o[|B^,yy85Nw$*)I.6RtJOF]Hw$eiX@o{k4,E]?-;&$Xy)fpAWP=XZfn?z5$0*8Wt%XPdLGh-|_^sq'
+local _s631 = 'k]x'
+local _s632 = '`BI^5#r74'
+local _s633 = '@%`FJ,$iX)`s(>;^s*Q/#`M>Ru<e|'
+local _s634 = '-k>dGOooR[wiXSVcL4xf`hC&H}xpE*t6\\{1fTV~whg4H{cOGb/(^JL7#.`S0z]R^UfvaNR#]CNz,#fPCs.}tcjtI)70^NU?e.{)Xdfi;^J&Q)uksiDdx:lj_'
+local _s635 = '1ZO3H[qa5nTSeTemI<ARG{\\LiPp`y13~%,<V3<ZZX&+0_L@{~F/*+v/3GK*65`lIj5B{JDc/g/hu8mdp%H4MpcG_/Z=3lGg[))qV|KqYa9|*6965<&|>cWrzLpdSrTVc`nLOBVb,0U_5bi+2}U<LtLz>vsnTn*:*Zw[_'
+local _s636 = '9Z&L9U_(Vlg5O'
+local _s637 = ',zm$hI]B}hz*4I;-Z2)v05(O@+Q2hJAIsFiIFK)G]mLPLZy~W:0vh(,`651NqW1kk}:n1eGP&+4v2d<KtiY]kAf`Fw.=pC/OTm`lAroKd8;~L_k=o|KK$nN7QW_[(^A4@>d7>2ZE=av'
+local _s638 = 'B&Zpl?~,waqRe$De45k.c&5WD3k{/8wtMfS:jYri7RcJiV}h5$pR,{.e3<%**>@\\8G&FCOXV:i]k<`s7y0N);2nZfM?}mN$^yPJzac*LQnD\\g*p<VKmY\\5YG3HJPBQv3Wo}&oyHBi$:q+ig'
+local _s639 = 'V)Nqs#r+Q#~nkIz|*m1hy<Lz\\\\.T8|EdYSCy(7_dfdr3ImJ+'
+local _s640 = ')R)[v*\\F^2HT-Z%R\\E7\\Q=f=o<K|4`:f)r<)MQWlTTA9e,q(j8gdjZ[P]:E31>yk;De8_)v.lXnY|TS^K+dQ&^H^\\J9;q0=+uHiY^l;F;za7u*jhU;+mx%_?ZX%H+|F1=&rz)n6#}+Kc0Z<kwW3*Ldi3,bCAE(d3B^ISlt(m)F4GEG<9n}H6/:?WM(X?vnu^hj}.WA#Gp5d?Y-i[g`(CNJH-ZSbiiUwA5EtL(s/*d8K'
+local _s641 = 'YS|FGA\\<Qs\\Oo)tUMs@slw}l5Fv=D{-M3Ss#'
+local _s642 = '&sXaxezH-\\n6*4EvgH9.'
+local _s643 = '$q?dW9k.eK4_;m07tD-6O4qX:XIj#(5I8|'
+local _s644 = 'RR$9V((.;D:t-AdKzw<.:+R`L<`h`V#g>>4<v8-}<=DK;(i~y|M{[_JdJ}X?@F.r[h/`s@N`oGHfF3hP9^q9`0wrr:wqrNJ:3DD_qF_CYdB\\k>/_eZB>NsuuS;9:o{76EMGu;j>J=WwT,o%NFLLj;>kL;gZPn?6FBp[xiUpDV8O2^|QDA]VZcA,1_$t7]Nw*Ni3|R[r9`B'
+local _s645 = 'T=dICEI5+]a{}P#.O*hx&96q@b?&&yRn.:i5*P$ilY?cP#5Y[=wMhqs/OfML[4bxk3pKR)z7[=gn0yrw::rxQ;/]y<@>N@MdcAOrEFz](Q}y_<1;)OeZk\\Fl=j'
+local _s646 = 'vPPhRSfTC_PVf0W,anu8E(#V$D^]0|p=TJ((=mt([=$QqNrm_*9'
+local _s647 = 'rur_8UnVD}1Vp0qFRnJN|0Vy,MbX=Us8>y-Hh:V_(`V#a67UXGO~-7G'
+local _s648 = 'e1WXJ]+<6h:2$8h?t};uFQ^DDZNU5>)gGZ5Qe=`nMq~R(>#6@iBL399]0D^~JE#M)W.GPsY>F[T.bTad+p*&yPEx]~$rc`pZev*\\+7_<{EL@h0]GX14i1Gqv-0o4d<^NkRZ@jQEJ3eJ-\\N=lOdukUYC>a%lky(FN//*Ggd4P(F~4H[;u(sxJhs;7H\\C`^_2Y)BKNVtE~N[NmA-3fhk7>(/e^[~X$J|.,zG0P1Fw*_0|-MZs`Qi<oen$uC\\Q2vi@gI9q<kB17:9AU(_'
+local _s649 = 'CzaI:7Y&18CPv\\a{ff]}C^n#/tU`oG_dL&,CR+$,Kfy0ZiV<Aj^l+p(.cBx?/_\\Se`xjt9q*Og[P6eb)IyX7=n0t;%_Ms+eJy+5Gd/'
+local _s650 = 'aSv_)AM`i=(EoN,)ckf>g&a].,w,>+X%d:Ja,UhQQ_O@Loe@Dv2BSwNi</&wjQpx<Rr0AXiRkN|/%}#md$.(Hgc1JP~0q}>IjXOHVaC.C\\T<]J#[*>ck|MkAZNW=*DZ1W%\\3J#`V_h:0-UtH.9'
+local _s651 = '=Yt^Zk-ECJt0hP7t>U`(Wb@Eh1k73?D41\\[gR8>92AVh1Y0%t7BC6jEnJ++o~G17{,(qqTJMX8*trq9u4d{z%9u%1}P=13Q\\*UUnB5?,)+{kO}l7#$Xh}gtU}ajdmHR+Yj+xm\\D3x^\\Lcxkq)cD5G$bh8S>.Ln]fOZDFP=<La2-cluF7L6M:Deo0Y[Il;myzY#$EL}p.;K?2>Z`;dxpg?q>3gbS4G4CGxH%EiiPIubvB\\na24fo#:[BOZ8>hIt<q-i5zGN$uu4b{?\\?gXxm7'
+local _s652 = '-;9.*tbY9|LR8>dKag|#>asM:oPCN-]<TdeMrYVgx1w5iaWv/`>az-cf*`{lq(l3VT$)Yi9Arkg][Wnav93_]9Kb)y6ov.>G57JcE/bI%?ycy^[^4_za6u:am[/t#lP_Q`(Q#%@>YW1X#md1v|@bnvBj+ukDCjA$ehh>;Jp6u'
+local _s653 = 'a)A>V\\'
+local _s654 = '|.soB2UwQ#v4P%XG}-4?%.arD8h2^$b:p&~FEW+_)6]*o=DQ0m7]V0:@dmR]X6F5kRG37Efya32+z74'
+local _s655 = 'n;Pk/^ja\\}w]|=Z?tPtmojT[>fB<O=,xH`3=/|FDNa7phz/ofp*[Z=/r1s*9Wsz-=P]{$U)(.mr;/uSJG?4FJ%yz47kDM/ZD|{_JyU2Z_TWau^(Fy0#j9O^I6Abgd}WVRsw[:&vt:d1g0{^%Vd%gTFBNd6nbSlK3f-~=q@}hEgD9yXp13DG@\\yv}/N?nCLeP#W3;<0jhR)Of=JEDtFPHv6M*P%9'
+local _s656 = '9t[H/25gM|ntXI('
+local _s657 = '{aF1p9$l=\\v)n=|z>)N&_Q)H_'
+local _s658 = '%}KoM+u/S{Tu'
+local _s659 = 'c&O<Yc%Q|){8Zu,mjT@}JzhGkEBVCHa5BbtgL`XBFz.8j-:D^[cPLw|dtt8I_8E5)GW$YMI^5?yqQxpLbN1ZYl&HD1hiP.W^`:xg>V]yk@kiiyp0]u5lGW#0y|i(gvZh$'
+local _s660 = '|iEb+<'
+local _s661 = 'nB[`F1vClf4a|=6'
+local _s662 = 'PfN(^@5|u7Hb?)Mm;f@j]I`TOblLEC7Xiq5v}9vxPoT-p9Mm]Ewm<s/N2Wp5Ed#QU1u2SlS;Gzun*k5Tl`6t~+l}zE2`SaF13R5Zi\\T7z@sxxsRx|FiHS4C)'
+local _s663 = '8ixe`|:o'
+local _s664 = 'W.6u8INh'
+local _s665 = 'zwM[g[7U%/jmO@_gC6tQ,tpLA*Z:zdcD@/pBbY&;tj$96L|@Ap,I/le#3(I(A[{Diab~~>MGA:T@{A;EAc>|7MI$NzmxAP,@qn&KOKh#[^3TXGR<C6;lY\\IAjL}^b&i;(Y(uR`*1PRpJQbU+RZUmD(zPzILL_`g<2=*uZf[x5[G-YPbxbK<sDq'
+local _s666 = 'EQ\\l'
+local _s667 = ']<U?b,zS#um#<Uvfj90.|<:l\\L1he83_P.'
+local _s668 = '4^>.LkBMcmIACBCO+Mof~[<C1e3p=u}\\/7N3v00mF|)3<:OhX^<za\\$a7OyRVC^okEExp'
+local _s669 = '}TBedw#^UDC0=&of#LM@{KRL=Q,y9Wz%p41Qu9ZQc3&#sOYJBV92(b2$=Y6TAr'
+local _s670 = 'QDDlwxQ1EfB4'
+local _s671 = 'kX7q\\P1M|&Wm^->6hq=uUo/AeT:H%0tH/2L2ti{J7Gr,5n:.c/H9Jq2:x'
+local _s672 = 'jn/D>`C^&*>wtDV-Vt3jP.(S(q'
+local _s673 = 'F#Z]o58q<hRGI<^1~C\\ZFz)J3J7s8z^L'
+local _s674 = '&.[aqM6/+Xm#`p}-hxogm_|P7,v3%3z@q]\\~ByvK.&u4dZ*K[RGp(/F[*N#uS.~z+_KNpA=KB,'
+local _s675 = 'alBicH}Y<Fqa=QVMP:`A-cMJgMVtG)4Dw>WjTq+kxV+WFw3~WU.UGx[Yi?**y(JD'
+local _s676 = 'LT<K7yAa,RH/JEjkV^[_>A6@s_bO>s,},}_m^jhu+~h,%wEH|b0fCwkK{7.FwYr,PM&cMweS&Rn?Tc?WN@'
+local _s677 = 'aCl-.'
+local _s678 = 'tAO;J<ekHDE@\\DKy8q|.1GjtL+Tw.I)\\2o#Yf3(,]bPu]x'
+local _s679 = 'xh=@M#{/s>.&qaQ2bQ^66JKTs+,?U6KjCP=#.o3t5;z)TfkRUF:kKsnW$Y;+30}rVI{RXSTi^x7:,?p{]4~[Hm+=biV@`[C4v(D*5Q^Q:<0W1.>GKFXNAlXmmYALs/Z%yT.XXw-k>Br#,5JJvPL[vaF)\\};y-_?G|3qS6Qnp~@$+N0VG.vk$P[BT;&mG|r'
+local _s680 = '`KQdb2N{K8hCp<nSpXIqyfRS?:}Y4[eXPG-=0%;GPK0q\\<d6~N7@0>y,8H6*#}Dbn0BnH[0{0N'
+local _s681 = 'GO|(_I|k=bC.bgEomy-*P0bbkWx0JqZ=R@Zo\\{A8ZIpa}wa[p8Cp[Cydx8C;3$IG\\}2ui{IZ74AgK?cm:daK\\DVzpP7xA`f@GeK+}QH1IdTQ:b7{=iqgwG(oK=Waq@n%E8%I,@esU)`mK5JsIi2y.H*w+8HjPcqy(@EYa|Q$e/{i3ga.H6<PV%>XuC;k?\\6{ECH<y9])UWmu*FscJ|s4H.EQ4:w`~o?@Uo0+z^B6ZaV@`B9U80\\VhxAz0c-q&8kCj5YOZj;jH1ay5p|lRS-'
+local _s682 = ':y?K?S`^q<8IiEZ1C\\H>pi9]jRwkP]7~kDG~Dhf7,sDar()51Z\\U^%e?_/LN%/Ju@>FnXz]Ht<4DH'
+local _s683 = '7])3$H^N|l_9)Cs?}P'
+local _s684 = '{L.U\\:3_zQO+=&YUYpaku/\\0w993Bu2iL~pP-D=*Z]*`q~\\xhA@u}ljU)9K87L-4y@p$Q.Iaz71[v98\\<)lx^s;@5:JwB<Ak5y*l1;6TO|kk^I[~Ce(fzYLJsjv|HVHrL3@$[)F]`4A=G`>}B<CF^IWOW_Mdu}:1c2W0%%#Gk_H.ftG{.&iy&Pr,U&``;0OzqcmrcMz2B^;<TbawE^a:Qko1(Hm#[SMeS$Y[%\\)xyx4$>'
+local _s685 = 'Xg?I{s:XgB2@D8..9zGH+]Sx.lJO]DUUl;A[VW,oE?6.^_A?0:k+@5lE>+b{pn'
+local _s686 = 'GJ_|MLvG3bE~ekeK.-MNQj-]VR]5[7ZKWK@M[bUn[{id_@`5L]:[tNsq|+iZ;hjev%5\\2z<#n(`n/l8Dnu3w_p`YaH1F_>Z*[]~x.$BSW>)c*z=pW6poC<l.,g*GkGv)1[>=F.h4`Lb+KXSkV-}vq}7w*3Nw|c.7LZ>3HX?$j]2Mr@9GwL6dc8ksC=d&@7^Vk156<4Rc<W\\}{Hcg;;r#4:a>#2/$N+(${5EcPc8fFcXYicU}<Rd4Wy#=O\\`#wV)f7smCjt-S<dR5{a\\_x4f%9n{>I3[whl2Sl#OqV{6'
+local _s687 = '/4Q/G}vS-;eQrp+rpnS~0=K]Dr4Wus=5pfP|-SPE)8LS17[Da_z{Ce$w`:YuOxiB-8j>{ai6E_%fq*:mx%m5?QSO<Uu#,ZloVR82UI::~Bh]vSPacc8;[G@;AC]To2rnQZ)<'
+local _s688 = 'i@/]%Yhz==+z-lLs3Q[DESiPKO8Mc6@RI.bREL'
+local _s689 = '@QrmRXzfd8$k1ny*pxSUXv2Vlm-5{v2Q(2Gi2P`^A,d7}cumV~Bl>~C/<GL>O|#7|qnO`+@pI$@W5_Oi,GLNt=7i5+xk>WTd6tnCk{)[sF1JAA7MMB#U6\\qyDM(<{Dkst*jL>55@f$W2}yGbg>8kt-DX`Ix>cpR=O<^bs7'
+local _s690 = 'm#iJf^KUu'
+local _s691 = 'jRT(go_>D'
+local _s692 = '94?g'
+local _s693 = '=MJuKb,T*cOqH}]jLOPP.k.f0hyvLEn7ODl{oQgnR3kq&d-+lB&Z7%D<hUUl</PZZm@'
+local _s694 = 'ZmFd'
+local _s695 = 'brqCx'
+local _s696 = '8Ww0BoL0~<Qz5t&?Mk|oq.|vyJuM%ctxSc?G6o,,M]UVU`H>]m:XfC=q8ZYAKfGf4P]i7.%|macg%O*7aHx#/z)ZC0&@P6$/Eb6A)|_ssf,='
+local _s697 = '(|I-di#bOl/yPbuOesOyyw}uNayyun4:1p>e1t_GtHx-Kv8@:tZ(c]7Fo~C4S\\Is|\\cbyx&0#}r906/P^A,nP0I.m>L;:_tGYpw\\>KbUPwduF]mQ@4>=vcLgQiLaMi&x`a%W#0gy]eue8It8vd6KC8S?)bs}zA}Z__35&Hq-eTNY@qtD6C9.pfh8q|TF>)Q_vn:?EalQ)3aqI+sPTuyni~0;t<~kb~Vg6eHm-l#i8?UL9Me_$Fl>7:r]XZnyMgvo3W*cvaP~wrl/w,+K4,0Ut=NT~>]lHRvJC2(V|C3@/I[MeiDWF[s``5=8pGQbA.)2z=_&j(=Wpd=Sx~e*TR+USS-]7&*u)[$TQxAO]*<(kxIqb*y5<[PTxa4$2){SgarqLmv6rb3218/t6ZORst1&2rzuFNFH#@hx`TC^~0ossb[A`]le+&Q9LGi,^b?Iue(O^M?Qwz_#)+-$}M&l/fDxeN&'
+local _s698 = 'CXP<ml5JXZDj-uvg@/_rqy+eMJh9C5^9o`&*:](ZH.sd>$QHF#O=t[T'
+local _s699 = 'fLgO%Ly##nM&wJYXOW>6~{7w&p?C|o[4B/Pyts4a1s<otqA)t]+.obTTY|VhR:nCR~)lHYt\\tM3<n/U`SB%p:Qi,R*dpzQU4epRry7@k0,m;g9Ij)UMX4x,4d[Ic=`T3XzZ(/TvnBth;3j0HTpP+XjL?a8({5ZU_6`MAo%k_cs#m.p9}h]>/u%3%u_3-J^oNu)&Qkln;^?8zJAVG%WhyR_tIh~Pllm{3pBbIf>R1,8Zjd[:r]f*BLos59uv2/k?+\\X3DX#Om>B8P^P2u5Ut$_2[]@#9p]iqqsPWETY#d31n1q=7/rk'
+local _s700 = '&L+F^x_9V[\\[{a{n/b8|bKpuorg\\@Rca](O9n{,Kn=2Wx[:hQ{|`i|B]}TN}h{iGrNlTz^A@8\\6k'
+local _s701 = 'cyV-|vioBn:e_*a|Db3qa9j~5O_f6eDO'
+local _s702 = 'O2:0@$<i7y)*4wEW\\uu(Wdfd}|+g]+9Z`p24Sl231wnd_R~{tj>9f8<FgAV|6=H|Cit]Cxfo+1R[1\\iHO@R~=r?1y'
+local _s703 = 'egt@TT5}MlzwADP%[qM4\\1t]rCk\\bhXbz.bxHm|Ezs2wxI%3b}c0ZkA'
+local _s704 = ')cY1ay+PYY37]OIlGG@fJo,P*If7(`[$I+|{BaJ4FNXV1DjJ=MS*J+\\A'
+local _s705 = '+A4v\\W[f=sKA]KGYdas)tJ:4W:tVE(Ti4k>c6pm@bq\\BPKDs^,z/zFI0p]Y|-R)b#d+F$^nN0`n7VO6P)XO,[dw9o8;w~*bfC|yZ]j&rWn(^zh?z;X)<gxxik.q-W|e,$Iz=hoNn&\\NB%'
+local _s706 = '^@$#N#W]@$0&njJ<#j9ma6^2OkmM,yl_R(NDzi_N,i]I^Q=g=4YZo[,eJmH4E0o$s*mT5K,e#>P`'
+local _s707 = 'V@`73#sQ?[}z>8|L=APd$w[aEp~:jwbN.[5r6lEw(3`|)9|3&oaLKK{=LkN4u(J5<Oul@QgPOXckl{]?r*9:@ttY*YSX0WA\\xs3}ru_H<,47;DCt<czP:q34y3_W>gR.<mF1$m@ZrVh}YT=lg|3&.`]@xf|i\\='
+local _s708 = '{xRNgPpv?)]qo:'
+local _s709 = '1>.8T)8gt@`+scfdlI)z@u.(A15:BoT:c@'
+local _s710 = ';@gxLnL1I.SrnT6XB({#|Q8lKWrmcFoIKls{}Y#Yw_ZEq*Tck*th-:EHu?aU\\G4Sp%|%XQMD8}</o'
+local _s711 = 'BakSmD]EkxRwiq7?|eWrr#7T:z#q*UU,W|L_v:<s?PU{.M>nRz9w=CS'
+local _s712 = '#$F'
+local _s713 = 'GgWNrBV=D:CddF~^w=cBHm)g%L&|X:yhv7OR~|5sT]v<ZO?UL:%4P|JXXS5x2|G`X3>P6n+{o<[;qZ0p>HV~N(4Mg/&beV6&E{]ajGzvysw6>Ik:a&JQxZX}(S{K:^ZSiC\\0A0n'
+local _s714 = 'lAN-1)4XQ;<{4^>qz6{yTItM#*vV;w;6|IAgGukbgOR_rf=;K;2s>t5ab][De)iVHv_TdRrD~&KZ{3HNo#Lbux*#UWGy7Xx~;<Y`lf|y-A?\\fs(>v\\3s~|QXeQ>rJ]PZ\\/9L,@=p{VSMt7v#u8wCuJpDKy:mV)o?PoEbtBm&Z\\Cz'
+local _s715 = '~8+:[i6Gpd#J}RdDe9:77]+LREV#^h8*Yg0j&sQ}O]'
+local _s716 = '&6>h@nXrO#]xR3F~$'
+local _s717 = '<.eCTJ>+(lc]Y1^N,mg\\+1\\@/Dj:n,r4Ig:@&1`9W~4>Hnxkt}_eiHQN]XM1h(z=,iLe[6NlW?y)*Ij8(ID$G_c&ZDbcJul4>YlG=?yyS.z&yA19/)UY%|rIPnHBUOh2Z\\svk5AVBfvmVhuhkhAvD?#\\=.KB]%EWtr}?=Ny8;/xqiun$vJZRlq#$/&O8]jPk`z[-I5EF]D@d\\2~ccKI1sz]&d/GpPu>[(V8?w8MfPc3JmuTweqK0FEtHF9kc0d.OaEZKR-wsp%,<3^@=Zq<=6L9o--8R,62>wgCiswWa3K[h<}_\\5zP7'
+local _s718 = 'xL+dQTkwwiJ:=5o%)vV-aQ`a7RH8ZmYpxn}_~yh%s0sm4:6:IwAVzb~i$(FvZ=hINJ]OUWW@`Xz[$[jhMBLSd@^1|Q?{{8MtNqiZkfU7SVJXBh=g/e.S=m6v%1WG]7:Pr<xS$x{v9|JPt@(dLJ>[G\\Pu>KX_A@-oQ2{^zT+,ZIb1-9n*Y:?_NCU+\\L8DB(nswVi&_++3PD+gc#i&ydG(=pl+}rLjk&[6t,bT;^fs[WN|fz&y\\+$S6Vh<wxIvVSot:8xVZo}z/N-SGDPid=Cb\\?|cnEZO7{BdY~iZ-gE;{1b{s'
+local _s719 = 'WSsaWP^F<3b\\BZ,\\T+K/~:s~ql<fu'
+local _s720 = 'n|gFt&-C8XB]Qg>zP)O~JUG7B}-/8-xIn.UhBUkTl9Y[1](v%XdM+eGE<TPf-^?_Ou,eO1iT<^1|_rS.9w;E~-)#Y-6_+#,8IviMl]>+>@S'
+local _s721 = 'gsa.Vr\\UsVK+/eZNQE*Ghog,V:uY|Rw|x%>2#:9F(k-`54%RQw@~c[(F;hjJGvM(^9{z?/+<Bh\\c}dD{DZ_VrG+=^#(6zdA\\E+Up+mhnvIK5=YPSQ_)qscTCm#l6he9\\A`cl*IK@J*g*-b)qwQ6Afum'
+local _s722 = '50$if-1b*l9v1??yeC'
+local _s723 = '6M$X{)1cUvt%'
+local _s724 = 'MIj:5~6ar<4ivV_1YYC=q8pd/8{MP|YpJ@q_0DlC{uew<_i<pEu-C#IUg8d,eR0tO5\\>LwHdtzlG;YjJq^4:@9Xs)9J36)x1vs9:};t-&&WMzUK[1u}(}]onCq#St,jzTcGceBs9/nm9]4ktGJ)GIm`N8vtB1]8jX$X%:sm-ts1V+*iOSSdh0`q7@p9WN:7`hO*[fC1Ts@'
+local _s725 = 'l=RHFyQWuFO^dA@VPQW0W#|O@CZo;=m[h6d5d;_h5r>ysy)8zm'
+local _s726 = '9CnJ^(`\\fN|sVzzf0.xRDFJh:_M.`F{~yKYbh}:C:B?fj0-a9q&v?'
+local _s727 = '^INec<Caroa{;#0Xd#J%2XF<</=&Bws#(qHT7h>z#%CYuAs7[CMcG`<i^/#rFy^Xgk|x<LEHYq=.g_xV-8/mGR~D6Vqz:>W`M1)3tp%(>=q9S[Fj}qik;{SAHPcg%b$>qL$wtUd3n#ef^(K%FIlT2It\\}46z(o\\b%9];3/y~hQ2^:Jtka]yb@t2CC476dQSGvNM8TQ7DRuV{+#zzt]u.iY6>6XtetE_G<7CG4%pV\\m%v5Y4lqHh0KsUQxb-DxqI5LLU{mp8w8f5EpJNpgj$B([C$EM|C@+,%4F:vC?~@VzCq_mGuRI*7*8hiaRi}+hs5[sPqs4d'
+local _s728 = 'cW%`y+dXc{7}wr{R._)rjL(AapmMtQ[kw?PTQ#/GHVtc:/T,K&jRu;N1vquBCq>dS^7WG`xJvuYG|Z@3Hu?eh_zIJSh=EG7,C'
+local _s729 = 'b+t(0kNqTl]E~sth^<j,Ha((LYy*1)E)m+bhaaM>GmJ\\GynOI1@*\\6P;rD5VjLMq4bR5owQX^?Q\\\\Kb3Y]L1n1phX11GJ9.bx,rG*wW)NOC@(yz[k=S>u]#|9b_O_sTj'
+local _s730 = 'v,UX<hl%f-%_`$dTj3eO(4'
+local _s731 = 'qdb<HtQdpxX(Oud'
+local _s732 = '_BUwlPhA>3EXE`?>awN-.i~9>fp+(pyFf{_z{CaI0\\gvV~pP~Ze.R`@\\jKEitw+\\hf][e+q~p*t38vKd@3yO$7&5[fm6?]#zu'
+local _s733 = 'G<]B|Kdw~JeL\\U*AXY%($XFab@bUk2t3^49ZAHVioR+g*XpRds3{'
+local _s734 = '*e;b)I>gO@mfFd<p4v.iqMW>'
+local _s735 = 'v0soWbtYc2FcOvp&GiqF0-B(@CL[7N.<NycA,Tu2^EBp$?Yc5[}nKhAo)HJFPQ5jQ/+?hp2HH7f&jtxY\\nu}{y+n=fS3Q9I9@`C'
+local _s736 = 'BSy4E%?xg6T<>nhq>fX)UT'
+local _s737 = 'e`ZI;>vJ6S/edM^y*71v(C_c@^-kH-4%~6^mfbHx]pzTu`cTN%W+F}<Zaz^IW,q}^zX77^WJZY4KLaTasjMs-NM'
+local _s738 = 'A`4F8dS2Wt1yfSHeW9>`o)hL4DYJKCi9eO@~c1H`z6Sy8.Lgp|ODr?)>AR<jk_X(jv:O/HUtI_#~M>$`G1EK=r/pd\\\\0Z]aK^#hk={G&WHl.ngc9q\\FH1cxnR0aSb.VuH]]>Y<`^3bO3MI@Ti%pm5IZpZ>/zPEB7DRmIoAIL3d@a@=-VxSoBA^P.jt:{<=XzOz8kS\\g$'
+local _s739 = 'iBZ]ZR6^8%|s7zDvG#+G{{rEL-dju;vxAxWlIN=QREfDTb'
+local _s740 = 'S\\EdS'
+local _s741 = ')4n[5%6-0=dFR3T99tP~*8^flx};kwvQgf6X.VQ,q1bTv,d2rhX8gnUzup_CQa-;^3hjL'
+local _s742 = 'Aq:K_7EUwOBMD<)IMp`~@`Lxp<vtT;s?Ov/B6+^Q5:%``oWwH*<#TLrp3UT\\lap]epqOAB0c1G15yt]K6^p|GN#%Qu01$?P\\^&,qAw1cF.&a(8CPt9fr,=Z%|q)j_-eu|B-<=:pFM[N3>b-U~m{IoyfK70e%b%YL|GPkM}gB[q38yg@6jb?B949^jrpHy?xK?8NFmc;Avz@b6R[>^n#c0Q+yxp8ZfXW9#5?zz/{)@Z&/'
+local _s743 = 'Ba}nHw8K3bDu@KQrJRAUc&5sEPn%X{4TI$Xcjne5=J?[l7ZuuCbN5oi3{E'
+local _s744 = 'GTIdk($$eeUat[.ZmmKL60iAJ=gUP+Dl:4FZ8RRneRx%P_@h3^4Xhe-xj08Tf?t$*10RGP(r+J;HA;cx%xf]$L|\\OK|NF#djw3\\,^kE@5HvW&l^z:HVa+j$a&yMFI|E#@IPB2X.y?O`4j?}CZB+an?k=}%;,/4u1^~*=x24BwZt'
+local _s745 = 'K]2l2WBZ;N[t[b'
+local _s746 = 'I}{X6[/0E@Z&SG6X)d0\\67dPB{dU]kIUKbCkf.qP9:ZP,aCh-j}d#p.IN#Ea=;zwb.2]e\\fcz\\KHq60v{aCd{<h1%<Hd91@)=br<%\\zK>\\jl8T-<I#(4_Y/d?Rdsa+uGF@QO[~*&zm@U#rZ@^M(%v\\BIoBq+F$c_KlH(SO1`\\.>K$kPs10[(`8\\SI?Ne.^7[v),Ls02[29{,#1-}5GqLCF84tzY4)x9H{W/A;dLo_m+]e]D^uY;Ovm};*,d6)_8V?6.,ldB)urR[/>^g*].IS7]g4H@P`GQB29pqx~7%x[}lDi_FV5)=*=0k{|W2+MHCK,*bZm;&^d'
+local _s747 = '#m}?ZUk6VPHMq~_lJ?/`|{m,E;,idKsvcz^m=PyaLkI8Y.8FXBJT$1ES1'
+local _s748 = 'dWxtZ5FyZdB8tUh'
+local _s749 = 'AP+Gb#>TPDz;S[L&U|'
+local _s750 = 'Z%*?q<Wi\\?j+BXz[W1XtvBDl1/bQh9v*y3hCoXRYB@bxE+_l'
+local _s751 = 'hg+Bu<{V4kTR;/l:[][QW/pp8n}D=l?>\\gZ8Otx;Xl'
+local _s752 = '_B+-Ufw&r(:#'
+local _s753 = '=({\\q.tog`e.uWsQ{q1+DbD]XYY*(#T=(O>iR[D=UsR]6@vO6TtH5l.h7+~u+I3o1$G[HE+\\NDz|aKsgl|`ZHc=>k)F@\\6gh%d{9pIYvj]EvRa}t\\<,UcCHMZnRBj]n2k*:96A{y~v=+#8Vb;pF9H~2E=Sxe%:[nG7'
+local _s754 = '43YGy&GTtWqi]v7{0IR55BE|6AC(rj^Wg^#ff]('
+local _s755 = 'TQk>@Qr~[~66?@%khV*Q{x&~g@(j.]l]Fkmc%iC&m$4>L9>\\)=w@\\D)(C(vn],Nq{3*F>ht{c58qq<=al:[DgZb~@]*\\}i[~4Axfuw$A%aH>RA){@}n7-i[[o<@vajU5OqhO~}Y<p$`&)]C3DuN/aRb-f|u,\\9oJC[g{<eL{oHx,yt{&~5lZVV*L`&)23\\rsN;42;X}-Thw&[L?}Rl^REBnu^b(fc}Ogks0u~ddke[1URI=?QKh[zIL$U<m-:PmuBKqj_s6[m/E'
+local _s756 = 'dz@6f_h,;5Ea~`$K\\,v-U%uW6KMdQ+X98fvD\\VXlYA2>i57t]Nr,M+_pk=,Yfw:w>w3jY[0$,+T~cSL1Wyt\\.o*|Adx;vdsOnp6-5[u+Ny4g*G{V\\~QL,do_.5NsA9i9S.tSDvy.{F76Wo.N|X]Ta^h9RIG}*TQ,Av@-xlW0P?tI$Aag4sw?8^@Ars}{Uk'
+local _s757 = 'Q4~%OKlt3XT$#]IS@z<v)?~j\\.E:*b@5T*3BaU:/$yr;t1wi\\UVtE<*i=$B^H\\)-`+?SbW{GB_y[`e.4G`3s<n-}R^bgo|@%3*_c52RnecIH9}]iHpP&'
+local _s758 = '*Fr#JK&OwOWw7PJ{RVH;E1YpdF+oYh#$NyOnFdy;f9-.Po_scOt<8ce<erxs2%C6ku*ObN_~fcm$s^c<Oh}O}d@<W'
+local _s759 = 'V)<'
+local _s760 = 'Ac}bb&s**]h[i@YH`-GH]d[4UjTkq@JlsKcn7PYtFcKlmoLG}ynuy'
+local _s761 = 'Zy6kA`uPTKOzKPE8$9w#dpZ7f2pIQ[hJm*LR79z5qH[M69(^Q\\z,B8}(cB&\\{jCdcO&f0rV-'
+local _s762 = 'G/jvf;[^zY7PMun<6fpf#dXM>Wm74,oQ]+bPDiKRFy`u_]h@MC3w^U%R2d0G@@6pOl58/seHV6AI%r1?t|(uuK,i3^kX8eUeeAl3F+d\\)P\\V}dlqdkcX}CRE>q;=)I;BUrIJb/t`,)#[3[qh;Tl+)7*;@5Y/M.\\durBJ8;MGKo<$Whj{Ia$JOh|njl0P:boi{kB7~r%29+ozl4C.J,.`>cT;tcgxfV<5Gln>rpRHrw|Cps4TF/x\\[(-T:X6zm3rZ37s>{#PcX)BJMhqGxI/RL9x0%;JBed)`o,Otp%a8Jm\\ACYKmMBa)VX7?VO`_zK3~SkTs'
+local _s763 = '.F9p9;oh<_sT.=6Xu;T&XAM4QLY<+v}<E,ow,tlTg~ywdf[U8(?x/<-c|dZw9u>d/VRv;hAsoSf/4kE1'
+local _s764 = 'D-$+hTV+MaUDj4ec'
+local _s765 = '@inx'
+local _s766 = 'Ib\\(a$|A_dj+QpJ-IO/4X5~iaSvPYZ<I=5ucgx/`].m.n+<}X_a}GV@^nq%:?(hq.h_*1?UA`-g*L[=dV7>J75J9YZa,~7}Ja@&*b~L>lf*6#'
+local _s767 = 'pe4DnN0s?]U}nk24IisW/5>$70,`g-7d|x4VM>e1?=KCT*Wx[.y/*J/vIK:BN3=Ob-RD'
+local _s768 = 'Z[K4.a#bJ9aijo&k-D$`+WK;-;jQ+puTo5vUEn?V^9UT'
+local _s769 = 'YqxmlDUz%o{qe;l014`ZUe&z}D7f0k%L.*mh9|#MtI0v~}l\\-#Y[;6?2;(qN(T9K2kJTgX:l2%g]){vR$aRt[*k[},vm^dUb:H+Llco]Trr4s6R@QgHS57$G1Kj~vUV]vUa7zHk$2AZnDO2E*KCck-b.Xb.Dtvg9Y1?CW]K:e@P,R+amXC}/Y}k))bl6~g5B'
+local _s770 = 'gO}#zN3sq_/JLaiO<zx4_YSfVp&wrhzJWSe3TcszKa/EVwu,S<4BV;oDMktV1u)4\\KgY|&uJNpbCYq_*7_L,M0y,RI:a{8S`I6hRh@d4r%DNXe(?dfVrV/8Q1U&8vwqcs4C4,sUI{kl:A-#+{qc*,r>G=*PSmZ,8AY4k<?rp'
+local _s771 = 'z4k,x}Y@:iz9O:1/+kVzsjrcaX:U;ysWcIAw348A5o%_-T>D@-dR@cVbDx2Z<|*;KA%w$+ziQG~GA5wx#(y*bpMD4Wt;),#.5KV<Ncx.+m:J:ElBex3'
+local _s772 = 'ZCz;tdAcA{k5gBJmx{Wx?(lz&JX1uad/7I:ui_ZCpPmM={#&9t<Aw><Tg:/mN>o]-m{_XLNXiPObDPg:%E-2&$'
+local _s773 = 'q5\\wB%qR<u=(wLvD>OJ/G+I0YY8wa3[n$WT?1NUR{@<M('
+local _s774 = 'j+U$z1Pi:1af0K#=[sml_<BuA1ZB}36^%x*sM^U6E8Ccg<{khR{OdO`PWjQ0FkzeVHmwZ[22Y@{xMgc*J|}p<}FOkVOt[VJ85n1>u/HA'
+local _s775 = 'q[?6[g)EN%OdZ8//]lvb;_(L*{=?X?3s`{WB=4jIe-y8S$p_)3-+#g@M*F:gQR<XPqOOW`x_WD/7#&]V|u:MUgN8588\\dhg[V%ddW3m-3lKLBeA<[2I~{n&lrl|KqJ#?bc?CtmTJ/eGHhj.fo..0[,3Kd6KVnZC}TnK:w\\)'
+local _s776 = '+O5E_|}YJmG&R'
+local _s777 = '6xsCYAE#In8<1([SSfwHf4eIKKN8C~w'
+local _s778 = '=R,*]$*mUZC#@a5MO`6mIFDp*(h-7uP'
+local _s779 = 'q{XE5-,[;V.S?jad~NLmS,<$srK6WC`a7`::f&z>=o@'
+local _s780 = '7h*2)dSLbjCrp;FSblI$Y_Z/]3Pw~PQI[oBhrz9XJlM-stF}dxt*s'
+local _s781 = '2+c4`jQ#d{Be9mQYeJ4)<cE-XzD_2Bn:m@j6O7>u\\S4+>VqwGF:]Qdn$T}0)YifJ{:~`i.&eCNDSY1zEGiBW|DzZ7F4BflKKEJ|4@J@QBmv\\=qN;f)=XZ:+2oSI%Ur>ZD=yRh5j/IJcz?._D&1\\/aQ)3bG}kpf@<(7f{zHiM|25l`a'
+local _s782 = '.NNjPLcS[Xi@XvOL?Qh%2b_-WWn575Q(kN&DZh|(W7s(,4d3$awUx%6+8K^Pkp1E}`9(:Ma=YoR)E_\\WT_xWV%H+JSHXs<{2;oJdOt@}~2=1CS-`wkdp=*<JFj`[LebBR4#(B<`|UfcW~$*qp1<F-/Y*0J20M`@X2ZSc1t4O+mY:(<'
+local _s783 = 'g\\Y~./HBkh^=-}S-e(g4_-+Xa)[=[f(79-lk1nMdInlN+:FzKcUofBH>VrVMR-qKCec_9d<nhv2Y'
+local _s784 = 'q};hc%^'
+local _s785 = 'd>7l1\\Eni(Q-/]C_*d9(z(op5]4dl(c#Q6VjBbevF@=p)u4<8LGW1Jy+0-M=t>+U)T.ABzi=/zPBPfh'
+local _s786 = 'h9eo1}2nL4fw$9]+12>G}>>G.5uBLRF`3;<ppS,g^Rh?+XhPwi]I1q|~+I_d{Du=x#fkbJR2#uF?KdQ1hE}-1&qp~~b'
+local _s787 = ':2W.BDqUb;P'
+local _s788 = 'qS;,mXZk|:?'
+local _s789 = '~pI?CdiN]VF8`,tO;g)|yGfz,G06e*(|pCqxp5ya]d8>%(N_;kr)ZLGcOCp_qHZbB^BE\\?%F0`j.~bg55Oa#CJrNO~N*#B%bOh<]~~>K0BwqIrR0\\.Q0Kh\\2xjW7Hil)AKX,b_H=%@GQnck#=c0`SX}`J}MqOJ.B.n@i^I{R`+b_-Ll'
+local _s790 = '>]i^~xR{%Bz~=_BDY,*ue}?adj5]*?=lh=a=5Ychik?~$w=/As*I[+`C~pZY2`7lx::w(w,PHv{3A:y,'
+local _s791 = 'v7vDIy.TJ0+0R=,>qCd{f'
+local _s792 = '3fe%{b{_WqiOfx5K7_7]Y(cKOd>=>johxUp'
+local _s793 = 'P$kz4rXJUG54KOc~3CX%y#;b)FZ/V_7j`UYI\\WbDplm/C2sTMGR*]*gK0w(lm<NBWwm5NBZFtjC1)%>}cJM?n6zdVphXa@.F06*Nhi;/k60Z?*oPY|KPBD`KWk/X(BK1Z@/v8c]t\\BZ+]P8qh9zjLz;E:AHy+g6dpduemt'
+local _s794 = '@@ag,}Ma6wLd7mvI5$'
+local _s795 = '&^M`oJh9]P*V3XJOpwUW|'
+local _s796 = 'DbdaGwm#JlEFGuMS4o'
+local _s797 = '<XB:j#M1ak{Xj|q3T,}0ya'
+local _s798 = ')H]#Ft|X&gt^hDc|L(;I>A3:.6)%~e50_0=[)0I|G_?xH:x&D[_HB39QZb.?aYJBmq~lrVck`b2t~pY$4/)SFVK\\@Wg=PNsHctgE-ly0u3TYRxlat1$+Msl7Zi:7jG|Jo-^t5_Qq6KvC]%+P<N<CpqVG`ZdTMc5rE^As|b@;<(r*oG$Nou{IHWpOywXj+SB3-hFQG-vkCH^^h_c3w4BCm4T%wLM(iT(m0dx'
+local _s799 = 't)\\Olf\\sR|'
+local _s800 = 'eO,ib0TlTd@.'
+local _s801 = 'w0VM$y1$uJ,pQnhq87T$XqLBD&+T%W7F;4Qhl#C<Zw:p5most9-P|(&F5+Y+^SQUz\\ulV8q~{Sf;iK?21(vG{0CO-Ru)=S@+;:F,}I]8NfOUZM{tfOP;j;fb6$hGB{QXYXV#fXi?v1<%5$uutu[n:}_[v%b,JTM\\F>3)Jx2-HDdfLrA5e[jY;A{lLxN0b2.m[[=4HEfsA;mf`\\(0C-y*_\\V2&O<t:Pwpj>adF**C~Gk*%\\h)iR$ZC$SKbutY=,*d@w9joSshVb5OSbVN_P3Qqq^LnEbN(?)Uemad}}cf1b|A_bHcE#EV5(s#|g:i]|q5H*r#}XOHT.Yac4%}M/yi<(UE`lgw+/FHZ@9s>%A0Ge`5(lRrZQBA{8garCE3d>G`nov[C+W9fDn4tedR~0|kz2+w+\\LA6I-/B%fJ`()ZR`-Y$9[,LW[oo}Y<:Lc\\p*k1Z*3=2*u:hw&-IQ6W+[>,7mRy=<L?GF8`L0(KYXVF4d2<ycBoh7z($n,w'
+local _s802 = '[P/)&#n/%pq)j;x.:}OT0Ek^w;-@cu$SxTs+;or%}KtUWn)$X~pE]oYJLuX#H28_3N>-85Dg3@Bo48SrpAZ,}Q_}_@13o}YWH5bI3r7E3jIGl^Piz2[z[ks5XBka@SKBwCWE,cStP]`U539:[D]1?jc|:P]H_ZE*r>QbQjwhip=W@/nf(6M-?n2Dpa,-}>tS\\k<#Ls%U2edzQX#=0a=[lDDLsX^N_kCDXUPMF()rpH[4n>2MygV:=}]7VJ6.Idv}B7GyGpVvbV2<3B[8@GZkR?ANBQhV3.<Sax\\81I:aNIZO<Ra>Mzc*|%qn?}zV00lF$39j9Sz8-a)(pP2FOOhlsno/?nBD~(.W4IvFD,n]*zy$-^9GpNN$SST_vZlN`<8dzcFv8\\xtsfx&}6q#Y@}@k?V\\o\\Cv7zxuZF^%q:``d6]gcO}`aTpKvidd%oEQ0>JlT[r*`t\\'
+local _s803 = '72h]Gm~*Y#O:V44-Kyjw3Lg7<0Y:&^UQUH:78QoUa'
+local _s804 = 'Ap,~(\\vzZ.7FIX~16[m$@RnDS.JoPL2W#/q~Ep?@h?7keOWbc+C(Cj0~I]l'
+local _s805 = 'D5uY3<wE~8DIi3dDKGIV&n6(XW%M3SZ1F=;gksgu(Xg)R10[3*l2t5)HvG(`C`GC/6xDk3Ysp}`l)46`,/Az+RX$M~t{n0>&%H0wp?Qy:Cz49UMigOVOxzC&?=R'
+local _s806 = 'Z:aDVu%bKCA\\23no?M&IQk?$p5hK73A)e:a.[#1C9k|)QXHRm'
+local _s807 = '.p~RKAt~7e\\-9/y5M<uU)u;`uQ5g(z?OW_UN%z\\or.XxAf,<[u#Ne?Z)~>6HU^_M6^yKI_|?O`y38]Uh1|}nlks|BU4JfvfLh.65F0{~m*RP}0oH&[Yq-9EM'
+local _s808 = 'wLJwEULA[fQb9b0814;^@6*8e'
+local _s809 = 'P1w);;*[*Qin8YP[_c)~YqIJ%JBGN1`^qpf/fV@N'
+local _s810 = '=G225e/|]0mJW2qUPbD0=@m,T6R{%)r693Vk*k@(al52:%PL*Hd9%yM&@U:1bGS{g9|10x0fQ>ajq?*o[*bF}U2TJVUKCS;h2aUkBOML#1r`kGUJw5iq<hP(/r'
+local _s811 = 'E}Z{;ub'
+local _s812 = '3hw6v9MYE<;Qu;(vo+uHYI\\`N^Q-pft4rNP,RR}T)D9&MoIJOQnTRbSm)f0cCcCH^id|Cn?VNT/h4]9QMFr'
+local _s813 = 'd/PbGcoO>>PQRaZIH5j%J#}-jU(i_/K#uW3T'
+local _s814 = 'h3j7~C&=^oPWuDxFk*o#r[~=Y|Wq9gFtZM^r-$v}}@S7UGW*x<_}a(zF;,KbG$-\\UCdn{FWkMO%/Yd9J]XUS'
+local _s815 = 'ouHSKC:jTf-v_FOT71l5#:18MQsw?}1nF+8U]m/O1herd}s?:kg0ZjXRbmMl\\wo7bTWO[~n:$VK)=(==C>]E@9@#8'
+local _s816 = '6Q:$`_m95:V$)`k:raF|3J]muX2bZhKkz1Hm.hjI`q'
+local _s817 = 'J&aaH>tO1TuP.Oy'
+local _s818 = 'k73X>=yOH'
+local _s819 = 'd$&XOZ6<Lk$]UPJ}]HmVcRa%J4Ex/zApnBlWg.OGFQhan;+>hjZQ*2CQE#\\lu5SQyM^rG3tg@5\\+|=,8i@M.mo3WMR}-K7^N{Y=_f$E}a<uSkQ)Cpjo:\\Q0A:t.PSpi^2Kmh;*gO;~5z2If'
+local _s820 = '~(^Jx^[,$1Q+fR=4qJ~Qg8DxrtKpwzYoXK{ROE/>/[q;$A}zag;?$9nYLp;`{K(TmLg%jsiG_ml64^fPwKc6qGM$^8A>iyP3*6#1S66*)FA0a;i3kW29j7XK;s(u0L1mK_Zu<qC()XnMq(L8(nm`2$``>VUh9}<w.?{=;~V]In{\\|DNsY5qDe~gdNA&{]M;}b}PMgT?~;&0gQosHb7O]{GN++RL=Z91Ul=l]Zhuexg.up62_bm+u}-bFTehEw//?yp3F/CENp{NZA0oK1F-T\\K6xV>m{zZlf5sk(sVuz|x0b}e*`Mj~_O&D<G6taQQCn>EOJ}-SZS8Hfp6YL?cOSHYTpU]~IG,qyfTQZP2c]Jx>EM;A`r;XZ+cO8trFZ1,bK8zlHvV[|t25r@T}LFh)zl@3Y/F,zpDqwxCB#k)Ri%s8P<j#l%`OD#Yexb=l4zUU&>3WdkvtpyXBL(b`.^Qm*(>p`j|(%Y1SUUUN.]u>2&i;LV%g8b>d)BP8C<ICpH1iND<:H@'
+local _s821 = '3E[SqPfenatMLT-gJ%c;b/{wBR@7Tc}mu7T=(`HfbSQhbiTIK(&Iu0u~n&]7FA[^S}hco&H=)KIQ$Fc6rlTiZG\\V@>9t%TeiF_OGNh.M=j'
+local _s822 = '\\:JB}V,?>$m3<9FyUQ~Zp&6Wst.Lk{fa\\zE*\\2Kab18P?+XWM[Yz+5tum%jk7M7V%9YpvYNo'
+local _s823 = '\\5@NbO.xof0K1v-$d~v9O3SFIyGw,lO1}*2^\\3ab.RQ2$r1}qVTYJn^|`EZ5fl/8XU:PcC/oVkewX~3sj#|y*<|zCPX'
+local _s824 = 'oBTvkr\\XOO99dHp6V:v.2JYn7A(.5E(EF>>DXIL[bO\\9amIj_18-L1AMP&<Q{B]69`OXQGGWkz[:%0s{/|K/I.g[nPDWD_T\\Xt]K:8$7gltJ|1Q]J{p4OrGhPgQuZ}l@6?L:&.eX;YJ9?ELc^mZk6z$H@(\\k=c<db:ezV=gh(.O@BPe)\\4hX,>>oi)rqA^19xGwFu/JU5TFA*x*~t0W,#ThLe3KNfx\\5a.w&VTyJPzV<sk(Xx;WNM<5F0,.:^BfD6}emIsu~0m.xYS%j;S@?,p?yNs-v;Mwmw8'
+local _s825 = 'b#Vs~VF9t\\1FvS'
+local _s826 = '^U`9Fmpw*+)o:[)k:5Lx;K)44`Se0qFI4R>Fmo%%en4{&J'
+local _s827 = '$[)D^i0HdcKs:~*{*AvGWL+D0y:lZiH68hD;6oer=S4yw]O<*Xq<Gea3zK,z01{YD=\\ewg/}AHG?x9WO6sk81R@RY+%2-^{d=X0iw;P7[C^{2F`&|U$L3Ogq8:^?@t'
+local _s828 = '>O-|=U\\J7'
+local _s829 = 'MImP2=X^]<l%SC;'
+local _s830 = '_{b/Q<rHlE*M?3/ZCm1g-=$M(e`ZcWZE/s/P\\qrQ[J,6@XCOOFd:doIQJ[()cS8?GrC?H/OR/b\\2`JbSx]{,'
+local _s831 = 'Sxz}q.vmP94Ge?}1@n=`)B^4z6kZ`K>(NF11kbEwV8@snTW>'
+local _s832 = 'v.J<L)t:R(e\\bPkz6Q'
+local _s833 = 'qsD@p?nM3J`E6Lo(XB^##:cm{#:#iN:bOxe)xUHjV+t=Zf/tyH3^m>YMpeQrbItPBTR'
+local _s834 = 'WU3-}:'
+local _s835 = '8>hZSH:Hk&|CXIXP-63HiE~0rU4@$i1]EWr)NEM4O~<DtHxOMda?5M^RI'
+local _s836 = '$C_y1}rfPNdV9<KRMs<Q9>Z[%U?J=3D>$([mH6&*ce=)7)~8,N,N/zHuqDOQb1[>eCxWm0mugy'
+local _s837 = '7L2xptGk+IyXR@HGo$CEWjQoKJ^?%C#Fhm;g(]kpVqfa%>FewX99R3,TCon~$/of6\\'
+local _s838 = 'Az~-1BfUmo_9y#A:RXJI2H#Bf@tzy+`R#j^5{];UI^6r(HAIPzU<:LFnRH>C*5Oc7vr?BJm4/L5IFbS7[&{B9_WzK<WHhWJMj[;jwNa7%Pb/1to`bKd:3dB8~>y)'
+local _s839 = 'Dul=zPc-}7l*FUyX;lmXXF{Br.PHM47}5Qlv+1G{YJHt<.'
+local _s840 = 'u/fM[O%Z\\I2?.Zx%NdIiU#a&FZdY]+NpmUkql)>\\KeBV,C&bnt+2;I;dR:a*6eO2;jaQ]7}~~H;5|xjDG\\H]DgoqzJ8:Xl+9L'
+local _s841 = 'hR0YkFij}uLEUf[bxxM_]6B(0I'
+local _s842 = 'Z6}H$04p,`T9dNfN?0VBv0qe4rw;m=Vu}y#^mh_,qy'
+local _s843 = 'RQ^2Fi9|vwVgeAc{|H}+6V<dC`kf`q]<QO,'
+local _s844 = '&/`y\\},BDpBTGOv3ztdP6~6o-brK@vT:0UBCBmF</0gNA=R{wCPO}NdmGHr)[RGv$'
+local _s845 = 'k78Z\\QV5zRe]Z/{EZN2hkpL+YVpP7wUqd4=OhJzb]&mNP;_mcNwx@4D<XeqR^fqTJ+<-nr\\O8]-FPzmS$l$T8([2`d.a*WL_l5:zXP^2ZV-`_U0Hx,Dw@WFe|SzcD>},yyB*wZ/5LE.ESjl{MxWfWX/QC2ZgrrFL`qUhphWxn$LF&-Yx;e]F4j^3TkFk<^5<N'
+local _s846 = 'O49NAx)v$Gur_AwsXIzWuKruW|0kl%RW0#Vwy%Rw;/ykOK2+YXWi~8qyFne(<dUiP^4=Un.j4nfyqC.|19EEr^UVRDeMNV~}NTX(p+3f6/utpX34L?-wYC^AOz,YQ?`$EtBFW8PlT.KEqH?gx&lgIaCCvIbAjI)7oPRM7(>*dT-P3\\.h<z?v0feah5'
+local _s847 = '4B$Phvkik(.{]:2M-QH+\\zA20c{I17mHe9<BLZ&gZ+k3ePVRS3|?pVEP%h/.4v%M]j?}~Nu3*@:7/rj9[v,qRQ_<d?+qZM8'
+local _s848 = '%qE]{sKovx^HuEP>0&#GRqWYx5B&94HJu1]jQ.hjZQL>1HqK-2z:JTY59f6H$ft_-|,5hVU89>V|^VFkFO^OQJ'
+local _s849 = 'mHj>D_%G]jG1QR/6re5O)&xCa^{9=}}hyiW@%k)_v>svqx)hHfhIB4kof+|b0Bp6e#;\\[*jIaOi6QjI:a}WB`u'
+local _s850 = ';E:zaD-B/5NX|s<=m/&.KNR5l5k9Zuh3a.C?A~rjF].nHFY%6:ewT%`T{P5-hc_#hkB,tA`u=-hAS).5VyWR5Hk-Js<TYH1>{l>r:-D5R#M&O$)}~HaEAxuO|F602Bi~:i`pr2fqur(r77673@qc`m%$r[$}tDQln|'
+local _s851 = 'p)j#wDkkIJFf7`*a<&J.eMJ=95^pZ/jy+h0W)o/CG6T*tSR'
+local _s852 = '&uS;9t^k~k/w(cxQt&#FPNltN&ELd*N9$0o[EURy:eD.DXTv-4;FwAstQotOHu48Jx`1|Sc3k2VO'
+local _s853 = 'YZ[x]S^n~YIpE5yo=7,<Wbz086m%HY.My%31YtYQa;JC\\?/|G'
+local _s854 = 'szW|)OE|*$[O@Qu}<LM%-'
+local _s855 = 'r,qt'
+local _s856 = '.;wfRz-7[e7Ag`=ZCi0#9sk}hbIbA]O{G`EsQ7{)Aqp\\wqHh09x9gS^psB]lo%&8uxwH#}BB3i)t2r;:5m$@t9~6+%12CJHvlv%Ukb%<t2{BmI$xSG115*s\\~^rDFjO@0aArxO?=ch<0FsBs)nih<*b<,(q3(?3+?\\&.__sx=z5.]34ah|k{-kKFo'
+local _s857 = '`YL#kDu*dK?wOFDV:-Q`MEX/\\?g$[[Y%dQq@]HKMhUHR=c>^,9^.SU0;/A)8pgF69d0vY:CnP%bD28qevv/A1LW)XYn\\?;iB5L{gp0G>9#WR]PZ::=[^(.C&?v~LkWPoZrs[9a\\n3UHD2Qm1v@QQ.10Hjre4z_W)]ZGSW?=u]\\l)h90]|2k5MQtlv\\+IWp`\\9$)Kni,o*J|s=X8wA`Ll9Qv(lof0]h;HWYg]Hs?lDJ}KfM-G]Q(%,,?~:2^)8/T$AFITKtbAD|dImLNI6`v^~Hzoi'
+local _s858 = 'Mfs#:cKuJoMy$==PPMJ$82lGEoVfUP`%U;Fy%3vr?Utbh:D\\f,e9AXl*ec?3^8sxLz.qv0x/y@YsJ2'
+local _s859 = 'pTbR+%:aL&e6_Ei9-~<cW>ryI>,Qe?nWBB`l[>D\\R^4%eP-frt&Y$R,?\\o*GdDO}#m.nl,n1Gr),$Y*^WtE$]\\ZTu|r_-:_M.m+{A`^1Fo|WzD[9ocb(nj:?V@FS09?Z'
+local _s860 = '-=pRaGM>&|vs(WwIFHZo2+aO6^/qLzii~F@M{+D]IkYAGEq2{'
+local _s861 = '>R+n6g*{i>IaVW'
+local _s862 = '{CR8ds]ez19~EGCOu&}$fp9$b+)L7{5_m'
+local _s863 = 'Uc]]Z;4Tj`9:XJ5lU+XpcU>z2yP[H>bV8Z_&\\\\KC%)q#[zOPbj(a?WsR>*<_#@JXiu8Xn0FIJ'
+local _s864 = 'BP[4~uqswWB*[#P>p5s>bX+:?Pg{jOK)8$Cgz5xL0B1#JD8`kfQWDAs6B,pv@EfeI%toH.8p\\<Bk&QOURKz2Q2zu3ENK3:fYnN?vCTU4.$~5w$-a'
+local _s865 = 'krNIcGu{J^<\\&d=uX[&(,QlUrCx<]xs(,@(}~SKAgh.`IXu+5T>)KvFT93On-c7*No-pG@CB4/Rsg^#H+cACoRs><5r\\K/bvd/WqjlK18NNt4Wy&eZFFsHiNQT2#:<YC3[@ku<Im}JOp9a5e,7v)B*7T1/k_dkj/Nf;<D9G]dEQB:)((,thS:S(-cp,q/LP_-5{A*@)_`xw+?IPd'
+local _s866 = '`HK;viEqj8Qmcp3x;JQw$aA5Ea>^DWrJ\\}8)x.C7ibQ>_,}o'
+local _s867 = 'M;.{n#nK`hdP`DwYi}T*kYuI3*R?8A8Fxdfo}Yd0*OPJ*)D'
+local _s868 = 'i&WB%>^ub;*;Xm%&}2~)^xe5J>Uk(:dF,|eiV`@aZNCyGDuxodKy;L)-qa4k,OZWgy:7}=3MehXy[sxSV{%wW}vT-9y[#(2lan&+.7$pN7?bi=;,We'
+local _s869 = 'cn7R<.tZi+]g%g0<aYggoLT59FAz`?zf;%XjB{\\}4[|2(s0fPwCb7^#rP#uZp6+$*P&CJaMN^hcKMBB,P.MecKBhWYh;N_32\\M:K4oul|#G,}coUT#SMcp1nT=I.sC:K|B>tL+~U;;_gid\\,J)vBOGA'
+local _s870 = 'uO.[b7{^z:m]#)gJf-mm5M^9F*X)W-)=M?6NQOfWSMZmuS?v&xKPZ=Yl[%{aK6XcPGkXHc=R|ZhrA^Hd$^wQCX]_dy-JW-]]3Jqcyk#N|0lc2*O&spTywj2Oz^C7si-j~`I<Y]bge$RUm?RUt{:Z6IEp/+^N^|sEa5lM2C)Ft)kwkV`+c$CMYbNYwP{/QT%GahXJhR69^2)%1)U@t(Wql}TK6\\3BH%G)g\\KLo?&%x(u&ThM^,Q[?.ch1#oJab;6ujse**pq$9rUKtnTR_K/g>IJS{gqb0>-2)\\F=}5#og]EP[yGNk#t39[+zpMPdpKnjP0kZv|D9{$|JQlx[24ngy5pR){+7Y)Z3DvvhsY^XEh4$3EvOo^tHhaOI}6e(s>vvhuf2dX)6-TP~JcEsOdKL=yl\\HS\\$Q;qNXXtao^b>_KTM(4PRtiM-LU@'
+local _s871 = '_hhz$W6a=c}ToFV5XCP~RHy~9,oFIq|-krR]G]ge0Z~p?C:OViha>W0Q5sBR+[C==.{'
+local _s872 = 'B:(/6.Xp*6ho88tE2+bQ5s]j&8CPNXM]hm'
+local _s873 = '5?#;Xw38srwO8j4\\?(P\\ua;E?ks0h$:mKm\\6BTx5J^&_;l2V=2'
+local _s874 = 'rKuc$3^XdiC@lWUzv9^)ztg^9AV4LsL4@.)ZzS(eGfKatFJ|H<bQXp3S5>vL|hl;i{O^n&SRFDcEF.*DWAKb5o4op|K|-Xkhhbwem$gZW5#ME[_Dm$&JjU6N-g|v},#@hN;|$\\Qm|hn<GoCBS3O%<Q_dJ%Yg0+b(ebY\\Uwf>|zjc'
+local _s875 = ')zhU6(t;}2UqPTt:m:(FaG~xe@U(JFB1om|5o[%n&`Or*R7Wm%>^O)[#yxeez?9KU>gJg?Xi;e=MHivHw2r[=;1`^/@{7Y0neoOcnDs}aN-k9gU%005]a0'
+local _s876 = 'OZ2>=SdU{l5=SHAG^;^atyWf\\*cT%P+`Vzi[H{?C4]Frxb0p9CmZ^.cU|.jFZRk@WUNq+H*{(Gs@VLRFEy-^jdl]C-B86O)+60Mm'
+local _s877 = '@q{^STqf7eZDNKX%(cyTanUz{d+0-Gnreg0/Y&u4vdrF_?tn+gF/moU#cxoMKar8yq/O?~P2PY9\\K,B1F^sa\\$~J?X1(?zT=dKB9U)D@Kdp7[2VyxjXHT'
+local _s878 = 'GpH6nN%$z+oVB?B0a`]qZX;MetKqI6w}fWjl[Y6Tpr$(BfWBJw_1%h7h@EP;ZC'
+local _s879 = '#^sD)s5J/u$zX(#=6Tw[(w+IA,43em8>@qPS6v>fz0xBu2?@\\gJwL'
+local _s880 = 'v\\#IL\\AN}7x2`&[l;mGDHR?ZKsO\\<pld#Me(yvRs3y^[O~F82YS3o9k[(I0Iyo@t=9WjXpyIP&Tr2MEoPc~*TvS##F8Vn4dp,v'
+local _s881 = '?is[J{ymSA35fUnn3.\\IsNgB{_wUnqp#,d}ytC-)FDpkxWj+>qM3cJs/A&$M7374\\[7h:G<#)Z%+As|YB>3<Yh<s|T_;nxZ}Ap`rQDg$rdXapS>&E_;AU/IgE>F;6EGL>9kfj#G8$cp|au]7sQd{)Om8;~1^j(}Q@)vjFZ7M<W}m9n%\\.rEMjqoy,.flo^7Xz?2rrmv+xW~x9R=2Wt{?R0-SU2lnB%56d86H##j9Ij-aWWK+XR220PE]dsst_mA=3'
+local _s882 = 'g88{B_uU8x@Jz4V/gL=aPti{y3Pwo8%yu^%%=,NfTld*>d9T2LlhrXRv&.Mz`1.+m;x(\\A0'
+local _s883 = 'p-t}3Fs=AejH\\)@r2%sb+[5V4\\Y'
+local _s884 = '/b3[Mj6LLQNO*6UW%lDg6@9#fL$-&T3kQy#%yfO]n~TQ46$uD<zx<(,G0Nc8l3{s?MwfXet1(.7hn*?fZw3@>^<m\\EM[z]i<FDPX\\;'
+local _s885 = 'EsXp#ct?d|,S)>2dZ%,;@qnrHpfD=[a]`[ZQ+=pWHBBz.zVX$4,Q_fHI7vU:Bya-\\rgAE'
+local _s886 = 't&\\H*Q@+-AJzyyc`z>;D2f9'
+local _s887 = 'zTY)VIdt;X2[5%D^v]1/\\vLKs$bF6D)u;tIh4z%LL,*c$(>Z&lr/-y:MJpPHFW#EyXMJ/>6A-rd1G^8jDUEQ;hQKWfhKnwtTyo<i/T4d2WxeNGB#l9ZK=-WVFIEyNt$Y?NJI~ZQl9-01\\Gu\\H((M3kb5gyBN/8.AD_dG#;c]loR,E4|YMcWYv%Dc/5t+?Gi+W;a&23*NO6}Wp\\Fg>eg$m)iw2-h(t9`StJnN/R+/Vs._7AyEY]+z+}?gpe+Fk`)pe6N)n}9b<j%^G0u:/q}h6)1(:-RP`4lxGPxr-}c%(3\\\\_?;R82rBnSrGZU%T8p&3|{8#$W:ImB3u7lLy6u(|Jw}uP?R_UZb^{lu/EYM#CwW3I%HlO<<%H*39H2Y/?Pcf?Qwp6-;OL?{0vsr;hl~B|0%;Vo*[rdf@h3'
+local _s888 = '4u@q08L_h#&IE~`^pph]MI@w%B<WWmq-r,(wBM=MeQq6]j5o*}?|J{:`dYi-W*zv1n0oTA;^LlD'
+local _s889 = 'o&2HcM|>*K2jQ+?`Sk\\L(7]QCP\\upSS]?q392?=#hS&WE:yvq>)~{Cl3q7x[;UKfh$'
+local _s890 = 'Vq$PID4\\6F;po]%gcXwVfU~tir&uc1m%$kh5/G%&bNmKcTMT*p/xa-dc:]weJLl,8n*aC0e7ypKB'
+local _s891 = 'T2K4S_4d{l}NUma|on&)L}m05'
+local _s892 = 'UGgL{d~NE8*in\\Dv{#n[VG+T7.5)6OYx]te0b5g'
+local _s893 = 'wG&A.3}&npXSg~(8_ZSGZm=OL,K?WlKsl3fqy@n9{1JGCFtA=^16aaYWdN_0Q9.B$VtbfprW04.kH6}xI~TjBG|7vKLXk&HV7$NH1iVLm'
+local _s894 = '8lWU7\\,<SNRti+/i:td&sET4kl]%b{G_]Cgi}v&,spK|mjM2LM6)czOFNq^-q25|{fmRldRBXIM#Z%wPqL57E`CD(5]}DZ&WRnuY-z<elQu@/ksC*Qv\\T_&&`\\NL4$Km_m1x_7i:|VFwq*P|\\/muFFl4i>K4(w6jDRVuURrc$(lsC>A`O%X{zIj:q_^:wxC:M)lEfLXL.+p2zhscJOc6oS-64`G^VV@91O8g]}=/s3M_d.eNK['
+local _s895 = '[3/Myf&D]YK;O(h*ho?GfG@U*wRr;IC4Qe/R16B\\%%G-mc0lkc|Jg3US&%O)^zeu%-'
+local _s896 = 'pI?$z;9?jz=wU|$%lz_L3lyJN5hn$V%tODL.8bt|+EwEi}Te)`}I5kNlbegi]i@@FMpj|{7CaX'
+local _s897 = '5~\\d/CmJJ^t-6D>fR(>G<t71:hi_7xSf^d>lI#b^_b5sHoskDxKl>n9lv/@~sovn]4-'
+local _s898 = 'b(*p%;[g~cKDR3Ay_IhJt0iT9Y>8zdkTA(/h{Ab]FYdx}\\8wKNid9?*C%)(5QkGU5WBk%HXO}sCvUH$aP|G:FBg4\\=oGPu^p`g?CkGY`\\Syh[WMIo5IM[daGbv9}Z_t^;PnO+C#_k{weM*u<|{J4}]-*TJcJaO|uHjoQ<adD<oflTlM[&@vjB~ga0ta*`/Wmn#zpgxg@'
+local _s899 = 'N+])radSW]1^dde{m@T@p%+-<>d${;SFjG^?`A[6BI,q&*&EW}5#a2NB(W7b`#Rq;%}=aU5Je|[cO./GzHnBuq1,-\\/iP/fX76Mzzf|wY]_|q'
+local _s900 = 'h0f8/S>:?TyN)ygRo^j_toIZuvd\\oG5.h:d*85Fy1a3*Y^[Z(>SImC(</weh~Dx=4){MsL:F@&:AQD`O\\|z%*$g+hY%OZ'
+local _s901 = '{dbzv\\Rn&@qz'
+local _s902 = 'QoFy~3Tgn;'
+local _s903 = '5Z1n4fEW(*hccfZveMqz&71f>1Nv<7\\C5ro|K]>W&r<O3M&aw^_([<a>8.L]L6(sGitRTGe14Wr{p:ZMv+cQ[R_SI7>LZW@7LKB5Q+t{34~M+Wtg1[:^G?7;=es@M>e]?@XO=:s7t{1P;F0Dq1e}.vQI,&[}`P<oL::%k<44]'
+local _s904 = 'dGLdf\\4jnI)^zb`O3?@P~v.ivw~1uF5h}nklle(>puTc=*6`LB72\\7>WoC1huI0M+G?(c(]F&cQcPl|iqPH~&{b>VD[T@_9TPY*6#_P[Ttbm{;%hziV:c-i.Kd~Pd0Hk3rxhX>'
+local _s905 = '+0DFPs>1vAkAla9]@X#((@W2e~HST$8+.l'
+local _s906 = 'pVWfa2_vg)#+<e|*m-1,1SK.CgRp`Beqw/H'
+local _s907 = '6NwXWG8W5{Rxce&6}IVE^,l2Ep\\efu-(tGQBS9`+/Y)-U<A\\:z-.4'
+local _s908 = 'R_WA,w6t30=wB}=9+t@'
+local _s909 = 'HqVo2AH'
+local _s910 = 'uhm*aB[BOA%_MqFzL(^Ku,ja`LN15Dxj?IViMZU:^f<,yD%S^5-yb}r=Z3oWU5wR(bjN3:~3$U=#5%_T^x(/=`hqNGFq~iUN47NpvO5-2r}\\U]A9@Eb@K8/M`]x}V+89B9Uw+[DV[R]AZa(+CLQP~,Hwft,z?qqW?TB;Ea;4)TdG-]Of,kQ?,]_u.5(JLAew0S&o'
+local _s911 = 'EOFZ6NLyeQw()m0y,]H84^,hru+Ez_WKvCu4O@A_ydo0hGSya>8MGrG8-6VjBOiLRZ6bjLJHoO`xK}F)_j)}P{fgXYtvzVS6@v2g*UlH#.XoT<aA4p1PCQnh3^onPXdEUHaI^[_slS~`%i/]DHNWG[i4d_fD9b#j7S~&mhm\\{]+K_$\\F|c#$&3jTzP\\LfrI(]-XrlkH9iOW@.v'
+local _s912 = 'NK$*dSERJvVM\\d4,_J(u;d@9:}G9U)K$CW}TB\\0bF=6yIT$2r]MT&@Uj>zHTX^09>(s$U+3~xCVOO5GX?Vpg?5gW6)OU[XPLq_4kC5d5gx,2iYAG}\\|7Yc0XZ`*|Hs9`rw7b\\XbP(NGLp=4Ofaj@2Xn\\;=zZHdIIUX>H(;Mu0O$-Y|RSgr9:0YoK=wF@>tu:\\)d>)z)}GUG(#<^AOEO>Scm5?C*XQ`Sx5iF--jd2YW;[9uchd.<*i$y1ZDxM<`SAt5J|fq@yF6v~8E}U48{WI*JNp#B<%Ybfdc,t0$&&~#K2t:B$,lMTb6eV)>GA=qgHj&RR?xV)]y^8Ci|dW(ctgn_)O+g^]^eS,4NIL05*SllEp`E7>Cv&.0sNQ9>zW,u@WM7`,6)~G1@yy-5.M>Qb=o,woD}5=1O$W;XyY@R_8ebMmG~V\\0D{za|\\fM+cG<I0Fj7Ns2Vj@e@b`u^=Efv\\Ap:0.9AXa40uU?dJkki=;XOFzQ7<N_%,]'
+local _s913 = '`yVtESb3B5H$@y3y))0|i*j;tjkBt&,L6.`mD5N1)KE^m.GW=m&6dx6D25lTIxUy1ISOIM*:&b:}oCd}k2^sPbO#&P_)'
+local _s914 = '[^D=)ZIx\\M+Q%.a36%n2~dbJ-HLKuR28o*/8d4'
+local _s915 = 'XG|1]j+ca02=~q^M9Cr}eMlMc'
+local _s916 = 'GT&U2(i0RB5faqFwbS-[O%Y8]Auc5c6Riqf}%(aYoIpTw'
+local _s917 = '6{;Km{DS-$+<.e{KY/YL$Ev/[n{\\>BUB@mo.DF=-1\\eigS#=+?)<ox}}W.i|1qmmWV</Lk0L/uh{tj@YkWAyN1(M5Or]K&qY.Wg|KQF]R),Lwu-$aH>yl;D(iZwoG2HSqOTmaStn(7z=vE'
+local _s918 = '71vGbl_sqRO?V7rhv`:2;yh>k6(&cQOH8W(<9_{f0jkRO4}0YX\\)mAI6\\4oV$iTO9oXW`U2IL`pw}m?'
+local _s919 = 'Z/Op}{T)aUEI=D7G=qV&0OlBFQ{4@PcQ(Uc[quQ>O]Y23}.xU?XR/q{Kf'
+local _s920 = 'B(W+3hIZp&10WZL7L9N]eD5I4&SR`TVbJ4|AfuIV)+;NzI2o_V7/?Jueq;8oCo@N`j,VkS>;,d]>XTmREt_'
+local _s921 = '[J)iW&iwAZuT@2n.,um[q%7P|*3WER%nQ$V%WM-=ma'
+local _s922 = '$]L7S%PVdQmw'
+local _s923 = '|tD:;LU`-lc%ur[L[]rqB7Oj59G61CE/=CU'
+local _s924 = 'EDRPCr4BD}WR}.Hk~3\\kXU63wEAi5d9^;$mw{Zno]Ilbq+;Nt?#Wd}pDp-|/.wprGr>@$-'
+local _s925 = 'MLRTJb+l_f.vJ:@-c+l[w#\\&rSrd-AG^]pXcMEh.Jqo?J}_WUOMbC0lfTM0h1_.p\\Hh~tiQ?a3PANXP>+rFBtAYY+<\\E^O`a_ij2u7PWW~=SQEsdO>U;tZJ3jJVBv_&rD<~'
+local _s926 = '3.0&tKw$A?B40Qw\\O6K;q+hvcJN-~ua~vlsOV`o[_P=&o_x\\hyvZzHlCsSugw{vA'
+local _s927 = 'CV}Nb.y/$1pNBjrO6k+MEAbjTIYuUN?3E~ifZYxl]mkr+xh^z=Bug67>iM@<r_=;zn?n1bWGD%$(Ipo|FM[7hVoi*t5;mT[lK+16&/>o/`30cE>eidDn7DG&YA(z[k^>.]*dLV->Ah9*bWnmmBvF3=]OYO11NI(HJ;EeH=.y>)`#\\Wt_O8UZg&AzYSG0#R9qq5;V*E<rs+ergQutMu_i4}W02/oEtWJ58Ei[T;X[3|2zCC>OVspOq$ga,GM2WQM[M4%xf1,f@SDq{`o,cALl;yX?r=8zW*)9B|MA*~*,|H@{r4-F*>1uA6O(JtIv><US[gOai^a=%[tb`jnEB`z|URP\\MxgWvW%C'
+local _s928 = 'MVz.2/6ru,UXFLo&C\\eIQgxR:fL&zl{|GEHHKBa{lB34<diZ2-BjnL5&g;Ltb@4C\\c=|u~w#/btW?fSis_?%Xaq1wXAMIN5QPwlaSvbsaL1\\4i_`4jp2dTb\\WbDX>_aN+OZ4VS6e\\Kbq*q}]*kSd-?(w*>mcUDLGx(v](^HQ[d-}_T_ri>F%dC=9c?U:3VAkr#$UL9s.[Tf4O3]i#~58=&`C7y^+Oqh~l+$Szh*aq^_P,lNGs8_*#w_)ayn.ID/__<V8xA3)sL*q}V:nCMgou3lS:BVGF),pTe*$$QdCPUg>xN2Kt<V8w.Qt8YcJ\\$9]Y_T>\\H1^8kIG#Z|1A44l#+U[p>r{P8JR[jjWJ*1Tj}7&w;cMUgQhVV)>'
+local _s929 = 'V[LCOw2mBl;gyvnWx8eRf5YXKe,4K\\Qi#e8^>+;KA[g,t`~H5yB&<beJp_fkr\\F77acq%5ZL)aeab.]__2;~)BEsJ:mvQH}t)7Dx/Hm<rQ9DOgzHx)@.nYKz_}giDHf6cD4ucc1&4eY=QgU|y\\K%ke|52jjoS>az7AJnKjf%G*xD0G]h1z1gH=eV-\\W\\u(ENf)eXbEs`9r]%6`JnyAXQccRU5oD]e&4t76[pS)]YkT'
+local _s930 = '(JX.<_|uV56U<wHo|]d~vI{E/S1~_@S-~SU#JP9+>6LjgoI&?R8QAM#p]{6f2oh0rvOe</p~V+'
+local _s931 = 'Xe4Y1{8RX8C6L<'
+local _s932 = '.cvf13vV`_&L5gl2bd,)_<LM+NGOm+gwu_G3Ww?,t8p)Hs-`VF%k9t#unw@9={wqVF=zPP`JDmD_LRnq9]`u?BU]/B$~sVFNDt-d6.?/[G=Rg$Be[(PbZr^WeG/[`dLR8_Sx\\82NQG3W6L`zvqQPrP5y1nxt8:-Bw(3BTkQ<g|}|xR~WmygcTgVR[rm:W}<lHs%u`K6V]}|//l`RM%9/*pS5CTDu%^sf,3|M&3}}SHu4b}Z*]VLy+-;o0mivbRj6E/r9~osI5E/e*3ng~$XsR))(Gbj0TnILU]Gx5WM}m_DuG]@R]xa1rbJ65e,l8TEh<Qw}Z`}Lqr8,7B-H~^?d4Ns&.t5QLFh&wGP7@`p|WLTESs49kMpP6`Tg5H,X$^h%eaDkKP]{5E[ag.=K:2O$7Lg#Fh]'
+local _s933 = 'vHnXc&$]:baHoo0@E{53\\loW-8W5A-dpiDCx2]C3rwQo`)eu286?]DJWVrPnIF$(5$,^0.}'
+local _s934 = ';J-=}J%#8N%b?_XT%UA8([w)X[Q-Ld`7(T_AZnLGIhWfv#%gCTQQP5pDgRn51*Tme4_u@0BYO=_=GJMZtn]|/-h>waZ)2U6`>cgN%w=.xgTy0e2fG]@H+[(Lo%WZVm1A~>X'
+local _s935 = 'Q>/C[zSCSmWU(#gm34ml[,GzIG4Lcca;B~q*7*j3nzm@g@w;%#rvCv$OIQcTR_}O>_qPq+i+PT\\PXQrnWC^hyYSm}4FgAKyMQ$(4_=b-%4NSr.dA@KgN;y()n:rN:jI*&|+uNMYUnvlgEW[7SV3%KwAu3[@nz.bqH:g{t`VC3UoN)8Hg<6{}3*YI0ms4MKI>2nAXhI^6D8Bz2yS$JGsObe/sN)_S44d:B^Z/tEp:Vct$m|jF(U}&uLHz^cT}\\><BD^.9rni$dZ)V,[|>H.@)JTm.PBv*EUs{6'
+local _s936 = ']9*O#)@qc]#Ut~*JbYnCn#=tSTqATP19xpV|Vo-Zh7*(aIruYqNFP6GLDFf73eJq<0:FRWRY.X#9@c2MVuk+T61b]2vU4f<H;nHb\\ZAWqlj`/~hrflegc4=9TonNG`*T`Qkg,>b]y(uiH/04\\_*N@ld3dICN#zJR?Yjk|zFVq36lA2(ZsN{MX8v(OW$(^_]nx$d%Xx%Ds(*0e_;&~W];rV\\2W8cz,aTmmqR(V=rW5s]0?853fNYXC?XZJH>E1JK),Z|H2L?pM9uUqn<5nVP=I4lc,9BJ-J?P1&]m=?99Z0WkAz\\8>U^pTrU=]~[{{oFZ*:-[]oa)8O5LcBZ|}l4wd9-uHpsdL9jqt0H+x^nu_8bg]p{Q&_HD'
+local _s937 = 'N/HM;~cuOQ>{li@Z:\\{nM'
+local _s938 = 'z1J28ch6.UWE@6Ef|LyfAg^qDcZn{^.zx>TyEBUA*~u5MBBbX*8oBb%^Q=b0,.CfcG`rrd$pK(:d5FN`U\\Ar+.K2J[,t?l)Xtei:b~G^(_*+m8mDjMM0:Lj<2m~2/$b'
+local _s939 = 'Tr9d4p3XNsh@i4bgy-imR\\P?kv-3Om|XI[Z|3U^<uXUK[\\Fg\\JARQ\\y^)Jgy9=_'
+local _s940 = '>3P>BtrbdeE=I%<dH7j=jS>am_yX0ul*:Y2&(g2uHE&<|p_=L3v64;`fW,5Ng&KgXvAxbODBmg4B'
+local _s941 = 'C6By0t8(7QKv|7*g=3`)E<aPAomfbyD<X{uzuYT=G^j8cj'
+local _s942 = 'f<uqSHH{1#45ejSA@o.XE*g2Fj3srCsQrMIF2KTG0oLTdxB{Sf=coZNN+K&2nUuP+cI7js(d9_1l}_ur}gubKo@N8\\;F,NqD)Kg|\\:|~rH+aFkS`zfBx4#oKE'
+local _s943 = '*OVlBpe]CU7*ikNpr@AY1$ZR(:?n$$^dkX?IIU;KxN^r7GPeN+;aiUKQ<zn;Z]FvJgZ=_L3,1Zwof/CQ_I<@i496S$[f6Q04}R.9pl}/OFiMnJUQ9fM-TK[qR:{:U0'
+local _s944 = 'GVW0PYABktp]'
+local _s945 = '9UlR7p#'
+local _s946 = '*TJEdjHrrM=yvH+^66OWmtWdv=$7*Xe9Fc|A=-?5xf3Qs}sm_]8r3*)peZ,]IAm,rKC4@tY]F$&6xl(vPTwIo5zMWEw;2*4h7c/-l<X*n%R#7c[3;_H'
+local _s947 = 'ivokeHLBG%.DS{Z9c-^6U8q[chg+CYHWNC1aW#[r5x.aYL'
+local _s948 = 'F@erznt5$?O-_RO14\\c7ls6Ck7+DgLO8K?XPL'
+local _s949 = 'Ncn1a\\k8]OFsBS4r_Mls7P]O,K}lFc07=yBqLNy<k5i1(G7{6t;rUr5b)\\%o;UWU\\SiC12><33ww|pc?wS+v8dL,ix`hV^kuZYP6`qHiH.>/#1rQ|U([yx*1}&/*E%S3<UH09=|aDpD45#={sDrB57R2N0e.:6nJgo$AsAOV>7zV'
+local _s950 = '>H*Ur#bHx}ptPF}?Y:\\xoT+FuqSEsWFy^D_=bpo<s#D4duI%aU>OABE*pRM<bA@u~f;oo4m^u@:}}\\iCWAF`0@ZUS`@jl'
+local _s951 = 'NSl#I^emLq/$Ia6.EcS|*J;++:\\l8i|(S0cWEi4j]FpbsW>3pG_Z3.u*uuG=R$UkXC\\l_KqwP{JPInzq?*\\bD5n0I5zA~,s3F-Dh\\z4K^i[+H{>^Hdh_d_1MSBUdI~rX)'
+local _s952 = 'O@K~1H>SQ4(Dp8X/'
+local _s953 = 'EWZ.vj.Ha-Yo~s|L$|>ZqB&]9O&)~mVo9cq8|Zz@DBNsZKG>TXDhh47rQqUyrAEyq[NO/Zo6'
+local _s954 = '/+7pK&UbM^NsUcr(Mp?LSrjywo^d@Cr67ZC)OegYi(c>Q2;hYC5i+@)8B+RLNqE:D|?B'
+local _s955 = 'Km9q2UU9sfJ-;_]:G=S],5_o5t,^IF,fPW~j{j09.)8[Z6|LRZWvY5W{*vO|A+Mr*I?n0}if6lh2=^,-i[V[OcQ\\J]mmpk^U8UONXp3UTW=(tu|_p*3&4|:tQok#z*GAYr{rF+>I'
+local _s956 = 'wy+jUT_Gh3#36DD_/p3Z7F1se]0[?:W`u~F_Am3&'
+local _s957 = ',>j*KPR~V1\\|4Phhk${ZY_BBuCdNKE)xFCUsfdHpIZPYwUUVjq{pLt~DwJy'
+local _s958 = 'yF1jHH*Yp?v:H)zD.qz4.WbJh?)N{;>NRi'
+local _s959 = '2zNYu`^lMyR+ZV/90NpM$(28zB]]6Fip?}gw])G1b4RNGzD/yZ|A%G%{Ih/B*M-sfziR(PXF@n1h}c``:Q/ogWiikv9RjkR7d)`kRC$F:QsLNMhX<nR-20*?d-XrT,uhOCLPk@bL1ggHSo{mUxex/R69w+gJZJQG.S+`5aoan6l`l35J.rk4KRJfO5[U%oLJCZ)o5Gf^0jlC3KcA6D[[GN-]~RI7/jWT8S8*S&O1KVn6(BwAedBhl~&gSAi(twO9$#4I#xTn2Eg{`z/P;0Os2bB</h4Kxj:IR[}u(e{q4fRZe+;Z<x],$[qKftJgAS3[c7y^9{67PU{K7(<G<cSj;NO1iFM.[RM>PE+j}d=o{1De^*[h#1=ac0FGAsWytspY%<Lpfbn&\\WyL6\\(+z~*+4+^\\YU\\(PEx1SNxCIU*.e}bwqx5i>pEdJ-7l#+yl$*,PaGCU}p-6>Q)e3j:;yXm,6*lu#d=,n97pU&zzDnPK4,-?ek:)LuBYL6]4mVLBh0%2YXK6KbXavGuT#Gj-9>Gr0^R@aY+5PNIs8f}C9Kjyun+Jwbi|&_5hL:'
+local _s960 = '1|[DM'
+local _s961 = 'W*}+(%SqrI_axLa*F^4+>cubQ<i9Au_xFgE$V#]U(][ha4:1_+`:%)dK+TPo+.vYJl)I4JapAJ7=(ATs)'
+local _s962 = '{AR5T`HyqJ;S{XYUUwl2IZseir*}AlFYt\\rEFOI=W`eiavb/8+IWef7Mx1ufsE16aSQ`t~}@ArKE[~fW<|6&X=Vb)>;llz>?{T^]ifr)ktluQA'
+local _s963 = '+x8DhKlJCb+p*SRDK*~Kcn]~#PNBa-c;l7EK.t$W<vg21z77|~zoTQ{i9TE+((>=dRT_;}vjR#s+pQH5IW#@uq90A=^SJg'
+local _s964 = 'l\\S),HH-I&)9@dcDdcZCn+y}mV1ErF[7Vyoqwr%\\$kJQ0\\&BrwpgdJ(\\l>dIy;sR+QXp5z$plv0:R9+{2we48$CoYuH`d>1`b,QoLME^N+X:#oUn]l[g|a\\9.AjIk4vwNtIJ|0+oO[ZSr^NcQ(p-W9wJ(q9W5dBDM_zrDcM,5KL0.vgcP$2HMHZytnDimhDItW|D)(}Qs>lo.+dHUo_CAtH.T~9,hy;bWQE8iIHp*P]UFSf.IQNu|7x4SuD+9()WUf)R1*:k%^Lhp3?6\\H.\\NzjgLCLnlv}uSD0pQ)Pijh<_A)0`:N=~I]02p:I<UHI<@9N]$nGLl88=(OPkn{L*}R^7}%O8#]NGlV.gVBKOjQ{MO\\m-o+yH|+.)~xxKfu@Sp|etX>ZK.;WBU%Mm}#<Uc(xn6q7zpdy/QIJB5q7F*KAg*5c[=#c;~=iF?(}%q5a$>3NbFp%BZ0z_J[smo]slpKGD>#J/)'
+local _s965 = '$T\\oK`<c51zSWmgf*a#`ATR:cpc@|cH#eWqcocgQG1/os\\o`SCItVrU\\}5*+J7e2d#+fK+9Hw=T>;BGHb]4fi}nR:R0E5p]<=OOy?{}grYox'
+local _s966 = 'y&>j.@>IBxIw4QqrO5P0%/-QS1}MlDU[/2SGumogB4ft7;k:r|+Ef~S`f'
+local _s967 = '<x<h$m1kCT3Kg/yxo6d$f7?]L^[MnQC^0S-PMvHk$oP9z6TPBFRjJH,7U;w7gPJI}p|dqHG:~v2'
+local _s968 = ')>N\\UGz/Y5?K$oP2TLXDs[4:,?<E&D]TxZbBGXqn%s]rQCz5NtbXcS[duk7WPyTm<($s3I%=:2Ho<p/2n`&mU?7Bs\\K:f/Mjw=G<-lmO<M8E)S]:|8q6*btiG+vZO.6.5hTmreN:*ogK-N'
+local _s969 = 'ez}oN>A}p;uek=yCwWcQ6PrO<|*(xNi[0U_c_Yi_L-AS5?'
+local _s970 = 'km(>0}e8(mhT<v:b|+[#oVP^jaes:z^fZOQnl]a|X-7kdbP[W|O?jC{RZR11RzL:sxwCsoAaYz-m_XbZO#H0mB(ro+eHiTCeUYkY|V(_ZAA7U~*gf`Hbb#oG\\9e;_PCxn,umw}fER>&e6]A_t510FDs:2+}exXe`rKcT2uI`m^|h#l3A6%K{AJ%wJ5e)HI'
+local _s971 = '=h%*tWcL[[j$I{K`=\\GdrRCJL/EsNz6I9[WhBd~9O^NL^~vF}wXCIZ$n_g>X6totLxJ8rrG~'
+local _s972 = '9s/u>,#mByiZH-5#YCZOYE:HI_2Mz&R=%Dd{\\`g?VgJ$)TJ{#J8m3z_x_1wLg/>e:4.JR`(%[e~f%wbyl)&=%mLF2ECOnWzRSQ|j&yjv,sEdIv6Or[QBVk(x|\\$_JM5a%vMr1+x)a;_~jU=J\\ObQxs+lYLp=$_iQQ?,c)x%(~jgF-j5x$8jWA;tpBKv/U|PV=)EUxyRt+lKv;]m(t+7*tcU9#Q?a2b0#oV;iR2If>O2l:_e\\5jVB#etB>2E024v~%+^Bb#W;Rkp+;9qa:GuH{2`~h/>9ow`lEF\\KafRM-g+9J6-7mf~mx(;;St4USzA[Y=Nkj1W*X<9kEiQ{8KPa7H0NU,-N@kk3j$@L&%zFMxm-apbnYUG56_C$byKf]nP&+y(nXoau:5|THWM{VM;GYwJ8(zz'
+local _s973 = 'o^bj,ES]Cv}z:d+4k%.tBj%%Vk|/|HYa#r%vjl|QNbn^G4a[dqXOb:phGfG905|sNhmTHoTbFj@.QHZ#6qD@/@*E^N*.]%6@Pmf|Vf~r;20j.2?=xOkoT'
+local _s974 = 'gO:)RVUW?Je5c<;m\\^\\;fPX?GUCUd1^z@XGfw?QPC~?hlQ&43*j(:MI6kp|G#bXqAX@JvSw.Ai,mm#{>hinjRI[Rvb_G7>@k_pm[G-GB{eI28pHij@B9iy=DOVLA/+.jR.PC(K~w<<fmU7oFs8t6Uk\\.yhl[tM|.w?pIybfu%;ot,Ww|mwrj\\CRTr%0G5uoX%9|,?xp)-nGrq{3EwXa8q}JxW6,GnbzJ1,L@'
+local _s975 = 'bqqa4tRNQfs*Ks3X6NZdg0J:HF`.+rA7)^}r$V`CQ]#XTLKwtK3o6jhI>ccbTX]OIf#64N3$D$EiQ}*p$FfA1W\\IX;t1bwZ7:xFnh4A-n62bQz4HoMAgz)=.sJhp?(>Ha`'
+local _s976 = 'k_wt{.r6b.K/$NyI|Z*J0{Y'
+local _s977 = '&VZBk*dOtxT6NsV9sVSQok|K&UwR_1J:~R-uk-wQ/FG6@lU2>&|sNET:^`^r_q'
+local _s978 = '/WVc.d7QcZ9#93_;j?$-KG:d4toLbdw[Ln^d@Nr\\M8KIb>W/K\\?D[:@331Sss:'
+local _s979 = 'K<%0i[@6r[\\\\1E^e^2`jPJu@qorcJmfEa@[LKg]Xx3f%~y2(j<NVOU%U;kR#TB|xh[8w;BZ\\0CcuGBqvAmI[N9rZtvkM\\Y7c=?}`6IZ*7wlWgFRLA*}=U@99{`sWCrV6epT(Xm?h.@S`=MiSjiT.lPekj.`xIh#oFhZRS~gqc?pDy;w1pQ/@*#1W$~`xv>W%C/fIL=lzds>r,3:e22Jq>)~%Frky/c6}EmWK`}AD(u8z]Au#o>ZD[xP|Xj$o)NZ1@p#,]oyLj)Xf9'
+local _s980 = 'hh\\*lIOi7GwA[8)^xt:~q4y`zFs)'
+local _s981 = 'f8aAE*>M80czv8o<hs@hFGALb};3QuCh\\;wSb);9;meyeM(IPS][cX>A%C1#y54z7$\\8EYmXm1wP{0U;UjH{6C-oFAaWC6C:A;taK@.LEQ_*1;uc::Qb)r>c^0h)^*S-ePD7#.#U'
+local _s982 = 'rS7pHfj(|\\3BUh&l{ybo,\\w-ab=TA$-^U=t`Wy;WWPaQV<XtC^kx\\=@&c}$v)u2wEx45yQ=L}=s7-Uh4^MI`J@o,kq/:]`xPP`23ig'
+local _s983 = 'lbc]gHPRTgyz`@:`)c?}Q`-&r8DBk6Uk[<Nf8q+jSm]Z7wiUJ#{GvAP>Q=HROX;BMg*{+^-K|%$*2n1L%lW[wJUYNm=&{NuW3<MZoPavCY<tqceSV%[.4O~5Q80XSbk_NjGp+;mKZ6:Uo<(\\V>nD;vQJBd;wYlluQi>;ftc9)_+6a#9m7+_\\$@ytS;*_AG\\lGUG:3|\\9B,PH|`(\\%&-n&,(]TmK1as.S)^ZZ4nMCcvI9N(RdytVCs8VPFN^l%ExE%DI+fw&Klc.4c;jbMxeiY7-;ppVRd:kHT/@2m{RsR%1J95Z]:Kk%x[PK=B[5oD[9Yr*m~B5vT6qH/<@&zBh#:3@eYP[%:YaD82x~aNNZwHF,r1u$MD2k}CWG1d~g+>w\\6rwnBT:Drn1F4PNDtAq#-rj.l]3*TgQ[?3t}S`Dg`Wn$@76xOe:MfD,m$p+y\\th?mDwfSp3cn,}ezV2Vs&Boj%=2R1^$N;2E}hviSjkF(9X\\McA`?4zbYDZs\\f6{:lUdE'
+local _s984 = 's;23Ow9qMs1+Ay19uvB/u/mq*`uy*VAIG9\\Waf{n(9/{KQq[e>%G2u:}Z;.B<>)2%Di65ziBFNX7vLFx>mjQ*k-iU,zp2kr'
+local _s985 = 's~nV:H(J-~Rm7eB-lQHlABONbxd1D1bX4t|'
+local _s986 = 'y:AupTDU5P1LIH;d%QX6sOF`YqRd,Sq,Y`zzow^W@.fmE\\@fEQsluf)=8I,U1NVl#bHz<lB:d4hL]v'
+local _s987 = 'OL`A07-?hpZOVIvdM$'
+local _s988 = '=~KogRMn2x:`tjeA5Ushv/AB|gNx}|o{\\\\;UPbu^p*T9$r'
+local _s989 = 'qI,5#hZ|FZcer49Wp%A;3UoYV-k+rT*hV0=%D:]=ds/LU59JWuWz}eL]wmab+<#=Uw)IH3jY-YxS6U(wYq@y]\\8_$[+:/d*3pC[Npl}@&1g(J.Y8/z])XfF@t<v%v]j2bY^)[[ZNq_F%?S~z}sMIoDtxQ1vD,e=FhjDwgetA,oBTH&vW%]iO[`kWwZw:J)fHAjJ]m_bc6Z~NTEgAmQ7`E15Doj[gp.v4~nyhw]\\kgwicM:a-lnl<W;%V>}5#KAS'
+local _s990 = '=>S-i18j3.ZZCvrcH7;nk_3%um5P[gVbU.ZwdJu6-B<v>\\E5fC]WA[Dd.3NGaEUPds$P.q[#wKy3gdMQ9-;LD,p0tOG)bF-Q=srsKBj&CVU1bE<PK)Wh^?QeknYa-qDx0~QnbZLyGm#S7[Wa}O`&c<8Z6EgTB7QZD'
+local _s991 = '{_|@|#1)]$(pmaUZpZf+^:L&JxJI(5IN+`FbN(soHJf\\jpKBuR]17K\\NYiqxdB2w?'
+local _s992 = '(L{CP5oDO^'
+local _s993 = '88$Yr'
+local _s994 = 'q5kI>%P^,rRplI3qv,Uv%f)0vpISYP{3W-,k?bWm9XDh0[x|s54l5Sw8KC?<`0EHk>(c=(Uxzm(Pw`d=u;'
+local _s995 = 'jISm35&mW6C}nC*SQr4Id5&I_Bn6N[#HVnY@b3oRMeIP2;i`s8`j[d63`EsW41DTWl?w1cxW$#2+:WufpPHlx_}onTOxhkWmIK=|W73(I(G57Q2B%Mlq&=yTjOxL(rSM#lS@8qaWA%CF+'
+local _s996 = 'p+$<aN13o0r'
+local _s997 = 'CJLOAGnz+7yD$T[.(%5](hKKH4$|u|Kzp#aX5\\w*ytpX.=_;&c{el|@{F[*ZVMGRzQ\\r*~*M5|)*O}iNLx^lN3tT}dAlY^eO\\F:OYnEa4R4Fq4=T94[>~@Kw1KU#p>>I/R(JCz`4b-Np$n_*\\@jh:g\\#e6T}%5mX2szsw/>v@-`FXVQZJX&Tv6@.*6S1KIYa_9$x0kr_2o9k]f86jVu^^K.HmGQZ3}Z|^5]9IhEli7=<)MD'
+local _s998 = 'v~(-76KUEXPOw9Z.w4%mCSm0tSoT8_E(y[Drk2bGJ0T(k?td^@I&Nby{BB}l~9G_J\\U2WO8<[MS1m[UVZ4I]'
+local _s999 = '~i,(FZHz}.a-miGj9UNhT0I&1Z2'
+local _s1000 = 'nUS)qp<JxEi,?<lokvzH0qp7Si5soEqW@<co5Z=n7%qt8`)JzU4NC*V)wqr&ml]6Bypqbf&HXh{|-oMhl)X<NIeR:dLoDVT#Bhf(;?AV|*@'
+local _s1001 = ':h3qdN>IF4:q5^]3%QQW+R9<y&[^Z(AZ5o,OhXohC;0'
+local _s1002 = '-NH4=iB*64nfn|CEI.p9$P>dGyT3:X_6<%O,8\\^Q`*o4)hY:Z>6?T5lWjm03r?0r4~(ZcyT<B@]-LmPi)S&l>&)x]>|<YW]B@y52wWD3DYHb~d&e?W)cbU9-$r;YV&,+22L,(C7f-IR/5kn~@<]m(F|ARQP7;<g9Xg%PMWZ5w.=FD5@D3/&dn3:C)9:>H#K,VDuXGi/>rIIuKjQR&=Y>%zhCHGgf5[U6Bjm~X~OEFYo{(X>.2U7sADck7nD{hJn;?+XzK-sid2)X]?nW#fS;J98f@a)$>[+w'
+local _s1003 = 'Hc%+My7[hC*1{_V`;B7/=[ygBGnc-tqpWU/ndc%Cix6]DJK1$jaT]jcJ\\oaGEyTMj8c9v|V.;f7X1CCyT:f0}ADqD7wNo/vC>xii$uP-(T+hr/7HdZ4:0dsOA#b=bH7Nw)sVC)@M8>)5/aw/S30WgRz:4<Kw?g;m|xP9-9#U|q2{8D)TB=C]+Fd4oBER<\\E4%Ij`GX6mnlfRTnFHH@Umn8T,:dO+g$%>PeEp9MTvAOYyrJ7-9|C(A)YO`|L{DCuve9uzUI8#\\^8JAEw65A258[7r~f^J\\?yP.ROwcupkdO0&DH#`9{_6C$FKVY/:Mg{VFVIn<s:=i_d|s5a]}=+(6OBmj0c'
+local _s1004 = 'l?|2w5\\KR&g#RA~.NSRY0r%8Zj)B#EAZ,gdwkSxxk5HLQgHV+C2wCqU40l%v>h`jOsLFj6yA1PB|2l0O}lECZX8\\A4yVkRoXw~J#PPk+1XkL$*o_TIvX)l^OUZkbMj$;4aW{cyWWk_L<J=Sti<PZZbO?f-W=N)V{KP;y6I3A:AXmDRQ&S:KB\\,X+Y<;Yf8X\\3o9kpGUf>IraAOy#WIs|;L\\2^kTYy}#z`seFNJ3*?CZ/zyO@FX*k[$x>UBVmB[%8%<t]D8n~tS-d+79DYx.&1[}KzyAzEq@0bb&ii3A-XK`O08\\~WY'
+local _s1005 = 'fjB%[>+Hpl=TR0s%i/f*A@bz\\zmgEw~@Tg>m:y8g.zQu5[R[\\M6ec+@_B_R|8PPRjQiYX5&w^T[;Ocx}<*'
+local _s1006 = 'ks_#OgX+Y+SUop$i,I)X@`48C6S`x9tT-k/Z_l:tt#V#d-R[pr;*65(e3K8@-<-MF]teW6LDmLhb6qv6:~gCX[=er(VED?XUBYY~U'
+local _s1007 = '<D.:)tfN4w)'
+local _s1008 = '<)UO><OC`([ASYPA6rz;VpDi[<Qp:qLv6M*U#E^Q/Lxqo8__(j+9;7^t*H8O>JL`=_<usqQQ6a\\QoFop0j'
+local _s1009 = '?~Xk@-A=(o@Tg9.qA-wm3'
+local _s1010 = 'hR79e-dtsO`%Ydv:t83Wh^ELqLlNqWAm81Mb%L-4w4aw0fWxjuuZc%:GUK_RJS:.z0852'
+local _s1011 = '[6N2h:,]o-JG`Ol/xh2P5z[G}jo+3({'
+local _s1012 = '0k-yBJrLg9OnbIx'
+local _s1013 = '_Q#C~ose~^s3w~_ApQM2nhot%H.M(&}9H}2a~0ii/C`vv}nT0Zj4?GBg3liTc>5Roy0Ca1llKOBMe,jYaI+RVwR_}UGJ|XG*;u:oZE0~:KdiOAB|Jx/`$lr[5_IEyH&.EuGNXb`'
+local _s1014 = 'bgORYTM|TQ_L%7nMO&A^]NJJHRmqAK87ElQtiE^PF3,'
+local _s1015 = 'Z}qAH++|1WG2*00a96DO]~CQX<U84AcK2rq{9/EV71~gI~_rFdqhd7C^:>1==,TsZ;ag[j6R#\\Sz/N@ziwM]D\\?}q13V8Sll*vZL`o?8yVsoVh&LnH#^A@>9cCR`~`17I4*6=DG=c[TdW<6_7|InI0oH:4W$X.O++kzt$bQ`*Xcr;_Sy}9/Ks_{QeNyN+`Ch?-D,tnGWaj^_VRr)nEf:`F=).p>Fz{@RxNgHO-P7kA%SQvry$.G758VD)]KqFlyhAFyD}(4|Y;ZMzN:_a4Che4~&,P8&h{>zeaq%`1b2}Ij\\v3JKYUPJlvYr+^,2h#eQ9%64un1Iq=nxyZ8KRY[U$r4I9idS/[L@|i=:;pvU]qB8N3}S=TMn07xnlKa^%mNY(ufYCpJILA-v|t+ECib/gSQB}7t9Ap=*cA^@4VAKf\\$E1lpSW=ur?kFzuV9tmHeFpGWHdGNNk=mCZks.8BSkw*Z`L\\_n@[n5S7BQD;/ak#,N7GAr;3-2<1*Kd9d,qF*Y[;tr):5$F]Vzl;<G:B$)ltig2?nr}Q<J42coq*+1N8hYRi\\YyA~iNTp=7l*fl`%Z<O$MMB$n01'
+local _s1016 = 'hq{[;i06g8_#--+`Gw^,Ee]snu.r9Cah7LX'
+local _s1017 = 'xHTn_CV3T/u,E@x@`Eg)2OU?jJ{wn~dwEsI7VvEYUVKhV**}\\`lb~=1I0V_Y)nf/Z0p@1kXS6R.d@{4{\\fi1ynV4X,vJe;s7Y5VZHq<G9YSXV),aS,e/tV]$7K~eT\\wie,nMx;`q]d\\Uz~G}AtiMAV\\s8=TqHD~vN}R5ZF|[o14h`>;?H2bbh9qH5Z'
+local _s1018 = 'jl|_LCauY6&k80GfWC3lc3H#42c1?Yh]A%z|WlP&NZ0V%)1[Ywhj'
+local _s1019 = 'p/G5[aV/grLI+j5.&rMf>6$-Nt/0<[h.uh31%Hs96#'
+local _s1020 = '}>[@eEY\\1`,p7N3sIz7b-J{F(U#}|_D3/#rA)sp|nu]'
+local _s1021 = 'eW|SH`}z*ymZ\\[FW5jL;XLTQ-H6(GgvZ{ILLSB26&$MCD;{dK&[1zub:pHEMLZ,1v]C%XC'
+local _s1022 = '[+R$Zm1hW4JIa5'
+local _s1023 = 'zg}^$dLh%>'
+local _s1024 = '=Lmgk/VIU/IdHx+8j[$R\\4h8=T/st.6+kMfK$Q73T_2,@_;#qk0,UuF^Ncd9$'
+local _s1025 = 'bVdh>M@o<.Ni./?Ag?oMuQY*rNDJgtWQ65^[nmR=y-70O%V+]Iuj42Pz<eu742<[>'
+local _s1026 = 'c0qw/+5:]3;6SiZ<hyle3H{E:gaXK9+bjr\\sXWPNt3nP@~|-.MB;]?yZs98O9FV+U$_jXTU,IGQL9>5`[4ZRlzSQ'
+local _s1027 = '1cu'
+local _s1028 = 'X}+gmuHqIHB0O[wAX2mKSa#IvY?H^R3@WSE:EC~^qvm5G-0rj.`0hAS4#~rTV/B(zD&v[&}cqM*Y*l&d2_m__=%)U}[Wcj%nlGrf>XKLUKNV(o`KJdaTOJo@(3@($2awh7;z<JujY;~>/U5OTT~d^P`p>kDE=;}8HemaW|)9UUV_C.u6PiK1pP+MOz{OBpo:o\\Y|v^)]7-4<HK_mlC#XbOUFDOD\\IGKnS;y3kU#BH1(2Qy7wOCh)HX4PELZwhhjN+bx`m_@r9?X{)AD,ft5BhgD>F^+dcj*'
+local _s1029 = '#LM|f%x_y3N._culew_~?wIJq&FGWLd=-_lWK}K^hcZ[hz{&Ruxq1dh2cCmoF|b7ONZ*Pyt?V+b-MfYh3cpZ(J1z$G4IkZ#K}iq@D\\;ap1<+EOl$jkg]TV0ZRC_<3vzfOgy@K).Tt#E{w--sS}Sjg(FhLqj0ai4`}M`@A[*o*f3tUpO4z'
+local _s1030 = '#p%'
+local _s1031 = ')wqqY[Zvr2(z9)'
+local _s1032 = 'l-7\\U,?#?PFLr(*6.^5X+A`v'
+local _s1033 = 'YnU]'
+local _s1034 = '9mODwCm=-n0OiYzBF=<n6iTuH##~804]g3kW0q\\;rcxSCu=F/%80:8[\\LTH,BpcEj?yv%}bDW3%(}/?L(((x4-*S-qxJ+H#c\\pmhPx0f`#\\@7\\f2@L&Qg{2FbtwDoEl0XRy@Lt{5MsR:K`/Gy.gRIn|M*7p2FV5oe?O;}>m)zPK+:%TAV*D1-)qy:~EP8Ax7c/gvB$>QPj;SyG/Q~NFP~|B&9yX;9?/(O(Sea*xJdg7eVwXmn1>BdG%Y6oaVNND9nx19q@z[@iapE$^2|z#:iETDjUCiI%x~0s^=-XEk=.Fe}?^+:\\@.'
+local _s1035 = ':>\\<E>6)HOuc.ANbc|sUKaaiYs[WlI/\\+(dNm`)p[_tJeS-Kd>A5Q18;/>~l&_b'
+local _s1036 = '0YO1'
+local _s1037 = '%)gA+~iJy0nsUff)Dqp}]Nsr,+H|V>)DG58#;\\ntTMH}P/]d|x3:93,l)BAUaaTz~Bwccu_FX)/FL7/qj.gGo3'
+local _s1038 = 'c%oBl+d\\Iw;~lX*yuQZDZXS:~M^/~Ge=Hijhj|G0,1zr?^Ie;TvCJ<_T0uV;-yMB_[nvEn<taW+$|L1{b$|;>:W3het%>4h(\\e/8b8M;vf66gCe(`..Dk1u=n7qRzzd=yHgR/y7P<w;s4E8C5}Y3TMKWWZsilo0bR+OqbPi_Y2V&N_9<8C6[{2{|_Bto~a5;K{=<qIk&]?mTX$x=8-oY]c#a:Q{rH|>?Iw?xixR~y^T`H#Ws}Z+w{g$,o~D3JWOUnIKN[QSxwzlHnCwXUuABi'
+local _s1039 = '.?x\\:(b3nFxpssgdz)Q`3U1xZ{)F(t^3h#^J$kmJ*#o4wk2JJ,jqTv)/uq#OKdGbJ6O8a_MeJ$*s{0|4gq$}jOECgsrnt?'
+local _s1040 = 'esaKcT$=*OppjLL|:_LOrVxEz6e0;(v/5D&x7oTm9-EhFVY{'
+local _s1041 = '{}$D9@/ZhH\\0mv_A(<DeH>I{+V#H%g1'
+local _s1042 = 'Lopl7\\ruQro#|owZ)eZn#@^93%0gK.^|QeB&G8'
+local _s1043 = '5IAktX.Q;~Y*PxirHFj,$CXjRnq,dg>UD$WzbkdG]]q.4g?|3*fj3p5Cx1`FFz(`~{e-l9gu&F{e*^X-.\\PJGH3SGjo$,]nIMBa)[/PiTITd.*r@{'
+local _s1044 = ';E[$^gA0M-t=hHk_,}G<gJZBxBna:P}&od}/)d\\+CPlKbWM%WsEi<[Kd{/uR8C^J/UP?#b.Mq_Fki<:/e/bkSx)kprCNKIFs><sm$u,c8u8GoYQ:%_1r+ev}dim3i>g1H*rl1lxb@PZ#qvU_f?>aToAq1b$yZvH_1EE9D3po@5(>Guc3a6*R@-K:MY{c#jrYq:.v5aV(U|?zFh6fp'
+local _s1045 = '+_xaLg6F^+e^,X1.xYT0K_><q?w}/U2wa*%^2TXfP'
+local _s1046 = 'e)%V;*%tqM)orcHhV4TkCcy1)yV0IbxW_>l#VpQWjubs^mZwnuCc3;`cVU-(]8=7nW8=?=wK0_gO7NoYB6a3X'
+local _s1047 = '(&qFW(;M.Q3aW/eUQG$QHSpuC*8C{C>]ceS-p%UU&nEx'
+local _s1048 = 'z+eOD6fSSML{MVaKQ8$hDSV^X5Zb7lx3zW|`VJJ/ha`(j>GPYT^iYYCk#|l`548_Hn=}g~4K`9,M~<3oL<jX%NM|G%HBgWP_7K7>6n=]KuqAZr*SSUUac4&[A9r$a+~l{c(P5nbk3bo]<Nn/g3\\9qSL7qt+>u6G,w3*sW.gX$mQhX|vojB]QT{hNi5T11jM'
+local _s1049 = 'vw5NH8)wl;(3Q`yx8r&xcg#j?*9lq:*iyYEx'
+local _s1050 = ';pG{.1VONQ$gtzEp3B4'
+local _s1051 = '-2/FS%VXwG-YQ?q@,>Il@{XbWlmmL&PZVdanXwgM27*-tp=nc0>xqAALL&Tg.6_.=^rgi_EPhRa`f*G9(3n{`5rDvdz(ch_'
+local _s1052 = ';Lj@#2#J<+J*ZE6xFQr@XW~V(uo6KMro-M8Qmzp<3]#'
+local _s1053 = 'W:Fh+08Xc)zk1N%}'
+local _s1054 = 'JUr1,b47T~XyS5rx6Jx>=s+e9{#A#}V9zQ.WirE@%y2hsM1Y/Av.=%'
+local _s1055 = 'L{UrkoPh2)tlH,Lf@KyCo{9jqpg/dDynW|/Rk|xg.6r?#Crg6ZKk5PO0TqaMVzNwgO`|TYHm~bSYU/fiFW1cIq|Cjp`/N*cx.QxEF'
+local _s1056 = 'j%ji-t2q>I[$n@W?8yD%LKaeRs^7rB<:%V0ri%Zq7:[0kEN|w+Tm,;ej7H\\J([wY*x/?Kb;h0)\\~50vbpQg)3>Jb9)KLI{rYpN|o9l/ncJu[YZ-S``~ao^#Vx6u\\L&_6qW|8Yl@u_vNW5G'
+local _s1057 = '+-#SvvwJQ~MTNpHGV3f0Zco.{39JDZ?coYU+kpLfth.vvo{_<QPqW{/@xN)}[XT:){PW5R-CF9ssONL+.u~G?9Ard_+E>JTXmN'
+local _s1058 = 'QVyS1N.oMwjY8qW30wR6['
+local _s1059 = 'zY/EG(:rv'
+local _s1060 = '=krYN|0&{CHOByxE?cN3f&kQb[_wdM+LNDkSSa$hHS83<1FPryn8C(],LXT$];pQWh>2+Jd`8Dxny?+(wH,+rBKa}Vgw5gbdO.NJ97=zWsg\\U<kl(z^/2]Nj1DC'
+local _s1061 = ']Z=B+(8Gp=E7,d.A^RKcjgYPy}cl83Sc<>Pes<c)8\\b0@obZM8Pq;r^z`w4Z&VQ^sa-av=WFf,Y&3tD56/LDU^2]%MQf<iO(~*#u{P4PVk3uYo(U%B(~I)k$:Jg8*)C-u(X'
+local _s1062 = 'a8<v.R58%_C[Wy4kNwCFT<uAkW(yI0kB$o25P=\\pK@},E-M7UP\\o;[[wS#={7x-0bax>H-'
+local _s1063 = 'xVyo?N-*YGz+)>djr2B]r5@O182NkWh/||Hw]rnuLRP>DIsR4B|.WV[LP$<<LZ,sRcUzH=p)=HJ3K3o831'
+local _s1064 = '`0Tsy6)6YkkQpikCdGb(9iP:=k$EdC%C,c23\\t7*>pq)<2`T&:2/-)f0H>&L'
+local _s1065 = '1FZWh+Vi>}}~V<>xf]M(g/m)UEpl<Bp/X|,pW/iPYIicY\\-A]}o8NLPWdnLEkColJZ`a?1)iwDFNojUSrn_u;=DQTd=Mi,K|T;YX{RoU:+Aadz5>HwGh0GaoJov3adKvg#oww'
+local _s1066 = 'kelNhn4}lv&vpo$.Ns/5*;g67:Dx?4LY(IKbH`O&J<G[~+5P2#U5vHx:b_A;K=*mxe$o830y3bRd2`0{5a;`|,,WpR@J~^pCli3Z\\v4X/D__:+JvE%WbyXG5c5xC?x2^C}Nm{MYY[\\N&v:Exsl-2@(wD6dS#Tc:J}EF&=_k?bFoDSBbTBL(0R,$z)7bcTsP8UYY+p}Uk|+7NUWb+XuO._:xYJ2uwNp:ema`5Shk`Q3^Gw{[7?Y/\\BeDmt^t&s,/c3DLtO5APH+g0ELq^;\\8_w>HmKsX:O~M+9ccvpvHUMg:<yXI~2I'
+local _s1067 = ']lALi&{'
+local _s1068 = '{n\\GM]E[X]DuZG,P6_2Gg/i\\H4n\\8:k[>]3JE(dhG3lZKWt)hImXIz}*F0k?[)qp]DfRJ:Nwg\\b'
+local _s1069 = 'CinAw]&4n]I4MpF]&+b#=V{$m*q%\\O\\m&fp[eiD;PAo+O=Ttkf`XEnqStH'
+local _s1070 = 'IHN]@Vzv|zM6mC->1}BZ\\]%=_'
+local _s1071 = 'oT_*`.}174IsKTa4;yR?N,_MfT`,@&#sSfeC/+Az2^HQ]xixWo4]rKH{$MxKq]~8b9d*c8`c-&h`_/|]B6G5;gwl8|YRE`i[euLUoVgu7\\YEYYA)m(`DNyC.+,_v2+o0s<T?Zk4P3<d2#rqJ1}^lV%Q)KJ#xJKh@Y|Ty=^sFj_F^ti43{H8FM^Z/-~6:Jy;Pu]A4T*mvW}V+IF7VkxP}Qc$0&/P5o`<|w@i^#eq?E#}FQ:j{,TB-0>gnsx~K[~zRT6t\\i&}DXE2b?I\\+]zt<Nhe>h7^,Fx|z}1c+RXS8.tw3_)NBOj7gaUW;o[:Z1K2|-B\\4Rt)DMS=wu*OWIem#e=y]4*Nx5IgMt-2MTndpA0#K]0$CkPOws(pFmxCfx,5H8MNb^RyHS/^,$MXot;A*~:a^jLYa5NUKL.)C)Um-.8;K&$p\\*6r\\gC,K`pPPqELkhSnGZJ_f8}jx9uPO/,'
+local _s1072 = '[q?WjRGmv;2'
+local _s1073 = '+)cfW6/u5WMgGhx,%OzPsl\\rEI|W8K,A17\\LZuBUXF+C/A/%BJ)BIMWRZjn$I^e<sd#C77?=%tG*E>P6gnMK;q(f\\H*~Vm5g$K{:EpSg9WZ[9-.YH5Y{4jhl1_.3e3^<zl_k:;BjA0>R-dg$|#*Xbx0l}o9,2Rod#ek~Znb?J5n;#|?MRu6Pq5+rlcvp2'
+local _s1074 = '{S%tGNFqWwLlc0)Qjhk6phHkF;[[PFc@WHw5%EZxRvBZM&l#JOILf:Z:1Av<KAmx[YJ;`^%<&f/g59^#x]=n_>gT'
+local _s1075 = '0t^fBp2KjleK$KuvFnt;DXN>ah6-M-AcYvvnuEx6W&RW_~:PUf`3=*GdoK.FwtNl}fimSiH<B{<8L%26AUrrk_r4@RhInMKz8H7-~LdCi^G*]'
+local _s1076 = 'A0.iZ?1%:x_xh%rT>BZMbX*4W{/3=MDp]Gy7hCdUQ)1,Pe.]\\'
+local _s1077 = 'p3zGhFMiEEk)/unt&73_)i1OlPVAf?peWxf7oUPK=WigfXsJUY=T=<v/NR\\JvJQjI3;|Qv#{]r?)tNQVM+Gwt*+h_6Hs3k5?FFfWdB2`=-K(IPoT#J/|[J656X]mWa{$'
+local _s1078 = 'r06G+Nq%;BGBOy2UG5dOaLf7M,y@>eze=%vAJS`5P;|uqrG>+#vkFf*QeNy*'
+local _s1079 = 'i)8m*xDyOJx3eJKV]2Kq(P'
+local _s1080 = 'uu^'
+local _s1081 = '$J)1lHv[+%Qq^44\\<4lb@|4rlh0:qH$;_U1V8@I[%v~K$^PZhqAHkALGVhd47X*GQ<SRr2pC-W3nN$n9nJYgWHw+ZZwQ9|JBr#?dd[G.Nea>EGm_,t<KP^XhHOY4Pxek.LvDB%I\\W<L-;mInQzRA[z=1m{w_ca)Z\\oWh)z9o&KhrtDAP`gr3cntd-ut}*%RpEz~dl<5M4Pu0{X+hdD:TTOf<ELN>d2h9@w(j9-beDIl;#'
+local _s1082 = 'A~cd,Jix{@,ui9g(nz@_ooF/0$A)q5XK?#V}?_AS4GF7OhWC~`ievLt5l^jo\\Al(s<Ug#{(uS?'
+local _s1083 = 'AW/VpW}#pH0An|K[fS.RkBin9,Vvu,}5]MoQII/:kUf>m^2FW._x;)ILQ.~3#{$$RV;)]:YDZEBp$r>*GN3OG8e/Ujvvn4ey(bj,Bwg16&JsKUE4O;vJeGYt-T3fn~}U1/gd>AqotyeHR:]VaIIBnWnDYH1Am7SB#3N\\#9cC<snE0Bp-iUU?qp]D#_c782d'
+local _s1084 = 'yx{DX)|^-*}lCuIBuPm[/,+Se.99a1F2&2sNG38lJ}Z%Q0}&(?Rmg.WUM;A?SfvACs>8_C;lUtWG+<f~O`kC9u=.hZP_X'
+local _s1085 = 'Lb@.G,/b_(gZxyK;2P^UR*2-x(w(k;>`hc=6Y.h5c9'
+local _s1086 = 'jLi$xX5'
+local _s1087 = '6q`+~Kiqv>ydvv\\ykG&*O?L;Lau0cB5heQb&Gk2zV/G#-ovX8P94#=In)>jLQ>[4PWP?am(U}zS]Tn3A1.oN;h$,%0}E[#*.|9TUcw+rfL+s0W(M.fWgII$%_CT49#t*UM)iD*=-xLp8^L}Eq}:Qeb)R_'
+local _s1088 = 'Fgx%rH'
+local _s1089 = ')vWdhbz{;*1dRPsY#LaMcrKldCB|`c,DxVrvn8aU2K.MhsxTovh2KHPn~,QX4w43<z(b>[A:2;@.]KMy8>l\\[]`X[BJ#kf[3hHD`9#G6DKZzT_*#fX%S[^B$)XW`@KMRpHpL4qC'
+local _s1090 = 'pN^5]j\\,Ja=h}WX@cA95k0`?Ja|V)d#G>N'
+local _s1091 = 'j[k@mV3fw9waWDAGq|,S2=YRMf*vpN^(lE:79gl:CrgUx)1UF67o9g];:Ip4l@B?V)w,bJ;|8)(OPm`B0GKs^gRS1)b52f1PZ_If,k3.{tKutUbTM+o^6'
+local _s1092 = '4R,3x7o+B(aGZEQ9y;8og1nyyB6jc4euFbT1tmYn;r@Bakg%dGyORtQF\\4^Qi*Or+PhJxJtxaR6G(nEeG86tL61t\\UTB/%TE7mt~XTrPe8lpmTT@[%pMaZ`_+({7P?|m)+f6AA>%[fO%Xe>]rP7*j[SCP1dm@TO{;:h[(K%FT(:$02erd3cfQ;zO9|a@h>Wt&$&4[b1kcfp&^2Oy{P<~)fa_Yl-3tR)bi7[l}Z8wY7-SLXHFn%&X=Po0d]yC1G0bbwE]4yg:iWN<0ed+'
+local _s1093 = 'VxoRqA+Y=+oM'
+local _s1094 = ';}|c\\`FuTy^sXF3eYAo5>:R@pFEE,s{qT[P&,jRTnn9c<0mEftS\\'
+local _s1095 = 'x~c|&)cR&91U3fJx_\\rhObv8mX(nGR6MBR-MFH\\dQS$t*858I+/dvk0VafybAoHLd$HeRI@8&$fRW*g|J{1bHEoF^O{=T]dW3Nbzx}9%,HN$ZO,g3G<Qu/rW(u-I5:KkH~7[44GB`r=/#XS*@)rf`b~lu9fq?m>(R/t[o,Za/(KT|NWowSAc^|vM{{kGzPO:g&wHW&`J-rb,fAuC;zu_K@7P4f`l|y;EiG$He1,yJs=7op}v_zZkgj@J@>uW{.H=c(,qAhT}UJu[7dN1?HW&;_~j#4xvv&KtRmN(\\:`M+EMX'
+local _s1096 = 'FxmV@nxC$j93ujLJ@s6a\\qqI;z9w4/Z1d_e?SkBvoun6'
+local _s1097 = '2i6N9pbE2Hk~R0Tdj:@u:(L;YW[](S#j{P([%o.yXr$h7=gj$o^MM(Nz*5}.to^5IW=fl]FZHWY/NS}PtA/4f,/]JFC#7\\G#Y^>/w8-_vcccMvx=t@GPFl>OP0N4jp+L3?g/\\t/;Z_WfYY?kECDBo'
+local _s1098 = 'GryQk/E_NhIEW|ZZkhk/aU=/YYM/?iiOd)^V3B<DX@pV_^|nD,{ep#O;ad@rzY,A]0'
+local _s1099 = '{T*~=EM1[N*f?oPA3|V(J,,eUF~EpSI-2o0K?dy}q@}OdsbC?o_B/Lfvd4l*>.{_B@n.nw=1p}The(q-{3(Q-Y][;3~,:7a^@JaonTcK6\\}yDH:vG9Fzo\\QB56bUwTi9Ip=cLK$lfi=N'
+local _s1100 = 'L}k&6m^cUfusOY`%QF:QSCE`$Ddqzc@%4c)HxA]MA$-5-qXehFIM?OKO'
+local _s1101 = '{&F+0h~MaQ6>X#`(GMh1.bl$U%ZZ'
+local _s1102 = 'uSz>zmBn~z\\%`SH_hG1#|,*oD`Z3WGF.4c3YsfXJcZx%Qtt`U,6;5ANmsl`KR9NsuyVNIBD?,e\\`W[%(CnH5]scPqq{:>|Knfv|c.Kv%1.}_.7KEL'
+local _s1103 = 'm&zMs7]zvKE6j[$TLE-vj%VcoL>cVsSv_|x~\\=*;KQ<8w<Y7I@&`f9sR$Zs@rnnuQ8PGGGTxLbu0n95SW(27y,-fle3LJfUc/|?=p\\0lCW5O99&rY5&A@GleQw%6ESHgV&@_rSGH18R=E[/w]P1jl9v85h]NJ2-mTEtJDC4_]+TA7ZrR\\-vg8KT^W%mr3|^gEeVO;.?RJ&/7Sfb7PEoFey6.hoJ\\9-`E1GnG}m:O8qcnIZh+O|fOMv{rM`L=C6l@rhNKA{z~pkf&n}Y4N9D:b6g~nP4'
+local _s1104 = 'c<0u,ANDwu6ChP6t$#JD`S6x-L'
+local _s1105 = 'q(c9SUNAm;\\YRtIr=4Mp(GF?aG'
+local _s1106 = '^T){\\Xt(kSf[+^zhdipu,RZ-2kJXt4qR6'
+local _s1107 = '~,F(0+j^WJOkK'
+local _s1108 = 'V+K-dHfrM6[J5-VS*+oy/Sb+.)`KH|9@f+8+>,+/pdjhTH&`mNO-O.jP3@mbQP1>r=n2`&goB]{@PaS:f*vv|I-7$7fh,>\\l9u3^@=Z~GZ9jq#HtN/_teH.M|GH0n+JdnxN6g/s),:dfMzhY;#/b%sx;`4YKNHWDrINDcJgqXAX_,7km1{..]S7^P%x=<DvlsBc{ovP'
+local _s1109 = 'R4kEK'
+local _s1110 = 'g[<yu?./bDp(4ENZCU*v:Z=j9yDu3e:i-%^cw8`S_>_>1Q<j>>)#)t\\Xj1YS*[)wJ;2y[$B/'
+local _s1111 = 'QnKV<,UbhHQQzB}_U{}</0;G[54OOu6j^GP~Pa9_CT]o=1s+qApt#;=z3;AKWGu@=iAg`ooF1#$u1[E7:RexP7Mm1y=#47x,~AByw5FG5cKl<$UHj{fWRH=?S}O?@CA.q~O.:2s[nhR5Lno&yfceB+t8Mk1:#h'
+local _s1112 = '>S+Ke@RLhbo*V4JV3lVD(B^u8\\;9zgxi-^s64}6.h7*@&qMG7f;9X`,5>~WUk>A<gGo6ujcq5dTOQ7P#}Q%u5tv-OM\\t`fwXNr-o|\\B/i0&v=:jpIwM7N2Ht/7Zy-HHJbVVA%N|4VOSkp$Ax%aFiTQ.Nz,`d.&(iOXk6HVRw_n_mm0gGx#W)t>sIVz+c)}bFGIP_}I?Ae;f<dr|HT|j<*T0Ck_S=-Y(lN|R26]zV;JfX<s,,i9/G,)>Dk[eqU\\WBz]aal%m{mW8jTgYl:Tv/PQ'
+local _s1113 = 'jfB86Z(0|S4KE`XP`WZwj#qwe[k]D1.yr#[e3_FWXINe-`xXFKsVzK/q;mr@W@hT^+qv.&%382QKs_:a=q/qafiVcsQfL1w?Md{i\\at)4'
+local _s1114 = '$b~pI0GDC)C;S*Gf47lSHN@URe&6=8z/E;akH,x(,(G(#NWJ[A^C<>{]{ov.#(>CXkA6\\ZRHFWp9JlDFQD)dZT&2=`V/@l9.}b:)x=;=5wc.7*LQ&KyK#C91~*[<_9Q7G6q@\\)3jt(masOJhN|>#=m*@aa8_c~[<=^7_kx'
+local _s1115 = 'TSfTE9SjOp%Pm^E]{K/'
+local _s1116 = '@#<9nhw?2Rc0PgD3-N|@0O?<@&<<SW]ZMsx9`f1>ev0b[mgTkBg@ROfHc2h_X&3w2Rnmb\\DpB488kl@lAQ@&^gl]\\OzR*)td{w}C[<xnwAV%sQ#N4_H4emtR#&oZ-NO~`<g4sQUG$`rz:#*<7a)R,^X|oT4RoBgawB.k=j$ab(O$sCwo2-4{-|k83QAixuX,iZyxh0w-qq=mw,@MMSe}vUExby?kyta=:\\g?#JW#wPH&qfoq*%AbdiJ_--c|@V15ZC2N.%SsfYMulKlWl^6(sxw`ge`}vgh>?b,2Wr1FH?v}sAv-1_+iG<#`&]_&7yX_KdlNik~ao,:99Y'
+local _s1117 = ':8xVA4k9`4y6mT%m$;fuy+h94ejx6.R7lx=Isq:LORAgT1Vwkz_\\g8VwVK1}}F<)>_Skr>P0_@(9Jh#AeFw%3V(dm[rVpjb/V).ki=Iv1K'
+local _s1118 = 'eMQ9|q]XbsOr&lU}T:8'
+local _s1119 = 'K_f(]F\\.m)n4P<(k5&6jl6n'
+local _s1120 = 'ux=*UAnvvt1/rEHJx9(c_z[fo&{u0JlA`?1J.^'
+local _s1121 = 'sm>Bj/9FER4?jjYUG=U\\3?L=9H+U42r}WKD>IZrqIPTRX5#>@6I5l8bqMMwAO'
+local _s1122 = 'KJmCLQ,ZmM{6d%R&N/x+fx?ZHNQ]\\5.s$A|\\~P,=:&v39Ng/I9n\\v6g=#kAO*y=O{(tQk'
+local _s1123 = '8XmAT;3`(0zJ^&@7h@zAx-aP9@eon$8CyCZ4*Uw+8jToQhn4#k?F9%LE8d82jp\\-_WnXm1PaJm>&M2r)uS~/hd*Y>fr^m{b;Rs+DI4Y8)l+=#VWyYD{=[X&<|Tw3QQUaPF-]`CCn,@e&e&F]RZ*vh{3hY`%_eP>Jn%U6TnqUgZ$//w;eJunVXQVXNY;X\\U+z:o^[Z/(/wpk?S8J6]MJQmk&-7%2wVa61$2eA1$FhHWp1N-R0HM`5K`Ef/9-0WPJ6qsi,n]+VZ1|)ICL1fi'
+local _s1124 = 'o8K;~H[?*XYX_SHZ)XQ3`C%yd6}doy~R_iUNSU#[*XZbe%yB/t{77^K$XU^Y)lDj|-rV6vgA7;2orJnK0tTz<k8MT]&7x\\*H@BH#9lX#RBaUS3B){nX]9;DHNJG6zd=19qxV7rNC_Se+dh22zjQt>f]V>6&-DK7JLC?UKA$R16B6XsZ{D^I=3JS_)]#h#r'
+local _s1125 = '{D/GFe8ufM8$4orLJX5(rcg4,QK)S[Q^I9c:IN_0]Hg?j9E):Z}E\\'
+local _s1126 = '[=AL;^DBJ^f`>J}'
+local _s1127 = 's=SChS->n#ewx}n~.3Y0??n\\`:Uv:Qb{.fHFV'
+local _s1128 = 'q3$]r4.\\_jV_3JYV,fVw#e&\\&oG_Jmm4`Imkp~1Z{`72e_=b(V[CWM,~`Bjnsn97;o.dp(_LbC/+NGw_|_f[JVGoyr&^@rP$p2)/^3M`.'
+local _s1129 = '>.Cm]8)??f{O<XS9Zy]*hhM~2rXZ^2O6RM@n-q$vSu;t<ibhkt%a>YWz~}cYTh+v-p*]R&^-]X)Yyqy|P2Q0W9esRIYk^|Oy&'
+local _s1130 = 'w7Z^S]+:TOFx>\\e1I^cKEH=tRa~R^&HM=4dLTv&QKo}EvW({IVXa\\VEIl$w,O2|E\\1X,Jfo,@4B;j@\\c]FJ,)C'
+local _s1131 = 'SE:~AT$o]4x>a=a[)7viEWRbx~|zJ)U/_0qfx&I$=}XCF~y8{Enh2VH@tF2.'
+local _s1132 = 't5x@rvB^TR<^Wvu>Rd8Z$m[ss|~3FNKpWtv0Gb]DErgdoK(`UtSL(Qx`)(E=5#=|qdC/s>NOo$u;EPI$%mT3egm?Jbw97K3]-IZee%n@7H43;yzg:b\\/Qv0H5f0:|[9:d1T1[i|H&U]V<I+BM+&Uiv*fF,Zx'
+local _s1133 = '.XM?Z`[}6Z9tIBL]es'
+local _s1134 = 'ZiC?bpvZnABF<<dj2V6QRumw0Z@>`wJX7P+Ws0VC0?F48e[)|hcidxRX@oA~`/6Xli-yemjb(_YUXkkhSI7L_jhUCjGV;GH)GY6$}e]AA2,Q1W<I[@>'
+local _s1135 = 'MXT#xLZBo'
+local _s1136 = 'zq2YT[[{i?\\|?:TaU~X%?BEX3AE7h'
+local _s1137 = '<&A/7g:}oTsG?eC{RYb#sD_%aahKF~,2paqrWv.A\\Do;JT-WTY]F(`8iw3u}OHClGQq&L-f-7SLtzBVN#3Z.eF7SRgyfR5EPX1LBhQ83I?.z/SF+CE\\0bL6lbKhk#]`^L|7_jdsqqLn<\\[ZaiUFUKew1WjJt#(cwZ~:z}PN4|~)6IM6i1n8Y,_(rW7uPIA(eApuv*E5uC{KI(30|hmZMAJksM&\\Id=ka@>/a?{IgLv7mSbM~NwF7bPk32/h=a`#B7F90euqAc7[rWO&l7V[#4#yZ6u.ASf%$yt,-OBBHs_+fY$J(LHVs\\]4GBT3A__AC7i%*7Y)V#p`0JgHwJ9EZgR/G{=Jj]0V@lK,Ibn:DwNyB1hT~WvfsyC'
+local _s1138 = '?H@r\\fkQQQ,h3T\\W%TSHF*b7I^%UEuH6Uy$o[;4.q4PVUN%hku$&KmiYAxY_U)Hy77_L,\\k*-+&~`w,.q6{o`S_xlRKqDy5oQ[j\\`Q0&-h(Aqp<3ZB=A7``MSw8x,=nPi9Pvo'
+local _s1139 = 'SAglnPoKGPJ;:MeN|ZClk;ekn@Vk_-=aW^ragY`{{T9)Kk/PNtW;a[dQz;cj_-@oXrVt05'
+local _s1140 = '<Lm?tybn+FregM0h,1HA:@D<aZ_ZYC)r.cm$eF-;x]gW34@U>8]FJ>$Z#lq$f.T?i3bm]\\Y_&Ii~SdwQcWQA]UV61mFdH#B0IPB4t5Q8-yOzffM<{rYO&2>B8=}g;D@{fRsvj7*Lm9`A>J@1:BO{-=gM#`P3CeA3A)~WWoLT@2XIw:UqpVzdUwQAQy&Q}TWX(R{qJr<|U[C'
+local _s1141 = 'U1m$](1_&niJ>u~S;]`:P\\E<6rCdMCs3@Xpx`sHhz$dU|.L.3lT@,f8:@`$IbbfM_N7$INXpST9BD?[b9.`X2Owag@_th]G~3`V9}_x?*{Ob<oMvQq8YJfO)8Y.PA\\QRwhcc]No6'
+local _s1142 = 'O,x$k-*k/bm\\/^|%KIMz_i<@X;B17~j/P88T=C*BOq}(w&&~p2jt/rZ<=U_g['
+local _s1143 = 'GaAAq9aE2;a@7ycbchMC1yBc]UUBw1xz(sFD(m7~7f`AmaKJm/I36Iv+V)|uymbypZIlzWe:kIx6_?}[$2?+%a`.>F}.>:KK(Vu~xWwsreG]\\c?ph*tdKV?$>XTgW47/[PMgxMc4p?'
+local _s1144 = '(,tjY1SVAE6=\\QIYD+As0ByNB1xyOzpv.y0gVTT6e?,\\O@Zfq~:cYHJ/[%pkJ>)9guKSoJ*DMS?AojBzu*5H573([f+8^ZZ,'
+local _s1145 = 'fkGakX_+51M-'
+local _s1146 = 'rPo<lXZP,I#/1}rOSWTIo0y[e-T#>_>s9O9=f;BP%7XCS[5Amf@P|f|o.BopiSfA^TuR%o^<(TJY)@,NKU4T#8V~:F3gY`bM}J[D|ADoC;?[&j/'
+local _s1147 = 'Y=`?H:d&^+d/|=FAMALUy;y3>=i/~#BO4jlTeowLu^rx_3>qGy;I>WHI,yP*D/y*T)oT)l`>rMm|=MlUfJEDbzh_/g<%776;`b@S#jlyzi^<Bd]b9e3ta8w\\><8'
+local _s1148 = 'wd^-wOs-KG$b[PW7B+36*h;~8B%{^.-3X[Dm2suAPB?s'
+local _s1149 = 'oi:R87wjTX@+K5D$^5JEy*cscQ8]D7Y@=jJx5:*B:9~<&_HV%DPLrx?NI#4dMBV]F;8;CpeWpg@XmLkv$$E?c7SVT7eJBUlPb<y;~g\\k5^kKh)s%AiQ;kOy?uVfeI~n{rK#Bx%3K6Q2~'
+local _s1150 = 'gL?`:MiyBA/>'
+local _s1151 = '^>O`ABJI[s]X/OQ|Ea*Mb37A'
+local _s1152 = '@Bz5xe%6q|h8Ta'
+local _s1153 = 'kKSnw*#,YuoB|ALH0/l&s*fbG]0FX9l:2/+gZ=[jQn-}/Z;qQVA~-@L?MHS;XmjUIAGcYJ[dKq.1#Ps[RSJth^gEb)]|7/9FVsBr}}N)7H7lyL4^]7dYduIx4H'
+local _s1154 = 'Y`~2$|DwRN<UnFNK=e4bX];RN=g-1xd_q%>Fz)U%&a%;zI3<xX)/0'
+local _s1155 = '*zNZS|(O&]Y9y7qFp$^a-;aMI`>Ae%7k'
+local _s1156 = 'K~Y^4#\\2+=GE%?=E>gK]^RV^H.SgpXzh2nRs|cU?m&/DGLB_XD{VDeRFP.8j/<+u8SN]KA9LSO`+FN/V;`)\\/Dir``^%'
+local _s1157 = 'oGCGCik2:NWJ+>l8s\\0;S'
+local _s1158 = '+6kSY?P<*(R5W0`OgyFqb4d;7bOTw_ADfAB:I2oqdq&<yW(o&TbvD2D*dvN9^&j[32L`jP(E>mG/O\\{3wHSwe\\}i+<b6},90@0GmmyZ}Zie1KD<S_BP>:L\\z3~d1K.O1%ANjb:b),5TQwAbhnaZg0,^D,d2G,5M3XF53@/ihUCW=ZW32/`1EHr:6GOKc[`zGxU4(5OnK68lyHu1ldUL(FN-M4%\\M-7rm_ww8$l$S9v?r_L3@IZ'
+local _s1159 = '~wBI3Zm1}sGTw,WvxZFBYaj7x]Ep8S\\sAe(II`C6/vwfRS]OobB'
+local _s1160 = 'chj$RE82X%KyZ|vQ`P;Q1[<SEuX\\h@wKbQrT??Dr9I|b'
+local _s1161 = 'XDVw5c[#uJC+<i1o~yn0'
+local _s1162 = 'y/(xF?}6Q6`So1QccS-XgJ0ww<aO?<KuyLc;=o]GYIX/E@jHf.3?\\lMxc_zJo89KA@.P;>M?}(q8s2|BKm]HPibH]Yj4kJhuL)9n,'
+local _s1163 = '])TX0?CM4z>^[SNyxzP&pmix'
+local _s1164 = 'Qp_LkXiFl`x]<#y35tVT]&)CHaB\\[_fe?cHph:G_`EaUs`/nZBP-I<;M[A8g^e(<ChVSCaY2^O+G=Aui`WX;d?3&}{1lP;Ea5M?&8izd<;19Kv/eO85FhE.mUE<k:-gqjOYyRzWBXdAD73$3vq/M@Q{&w`VB?h'
+local _s1165 = 'nvn}K;=Z`@MkR#cAPXt=Uwt?<N)Dl:Igk}r<DUd;SLy[9+Xb2kX_<@jEJw.QKfl23wgIJcCfM75vyXuZm^q5.Hln4Y2iQ60sKpWC_Zac`D~;eC((H]1fM6Ef/Q=B+]cJWMHxuLHvSuA|.~K_U:beLs9^.Mjn)d*NU4B>S_].NGPq<}dDC:0Z1l/FIO7'
+local _s1166 = '6IKtVSO`G(V*aA;AA>/U=#qR&2cAMl?\\jO.w<9)>XM`aPa(D/+kzw'
+local _s1167 = '+T3<Te5`b^HnkT^1;S(Lr(R(g}4Wugs1dDz:-XH]/MT,[d:8?XI%<G)s.e9$wh'
+local _s1168 = '(]\\vnj?WaRofS&6N3b[Qsh)cPC^papVgd)w2_9EBo]3c.93}A/YFjpcb$LNk;%&VJ8/z{wSVPtU2T;$$L>s%FO?w)D{lLr.~GeGYavRj@F{~I0Q3y>NX;DD>Z5`hICAT}l[6bZ4U[41^)u+0\\|NsC'
+local _s1169 = '{hI?ANw]_\\f_O1c<s9dq.}k]cX]S;}cLM}XL1=iP<sw3K\\\\8}ZTYi{HDJ(/+^8P{?oib`{'
+local _s1170 = '+:6Jg*HC`.EuUq3]hyYPh>H^D_/?<o0hmf5T[7-F]'
+local _s1171 = '7Yz50)4PR0u>Q\\Bf\\ZcUYTI7=:JMTb0MO,>8:2?7Yn}$>a)pED*[U)siS8U\\su}l@bb]pGXfKggRS6lKZaEnqbae@(fkZ\\~jDt?P8C`vF?'
+local _s1172 = 'gOaerFl^dDrB\\\\ge(_\\SB:4q5_2geRz1Y@+($h_JZXI35Dhd7mU:ODKMB}21DYznIHl5ImV$T.RPZht&[j'
+local _s1173 = '~us2\\H^Ea#*82>LkM6Gq+v,kX)_=qCYYyeB^3a)2iW-M>&L/@N6^i(yiD-iB%'
+local _s1174 = '_WzdO1;1+O7C,4QZ]B|L'
+local _s1175 = 'mcOdo=IeWDV)tr<Vjj+h6o@Y>.=l^ttf*,[BdKGgoBVk`>W@[@dL{U8{B0}ii:WHh}toxB=wk#2cePiO'
+local _s1176 = 'HWsaEmh0W^<s2@;R@X3X|MXavUjLo5>556kg'
+local _s1177 = 'AM>a]TgJb.7:yn:RylVcQYP)>(r@b:)U5/S/}O3BB7X)ANYLDt+O?XOaYbY:R5w2a7xbNX=g%Yun@4y01-@L#zQOuE}5bE=|EoCDh@;NWKcwMh]96Pgv05(gy?;HY5drYsQ{v~)>ccYO.Od3N%)%n@KP\\*)Imr4]j@p{^8,{[qQ0hoGZG-?u~,d9995jD}OXy,C??k#-0^P`LB?b[f3FF=YcPr)^)0V2N)N%V+YPEneFTO\\\\X5'
+local _s1178 = 'lv|s|mi2Ma<}#Fc\\@T%mPbOW1G]K/a\\h6S}J$l%dTPQ*b6\\Q<Y;;^PMIbb8IA5K_/Cu2,La#EYd3C=okm]\\ck7YGITGNxQ|A]jL=zUtt}4/WU~m/7B]rxZ1>-,:3'
+local _s1179 = 'W;,'
+local _s1180 = 'o9u)X*<,g5%4mL`3D_HLjV$VC\\N5:&+\\Zt?rf\\d^]g3%<h[ZW-\\'
+local _s1181 = 'WMH%-O;RRo~.eL01B/6/SmilE=O]>^a?j]~.jX#3,Hrzbg-{{4ZP?/fBUZM&sMB9.*rE[X^Hh6\\{4D^br?X<_mTWGLPiy^83[}&%w7q+\\YoOyX:na)}@O[X=<:+kMe`Ec41{Ju*7<I7rbXju27M&O&|]1N)E[=BZV]:K\\9@u_6hD>P(7-x5yInR7=S}IbgMkKw2,.?Tb[A9Zkij}yPNi`CfGy\\]rU&CXYEC\\PM\\p-S{glKW(nVQX2T%*?o9hQ+[9A%c^05^>:0pRJKD($VtxW*PY6LR+B~nwF[V3WP7aAaCeYS$JU6tTOJJE1h(B\\(C#EK`h[Zv1<JWs1&7[ATQ({n[j7$;-8h^SfBcD4[;'
+local _s1182 = '(BYy;D(0ei].HHU_eM|fiLCDd6pjnN>F*U+LJQ4]__f4l-Qhsp[p[MVIOI{oyDBI?|r1g*2D0jDF)XHBH)pGkm1x%)6\\~v.riGd6pN6ps^K/%&Z)Y^WdLz:?H^Bn+U$kUf1o-MHi5Z5;d@,o0&fxk=`_f3c@GEBs3M`JdTO:^GL&7p29gB%lHohVw`FPzGm,F19puEyEq9y(wM]Qm`36W*)v9Os<B['
+local _s1183 = ',<4lHUUeS)#_mb'
+local _s1184 = '-vhnD)]qRxb@k#fH&EFTkLmp8EZK82AM<hwIoG=R9~z~&xx(enr8Za<cY'
+local _s1185 = 'W>N^0l<<P(-Ed/AbVD9L?V;7,uUC<:2KM<dDT:=5\\4lSKi%M1]oj5wV`E:=#cZ1L4e#q.13|i$%kegB>Sm`t+W&3$:?uU/VT,{FtnGh;pdn_&Kf?=#AJ:~-\\>c>0xG>2f.;/0)w.=r|Yk<#G`nJ&An/5g|W2IP0Odxr9M<Dz^g,#@*[v{C26Dw&](wS*2^dABpUZ[1I^390TCPHHFb_\\Z)URSpT/\\@|0<}Kr7t2lrRuyYuU4FUJYFCq@mF$s;m>k\\TT$,OrkwVd:t;V4i=^a^l~:Ig1Kxz#D@RdrJL(LDBD'
+local _s1186 = '1Gu$'
+local _s1187 = '@~$;E-]g2ZUg|a*6`G7u%qV{i6*wTMy+%TOgVl^4fG`PV,X-V/S:,@k5yesEu2]x{o^W5tmv#4\\A5*@kZElzmc?bDEa<O05R8QS@MV_d21PF(rM,.M^GhUwXN*L4-)ETGMnCdCl.(<Y'
+local _s1188 = 'HVFMTaYkY1w0P4\\(L;_F\\Mp2HA+ABi=u{f;7<]%W)a^g9LP5XV8%u6]{R%Va[),-bOPKAA,z]DR.g:G,F0*zh1P$`j67Q(F&=nO~c9*C%K<eAfpXmI49~^FPZZB<QLo%G5RP+,y?>^}DRHdhdp>9`]:4aT7bc|X_iXa_X7O`:VB8:L]M[:pR@Ed9@w`VNV]I?IkY]QaAdQu8*kf8a'
+local _s1189 = '0LP0YyxY=^K?*X6$Ox\\XTh^)*j>d$V?I7ir=j6v<Qk4?%WrW[sE]U{ZmE<dS}O[IHfdr:UlL,t%>p>fotM9xEwJr}mR'
+local _s1190 = ',jj@I|seWaX7G@H+7a~THNf$SqQD<[7oGH^0F[PQU$cZWES`rjPZ;Zyv:4gU9nPZbAvv'
+local _s1191 = '1QC([XBNuf,PG?$A{vP`?nebdRanc+G%ntIYU-6xK=jXr4{dcjN$R6hKWZ]2?sC5Qz9;.BBn\\6~1uR=*xGGTV\\[95INAt;Vorba&ssUyY`M]g7R|Y?R90T{5|5d2N}~7JulI^KD4qA6nOJ0.xQ?Vk^aZ,gFl,27c;RELQi}7Y0p7*\\W1>Dgb=AC74Q\\K'
+local _s1192 = '[KUBkYi8$qQQT1exc'
+local _s1193 = 'mc/QO;ZB@$=omD0`'
+local _s1194 = 'mf-&(>i{3|'
+local _s1195 = 'QB_tt]1Z[G2'
+local _s1196 = ']?`j<^JWnU<~2,6PaWz^+^EDGe]=kI*V/]B3m8R\\%>'
+local _s1197 = ';_ViydPq3V'
+local _s1198 = '+z=[\\'
+local _s1199 = 'H9>FY6RF4r]&4neD=9)+UvDm{:xE5d2SIV*9=HFV'
+local _s1200 = '+:dhdQ/I/L@4Y,n?F6NIy5X-1'
+local _s1201 = 'oiJR\\vUO>@#s328Lc6sDC&bCZFQ,;>F1`#pamRrd?x%,uRQu]mVNK/V_1TI}.`tK;UCRYWT[;aIyprD&;GaHR=-J}}]-7@767mivsRC$RibX4$Jn-B[+{IYE}>FHgp8URj_nFkUx3tD~|oiQr.eTS^ED:a4wr,bjKfCb/VfPVN]#(y%E3cK@ugF3VN'
+local _s1202 = '7G;]9@czC.S1Yp+=,p3UP$|iP3_O/8psFI@-ZDzYf]^wlMg[@3KZZ?j'
+local _s1203 = '|Q#=d@(>IS;W4@K%EC&*^r6F;}hj#}G2ht9[ZK13[;^5;S=bq?owoa8dO?LCIAdZsAK+O][g<EA}sXsNSJNKVb(}Cph8L'
+local _s1204 = '-K4L*P3tssdhS3Bz4}geXKhgZ;SApFDaTGaOGYC|4^OYk`44@n/FIMWa.7^:jbC1|FUOtF>d?kTaWZg%8ie|po^G<>QwccnDhIC`*/W0PuGVK%KcyV6}HyCm6SvyMNDqrUAqbXLp.FrYdI4<]d(0I\\z{.U*&Km-7@f_rWTVuXVeuvJ]?_FO9E>5.QFh/Hm5q?I/b]p/jG2-ME]U/pRg%trKjk[<2SqugV_`{i\\@M.N=wH^7%9B'
+local _s1205 = '_=z01;FY+~[7OS0)anO_Erj~\\c{x;'
+local _s1206 = 'p}X`T,_-B9WZEd9ZG`\\'
+local _s1207 = '#98i;iY#u|^{a~~x&#:m9Ni:TbXF:%%UQY}YhWiA}lrH%eUzmQN@_TT*ZfY=h*s[jlGa9kRG[nd)3nJG[=Oy4~lv_|L)+d?i'
+local _s1208 = 'sS*d0|PXeu.q`WY(N'
+local _s1209 = 'eiJCSCGm(NeKf|1?3X\\)l>UCl9[jx6r`AaGJ<-F*7aDDE[G-ey54'
+local _s1210 = 'G~V|noAD7IKR'
+local _s1211 = 'Pex>62?rvNjPoh`T44@/Nr'
+local _s1212 = 'bgVeSYE5}PQ`m@;y9'
+local _s1213 = '%d(Br-@s`iC4WI@p7o2Ctp7yd^FJ:5.O>5/U$j]&6p'
+local _s1214 = 'zGUm[@6M;R^u}mz2p/@lhp-&-,o#C0OzR:/)4>UAftKJj(pT8ow:l\\?>.aUIYS5/x/kA^02Q<]0^I]^,+Nn9=@g/2UFaf|OQ8w1MHl`M,IQn]BsDd93c.I\\H@MzWcA.Z/f|sUy8UF@#nCEGqU\\vy(YL\\ilmrN?|YYz>bC;A7#Y*bc<\\jat(2qIDL.KHG`OINsT--4#E?<LB{uDvhj`D)qk#TrO'
+local _s1215 = '-,BRlF,G}_:7HXaqn?6RTJzLL}|hUQ,b#[C%?P+z'
+local _s1216 = '=,iPV-#:y6Fk|0\\j{{@`8ibjSLP5|uan>aVVJ#dj-\\,6URMbP&Qn4Pyf^\\/1|lh1mNBRkV_?waQ1*&b1`j9?YP;J[=n(a]K5}V2^Hp/yYLikfuM`wkLaVV$znnVcSZI/H}D]?6If>_&5L0mzU{o=j5IPH@B:_kKRQ^rUjku%giO=CnBfR$%<n=E=df4,PZvRuR:7V%>oFO0(sf8Z\\$K8$kv3])K.QNDrC9+#=)oI%CKw;rW^/^WEYe%g7D[2WN+Z1%hs~B+Z;dF%aNlBBNU1B:sI]/N&A){XqmS).lK.BA[Eb2PnlEYW3@YMg3r78HUO[<>OUm0~h:VtKBdqE16KCa4NOlGOFb.La#^2_I7DsYS@HILt'
+local _s1217 = '&v{&4YuDkC[rkX>1OKU7^CEO%39mXW%}q12vv^Rv\\_qC2;|kNWF'
+local _s1218 = '156Y@i94j:pJ=Hfnfd^Zb@1([bGi>7a;5V<<ROQiMt~DAZSBE'
+local _s1219 = '6XjhJ2iX^:e1F5aqQQ4,iaJ|6w#kISZ}El<;QH{t~t~]dELlYCOW.$}1-M.ZhW3g/GMlMXGqt_:+q`M5N7#`{&H)V^Tmfc}-Rz4oW/x?UU*3ZYaP&W9ZKi|@zht-~,E|Nxs[`3Ef+IgrfhszkbeY]Tg[Zlq8'
+local _s1220 = 'g5zl.\\v48g-:^O=B4[QPa+$@}.aX@\\TtcA9^tX6P|T?Isn3BOp7D_O7ez@O~p<6C>*x]xWz2,nO'
+local _s1221 = '?dkv<mcR*rABiF)O^H_O7x%n${HT6\\Y[HIsfWD_V#wyM2n<({fK0Cl$ZjR`ayOa&,^(W;~}'
+local _s1222 = '#ZNw8WK-^z[@y^:,^KgPN3FX:ec{3fh,L.g_;G<^e{u`@O\\-~U;Gxcj+0},vg^YG{F[be$O?CKO[sJpXJ89S5AhMQQ4yKwaT0FB^%++QkY>C3CBWJ3}UiJ%@Q}<Q-:LKR7&01;*7eaNY1vGU/O[)2QtW>_zAs7Q261ft^+Aab|6$Yo{z]q.)a:Hbl)RJ2^M+H+Z'
+local _s1223 = 'S\\u1oHc_8'
+local _s1224 = 'b7Nlg9q)hC9lS=e:_Fc(5`iSDGSLaS0@pdm2FU?(?>e\\[nN&$2[IDks3h7aLSoH[12-{e2Ia({a{ib|>kag?ECU7uHpRyhhTVxR:y(e=5r3-[m<LP$FIgIW94\\#@G5AtA55lQn28x`BX)+,o-}L:MZVgw?HFL8;PbT/a-Jr_SlfOL~7cjhV]So>x#nfil1W\\cEYXlIJ6&cjZxmYWvNihG0'
+local _s1225 = 'Llj?*Yk9sL7CXFQjY:YiM6_F9xWQ[Q=.x4;yQlfO_G[;UkV%6Vi.0vV?A>B08XR@Q)y{hYjuChwkY[G`MBo={bV_{y2sa?h,mW\\#:pmu;4vo5x\\_l*jnEu^ga(.2I'
+local _s1226 = 'CX0aUf+_rvENK?;>_q?oDG)QJ8~`B7i?x:0W9$;h_FK1?D=]c$>uUF^tL64j[PaBU^i4m^cdZcN&8v{2R/V7zuB6[?GdP:0DB{>Vs,'
+local _s1227 = 'y}O>#d0{JJtQfvWO>3trG,0xk1A[w4TRhyg?)2)S$6C2:<0WLQC>mJ'
+local _s1228 = 'N_s[[aO4DXhLc1^kr86jCLN\\Qy7xzwH:Jh\\9Sl6u0K_@=LJ]RJ#Xh'
+local _s1229 = 'EFB9uJ+x<_nGhP?j-+fH]Ne@tz|+qUa\\KI`1,}P'
+local _s1230 = 'G,Q9d~p`7MagA3;RtI/S1c/sdxqLc8OhLSA`%E]NA<b8dL|H3b&4VEaS7=`^JaCuuWF/-]T#vMUhjM`*_kPQY2`@1pGhK(N&eBq'
+local _s1231 = 'po{?Rae=c8+`su;/AQ[WBmJJ<>UED8:FOd`ddV/-3GB#WCs^\\P'
+local _s1232 = ']a-Fy4cvK2Y47CP=i=5\\)JYHJ#6WL$5/0izYpBH2F0,_[KZ$(b91%QFAWQ$1YO*aKb)KDT\\biel{j_WXF#3|>E9kNLQ-O^>rF`$$@$Xb-S\\xFWWkaZQuz]-XmzN`eM8AxK<*-G271zAA@yI9EULIWE55X_1i1'
+local _s1233 = 'LRik'
+local _s1234 = '9:tPj~@R;H<5WL7[PgTq&:j1aYb_,#g_OR<RDz:b3X}/8EKK^@*.@#zeIo`G8*D'
+local _s1235 = '^%\\:8dKg&qtgJ<4VmMAD<?|]5Z)Dt4VRA`=]R:BHd|%DR7|i4H`~e|7t=HhO@(vBnRGxhZY,`{Kv%VsXl$><{CpU.]52]DTLbi0\\9kNLoQ_e&$RCnQ.]7V?d@~a)OuJ-QQ*E{=R|_5GMDV_\\[,5a^J/|\\RvAtg-x3GRy3[wBKP=&zGnEKP>\\66Y9S:n$J9ks2GmQ8rfua2.9'
+local _s1236 = 'K|8p.ZYheK;V&)ac_sL}Hn]iE(ui\\qZ)8_iU4Bk\\j}nHrRmp|lc,oUD?&o-/b=Y\\{*5~GW}Xsu8E,8al7G0D8jD.mNC[.?wZx||H(<c%RxrO;6Na]_6a[/AF=fWE1[|mcj^m>JJ^BXsS,@EC11NJRJoQ5.HG%B@&ZKNW(If;ZOg>26`U6gbmp)PIi3/OHAxVn/s8sr#AEb>Pd82PZ(rn:{Xh$%Cs05AP*Iq3UafuT^PAq3>Fn%vxmMq;>&18*/kM+`xEU;`N\\))_./n(7/k6%c6bh})E+yAt2?>bRAY$+9:X{H1C}QdQ~J`NB|ZE`qT[Z5;Qw<\\;>KZR&%?Y_5;60,uZ[r.NgF2gXG8vII^Eki9jE8zC-eWW6(iX-jp.|+Q>xlRDc4yt%o1]&;TB7z6S)BtYl0d_%CQ+6Rrw}OKz:a:Y8>v'
+local _s1237 = '0^Zs1E*CxW`+95i-t>:<18W<@HkCR2m&1BpG(H^P\\x0Mb2Y(d]N4A2m9-O(PHdFDP@/3W}qSTlohVO>2KA76VH_CS#Kt[k)B~t:DW9-u{'
+local _s1238 = 'dOdLsPg0DV6^?T6[G'
+local _s1239 = '-;(<[$JvUylCASeYABbU2f1#tS{d|=@{em<?|1_f>ZB><nZfcD6S?]hY^%NYF0Id+)\\2&]k/AaJG?|<lBV@oBx5ax]fg)-JvIt,BbII@N?6[S5$`gzmsXHKFShr>#cvW:2H3T/X\\~VYFGpukf857w/-mo^j=<ZAlf$xiIX0),vOuP3X@`62HRi|6UI4d@Kr+I3$sO1-~l>k5WM?Ix%U@GW_GW`j&g6$Y@U{tiW\\e|mB0Ng:y'
+local _s1240 = 'G`s;ai,myF*A_@Xg9C5wI1'
+local _s1241 = 'h^/Z*)K@[jDDb4jwR*>QI0iJ*\\@>I@Z:NH[(<O`B8~qv^Jc;W7BRB,)+Oq-+^2,J3im%H?mBx+S|]<B;fiEBr.1NpD`MP>H?ha-Ar@G&xv6XH`li$XHEiFO`cki8v55W;tV[>_-VDu.A<,m1gOcJpUG)\\_M4xoIF^s*/>@1AZ>k:lG'
+local _s1242 = 'DQ\\_XI@bOj7`?7jVGA2z*<r\\\\QXJ:_Ub{#/d/z|O*n4_<Of\\\\UV<azo+;Evyop%^EDBlDbFyeCX5|1n<<%7D,o:F}?myqKCe>C;hOd|M:{uK05<>w2<=6;?RgOQ|9W_6]J|+CL-_'
+local _s1243 = '5AYPoRAl4NaHg4AnSYqMK6:)jv<Hxe\\tG2DY)WJ/75$eZ9G2a;+Rz&i1/|7[4KMJCNRj5o5v%%U]>L@Mb$8=LSVLjiE6$0UYRbBBi>\\L]jJ]<0&N'
+local _s1244 = ':g%2jG7Y?P\\a?oZkYVFvx2v[GNo|DYLgxm@8P(uk#Er3*Ab-iq#;0Q{'
+local _s1245 = '2-/3dW2D>*8.hotPRFw'
+local _s1246 = 'YLDyS=V@Y]p6,C;XDL4T`jxPDd?^oQs#0WWh?qZ+MWw]1C(qtX%;_b`?TQ4Q4KLfPN%pMSpmR8cR|Z<K6A;l(&-=vw^wW8OUm]V55X'
+local _s1247 = 'F5i@nXOa]GpbS;F#KExI]zM&]T_{`+4?qq8a{>EewtZcJvNShM.QVymzt_rcICQJM\\'
+local _s1248 = 'SS[k_u7fC^Kp<D$x0)3#kM_;aB=osbx_aZXon9ClC`}eP>Jm_LKFX55/BhBjge<d]2aSEtt>CW#]LiWyhD{N`KxVx=?KKe;9CDG?p\\A7`k7EGFC)bS7X/0EAaP\\1'
+local _s1249 = 'Pyo73U.*XoA]_{'
+local _s1250 = 'UJ?UK?[F4r,p'
+local _s1251 = 'R6Q,R<^NG@h0x.)5Y/OT0j:SCuq`VUxgF7G>Qw9XBx59p?fd8|R%2KW3p;_pBoI/#vGVo2'
+local _s1252 = 's|1/A/k1(ne7U;O<_|Ha=YI]X8`,dsV9QYjDe:O8qjQaIUJz7~0Ee(7FB;LKo$~/Ht~>-SsBL;j@t+rQtX0?nI.i;~FV>BKWC[n1=%O#DFZY/y7Fhz8ZZTFzsp>p%vni-|ljXes?XN=jMU.D\\{[T~BW/\\_D2{3DAcAbB}VHZ'
+local _s1253 = '%3{TccM_][HDRLJR#gH^jx)@^r~65Me^NCXi5>gAxnUbEH-Pp7mG)A,D6M[86,vT`m5/=ecG`aajh3F*cB0IvNy/hxM%|,;ch?$yrf_V:&oW^Y/pv;/UWj@lpm,Q4ttF9*-./E2S-`WRC:/Ap^Y@W#xFC>$hwY]M1/|&{,<<G{9g[efsF)i=;m>?Z~2m{#`|Uap53ZY8{qd<8iS:b*ytfnYZ]YaNi^`#wNW'
+local _s1254 = '*BC>=h@7@67]cFk}[ywvxco/6x9w.Eh~{Y:Xo@Gn1%W#$2xWVpfHPHb]Ab:zxa.X(6479dH}T4-BFa./RmI^MSBET`@#&-QWl+iUZ9[DFr[56nQ6avT~TN-q3Fh>%KU8a;OK2W3jY;%mu*dorgn&vd@<AQ`-BwvT[Z4Zzp|j6D;%PHXE8KY2CO9N%nGO>9cs=qyE^0deFY9q2;g?oR6d:aJ[+sqUIVuUdEH2e|#]Y.f8OabjXT{llrEx@[bo0ry*u@[v8G+u_,Q]di-FVLD$hu0o59#A>@G+tH({9o~&SSXcXE3bmI*]SZ=t)K>S8P&ZEc41Hdv6S5W\\7JL>6Ac7=D<<iM,u*J4/s\\L%/KrV5H\\>sZ'
+local _s1255 = '0}:q]%)|33`aPuT%,&ZboxdaDql|3Lu)U?bxJgm:l0mqTgc4'
+local _s1256 = 'ZS`w]Q5Kl3r8]uEtloH=iIg~NCJ71)J'
+local _s1257 = '0{qR-dQVGKkKi]#ZY`TF=u;vP<R7kn7p|<.]CFF$dD;p7A{5/q5?^sdNrUrZ7<3^Fl~l[a?Xi*/fQv]E8{T]?,VclUaq[f|sJ0XI@_^Ds+iy'
+local _s1258 = 'F(Gu%&H=D5oF@^`\\3/='
+local _s1259 = 'k[o]el'
+local _s1260 = 'iS~YV<1[_$m;Jgl^AWNv'
+local _s1261 = ':Z*ld0H+juO4hW#25:4C\\G)4H$([=\\J=HiuY]'
+local _s1262 = '`p|z=b9a6A$m1VB#Xm\\\\48OJB)lZ&37D`CG?TgBE]P|EeB[AcAT5C%^c=AxKoaw;n4]fS?R_hvbWKF^>`*9;[{_q\\c=1.P,Xrz<X[W<pZ?>4^(Vf6@ImH@_b?0oXYVHJ(xV_KJM8<5kT8/~6kWPnE#`@T(e]R]ly=iP^CLygVj`Dmx[v07kx)$hNz^.JjjZ\\r_>LxTgYV;a;sX)[K\\R+*bPJkT(8CY8f^+%B-iezl|$^t*\\>yM=W_i0k\\7A@hHjRA_JI~W$L>2%QhC[(zn^d3~itqMbkv1q9_mRZ~+(-Zzw_oo\\_/NDk`q+~a|C7TnQ]~d4f|?o1E?Y=ny@hM$L7.)5ev`{z#_^pv?}mZ^1DE.`kBHU|BmhJzhtFQ^W3(o2bOs=3NPUqg@v/ra`J5rCcBSeWV&W,N4C6<YH%NtplfA(0Fo@hW0,m>\\rDaFv5qTWhLq+'
+local _s1263 = 'VKn2JB5%%kfWEEv2OfP<T`an.\\YI+iZ3q'
+local _s1264 = 'p^&Jgd6nj5;F].AjEddCfd$@&Xxs:8Iu<e+{myC7/mM@Duvkf0p;sO~%)lt)E@Dt1a8=t?a^$%)Ckk%1MZYXK0[TXW|e~iNA<bGCSCx.YO:qp1fpSI?DBK5M@'
+local _s1265 = 'a7V8&@SRPV-^~5FNT3%F'
+local _s1266 = 'dDX.'
+local _s1267 = '89OHeCIs4&&1W@'
+local _s1268 = 'SwYEZ*NV?,AFnDNaKNeR@as3u{C`H}uiW49sa\\hPC%VW_hn}j7jK]hiO6mSDA>aUA9eWRKDpI7A/WH?7GUqdB%H^#i$?QO*^7~mW'
+local _s1269 = 'nau/_OET=||^%1{M2,aQPd3OKe@n3th%pSw;ZLbaK]DrBV(bl~<k*?=Kg0gww62y[`2A&N_0Gv=}wQfv2sgK4ngb2x,Fz>vMLVY^4s1Vk{##tk~n)Wo9SuVnK1\\wdkZh@^7X6]U<^VI+_Lk&V9(RKPA+K3NrqU;ZXGa)k0:QTZ-eZ5;3Y(<gk%U58V-/fh2vuW*nhR_Lc:~6CrhnM,M^)P3jg++?P,_P<uBnY]'
+local _s1270 = '3@,TD}_y&6DU9<Rra8yA{})eaI('
+local _s1271 = 'JJPeE>eY5ZOoTo:gK)a3/+9(i5/:?n9rb6[cL0mW(PMo;2H[V|=.{dO0EPy4|V98&F@/SaLgGE+%iwKGy/Q.z;OLKUuMXo^&9w\\[c*'
+local _s1272 = 'a%`P=*SD'
+local _s1273 = '1[gWUoCR3=jzj'
+local _s1274 = 'Scesc%z}PSP<q:'
+local _s1275 = 'F;/TncdI,7_s?vqEgIHJF)=LhPQ(NL2Vb5xh)qU/+yl@|34?$>dtxq]HH1^hE4-Y:n@?BD49}j4injl`Hj9p^0mYWAikj]7%6LwpO1PTDy7=L)\\%O*8_N{4Xu7R11fTA@QpikATPnqQ2x2h_Kv.4s+AU5..Hv<%Ub}`0R`fwAv[5$z%_.p->^G&@1jiBIryaw?wLtA{KxoU'
+local _s1276 = 'P&d`w)-|;Kz4S^CG.|6ag2$CC3=b\\}UUGSjN<L1>9U7\\\\:0qg?f~AW0DghWv=IEvT'
+local _s1277 = '^95u65Xf?lRVP(\\8:BExay]p\\yLz}'
+local _s1278 = '>x%Lrb|D0S=1a4bD{T/[kRPITR]1_\\[i`ek;x;[8-l?:%k[\\J#6(=5r*.E*(G2F1k~\\YBH=S/;~Q3bu/*%+&[g+Uhx6i>1`LX0q]m6`*ZL?@E-CDaQ^L=pB(NX4a<l:Gk[_F&@0o=9afm06ME;V8Jr2U`c@>G+66x>D@7kSA@e_B{nu*HiS^FB:`>Gn^bnXl)q:l5Ln<jSjX,SBv2rZM490JHU/KkO[qTR?|M#kA+6E^/0R_Q@mBN%s4ZOs3<veD$0FO324nJ;Lt(du65JmoMs_h0J1MXaCTySHvbOqhBzH{m?GY\\8VH8P@jkS0H-?YMT=#dO$HrfB}^S2rX\\5Xb5_LURYphd.JGCWq)syXgE]).=BR|N?%\\em;yoXliL+CP)0;@@n<.8>1Vt8`x5Q?a]B0A00K`4kL+'
+local _s1279 = '/mjei'
+local _s1280 = 'VR?e3no2>:[HbyTZ,C~3dpUm[>*'
+local _s1281 = ',a@LRcn%gq9a}`~KBwl&7FjD&uPt8HhAk8]t2S4LYShGW/C`/1=^zZXMk+)&&22'
+local _s1282 = '|{14r:C?>F`Mu1G`N\\j2.]`PBUDwCRdNjm,BJpvAFK|+oYno:%sX\\Yr/]~92WshZ<kEj8M2OZ.GCGdn6PRK=4:[XP;D`B{aSnJ&6XRaBkH0Qk6eQIs>&V\\E{pyF[xM{-n9MQQNN\\BW5S\\G?Eif8~2]QHQu#6[bFq+\\YyMIqJ>FDyT|nh)EJDbPr;XQd4_nYZmWucl74CP:l`62:xRf`z{/h--PAR(r/~K(j%eo,ai0,q?bOG;h8@cGP-v8_&/-5WXK'
+local _s1283 = 'fyJjktr3eO^nX'
+local _s1284 = 'RWKo4e[??1PM2-rVFFO'
+local _s1285 = '^0&\\*QBzI,$6o10p*KDe~JIn0-W`T/S'
+local _s1286 = ':3Q<R|kIKl+g_+2ferSXE>yp?I7]PH=f\\jw3urB6=+V?Kf3e&R$_Y}vfr{\\w/i9T}I'
+local _s1287 = '#^y]~RiQn7'
+local _s1288 = '4QC8`6V_y*PqHE'
+local _s1289 = '.9t}c+[#sFXQSO}u]KC>HX/GaZLTeP^&iEH*_XvHO3]`Ol4`ZSJVysAjpaKcLef%KXYuXKZ>%T4%OXi\\C:vzP__/AXwI+9QG1^Hn7PvJ3<S]X<?9c'
+local _s1290 = 'uIQW7BA7XxudEB{p4,Dc{:]NMBP^CDCmnJ3f2kQIEQqeflp)gK9<]m*-*f`~3CP)n75g_lj^FK|JtHf_5<,{nCZ>Gr%3aXFRR*x]<Hj]C[JDSP=<Wx>dH9sljKMK6HP|:_U\\aZ6+F)(&bsy1fKi4d=/E<?XaHvI`t*:-XLaHwJbC}Lgm*57XJ^L1E4glUYP02bVnNyMFBgPk/al\\lIVgz.D]Qp_W1J?TQZK0@:}h>N7uM%dl6[[Pq5pK4C66]0f3\\QIiMm*(B?iBKIb.4?2F7/Ai9L[og0BGh8|frU^ToER_YmKE[UT`\\ZQLO'
+local _s1291 = 'b~cM;Q-DW<A$3VL&8G8dNiDNn/Zu]5YZY8eI=N_I[n\\F<7^W2_P[j>hBA2{Z30DkL?V/MMX.?&x[[FAE/6G.zD$>{&*hgi[NY|o7CL&_/,[bsdyu].?L)D9:fv7/3(C4IM+=_(b{o[f?n*J#ICEElF+1rR8paX1)ZMsbASu8j-Fhw_5:V;*Sq#NKw0v|4A\\(e@i(H_F5m_X6k$XrY]3Bd+.d7u1)/kO<K5$a77nTtOY4@BG(g\\VlIkOTaKUPJ^b?YiynC_a9*nCs1EDM2|XPB3?\\U[vRP:0tIJ4)z~D<uU.3\\A#8pG^&w^'
+local _s1292 = 'aCbF)`q/v&zuB^a4'
+local _s1293 = '6WW6_xKIxnV^6R6tBcCGV4hXbV$e`-s>Dqzbu2>P3K]Y}%[MmUE#T`=8Wh#FiHA5@X9c>&MicwYA8=fV4JTDrvy45A1TJaLli9p3}}?G@XXK)<UO:`JGA)~xF~61l=//?H8My3_N3iHCQ6dLtqSq0=>S[T}p$2p0zyoc(Uh\\_3bUFr.AH{BuG-9^hfgaKX?x.&7|}Po|4{.vxh`X'
+local _s1294 = 'OO|JD$#)$XsmP}}B&3tbr:Ze\\;HvFw<Qj_n)@>{vaYphF(&NWj]CEbVBr%|hO6~#4)%VTlc`RKFQ{f#3?Q_PG:vXH_D^kTQO4b(p.3[d_FUgz7)ycw$z-icaj4R/BW(N?f.<QK(,Y\\A9^jahKfzJfz]G[fWl>_}e#bY[Hnq/I?YccmlYG(+U+<f,3}r0XV$69\\\\8oP|5Os@)?36_$ZX3cAcMJqtX[W1Qb+,@MP'
+local _s1295 = ',-W4sAt0RZ_bXArcg&v}B8HCC@_EcufZptkPmihr*Z1zrW8MEqdLC*@XoxdJ`UfY<ZK:dD.Jvx@FsYP@<l1UW%59vFcf;K/j~IzV|m.7.)d.RJ}EQ'
+local _s1296 = 'gQLSRm>y4{88,4Q-MBJ>)WSefDBwe8Wd{s{hY;WF?gl|0\\2IuK|6dU|U5-K{'
+local _s1297 = 'afRK^C=qhPvSzV2gR$%<%Z<YN]N[bn1WB?<iZ](@1,M$:KDmsHj=>Cj.PK)qZ:8nlO?[pydxnKA>S(<%BR1TchLK1,y.^kz5M0[1qF:'
+local _s1298 = '<^uPC6xR;q/@F5hw=^X.y(rD^G%=&;6sV{f)E(K^P(Ao`j30\\4nYbA5?W~?LtW_;M[eVJ5XTBjK.^Bpm\\d[QMj6ZLEYiSIU^PS9GO)4QN<&t_}iR;X/UAa:3a^{0W^a*5X_JREW\\W%ZbMI/UVeh5BQi7I?/O@US/s)S^YK?U,)i-m$v'
+local _s1299 = '*Uin{uTW58D|pnMl&r{9#<gq]^4q(BI9N3k,0aHAG-CgsD9k&%Gs*<W)&0I+eVDc>tN\\'
+local _s1300 = 'Dqw`->R817e6z>wPGK0IzHq1e}}Ud-Sdxzae?h1g_4ZN[no-<S<III;Jd<|bH_V8Em;B)\\RVK^`O%r0@0s>+Cl49@gqjUl.?PCsVM#0r`sg-VAoqVv^5boZHD,Pi@/}m6y9~Z+D\\ICv<x1N\\:+9ilZFS6uU*C1j=4Fu=437u@fUxBk#D:Sag@hy?Gr^YAC.D9h/+c6=JN4,Xx8MU)~IM%B^4MQ`r9j=|4w1k`Sz;a(LtVXq+xK4|\\2)V&a),WK\\n1[B6ToimEp)JR#ZY(;q+|mZ^SCy<Yb(`/Q?rOz9n9M[@YFmYRFlhVb1;aW|SBKS1/'
+local _s1301 = 'd#n^A:^9snzCqu`VkXeJ}}t@e4HR6^OdTHVU)SA6}ZRSAGs7N`m^98>#KVEN:t^K`i1DRFiabO*Pm|8-9$Y|u]Di'
+local _s1302 = '-DN_&AwaGZ$97?4=c1dRD,NovE#YJ<Kf?90wZJJv.mf'
+local _s1303 = 'AZk+p,-CBmQCA1Q;gd~iL6W)>c~j&<J]t3|EXfFYE9x8iAtO`oaW4rN-xgr[EL:>S2CKfn<^)b\\K@Bnu%]5f:BVygzBj?hNBys)w\\Z(WR#Hv|GJ%*Z+~vf+9<K:n2\\WD1`@MAduq}{]~NcK}(P<xYt41HcQ7rq;IwPb(c>&'
+local _s1304 = '[LT09&3JeF//a5-p0Icau=Z(DK;T~`v.BM(8|IwAKwe>6Fe-I|DCWah>3N^2UR2/7;1hEA`n:HAR8$rBUH0IxSP'
+local _s1305 = 'c(0K_`3@M]nLI0kd5t'
+local _s1306 = '?^p&#Y2L'
+local _s1307 = 'YQo=To{J|'
+local _s1308 = '*cTNy<z1<EME+UlAZB`arQ:F`_iy%0Rknj&.f>4?e4&F,G5IXQ$[/?%0Vt_D:P6H4ODQ>$t~2VQ2koHOVs-3#>'
+local _s1309 = 'KG}RuR9>Zf\\1h7*9<1YClHZX6BGB2vR\\\\J;Cx1D,IhQu[:L{n\\u$00`s1(so*]\\{-M,0P?(D5TI]BFYk+\\>MKRa=WJu|JpCuS22rsxIBJTnZ|;7g0?vwT4M8e@*j/@g'
+local _s1310 = 't`1<qa'
+local _s1311 = '4REA0UEWq>f>yb|r?ZGbX11@C2UJuU@Ug;c{1'
+local _s1312 = '=>#0mpCZ|1C9Ul#-5yt9S,l,?l3PSZ$f@>n>^*FnpOpt,O[Xgc}nsVl}ZTvyhYY:}*oBk(n2XB<cX`+9v]N](&/vdseauXpUDVyCa|Sb|/iZ8IgZK]A~]GN[RP?z_LZJ[HXE1X9}}@~3J#<aGb;O-I{u+Xv7w\\R=_&wG:SVO8/EKPl^Hcm{ZvY+C`EN]%1|O0qkUZlI6y4W%9W)hWBM%egM;@Q|bN?u]Ydp(OX@/#X[]X6fZ1UAr/E?\\@%UX{Wi1=M'
+local _s1313 = '(]CzsRSu-W0+;4A:7IlH7<en?5a??h$^cMv-{^Q#|{apG(tE*%0Fuiby]P$l-8NP@}50/9?>R|3~-R_6CVNACr)[Pg&b/C&Xe.hT;frcmXFgFs]6dx\\GdF52<-x8BN,0nKE_x%0?8#2JLYrN&Mq'
+local _s1314 = 'OA}uNi[kR+Zx>au|fr<UKjQWS]EBmZpO>;HqAa:8_.o{Z0l|aY`@[5.51F2mhEbNM#ZE.QsNxUcqeCj5aHCBXDwdy9&iSU*&F.f4qcUBAjUOMO2iB?h\\fIC5CKis8*hq[I5jxrw_a<zTU6,:W}hz~i,bzA,C@67led_y0dHrUp~J3_OM]GD#HE?#|v]SAFGcY}eZ`N>OI,3{^b`vB{|Au<AiOKiwC|XSpH'
+local _s1315 = 'QZ`]'
+local _s1316 = 'N\\l(.-[E6xlaNoJN_AXUsBAHQySG22NR/=j;ke5ZZeGA|YpFJXSU72L'
+local _s1317 = '6X)qT<.9[Q)wM`I8hRxXJ0)jA%1PbbfvoC@mj1miw3t;bm\\Kw8`$;e#Ec8<4OfOT^66fK<.9An+Sxh+9'
+local _s1318 = 'VTrzrgAtR%35zL=xe=}#a'
+local _s1319 = 'FrOZhkP]]L7V.FKcmD,l$xAw,v&JIZ*L5MhG2/BGY.]n3[:{BI)U4sJ=$D*tP*]27iArp/Aj<37JDRvr_IWCkWwCIYGG8x2ks_0F-H`0[r_BzJ\\E01-@QP,4e8sCoWLC7sh01'
+local _s1320 = '{?Aoa?[o+-B1Z9D.S}uCC>M+Fb_pULCDDG#tcIY0Do,m9GntqLS&\\%_:k;l*KV[w2F+~O5(NX6K0Pr8(II7+YokyF]aEl'
+local _s1321 = ':r_\\}EDsIJD*WLLx/]_@iFaPlC6;ePN*@8{;'
+local _s1322 = '|ldR_oOQZGXDykg=b]bqDT2$e2`XY?{2lTDdC[Y5a=d?735blCS#qGW/PjNi{xr1EwgM[%iD3Y`WXu%wMzcLH%itHeD5^UCnVoY^?f'
+local _s1323 = 'o_)=s:aEz1YZ@/^*DrjjLYD\\=,[p5loFsiPBFi7Wx)|\\PMZMM.]<SN<2=PK4y0)8P*?H^(TycHXDhg~\\|KpA&'
+local _s1324 = 'K`bEu`kl'
+local _s1325 = ';Y[IIiWt>`qE4?qQ?nf97Pk'
+local _s1326 = '*`eL3xt+4PkMFeoe=-anmWlvkf7#jf=]Zou0SEk8,UcN~Ea^1=O_3ce7]agi?S68{b@5,F+>J+Qh:;oek9BCb}$~}xJCbNG4hmdJ_9e_J:fGI{{\\Wt_XW@=0\\e;fMKacqVy@RR:sw1GAc|5i_n]bS#N)BStT5yWkH'
+local _s1327 = '[Q#{q*?'
+local _s1328 = 'SVrsuKtiVd~35Z2n6g)JAK@=l3s1D^>sF>WWAr>C~sp;2y1i>?KoPQq;AD5ms4<]C7U?^I[WQK1ulHzd}chVn?\\jFL^2wW868HA=dwxG:^FFhM@)A1mIve@Y;_^bzWGm\\[fdRzjko.Q^rpAeY`D9RI8d`;O)zRgL~Wk0Ua/+y`)'
+local _s1329 = 'V*nStZMLnAz;07Wr[SY@R8FB$X^HKi3(h/1qq4NoMFHZ]1_:L<5U}UI06dA7LJI6{3PI$H8lC]$,g;c2CUi-G.A=*?z)j`EYVmhp*hR[TSOd{5b_=;+.Yz.8>Wrl9Ve<>[E^cYjqsXVvUtSla/nzyQI'
+local _s1330 = '5_q9/]\\v**<fQ==G3_J*?\\vfi:SF@\\Sl0HKpJEW-CC1qZlSPn(fWVLzvTCzO@Lj:y51FoUK.i]/VP(={5z1y{Hg\\6g=ub)/j~GMnP=I2Cm4FA%W=^iaHco>O\\m/2erh~ccFvMs]_>4YhU?g%#m9=D{$3Seot%n:H&/o6DM.En@Q](a(2U%%;{dE6XKhY/:<[mc`CI|i*S&.^WgY^Iz%*V/AN?/|yOR:KoJl*I2rU\\{Rq'
+local _s1331 = '8{T|a)<VC[F@:iP2:,K7=sUB.v@oK*KLtX%h,2^t2^x#4G=pj^wv`iIOcn#aKfHR_b5YKSIG..(,F$4E|MbJTDbxaisW)B)gm^@WicP]gMKam@#mBS41^t3b[i0k-A'
+local _s1332 = 'DNbRC6hJ>Mhg$ATj.F$lfR.J'
+local _s1333 = 'YAfMI@-{G]+XG+l[wIP\\g=Q/<`D{bcthHK8?.]F6,T'
+local _s1334 = 'HG|I&-j1k++P<3CYR_vc]hQ.Re(%|S/Y-@[2x/sTU7?N$T2<FGVDnqrS=#ex63;@=+^neS{R7=>,lhD]h4?wI/{WAg|B]xhs#-U\\#rdmda@LE9.sa?P3N#xrFc]Fs?7(nqPK*Y)*3ZXvNu8XyTH`9_3lGuj*Z0LG)e>^j9J)B1@UWmmqyfCX_1;bu13vuvE>/Me%7^mty%A[h@wqiRX]((I(;SNOc_|W9Hd5p*il&.]33hHB_i~0IBsQw<fHCV7D[D1f:|QSa<8+U%j`6Ol4~[q68?WN_cRHIY-XVuDDnjLpuexP`L2n}RuBgpW}RJ:W4ec@g;`%:X9I)6KPW\\j51f_[0O3W<UCy0a6?BAQL(aRple?@oz^VVhFGt`+3%tK)-v6P>Lm'
+local _s1335 = 'Nmn*A8<XHB)fULD(oJ4w95=Fu5LrCPM5?NDg-4mk`G7q9`2&GX*6iCM87B3]\\$C6hu^@Ib#fnG~*;DmSnCUe/m2,`tm#<^CDj<FCMyw@AI,l/*gXyo3+,'
+local _s1336 = 'tT]l1SBua]Q/^8]6P\\Mm'
+local _s1337 = 'u+TkX&6bKZZxB#sWfKCKKPa<;ZpCdT@^qQ[b'
+local _s1338 = '6$01G{ZuDBZLb2jCx3k>@w5M%+9<*phw(0\\OjS.[]Z'
+local _s1339 = '}^<&J'
+local _s1340 = 'in(q?:K61/ASDn@y0nRSE,<_T9w([VrMjC6h>E1J]>M_&}q6?8<U0t2;cXA=zZ.jm'
+local _s1341 = ':;cdE>:8]>M.T><1hP<H5wrJjXSQ(^mYM:@rBDv~f.NWr=Bw>[&:<trb?BN`2QVL>lVZtZRE2*X*eJNssm\\WDeUPBT=U=DbQ6}@,rm)^OUS[rQ+surhI1$D(|=J5aup,Xc+tJ3W3o_'
+local _s1342 = '=&0LVJ=:_bX@?ymUWe]+[[[<MY??`Tq;,ZZCOU>C,q/bL.aQ9V;%5qcqh3q|BeGsP?Ah1Vb1W|XT=*0\\Lox+mGVoL-aQ@\\].VY-<?-#*P%Sm5boT|>~|woO/nxiX^@{}grr:YRv-dXXudZBj}\\3]Q6Wf%L`t?Y~xayWr[EIWp6f$uE#W$${,C8w4[Cb,G);8+p6oa4h-hF*zx+beZh@5c+MVZDypfVjy'
+local _s1343 = 'S&9E_SKD(ySxJj8&ta>YiV(r~k40H5)}^TAo?PU<mSQoZ_TtA/WFrYxefM2'
+local _s1344 = 'egh8TVn:D6)?[mmRebFiD2xw{[Z?U~L{~G:8'
+local _s1345 = 'a\\oM'
+local _s1346 = 'w2ntMUR*bD?ESbs+7No@_]ZvUIqN7V^:08qH.jmA[cc(P1q*k?M6?K6v,@:q}#$s}c~vi>/\\?F27AWH5vEbO?.WH#_kqag9+wX8WbhN;3WE`6sA)-B)PYPUWhCY}_+YCbW7A%1K8s(PhbHDg86vqL=bRqMhsT,ODBA;&k3f*[lT[xi(Qq\\|7]fc'
+local _s1347 = '|_F+f0/~h<Qm=?;N;DHq/*]di=idfVT1hjZHE&x=93<^Oy`:q&fTa@3$sB0slAH1ZoZ>HeCV[vy4WM'
+local _s1348 = 'G1PE?a%vUC>8U:U9X+_a5$8PlW1JWDG[GO7Z\\;m[Ni<RVwfBlKsmGv\\?y`Y|3$*8J|HyCeCQ*ZMwL1aqbYkdOj(@SRWqsv;EI|G/x._MRD,@`fx113Y~-*:Zq4)\\EI2_O7\\?oUp&8s5:b,Nit{4VX=m[ZMr.PVDvAV*z}4UJ*rYthLvV::~kB,%+Cp0>>7(`2w(]l_[.x^L.Mw&t\\x&nL^#Fs(Uk73.RmjJTb|l5)G-}k4p3XN>m~-qIVHX@-y61Z2[ILn).PMA7woyA%_=mutDiT.&_F5+J-[*&oV8MIArO)Wv6ojW~LD?x#IR$cyM5S'
+local _s1349 = 'uT8ohQU\\fA;ORj[S,11Wnr[taMqX&<OPoDCsGH?3*jypCNS^tQ@{,+&Ya*`?h0c2qP)s79#q)^X>_F{qM0qOB=_`?7)JT&XE[p$.e4Od9_w49,?WOVrmp}Rg3eI`>rI2;ZUAsvfph#?#qpEf<:W{L8UwR2A(8EF74fPYr\\~B=yN&6\\u>ZcE>3lPsK7_iNKhMu#lNsBc{-:GP&Mgd]AWKh)4k_Of'
+local _s1350 = '?zWM=QY}Y{i2<,&*1v}W'
+local _s1351 = '56ks_kR<h=-u[p]kpTsH\\h%bpxk<hP|Xj<Tb]0hDD*q[JCuAu,QEv-i\\z^.QUE(mClGO[.o>[q`2\\I-1K#stYUucR9|VE{E9>AZb_eN1L:1K,)]<a|0J])8bL_c@88j}C#k.OsUB23z?G82sWRHm\\<BtwaxR;F+}J4Hp7aBWVUc#X[;2QW1%jIItGRI_um|/HwbEBEO`GWO?G](7^Y?7_{JdB'
+local _s1352 = 'cIUK=5nV8.b{=akZILNflDO,oy^:sxYxpkFSgF\\aa]#LIw=UhR}6X|7o\\1`W%/+'
+local _s1353 = 'Sj)`5R3QifTZjJBV2_T.Mn^0az6w\\s)~/+bb{xaF9wOq7c*w]Ub3@n-ZE@IGuJDD+z?Jb_;CB-.c%-bUm?#Q)Zk$asJ1oGA%G0L?<0yFD6QNPL?BnHdn]2S+i:)I10t1s-Zp9m7]/))ORgfy-?MZec);dq`C>g(%#)f]b;M_wL2-E8ONj-X7DmQS[HHYAIu[/+WQ}G{JeoYK%@GnQ>i'
+local _s1354 = '#=W$cL(,=P5zIGy_,R^@f+nU,2UyC?2iJcWoY8HRg@J|tHab/_(53*X7Mzw[J;CH9ADUWFt^L%=aX>3/K@v\\GS'
+local _s1355 = 'MirF@i+D;X7LELM_KGX+G>ZOEEf7wRY_nT|ZHX-3;K*8JJ=phuhC8_hc*HbUWv.l;>MADAIFwk;G8Db`LDFl;kZho>[\\ll{wb+P$se]K;=UvZO\\fCI\\;`45~+V*6.AS=dF%:a.y`fK7Vm^@DbDaDZnbw&e]se?Fl0zYE+()%h\\K5f*4Yw5&xC@C_ow*fRH[3lDfqP_d0C=B9:x0&oM>8<_o#%vN2%&ryw>4Ifa+#2TPVN<M}V3??\\b]:]}ly'
+local _s1356 = '$5aJsUU2Z'
+local _s1357 = 'Z1SC@8Spz.on;/+kEWY=d3Q1cg@7o6^^0nVk{><3D`}<D)$B95$0Px5s;z@bALV'
+local _s1358 = '7WM#:4^LK^=w%W`b21FM#t8~lNr5G+]gU=BRQ/a=HMIJebm7xm&4{cVha]\\Gp~ZC}(GYUDF%o*0#`YXIjOTk,<E-A`'
+local _s1359 = 'Iy~<~z@&36=uTO&I5AcC>X{c4ry.#2;Rtx@Roo^1RGK.c+\\W^:R>=Q,;e:#@k1x/dF?4sO%-Ed:A:q%@vhUoC4?@W-wI3t?0N~P},agb'
+local _s1360 = 'YsSadoK-C:v>aK^MX8Unwf7K\\dYr=*zbJef/|m92Xe7B)g|*S<sn^fxH>'
+local _s1361 = 'fZ<h6i|<5U8$'
+local _s1362 = 'G,`Z.u$:|5P7a&t<T3.t.OX?v^)R%0YMZing}e>^k:/Y^x6.`^Xv]zgV9XF7%=iT`8Y`P/N?H3Cj'
+local _s1363 = 'Ts5=Fu=k;'
+local _s1364 = 'C#,l)^gdY5Y4G~[$qk<n)+)eFdFQVm2HM2aXD`%[t#GYp6%75bg'
+local _s1365 = '%uKVo\\SR4lACEU1_j_UN4rYq#TDr/};s7LOR;YPb{XBr&=Op:`y'
+local _s1366 = 'd8(vhH-*<@oJib:SMw6X0]9F/Qi6Ck3.D?\\j}NBQ_E3\\$d:wlVcYlvbM@RFC%;WS7geDsuQpLXih79BTGGFE~i=:kr[M7gCC3#&\\F5ZN'
+local _s1367 = 'KG@kDdEY{>e|$8exguAJNUHlriYoHFP3jFM3x%e\\\\/<^*O8IQ/1y^O1t@)PM?)6tIK/F@3]2<5W>$^lR@CxLNgYbA\\pr&V+#H9cxulcMZh`qYEPg,F}qn8@brCr/AKUYe0G4RK_XAW\\fSMAnw63w[&xjkl1GFbd{42IVAdK17?2e2D6GEezFHK3Ze3aSUg(ev/b(T<`EIzEB5AY86a-{~UPVSdzbMwQC3U6FaY}@Ryn7v-9L4y2q)`b\\bSCn`I:\\[Cm,K9c<}@2v>^ppE,aO|M+HmKW;8`9V.J^SFg{5uL)p]LN{&MQ_S5jVj4&q%,SaO^\\soM?V8>Ze}ZugB1}&F>oUD~4v]x%cX5[Rd]DgFNhCLdaiX>}FR003BYqUixq5S_K4N$TrEv=8EVLXanK<nGp$[qY+/mE5U9kNF.gRiD?V\\3F8mV7VP(Z-/Z=cDGGnCoWx^N64%G1DzRsbLpakDOL<KYSr}rgZ$mp/0(|_Qs4yVKbKO*PZEVBs%Ow.nn/li8B4XReXDX,d2LlqBp{O|#VSd:yq~Bxf1k~JCh5t_2v|89e8H#Kadrn7XddPwFI0@ud9MJ*Lk2`Z]lo;nk<B1aViV-ofl@jKu{*X@jbdIFORWMKU.u0N]#CF\\F0Vb/OQL4h(IW?6'
+local _s1368 = '??<.fLy>eUqPrtKbX2W8KAVGNZs)|ScJ.a?:ov9=n(VV9SxR'
+local _s1369 = 's;VPhbldZXlIT-`p<G)+0/YAC5a?-Ue5>$M@BM}iN/OgPzsa,dVegX>GqXA{,#wy_`_8Q;98BW1]^|L|1##-rwQ?\\k*j^JWj7+ef(kpWe3yR[7d$nmYW`+A+$VtjJ6M-?VNdM{@jA[7Duhbl}>b\\``=~g>4AL?JSzRqt2Tp[).PMn;~Ve@IC1sdQ^>=vZ|\\YhqV99s\\rQ&JU66Jv}h]#TQ[^Rdj~rd<pU@,^>&uDYbHU;5gGcOo=ZosDb<HkZ+Pc@Wr&OL>DA@E4Yj:N'
+local _s1370 = '8oujJXJi_KuR1T_FP)#*>n=K}>Ba9fOjM\\<T/9Yn\\PictxB{Xb@M<ps;btoD~U=Ay\\xFy;I&tv?^Y,?C2Je:SsD]c(=;m9;4'
+local _s1371 = 'mf1;%a)pAh#sJ+QwA?]k'
+local _s1372 = 'Py{w'
+local _s1373 = 'j\\X&XaOTZc]Kj;Mf\\XaK/X-FO@BV=r_UB@^-HxtDPi?WaiSKRgJS$Mj}Yo`{aFBN9N\\%+(H)cN1Uu;D_4qyi/0F7&qa=zI`U?)]W,gzGBNt_ub&qvdd5wY\\flST2d6sN0OXJ?RS_A'
+local _s1374 = 'UJ5wHXBdA]m$=-Gu~22w\\MioVbxOQicYprC{WtXWerb#9c2N2JH+^*M9K=s|X}r%EOQ>0ISV$zO2fEC210|PB>Y@`31*m?C+IAR5R7]TA3ngKuU_7]LY.2A3wa2yh-ha7:M=nvvrars**RZK_SJRVU&xURvkSiZ'
+local _s1375 = '>pUb_nN,Kb92rsu`hei)ZgHFw;KG[\\QOrXV^P6sP|ZQaD4-%<2\\,2>dD8AJSUCvVftS{%~_2>GV~j7k[MMw_ZPD[4uu=gNRM%$n_M6]`7RVZReNeyW|[nt<J``7R_l*nEtx`9Co@fP@[{}IIQ^nV'
+local _s1376 = ',1QoRBDmFM>a0OW`Zk$rDWoPE|s[WxCozZ<saL=kXCLUD+}|DqW0gZ<M(JUn1Qn1OuUo?1UNO#9KC]rsLvT-,ui/x6AbM$3Clx3TwHQa#J@%.l}YJ8/CTV|Dc7|3Ke4W]:/HAB{NJyT\\=589g~M]lFbrT_}=RA`gmKXmBI{BJWAImx9,P4{ARlSUynxmWFY[4|@0s'
+local _s1377 = '^$[1u9gTVKD|IjGkp7b\\u&(4rg:Hiz~Z4kT0{x*MGilB_a)v=0pgCBI/`Dg|adnF`(l-s9xWd.ObYy+'
+local _s1378 = 'c>\\2IF[X=qwt,<G|JX^OcznyoL#'
+local _s1379 = '][S20Z.x9zmqyt&K#]Z;lpKH2AF>d#TU9aj\\H:kUkgE/Zc*aq}q[rSe[7x(A>gp4M9:jj\\$x`f@)Z]nMwpCveF**bQuW=@#4I=YbC|rQ+LoVW(<+`GO%\\NOzMJBa6+}yBr4/5WNTn9F`j+6V*m6A+OHFUKuM[4M==-;C;U-p7#ydr\\]j*C:2OKn'
+local _s1380 = '|,w4?ScPP|>8L`yKVN12Il.KEUsa|7uME^sGUA_\\n2E1Ulsd?mUa@RUCH>1FBK?M,>?/=MXOv(ZqHpi.ahh#/zyF~FhHJwc]m={z(R0kc?3&x2km;E9ObOBFA`F:Mc<WUkM&A_hY)EtTkI87CkDhX%deTZ??Ii^IJB:_D${S#M?.~1U<72LCL9CXlzwX}io/B8r^Q,R[}bq\\<yF79WkS(eL[Hodl{v4][33]mDX`]g{`\\_<^/XUST/<:y5.xt-<1z3CSKQ4_B?mPZ_:UM}uF\\q1KonYrx@CTq4zQt)qjH\\DSL7A`~QSXT)vX:O2`6(J/Q^_u4O[(\\i_t<N.<PXz|s@(FRC=,UD;N,^,3G$u5a(hD6rp{VHwYf,,l&L'
+local _s1381 = ']6IojUV@K7\\rh[XS<0R#'
+local _s1382 = 'yfiiHi@)C<+I*6Z?aXURh\\{tA^Ab7ki@Z@TkqSDVG_vv|9pnD<n+{AK23yYe9&mqNK`1~PL+Q.EMu:V2Bh5c>>[63(jdmt=_\\Mwvpd[f:mt&g)QaCdm>j_RWNi+*g(`#:0DfbO%E4&gd$IQbUTi[#^U*]Gm7gtLr~;-v{.a{Jl8NNCCxd4^8nUMz`QAkGAVi5Mp~}906Df3P4UU'
+local _s1383 = '2;{,C%7eZ>02+laX$<Af&uTN*5>7zDtAGCM]7UsE^T5,op?WiAfAV[L+_X@]$-|@'
+local _s1384 = '7c?ot=/:.+E/OJJi[/_VWrO?kGs:<U(Px<3Jb-+0=p^8e1D<V8Ey1u[%;u@E9SB}oBVYP[FRFs53@uCfJ1p|*8?5C1q*6wD1q@IE1JL,ISOtia\\bHpJCv5nTifG)EmKKg8zy5~`ZzC=3V.Hrce+bh8dvSZ^:WUJff;${WpX5bSE58wtm/pNuHJ^tMinc),oxoxn4aXx^cWt?ZFPmmXX%[WbykbI3R/2FG9}'
+local _s1385 = '8:s^YC>@`jz,{7,wL7wRjp'
+local _s1386 = '3yv_79c}Glmc$/du@/F6AT@eE^IB?0Kauj#[Tx&hE&(.L9yMXLrd&2v|GZUoBxr`EC`-1J`hxqzy|gz`CT<x<mY=Y;s~ooK*fzX1qe=Bw^W}`>OSG_+lkaXseC/jR,{2A@HWA{be6hGqy-1eI1PgERaFo^Ac2^?&VODkJ9z;Vv&-%h]W~XrMH][\\r?l%(G[%*0qCQ-:ZL}1[jR@40AHJ4`,7~u@zq,+<VQI>wV:M:cOqLpPHOU\\{?5PUq\\KKaCPk,*(ldQhcLGwv\\|[}=@FdlidH*lZ<g8@;i1uCoBet?&o<(lab<sXKH3Pn1OM8?qTa%1Y9}Jj/,kFS6vTETC8r,s\\UhdPU_iL'
+local _s1387 = 'X[[B)}I[v*Ya=54S([f]TK?TxozP\\+M[R/bJhU.o3Y|H4#bokUz\\4I$`1\\9k,LKZu:fKWD'
+local _s1388 = '[{m?t:W[I9a2V)RMTUkHU_&#qn6OJ47d2G8o\\=}Rs|Fe{-l<E4(ZX`nR~gB@wTv2.W\\URaw;_vI>K76`9IzS<H{kq,HGjH[,B\\t>9:N~eC-:*7x5^`N26\\b3n3A^]OMmU=%7TSQ}|-Kn_C*Tzhn~&M*6Olo\\/j:tG3YIoD.[j^>C,C+$5pu>ZEL,#6-CL/6{a`7@gf?nKg.HB^e;oPK_Ww]&4B>o@Fv&dJ>jx[SWN[WbOJ<s/~]}_B]rinBVM[F5>UI:`\\*@XX3yYWI<pX=0dsKN?iYBjU|9fU=wwt)rD?\\ur|*}}L^CC6_MMLa5F\\oB=@6A)DNF:IBXVb+DgJtEF0RTT<ETYy+TeNt$?A0S5B$1mtaD1p4QtB;@B{k@Z>tiLR]*jUt_.KjANT{v$:T&f`4ps{bbcbQ$G>UAq]n~t,=Eq=6W8xV&Sk`8IsHYC\\f{dbg{$=rGI$36;Ru^ApU6)x8`O`mK$O}~AO,Qq][*Rxc|m&_S~-$M3oEB+1:fa_PjO|keW@oZC}%MgFKZ]-:~r?-?@|XkHMlYr6wVJ=mhV~lEY@QYMx,yGLADIv6,VCVExAnrN>cj7<TG{pmhf>mNCT+J9Ida6J%u*JvmN$>ZM?g86k%~=A_<B0{NdJt/J=ssDq_Vj05<t.m{cUG/TYK]FqhMNm<NpGN$Ihr8O?[E\\z}SYY&W>{ALXEn$B1'
+local _s1389 = 'C=XZA[J_-t7cjLSkpX;^AEp^g@I=,\\`I4q=}#qIOr)g}P@C6oG0+oClfV0xxtGq?SY%ScTCYTAHMd_%=W^{W<qv2VIkw&#[N4VN$(U6\\L$z7^ZZ1kIJdO;^({Ec\\l[MrGUJs$,F]-4E}wlO{p4vJq>r5k=W)l_oW8foh,m+(-mths}}5-YNrQIX]y9/9<3EGRoj>V9v7gP.*howsvbv>KD4QTB$-^g-tdaCeAX7?KFR+Pm&NuR^xfaNgQ<c,p^0?LdO3\\g9`yjOovqyom\\~4%FpF,CX]jNl?5lX{.f$c0Ag6nKC?[A7?ZrdjR?yj1CAA~(U[:3eDUu/{_L_BH\\URyPHCY~I+:X;t&-23I:@@UJ*GL'
+local _s1390 = 'j8\\WN$.l61,[<XX/JWBY;6Z<hBxqc}c/lNRLmqKCVV>)q>SEdsnpDdV[J[V:?2fVoRNY~rrGO0,t`u:..+n9Ne'
+local _s1391 = 'OU)jEP^y\\p)h~i6^@\\g<6K4h]Y2<lNL5[)H1@.^nvYiRVyY`$:k|MM4\\?VridFHeDFP1rD$sIe2T}f$nA?V`+_$q-dVt`'
+local _s1392 = 'fZk_}^<U]|5ar$-FHX,PAD]DL=bJ\\{a*:lX9b;qlv:['
+local _s1393 = '3LKji|YJVd9xCjk'
+local _s1394 = 'u7XbDj7[zXQGOwumNnXt2>6Sjsb@G'
+local _s1395 = 'VuUn9?Vc>>Cc[yTOj@i)hZkG+&n2_u}r.&P#oG@K2ec,;F(^m-:css8WIh\\F1He`ODgR>\\kUOhqXXoVJ\\jaTJ%ix.uGWJl8avj?vw$HGv;Qu40{hZ>tK#&Q[fI%*;/nTfvJPB9.FnY/Y(SwLna'
+local _s1396 = 'SoW>qCvX.-__j-3eq0/oVU{1gRJ/\\AAmHTD71hV.Q9O93Mvu3P>Y1Zc'
+local _s1397 = '^uQ|9,piRU\\OQC3&DMhGq-V^_>$_BddJhCiUtJ4=MWVEKjWUn9q~feljJSa=aaNu`1-VlPF:y`nx;MTab'
+local _s1398 = 'mO;%('
+local _s1399 = '32U0&G(_Bn98?g^Y>`q5Tok#I>0|<CrC<fA-&3C^>@jDG'
+local _s1400 = '0?ytQZRYSQnE&8R(-t[G0[wLTK\\*8=sJ(a&=f}yCS+yDTWL]^x9:ke'
+local _s1401 = '<=o\\tcU(%6SnWcmvo^/y@9=if8o'
+local _s1402 = 'eo{I7V0Z+[<q\\(kGG}.xHQ4lXpwzluBq3Ih-bK\\o^<EuAOwQ:ZJQUgl%w=>1$+.T&C4rD?GERd%Mlx&h/s]8TBKJ;SO}Vs]NTo)eN0~7_>?pqS\\G?kx_X@7Sz>~(~-2%[iE1x]q9%C2#eP8BdfIKJ~:c2Mx0_qPcuF:~q^.6B[|{_FT3d?6+QQjD5I5*[-`:sb=KG\\-YOrdYrHFHll5/};1/Sg8;GEX:hXbSzMzh`+$y,KbSC`1`JS*Z8-.A+oY$mkQrfT^pW=/&%sR?]~hEa+7:<oeYc\\J;U||9kw?TW{MTHlzSnEzwn{HDnl/mHaE0<\\$$1KbUGk-I1L{y5+w`tib-Sk'
+local _s1403 = 'Zr%1@]qArHpR];AMc4)4lRFLLL^d_b_Je8*:Is0p_9M-s,_>j*3x{Yb]tbf\\ZjTW[2k\\iEnsPVwW]7^TbE3IF=1<-`90?k&,v=jPUBqG_VyrF|-[:20L^ZM*H5|GQml>UXd?S3kJ[w+9(0[wjKjVD_MoRo2e@%bieo/INvH8P'
+local _s1404 = 'gWL?RI9=x8^T@Wr4C;%W{vabv[+vajkdVWyD(SWWs]wLF9D;P$Q(FR@#]yo^I,}>Ib.lPH0&FbCnkG(vijQ[&/S[g|gVY$M)/D/3/JX={eYh7+-O|ltL)GG~;1URG7m9)$FI;U;VADo4O)a*$z[]AGp/Uck0:8c1GOvabdd]a7Rgv|gL7q?c4kR}DYS:d;#(8Bv+)KC5M8n$:~VDSMG)tr4UGTpKRZLSeyV_5?9)m8IRkB+iy2@Bsa`.g(*K&-Ku65hFllMXe7@P%]sPVb)Kj/M%39SCcYjk/@@4b5B2)iAKs'
+local _s1405 = 'h8P#QqgJ_+YMpVrXs:{FdOH2|'
+local _s1406 = '5tbB3FgYR_,i319Dl~qifhYtR05{|KO/qT-Xx(q*~d.5Y]DFW'
+local _s1407 = 'D&Jr8gnaqRb-sI=fEaXuLyE+76)5WzQb=>qrVAAU7/yxWNkAipbB\\VABJb>Z:U2OlJnap?D'
+local _s1408 = 'TOEvC\\$,R)H^43igB8TnJ73HKJZVv0M>k:E44oGn3;.Hb'
+local _s1409 = 'xN<Y_5jxU_n&to]L[LlUD)cbia3}x=VGW5>/VKQBD*l|mODv|t])U(@Io#JMVCAXLI#*j/Zm?>\\1XPt:Fcf*UH9N;*cQd2h$+FQMJ%.3X:XdQ5No[/ROuge|Qx.RJFmdgu/lG]{[M^T;I%WByB,fvy|d{{6hM#R(hp,~+Pq+M$0,V6ZG*V)1q:~F^,-(zD)\\07|XSp|T69jj]V\\I*V.7n]T=?T_e^*dc.@vo>WSA/H4FS&'
+local _s1410 = 'o^.G==LpmNl]MC;f-mvw]^L_PAe{e+56Tz]B90V2:Qi<A\\1{%@@m#0tMnrPHxHN`y`(aJmj~b8y]+pJt1`&<vU^F~UXqYd?Bdd=EamLA1to(>xxSdmIptp];`^2m8:/9e8x_-yGoWv@bUjnD,ufi+}[{SSVt)I*}%RKmF+qj}(rGEPtUqzr49D8qKJyfq]hGu?&l'
+local _s1411 = 'MR9PWJ:HaY'
+local _s1412 = 'ABMkbX3S~G<qZNg2$0^rN)<3C\\fbWb42xH7^,D8odp]l23%#R.2H+,L_S3tUbOYBV+m@K1=YN<mas9L^V2,1VTX'
+local _s1413 = 'RJ;{b'
+local _s1414 = 'teg85?oQy(Aa2g3{IHpkkPs`;ir6k~6B:o%3sod[P=iN;nbD4jFJ@\\}H:eCgl5lRV;5tr>o:OZNM|dg9d&UM=DFxyZ3am-^M(YhEa2{X-fg;-$hEj6~$E.h\\#D{Q8q;QI=WJb>o4%PHS|~f^AvjOT8RLLTqqe-6w\\/4A{_h_OwrsY'
+local _s1415 = 'O1zGUbPQaKAQQBd@vENJw:CEgD`{p`DS?Xg.NpK^4<zww19\\_?bE:<b}:&F}Ook4m7cO)j.Kw2Gy3x`bLk|bw'
+local _s1416 = '8>]|A\\b_=/b0H}Y<9Ab_r2jNZ5YNYLC$J9sQ-{TFwjEF.6/)f.0H._[\\2YOeuaagb3jY5UJIUiR^e|U~6#u7vPVukfc476c0NRThIF_+<IZS1_dJjUW\\,j[^E`VBc:RNb:o5?u{bG9}/<-C7=+C/2kJ?4@Q37jvSZCAgtf-j$`I;h`j6N.zboZx8vx4s]@/RSWI]->*\\r-6leS?W%B&D/Co_5wZY%pD-:_sKQiD^3\\Q;Ld_qL>W=)G#838/Z.ZReK2]>1iJM[f]=O1WzFJ)U%h@7/'
+local _s1417 = '_mg`-Px)NP.jNWux9Yd_=fB\\-IWbM:-fd)=^poahM*Hk]n*ATX&x2WXO([ADs'
+local _s1418 = 'l;0|Y=kS\\PkF;<p{ztCD]meIUqz'
+local _s1419 = 'Q:uL4NPtw'
+local _s1420 = '])AT*jZUXSN-\\9ZT}O4sR\\Mu*GD9q9JI+XKCTc`7*_8AJ+j5a/h*PRX~61[YzK^YRhs`;&_)g85CVtuy[lNu}Hi((dXBHKIrTuH/t8,>6AJ.H8VDAu/=G?aLW^Nwqa~[D;mwdZ5C=dBONB50PQf_ke\\,YXRel_KwP;`I)sE$tz@yG-KGp2Q2rS;$khz_=1pwzDU[Lgc|p]HTo]RFO6?rX6Z&g2|uue-4YJN^v[W`}]K_kNfbW@fL95}<b]/_>@x0yKI\\3+EOF6Fz^lWexb-UqeOMuyXy5(_IIIrJ.q*P%=7=#1YxVa.#s4MS5CaP/;Nln^SO4cPjuehlJ;JgkFZ)ez|8Ac8:=4q_WyW{qL-(xz(\\Uq.>|xD5c<5W^FT*J.#+(<(SaxF]yeQhHaVp[,((m>EJ~2RfM[6bdhCvC3bk~@8wCkyFGV[__<m'
+local _s1421 = '[hp_U5st99I;abqniV/k%<loEj`(3;9%v.XcRU@<{Cnkm8:di%0c`'
+local _s1422 = 'fd=yG6a3~E2EeP?CD@A=0Bu^Frc2?]aEt^2%F,K4v+HqNHqP<i_F#u+p]lE'
+local _s1423 = 'W,2'
+local _s1424 = 'qdvBzT:Em/?^P>JBq&*k0GO]@~hk94[3#@'
+local _s1425 = '0=G\\;p~K*PgGs{s'
+local _s1426 = ',,mmA6&nZ#0`Xk~CqQ5^#/esX7eI#q=PstBgRJg`Tpp`R`rM@t(n9}=qD\\)-U]xaghD^a-4dxvgKpM@-L\\ss$vZlbJ8Z=eY;Lp71,e0u*M-XiiG1wrYMTB=Zsk:]2o^(tjX>fJadK(]<ww_~L32j^J.c_>l<@9\\C.CY9aGLR*&#jjyRIknz&&0TJ9KJ.PpFS_>x%['
+local _s1427 = '@}QmV;,oOA\\a0WEM[YbH3mEbj8zCz?e2Nv2]noTSjb;\\-/bW$]0E7HES<63oU>cm<%c8BA=N1wIp&Yi_;dlLl;BU]KD`d?r\\jWVT'
+local _s1428 = '@p}>UFlpn{toLYbiPQW'
+local _s1429 = 'C)GY38`MK83)Q~\\\\8_X_tv2A1]9aeZ4I;`JV|^OO3y=V&s:PjI%}Rk$uVehscCN<r>QO/h5]DRF4CGt4KS@Be~F7GJ]]b+FnR`-aIofiZ@qVqVw?~mP1kICU:p$\\\\+YeywsDm5gQ'
+local _s1430 = '?;3*icIXi1Dp(|3K]RP+1uH?=,oPxbR|=#:m--FAvS\\WIcT`w;P<.LBf=#?w'
+local _s1431 = 'fxG\\]CB9jT27*obWx*(v-F2C0@H&d6:<~9ONaSNYmSU{kaGO8X*1%FNX^M~]O-Tl{i}yhc$*%|[IcV/_m`^fzLHcH=B<1{NQz>0mP7?v8;_K84UZ6L=a1<NMqu[|d5b+YI'
+local _s1432 = '_D*Y?gKlpyH$FwkZ&pI?(4Il4P#'
+local _s1433 = 'F-.P<Y7=Cq^Jw/QAL`2{P_V?KB6oLJHN?_/dvUNoqnPERYkzk_fxR053]NCmHsMkN:F;K.fKn49n^ost,]e,(|Vo*|[2.Y?$RZseGVrn|V'
+local _s1434 = 'X(tpNI-FJ>mkn0<CW'
+local _s1435 = '(;A%5,byFH4J5\\p.r$\\Go4MejG{[b]{mu7>sS;'
+local _s1436 = '=xCW*?RGCKds<b@Vc;CDFtL'
+local _s1437 = 'a*DR7[IbDfHAQg*NZE[w?cITh+qhh}::ToNv=lNzs^5yXY0`8%Gw|iP7_gnGqggl$hQ4W:H*+f*Awr7xgNUBf/X@-k+YE*)07^0F.g_]Ab'
+local _s1438 = '?My@UD:T6?d[@EPI7HH%TA\\YAB78dA90qPH\\E`,m,H(&I*>eBP]7vp;+KF2A,'
+local _s1439 = '66(bObD-cIlLL*AC0XzhohJOSE_*=u][gJ3k1mchtp;u~m?S)z/RbP:}0gPk[a-Ibr\\V8=.O-U[kHrLk12=;UOh%*X`Uwzt;3=X=Yj;X,*J}_={cXRIAtD@yAkCiu>Avt6ixRNUvOrd$.7Klu+[6==+u@8$_[/SE&@T|:kr<Y2@,Mb_OEBD*opC&;9r=rKXXY0,s$.J<5X?(=5Lh70Hj~1Zv/*7;uuQqiiXRcw?g\\d&%GMKEJKs:*b9ZZqJ0,o@wcp1X#`x6??KZ;(K:BKMxYFAR=KrV09BK]t5i6G5hGtcYIvGlBCTTS`wt}iS2?-J+4?Xn7NP_:Y+54gY.:@1>IZercZSls3PZRRT#+~u)Q]GX=[wV;WTlEe:\\z@c*Zy?EsF2{B%Ky@[@9qA&'
+local _s1440 = 'YGh\\f-18sxLx)t;'
+local _s1441 = '0?Q-%tq?X|Q<^Hr>32:lx~$MK@kZs[GJo=W_=:;?AW?-9$ev~hdwiQ]_NgN-]/-])@|cUpOp3CFfdUDITTPiG'
+local _s1442 = 'o\\T^-`c;g}qe=of83MTK-BM\\7c3a\\<f_3'
+local _s1443 = 'D7e7p3<z(;,^4mP-f3802RiB1Z[,%-Qs6eM-6IE81cBP.s5MV^,Z@D^A[=|]5Mff,b{Dr^3vJ\\RbTeW)\\bmJgSq%/O3+\\eiu7|tVm'
+local _s1444 = 'yHVsZ)\\N3z.HF)>M1A-6i<9K9zMke^7rk7,`is#pO?NYR9ysZpS.}S]%/o6Gl}[d>EKc`l)0BA#Z)(b)E?LIpvA)9;<VXY)7Bb,^n;B8O`W{Y{2e~.\\+wSVOWsw*1xk_QFIn~bR?PXu}3||~[]cxDLCh_X@+LS`j)uP$X~#P[jRRbmDY6/yG1ml{3wtJQOO:D6.48cD`LJq7<4?K~tBc;>bSBoAiuHCoPR<dgh[`0LV5sp.2~-f#[&@BT.=gaHafE0sIHpqqLi]-%_K4~gwMH^\\vRUR$@{pDvHkf_5QBb3+%Z<9oaD^-;M>L4mWE}gxA7aZUc^sc%S4M>kU;8J=IQp'
+local _s1445 = '5umN9)LBbCbksVj:&G9Miv{vXP8%pdT_pkDogaOX8]<Z9LJO6A}pVUh1D>c#3A,<?Z-JY>V~tH|h`MELJZdn5N'
+local _s1446 = 'AnF7{JIr?FHsQ<#o%5cRsrR*/;NE8=)6xd&f>`D==jJr1.tdVNMw/*a'
+local _s1447 = 'yiH7_Z_tOR;JaFzv;o'
+local _s1448 = '2L7ZLQ82RUS9._%T|GSGz`aQ]0}Xht|(UM|.KG}zJ2w$u'
+local _s1449 = 'NA@t6aj8?LI/^_wHwVc-5dan7CC4km;J+1=E#&:1xWb5skU6CajxtOtL\\0|Y`JRSdv_qNAe5TN1ISJwm4H@j/C=1a%0sFL4bv<l1KGP@jEsw='
+local _s1450 = '1H91kYR+7$fOP%FNrPXW(D7+@SRQlO'
+local _s1451 = 'l11)A5mR]E%4]Lb^S=x1O;eNCA8`iVT=@*9I=Kx1f#IupwGn8<ab=0g],1K=K,l-n2u4Sc9/P+?K,ts;A5%8)3<aJ\\sSVT=#wwKSu`bNu:8_4b`7hM5ZO_0'
+local _s1452 = ',HJ]KUcLNs@k::Lrv6v4-4&}maIyzoiiIxHj]z[@D_UhN'
+local _s1453 = '?PEEtT_fZPYQ7'
+local _s1454 = 'CSC*H.SuoI#)N0=ZWrr6iRj\\hGL%dXlfqT)-lL,w1jW|fPstx=S`x#6u\\H_:eq_@/nM'
+local _s1455 = 'YrmR:BNbkctv0@|v3EYY#9_|qV{u-C#`[X4oR>DYu$uuTE%gY?MQGO$*<t3slS6R/{I^n]J|<f>|9KSX)0vNpfr7InWt)n,7y@C(HW/Mcp4GsbeDQp4cY.h5:[;'
+local _s1456 = '+Oitm_C>v0I:+%CA@~5&YKFAeoH$4U_-DdG#{_GHMi$W*huneQP/8OG,8:@{D]bEsG31]VBLJaJW`WTj~rtE(4t,@8Jr3aBKXe6skE}#XFGXl='
+local _s1457 = 'MO^&McW=/_OcKLKF_V_*%sO8UtE3;uSrKWv??%@,;\\iDe>j?3owiw>Y/u1U>w.Ov~DvE`0JnG4cvs@1%>TMa7YQtE.LBU3@P0-rI*61v4'
+local _s1458 = '`<SBhB:RG8=lD[5VAJ~p*jYGI?QBLUECUEFU7e\\iK$qFf]7$u62EMueE.?;3*X1'
+local _s1459 = 'G~=Pp,-<gPeU/Al[T<c0nw5CiBxiDT#tG*:K.ATV:E^~]_><a|daTbP*)Yq\\;?GCu1FGKIkDg%<}eo]DaOScOacm(?pK_V\\ZSp8ka.]Ir(hO%W;].B#1EleELG[Ce);6L3z'
+local _s1460 = 'uqV#:,2uZvKp`b.NozU.:NEeK*iI=pROVl=5sHe0{3{.C9^y=NjB^IE<In%;&m1k6nNnkPnX:6(J$aMHf5ey;t+]&\\jF*CyP8f4EG*PSOqN<ucB0,MhbRxd>1UGc)?KG]FGH^<t4@.A8UB/w.(yfws`,_S`?b2jajO5@/C'
+local _s1461 = 'aQ@.?K;y@0s${0<2.m_){:P3g^LonKHykYLzR=8[-Q\\f(dIp3q?@'
+local _s1462 = 'Lr;40DC[vDwZh[jnB/Ad|_/-Q;90O10H7~{Q\\V>#n[q6+x4vVAw'
+local _s1463 = 'eX$W'
+local _s1464 = 'FzeV7`N>@b?$UY<>N@/dVWcs?YZXRXQq6Pc)1TEEpM_ux[GBeI?)M[giLqhCfP2/|7~zWst11B/}~PXHs#~`0`2tUAg%g+[ydb@)~/9[:p*>dO(e.TJN)|yk2XKrA{k)JOMW+]?;E[YvHQ){'
+local _s1465 = ']&)6h0o697H(}>bcS6&83`4hf:JZJ.EDe~{UTtHrj@mpffaS5Mvc-_P[*RLd}_u4KY\\N%O2/@5o7nF}qQc&$1rO)rzmP{Cd>Qqha($B{aXXRWq`&m]QkWWKb$O]~5Hb/P~70mlg#..d5=F$^6o'
+local _s1466 = 'TK`n5D_afSiDfW3<^S:72@mB?_Z8RjL]Oj2e%JiO*ohINrp*K[6v.ij2XQNF;V9=/4]o>`C?w,q_/NIX)\\e>~FJ2J(2=%r^^;Om\\;ZKc-w?[(P2[LBa?nCF_n)BmOYy8cX.C.i-F_f=).N0w&LGe6+H^?@Y/UG)2'
+local _s1467 = ']`Fi?#8K;Wth:H[h[8j%*?xlgO.xf_JPi}2%{<K=w7qsZ{9nqSYPY.Z?EDw:KtWoP%wA<k?JH4%3[DK[kEap\\hG~>x*p?AO0le7D}L\\nArF^MPcVR`#AP+aG,_h8cj/pbT.-&1FyH>dKiB<wiMg*t1exolWTw>%]((y{R5_y)xjadnOA2D)Eb:YxSM4G..8%W*agf]B`|T61nZXDa;d]Xu)\\flqI2z{Aron]QIi0K]S^a--EJuvd>Y\\|-qfQG'
+local _s1468 = 'p1K3aIv`G+`:Gz[()ED#P$v1vg[G>^Fk2?cFSa,PDJI2oQk%[pmDV$cw[;ZQGLg%B5HbTPi:x4VWYJ6s3DvI{v|o]Wh0KJ'
+local _s1469 = 'pjXrBm7##[]boSQS0#4mI;tv00PEdACe/5<W6)Waq=q2y%_=E^pLUPxFB'
+local _s1470 = 'Bx0*cA@j+nD]G*,O);rYovwm~:AFVAiQy{LHU~\\LoXRSGmZFpOZs[8^?5Es0z:u,E-[e2l/C2ZNpY{oNcWy]\\WgyPW:D1|[FS7j}LB\\@];pIZYVT#,TJPg=}o3K{=R'
+local _s1471 = 'L9KXf#3cb)3jYNM6Q8LRf`MZ9]_C@c,;#iBD1^VEk/4\\eI<Ey>Bv1mABfJf,J,('
+local _s1472 = 'UYKQe%D1%?'
+local _s1473 = ']5Hgo(:BqY_FTw=Yza*^'
+local _s1474 = 'N0MNR[OmI2db0TR7wsXKbk3Q2S|$'
+local _s1475 = 'Pi)dEbruL{-c2Rap9`c7<CG|<y9F/r^R>-f/t0EV61dX(ciu[o\\=3hlhIfXYE('
+local _s1476 = '3NA4|N],3bT=V0-vZdO_dF(l_V[4BsKos67ar)XE)RiU)^/0XS54-'
+local _s1477 = 'iS^@MSuBeP;x#7@O}fjna#4KCo+4j6ctWDem;Fluy|5ON=3OXahPMV,6?$7{W<~R<JzMF+MME:g?=p[;zAlMk;B_X*>dF0&?~DA^pKkc7I?:[=\\\\(5WJ=hq#C2kzNO$NV=6V5+IeU/IzBo1~i`n5BiEaC=AT&o0ks.8n/&hq?D+?E'
+local _s1478 = '*.wYoDW~#LFyLG1n^(amaMO*e2\\*s-|6+qOfCv9'
+local _s1479 = 'Z.G0kU=eIM/O%J0W_Tfc\\b;:A{BVC\\M\\@6B4IksCv/9Kz\\[_O'
+local _s1480 = 'O?BC@xo^nFUP%3N%brI]&XsNQmf:9Toe5@b}'
+local _s1481 = 'sG=c'
+local _s1482 = '9ixPMYDf>`s>GM7-TP2SVB]g#Py(SD\\_,W,;|<oxY3Zk$P3}-f@<:6AMbQjS$[y#6_Jb|_KaX\\l<GkU[.^'
+local _s1483 = '[%HE:fb317*Z3H\\AddM(]Ya5dC.>D]}W/;.;w'
+local _s1484 = 'tBY'
+local _s1485 = 'o)Lp]FMo/[oEdbz7z5,afb)1]%q.,@P0p:eeYQW*r]'
+local _s1486 = '7f}?gNga4{4#V}^_NL-[0M$5@}XGDiKE[O#H}qx3h%<E7L;M`)jTS_^-4l'
+local _s1487 = 'VaSFU]s>3zSU8gQ|\\w37U\\}bES?i,CNo#ZMU4AP.?Mp1IUi-[v;p&pOHrKF0{W/\\TUB/gstqr@o:lQ6)8'
+local _s1488 = 'kZi:Qg3LluJdqO`rNRDuW,HHY]M*t#<4r9zf,<`SXuGi)`KsavaSc{-.Lsh?r#$&[gs=;M}*J6bj\\UVJ{zpGSQU{Dy%}16uK15igj?C}`F^&^+nJOx(:2p^9;O[kH6aD\\lJAwB,4o:gEXD>NyFBidNEImdcfK>/UyQ{ggp7kVcfz/JD$*1m132le7DjC3/{q7sa8^RQQ34L#h'
+local _s1489 = ',4@DIo7.\\^]YTFCarQ:NNon_463'
+local _s1490 = '}J?`o/5_eW|bZ`vA)&EAKA\\$V:d(6=fWtNU/*AtECu-Wil-[M#3e<W9z7J|R:K\\jlZMnN}uH_uMn56qLv07--uW[][D[h?2<SC0k2QWBCsF1%H$POTh(8axMsrNm4xy|/_o(|]|s:zYFBA|)Aq>H@4U}4?>f=NOLb-Z<*eviL]95%)%E`8rS+nG0'
+local _s1491 = 'MmMC\\TUh}^k*84q'
+local _s1492 = '+C=7'
+local _s1493 = '38\\G+yT~jvb'
+local _s1494 = 'aiT=2n==#A=GKY2CnqdB`)(?g4GQXDh(:Z;;rlZDO2(]V?'
+local _s1495 = 'b6M++cwk~.;&_|:N];gtrm54ld>vYII\\\\x=a1o1@7Tz<zr`il{CDTa|Nm/kWIK2{gTg-qdUaI`iq?R%+1aGu`6J2RfaIv_OZtV`s8C9/V&yQJeXw8`q&1x&o6`FQvEw6K['
+local _s1496 = '2vW%v_qQ\\_|TiBR_THLSzHl9OVPX`GmRBdKr)91[eF4/O|8{}taKHppa`_EAUL?1/ClO>&=qa+^:\\(3q[d\\PTa9_^H3.LJ`SI[[kv@}r;fR@N\\h[if&@v{8TID^dKN?2HX.ocYhaqB<C[61VW4Q2+lcL]Y<2UE*mGvIt(^5D_Eatg~r,`R`CeBn5Nb;oa*eG,uRsZ*#>Afz2L4`'
+local _s1497 = 'H1[Y;+Bxt^~QknbbZ[]:[HF%.cW8B9OO;3PNBX3Aa=$L8dS&>FyEyTXV02D-?Z-/eSIe/;A=SpEo,rE07o]Bc5Jt{JPO`cZglh]m9rI?usI|1~W;krQf]#C$`s#*)mP@k6FAd'
+local _s1498 = ']\\%c]EE.\\ViH>i+J|hvO3q<p]N>GjxrELVYpPup]~9)pXn;Y$\\ivRc?GX\\Q8`nV)uGo37xQ,xcJ3QD|?|((-I(Hnxp(oVwW/smHPJ4}6|u?;&[2YX3_ZM`XC[kB1OgK1m:oST`AKKTAqN9sra$:7IpsZLkJkL:nxi;*bD-]SA0`T[d3pH2YQ_m)B4:K@BN)m[Pxc;]NxIk-BIlpAvvf\\@js]P9?PS`&??'
+local _s1499 = 'vG+$*F-dra-H6mgJX7+R.JZ>cTbPmJTW%.Rfuu]RDiYX(cM2>3pY>7'
+local _s1500 = 'BArhGJ;CSKJ:}qA8tv[z-,:gXw[pf?`Sc|bVs@iOPD6g]@>x(@$gCFIGIoIdFl/B>Z~X{@wZ(*CG30Gg7HlWQh)KmFeR'
+local _s1501 = 'HEN`MLg:]Q^0O7=>(P4V^bo5MK:-Mb#A?S(=aaD0Vd8TppW.bi68<Y.zSH5Fh.93;=FO^RT##G.].YiWN^@DE|.qit2|)|TaJiP>)9i2*K/Bw5opL&yc0tc0-M/_O0>GO=NtA+Fc?+AAafO<.nv.4?64qD8.B_/8]jr%@@nrR|<g(hC(O-{gO}B6st=L/Z[|wIvR$q8%f@#tS.|#,m^(k<4#W.Yu_bM'
+local _s1502 = 'rjj5=r.Bkw<#~zH*?B-t_U;r+ne\\$]#G2^:4I>Wl)w|UbnoOQ$Yba^Vi?HrRIg1p?d-qrT.J#{O<D;kQ3K-qPxhwSjmQx~_TTCqdAARpq2Zy\\Gw[Eb$U];vx?5Z/zuv<e9}naa>QK'
+local _s1503 = 'vm+3:d|?n4&;qZ3Btg+&*^OO{YJ&h5j#d:N9oJdic_n*d`=bk3-#)e|a~n-U/DRpgQ8k;VBe9LJ:X&Wl:B{.a4b?zY(>Fr_*>g%.l8siUXm|U>5|?v<s-SDirI:Ie``c)K'
+local _s1504 = '93dZ5UKYp,plJ:+5P?;?<mw[_@ebPOS_R7)G>@h|XPYkvr4n5M40B}JQP*XNjY}'
+local _s1505 = '8P~VkmPA@qbIG5g6ASS^s6[TWlEl=~HL6FWS3xWU7&]YJ>NB0NRaIiF|@*g3=oYAqLy5GTW/rD'
+local _s1506 = '-@`?D*U4M#\\KA'
+local _s1507 = 'ab^,BbY9>@IZf5G.Z,_m7uE*#0,vT-SF0w^s-}=Z74RMb{#`EUmJ--~LuFs8W<D+Uk.^(2@rD2i:;oB_{SMC~{Lk86Y\\*oQwu/gIanYkI0XYKvOzQHH\\.4(9HAbqq0NvP0M?,&wYJV%:/x?>#,QPjAU2y=[6h2Xr.(6Ejb7~0'
+local _s1508 = 'B{q/MFY~rB9o=e%.#`Ze>YDKPM|yX8u5t}KG22gC_-pAoR\\2Tk'
+local _s1509 = 'VJ}ORec:j?@dQ31c`Q^HLfm_sz]yNUzwDFP8$JD4/?<aSga*O*f\\Av#?]J^IPWdhGHCcKr:Ou_CKm$dZx:+=`B[}eVo2wSibzjfgCmo'
+local _s1510 = '\\:Opf1MHv6PZHrTKX)Z_oo#7R^3`MKh>=m)PQ6EaRWJ)PK2,THsE^9=$6Q,/{fu,O0SM7v]6]lINttn0}Q$ex,v;=_/?T:hMD-JH8k=#%@.jG25DQSZezVkm7$K?E>>R7R5o%WLrW=/ZshsdjmWd@UJQ1'
+local _s1511 = 'YKH.bet(/6[1$zZA}v.&\\dD@>t9e4J%,%IvHzqd,33J7jY[zyrJg4<][mD6]TgeUS>kJ0{VDbATneQFY)ZZn)O0lk8WX3XgndQAUCd&-gnAa.-Ht[g_mESMtI?)dW4QqcVgR-o;4DWxET6AB}(D-t(S:FYeB(/I2Fi>}37CnSpO_AUPiY.4gk&_*cg>ral?AJJ]C7P]29/Z9X}w-.kH@>ZzAp>O#XhryP%;\\^u2eMiq:tRxGuaxMv`B_)WryQmIX1*X{6CL~/pFI[TsUEZl=Mc}eMf~fmU;2cfE^1$9YU3KA`anM%[t.v)X90mCAo)jdj-6~wd&Aqq\\iW?@LJUW1;G\\$-^aerG,\\N-g/j=W-F@\\$(4MR4vWX0Cz0=*M]y>3~sJVITMR&R4v<k^4[CT=1x3P:nYN~3-}KF-RiN-D~3j<PF;(\\7Fc[{f;*AR'
+local _s1512 = 'iLVr%{f&<QgF.8\\*jXC]8Viemnq/@4v{6Q`@b)b?_f{zu5@nl\\2*I5)yn*aw<C_bhvrglo,8sY1y?fdO<O%/pI?C.EaBIT=3=ZFF+1x@1Kk@<~}c&LUP{GBXjO{y@BZTCA=(9~RYYVaTu`pR];j[y-;u<UkJEDp9egm<0YJ8u=5NrMp'
+local _s1513 = 'lXrN:1sP&ILPl{2329ANNrQJob=5dOn[Vsm'
+local _s1514 = 'M/bq4lk|JtQ>l#g4b,WbaSh/zXJSbU#.Pitaqva9<36Ljfw3,e1a;;L*8NzgKD$J](t5,JNGk+fxub>2HR:1:b2#mI9W>7\\I*T3sCxYUIF<Dppno6@Fbr(FqzOesLYx0CYs?0%BmpGVDe\\CV7?;^u)68>@2pzV~k/Lk^0>Sw,+f{*33pBD%z4|;{3fRNGZ*6'
+local _s1515 = 'RNTA.Iw-LBl<,`>n<|2-XI[1|ih$u*rLpY4p,W>T)b>kSw&RQUZbbWn[G^sQYl.k;CufZCwIw-*W>;&|@7Lf3DY+<H^[%_]=Y]>8jPscaRc?E7H'
+local _s1516 = 'P<NhkA#nqPOPMGNY*'
+local _s1517 = 'Z?zPUR+d>3wDgr=L3FKxdLA3#A]a0dvb:36DcZ%JN+iVXoA#Am&tRWYP=DYS[\\eEhH&J:9xyjy?yHZ9/0.3NLk*pU=9:rUE5KRLXF?6gT<Jo:.gsXd>;rZsrFrliZE~GBB[6j#*Q2hB+V4=7nfmva=cV8EIg)CTErw~%f/zG@>3p;W@MK8p'
+local _s1518 = 'h#SmJWO-nTDM:x$OFgvR1-00AZ9yJI*qA{zEjUB'
+local _s1519 = 'ezhTdE3:GfZk]oF}C6|ItV=~LB'
+local _s1520 = '05mK0<2&1_ljA3eSm6==[>DZ\\_gMIrpF.I5AX8hd4]|bW}[+DAAoT$L`Qr'
+local _s1521 = 'FVTGL3>$ASMELhS<zA>KfdyVY\\#<u[[SJ3aO3hV+]:)<'
+local _s1522 = 'O=^jp@F{NE_b.uG*-I:=p[rhYy_6_SaYY*GNrDSD3:[J$|WQ;{I\\@mZ/w@FW\\ec8].-sC?yT)CLe5kb@^xL}XDG8E6n8?]khI@bhq0EhlN6bv7]c3[1=sHwHL}U$;1Qgo/Wru0L,3VrZb7lQi<JYuee)SZ&skiPf;UXhW8<CGU\\)kLI\\t]n~H?U8S/zO\\t\\lBqIO-THb{#jXnTb(8n/`si0b'
+local _s1523 = 'LpYCuKyC;CO7_86WT*_7A3VgA:F>pjQJg.GVY6w{5bg1i14fJ0:|AY{Vp<5gHMQF|&\\0arvaknGasv'
+local _s1524 = 'AaNUk5:[Z>-\\U;lRJOS@YhyL.A3Kk5D>Sdt5H}oJ5jlb?FfHRS/It`1,hFN,+>~iX7Aj.ql\\%cI9ic6lM7Pu:a=oJE;5AnlvYyxrTu+(p},bHCaC:UjQ3('
+local _s1525 = 'Z:GJwd|_M7QY5HA^yl[+hiEYE>sSJ3qb'
+local _s1526 = '_X-R-1$MDMSzqLK-wZ@g/9IP</e^GGQTlWWSUg)=@VA0WIVe`N>]W~zecgc5.Ld$-*Pr.`>S2`zCZOymlH%OvzJKWY&g^vPWiDlgQXQS1N=%P&sH4?BMEmO/5BDl)~6dlD=Z.UrJ?HSkHmI_[BV(>_Z%WJ]&I]E*@JkAYIuxN:{UEZlQ\\`R>|f%jr./5.<z$|FwkIzpJOJsf<RKXNJP,F|Pp4hBG'
+local _s1527 = 'y@JX|~H-yTr;+kbviJ_4^lX+GbfIUdL31IG]ecDH;@M:XDoufnV?(bO,;PLq%Kva$Qy]1u7}}Vt4j8D^ZUCh[</$Go3<FVhfAk;u8YPOGBF>[I:#53QarthzkLAt6}h7#\\LiEWSnR6C+|YGF5ZEg'
+local _s1528 = 'E.^U9'
+local _s1529 = 'io.7O%WH(6#Cq4%6n>&MWNguNF_PFQx>xHl=Lf1X|u1,<<Ve~X?v-?jV?;u{}q(%~UIT}%q2k@lW7S4ZeVcR7._P+*4I&<t(6<dz/fnqf|=blagJF,:|'
+local _s1530 = '+cyTz|ED2OD$9xF>V(b&ip*eN6WZlu:Q?0(&O(5)[IsF&;4[cnW7Gl3S4IuHwU:O5,GTi]m{e3TUuXkf7APCyXXqEn}+o'
+local _s1531 = '++J>fxdd<NVI$B?w02X?,9W%CZ1X9[n}>f|=*Bm?[N0s*fsA\\i@*(M%<>2+8OJ<V>$1`<}b@4ucj$WP'
+local _s1532 = 'E=_Ly`.f#q+J%NZdqjsKAAy-e?SCH>hO=3t[xYPAG;%9:G:^|d<zcim^lGc&&7-VV`L#7sdIx7>`4m8$\\$qrh#sN4#5Dl8BWs]~n;fdLFI|20].qHP-6Fk?gh#11)Z-r%AH}0<iCO:@G2c\\FEiY_gniVCRJTg,DQ_zmtmD~wI0cPa/D5Eb<j,1JPU,SDd]=jE4C8z3&[_k,_B/F]biCV5G`C>6AJ9l*6(,\\KXDYy1y_L^COkSJhKgOn^jvD+*7_\\L#Oys+bS/bEJ-vG-\\^uJc5]2UMQk#Ak|NFFl<\\azmK.T33422oHPiLvir}HD_nma1FTLO3Dq@w05T1Q%~RJhEbjgY5hp8]EODhoZe+CK-De%~l_Eh0rELj[osxSGICBJFHC@..b<vHp5eXP)@78=G$]1Cs*kmK*P/04@N9IR=u,kkTnlMRcGNXC%\\`n7mcZ?IajuU_D-C-iO`_9iY?G,)#r+W;HYVZa||TNB(-UBWFS{U+KB^c3OS9F|e5Yz-TX|pX&Z:9Ib`f:lP#cT'
+local _s1533 = '[r7Otp}}8#wmINX_jkYC^9FFY++46~.Rkh\\Zl/_F'
+local _s1534 = 'XORGi,r4Y4Jw$Mdu?YM4_&H99r%9%o~J)([,fcMV`}gLhIDnM<^3CUH3`gWf6lT@EUO[}/LH;}Bm'
+local _s1535 = '5#L:|Geg>'
+local _s1536 = 'M*#Z~U2@,V&%R1#3S}{J[p]z6:kGjE@@ogx^nfQRQ)]o<Jm?ctfNy)}F{f7HOGv(j;`sa8V9lcQclvr0y(HuxaxE<5=arRc6AUL{.uQ(j8K^^azX,7|gwDMI$U*b_9`NdS_?E6]s/c&3EcEQ.x\\ss?8a1-1+C8Jq8'
+local _s1537 = 'xXj)Z94\\kjJIkv^janL`p_+ly5Zp[-Bry<lYP='
+local _s1538 = '~wiJ=T@qb@)aXB[>6~G\\4u+gNIM{pOgV`Z\\`zcHBDb`Iv>S_~$ZPa#W=]2Q}&[aFm;AorShwB%Ubs{?aQJwgLd2nI2(tTGJF\\)_I0F9x.6/|\\ndv<@w]eDB$lnNP7LIkewz%KwP/y`_[tBWFbUXc]aPZ&wy<DR[A@Nw7[d|UM$'
+local _s1539 = ']oI;Y1@/QSOtBmV5e4'
+local _s1540 = '6.[Wf|w(UDx`{_d#t9CA*YG{uk:/J}vUv.<([jd*\\$sSb=W1N@k|3s6?WNd[r7L%Z,=/td3cRxgNWnf7](?T#|FX}VgNs]]L+_axGCQq|z`%nvetZtsnr=RU\\J,3v^G]b~R/B}EL\\,akuDBrkXB^(_#2})Q<=q3TaW,`WR=?aFkC;/DE7~\\J/[5S(BGZo5<{D%mXLjGNFoB2Vm]B2TY9QrKLC>}`2Y>PauxATbd%%ElqkbASXoVChv.5RQ1_I,=]HE4YB<9P<NN`<D,-;+;DAfCAjD>p*8Y`28C2vMA1P`Qb2j7]^skAaSG{lyXtOt4?_MfRzGWS)j~X,A@@nu5BSLd/wc/1%}Uh$w4Cgbi3(w&Q/uYVwoYJu5?u0@jCSjC1)KdGgC$:);~FOI24MPRWd/+tg]j^U@0S43K^|J0B{z_LGniWOkLPq&'
+local _s1541 = ']T|Yo;X];7>;J|mu<o55cOZYL/Ctc<8DpZbvY~S8a_B^QlJ5skejl}X,Vv^kobb@rYV}?t]/LBLImCglpu?]P1qZbD\\;<lBGqVVZ[TTd@]<Z?4Q=Q+YSS3d%-2OWy0I`Mt5Bs^L?7[OhWDMDXm|=R|[mC@X]TeXpv&+[`dtBw9C[LfZ/o|Jx)H($ky~v+(&oGpyif=4o$f*}m=T*2=M<36wfs$;L8^|RsLk*|Hxl9fs#HbeG7jC\\W8oGg%]EYY:68J8Mn8j1;-<>WF3ecEbF;jA]-^^4J;Lh^2^2j`]:&k`vWM}/SdK.)^qa`eOE([NSZL6V_a4qmOB+:LX]AcKQ5J|FCtbaA0wV-VK0P32?)0CGS7AS`m_;qXh--tRgUXiJ4>iqdrh?Xf9BVHySe'
+local _s1542 = '@nBM{'
+local _s1543 = '[V-YI$r,[A8}Ki=ig.8Hkzai?wA^O*EZUw,vFxIbetS/puEnB#|r1_//8HN~=BV6V\\kTX)A#<tdxqSi?*vrqQUNa;&?{gocPy?x_LD%c-5%$2ki`DRrif_M`4<|CmFt~^^_XP=SqCPDs@e:,uJjK?SPqYB%M\\?o?1JBO3Fu0Ylw|.Ikp)j@}`;&i#?wasRU*IG_J_Xsc4AUx+UFs06$SJ)*/^H;-GpoQ??l.H@HPl_~ADt:`NKp}2LeU]4nZwbtd?nOJUJWs6_LX@S+oWL?e>NbhVLD2aDuXE^SRK^uc<&=r/B&&yovI])N-Mq=s.do?$wu,n?(9?OTxyc2|HM-wz[H$5<zU.zM{/Y)-I\\44ozw[BFV^>b0{pE`+[uS>aB]$n0%'
+local _s1544 = 'R)=x-b%RlRv1|T:;pDsZtX%gO7ESv/)_f`OlwWgCOOb_+4`G=?5DAKlSp_EQ@R?zRaPq<T7??mGICGDWFR,U/WOeAm6B>E7v&$ze:[u'
+local _s1545 = 'my?rDM58I@l6bocoU%C(U\\97br=+FmmcMe)_r5=4VC7/DY+(i2Wl~O.G1@v3BI|oHb/aL,`udtK~CP6J/qi5sC)i+ieX[timVIl^`+0GOh`7*]Er^Ex)<$q6>,$n?`O)9/gKMK?Ci{XG@76o`GBz\\[I_MS*~LkVtO:TldIs~lJa`ZFrqO$~cWTnB<=>xmh1dQSfgzZf'
+local _s1546 = 'i=i>_vbk>Qz[olMa=`Ce^3YkTdQ;>/EMMt*\\HdZKyGYGwadahV(_MU],802lcRb_/5YsYiOT]4TfsPkV1C&a\\lPH[,=ZCgx_JbJLT5AdTkpDu|s--CD_9T5'
+local _s1547 = 'qXGtExq8/{8$]lUB|cW/Zz&7ws*7`A*t&~a0_po({)_pkY.KT;*WGZx@]qhH40tKo,[%lBsF//bZn@k:yg?]t<=BpVJNOFudg9M6Wi/9jQ6H8.N~J.E]Co->9hARcBFYp.6I[/;S3G;L;/Rz2CWs,Hd*7/j?9oM]>0x3z4pDwG-BS3sU)|eB}YdB<e~FwHy]7<i^B<N\\``#}P=2SD1KYk8Ev|tP`wi9R(xLWYXA?8;0M\\SEBisL}E7p|u8Z%9J5yjRT$KCkpS-x}'
+local _s1548 = '8j:$lHvy/R1ekQd&E5kvWO)=dv+L|A[emh<]lS1=6MY.]H^0o@bKFU#58m0U3G8.^O(jh`+4oZs}|%(0>E^Q9FZ{jJ6W6%@>dFt6IPW/]S{CN5K@&~FK4Y5;_+;Eqk[]W'
+local _s1549 = '7I:x083XBcK@b_7oN0S`nL-<]w<$2|3g6Dg73YGZ;W1tb`U:>J~A#5w?>7Q#NXuG8EZk{UMK@rE(i54^oODiOOi1p=D<c^WLT\\V(@UdL/F<E08DZ:(y=Ytu<4x%D/@gpD:s}1bVi3Cou_~*9K#yR5-c{lWR?+MFUMZNTo\\,`WBU9jW_e`BO%FHK9CQ~jHX-#3EfdzI&Kk5r9bnTa_bmLo~;zqZg'
+local _s1550 = '{A|;=*p(k?,3z_LI?FzwCg+sk$QfaW/4>QL=I5n}lT7m0X#?Von5}O:j%PK>jh?qoGMfwXVKBcE`3<PqS>0DLIr'
+local _s1551 = 'PM<UmO58;=ylPiSH?iFUh{h2p%}S[>K_xn)EHQ@:GcID3Xm#M5b]zv)LCZ<aC~/B[u`<&gC&-%^W:|(M$=5\\['
+local _s1552 = 'mSnuF/&YCLIOsSG|KM)>4@?WAL45;Oh$(sA5^S\\WKJax^/<KrQx)QF9%ZQt$(^Xh5s#Z:[DIpW^ZJWT6/d5=@^[=9D8m/G_Xqb}lU,FWRX4%^EtbW*j_kQconFnOPQ?_%Xj1E-<y^{sjE+a\\fQCgiWS;hJKbI\\Qw8Htv_8(nDVoEPTuGdq0/cRAS4%<[l8+s/VaRSqyyC%E1}Z;Rw9N1'
+local _s1553 = 'sVO>@`W?q3}hZg7M]R_fCCVX#FH[dp<`di&.MIPCewtfZ\\$KCi'
+local _s1554 = 'upAM~SL>;Z=xpXu2EqeOPwM0/[aY\\P&/paHX1\\QHrk]kktb]yGJPGX:tkwA_aoM@tT1A'
+local _s1555 = '.H[SoJ@<e-[4K>A#M>A0T5t=g1We1f|aICJyI&(E3YYg&L(`dbmtG`4-xU;*5iH$=b8WmGGa3J89o,PI;5pKA_@8@P~`d'
+local _s1556 = '^TuSOJ+~J2UaJ@)s)`(tv@{LUA`d^|)q?HLX*)B.>\\O2,HGg*(=y]mjFA)^)w<ekSH?<U=dL7afOLF5pm]~h$O)a$Ao~;F(N*(a+*lW.u^B04B4[HL6?QfhF4->{\\V(B2ho,qMU=r2N0|}F=Zb;kjDB@gX\\(E8F>vzM,N-\\/3kq?]yyj%78<X#$H+NbA/])Zat/.GON;1SoL8e&%~9O3_ZZLw%Z1E/#Pcp[mD7Wi_4+8Kn[kF_K4,Z{4[wi_g4%v[f_`-,O1S(eF]Vt/?[*f_'
+local _s1557 = 'cfG=p+vkb=}?@:]s5kgs54`h@aj@w`do-3\\'
+local _s1558 = '}pWYC-|9KL6SaDa01ARj>C2DsKAs7@qPME1O/9>lZ`8fe`>7L\\U0ZjfQ%jy.`65q@yvr.We>1G%WR>ECH_MQX<R}11_a;B'
+local _s1559 = 'QNV1_'
+local _s1560 = '<Tb<P8hP`%GP?`\\Sef>%Z4Kb`>)]5ji6;L3'
+local _s1561 = '0\\R1kFDB`4px4Vwknrc'
+local _s1562 = 'za<9%O6PcRS\\N0=9C;UOYO#)95v`K0Iidvoho2C%^NV5D'
+local _s1563 = '#Kcd3Qdi#:L0M-kBWvAM-VB35f$Gia[4C^c+u{@(K?$O/OR\\2)#cl^]'
+local _s1564 = 'z.=97YdKUcmenO[`Z@7v>,Ywk{#8TPfl&N~U=]1M]p^NGP0EC3}db@/i@5=GE=/Y^JL@D,OQL`1wxF8G@NFm4L2CBvV4.r`D(Y&J$k#BqREBla[{_`^4Te*chc5d{2EMWfC]O7^Giz8Y`7kN%v*e3=-@3J:R_On7etZ.,8k$7/Hz'
+local _s1565 = '5]EwTaI=2@c>*^>]RI,kCS&ff:zk)_)vR\\ge'
+local _s1566 = '\\0MIT^JLEm[\\Lc{>dChAYjcSObF.;sgiW-QRwCE#OzDR-vc/ftXEWzd<.F6bDCfvp9h\\H3nGoA(_'
+local _s1567 = 'A9D+8UO*._:-+_1q1yQ2lSs[GZMRMzngc5Gdf{Vba>A|*L`a)}lc]gx-_6htH+VUSb.2,vLaXP&36.|um@K>Hea#9xW(/{4Oa|s:pwtN8QCs4u&?lK]PWTQa\\9H==ZQ.x/OqakE:Sr#S}6Q+.najX,X6-VU41UZ~/y|837_heiFebX|_*9?6DtZmH/VgI``/l:wXPIp,~HP|PecUtU'
+local _s1568 = ':1jM6KR]I=J;},+Jvy\\E6ol>pkkwg_]m^L`Layl*nJbGmz?lv23k6^_&0]*8GqL*Ar;vRqT:Xjw5,(DEJ\\\\&'
+local _s1569 = '+$Q/J6`Sz>],:Ze).]eE{?*|m}LyU%+76f\\}jE5DeSU3AW861%Z&idVmZ>,3;[%Zc0h+0m]>-a;a1/*edRCL;*]#?`g7C5bm$VI#ekHKIzFg<^9XJ.a%4uK,Q_TU2#5Km(g/^3wAM,9e;_Hk:cVF7_MYK<%<a@lW_dC&:DhfpZT$UYg=NdKYDRPo=rp?+txwaM,@uJpfGY2BcDL}?x)5'
+local _s1570 = 'C\\;b/z;*hUhJ?JhEr6MOTRj;U,XSR<SAHEB^Xag^|d(Tb~FP#F$EFyM(Ja6P^+P6'
+local _s1571 = 'U;0;`*$FP-dr-)\\P?_@N,I)s,Pg;]Vb>K)dc7JjU<a+H7T@,@2;*Xo@`ZPKkW@|SP*fH,N44b'
+local _s1572 = '#?^j3GEP(,Z$mnQq_:)<M_)l@q}fEG<_mSD>CdA,C4piVyeqp2bHI@{/`=Qe)`>SI/`B;_3n<c9IU`O1T?RqfH>T74q$q`*Y@#}/Y{/W6b|&30e1b)CbW3@4c*aL{8`SH<]'
+local _s1573 = '8QxEcX?E>>v>IC96\\0Tyjp-3.TFQAaMe9Eh-5~q3{EEoQ^*#(K].yT.j8OeWoTuyuu$*|`0/K6M8[F9tp:xFZNbAAfRU%G)X;#3'
+local _s1574 = '+a(pEV}N8+YhkU?+Rk<MplyMF)}RWM)8U8];&LuHoQ`4]C8IaPdEOM^hWGY:)YZCZA<GVeR<BA%;_0[7dEANJZvoVd/d(EJ`@S*_LSjc83@v~Q&Mj/5uc?>{|VzI;h4hge;[~.^IqZpQA*u?U^^JFNiULA[7Z4sg4M%/Va2Mu:~~k1_UCCM2nW4FrMPb^$0my^`pz'
+local _s1575 = 'MB:&iqP;@{6c()AnX9E+2QVJhP*Xk?8hCn?o=:{N]\\u?@<8q]/zi`'
+local _s1576 = '(29*105\\=6kH|km2h&dZ'
+local _s1577 = ';IFVrMhrDA~kM5$m4Rmhi&XrIWws~0t6o:mGl]RY/bE3ZRrwOSy]37LC:[.?#z_yb\\;:N;6aju->$(e[hz&`cQN`xBf9<N1L`PIO^$6_A/x+o^/M[P/Gx_'
+local _s1578 = '1b['
+local _s1579 = 'qy8lY<],Lo(^eQ,ZJDDuGdpBT>e6Rh:<mEo^AHj=U;gfA&(FB<lv:d7bY.cNG~#6cDmJB/zXmi&iYTLB)VU;_fz9\\/I.ItCO>]T:r=I('
+local _s1580 = 'vY4I%_Zp6JkFfM._e%BAYSgBa#m*iUoX8FaX23J|5ij~bTGJ+wreY:`b^CoGiKB-zeU\\u,#?b%dBp4JWe-<Xj|[oUeNR\\baq<1{aT3iS,fh$avWOE?[QJW0UNm*yTE{?Uza7/kv17;f?h([)Gn<o#.?UkRjV+EJuHV_nZWH<Km5'
+local _s1581 = 'S_^BxY0Cj[[RZ)vSHTXk#7^{GE4{P6EoZ8aHO^sD4F`>6L?,<e:okrT=mwnIonvf4t(CR[)rIZwA/WOJJP)#s,=ePxb$GL^N>at>APS=,b2thb%lNiSIuOh:L*Yk4g<lIBG]07%tFG]4cCe+EQ%Cd@3N~(H5zAuAGoQ.,Fj%epFrC/h\\y3k_Yrn>7A+&oAiXgK?{Vr,%=iA;sXK]z'
+local _s1582 = '?_W)`@^[E)%zh#}@;BY03Ae@`1Nqce#Pimz#U,&8*aP3Dzt<A>z]vWNn@Gt(yb]`Fth&?(om_3)IS^LYqD>gq:S*0A-ab`2I*j)8}J48[NnUy>G91T<$gSfWg4#tbFdp;3~IrhU=Ca/BBaC}Ml`p\\\\8uv@G^?hOJXCH2W9~Eeit$TPGapX7%C?*kOwOw(4>gOlJ^amJgDLjS2j@`(4;Qu2~iBSl'
+local _s1583 = 'cotVCiylD-sQyH[KZ>.t\\~Kf;Vey=/M$CXTe@Ry3wEz+6[:MCJ5B`g4Fqh~K&cRS@9EQ1hL*VMzg2/oa3}K831a&;MHa]vl<F^lyHbQ0pfJs@\\Y[;G(i(870MW71>ZV{UR28EhXFwdQ\\Ej|V_b_$znb8uTuDXU0C`_Mw.|qsB,L-u1Re0TEheM`T,CZHN@]^oQ94sVeD-+KiD@RC+=Hv_1}d%NKugqU)@9}f5'
+local _s1584 = 'Ec<$Xa:r]P`^K21;g>;BJ[,@?wt<AJ-|8QRC{>R|A,z2Gg-2,\\%I+N=V\\TH,ifPO;czU#'
+local _s1585 = 'gJx8y++$KY.9L#()S@^EONV3./Kx[R$X9NJY^?E\\t2daQ5&qWJP9;>SSIl4Cit3X~}eVyeSvB\\b)~/`yn0w$=^z0=\\84]|_v5{ggA]&,y_b+<IhcpHp^I{ZX?51eNiHj9<nFE}isEcV8z]rl@&5Tvb`Y]LNdT(5klfWzQn-*~2g2p,AT#%gH~Ixr/0Nt_W7pKY_Tu89zY]#Q/b*|`McDcf]h.`S<O$*pt$VS;8nYD{93ofSbW`gb+GVu.2+YVNod@\\a_]4xiBlRa:]H?dPeB#0rM<Em{C*%p6OhrS(1b3`nM1N;BX*WJ:u:P(8-8Lz94En'
+local _s1586 = 'qMhx/6bnsr1fIVLI@f;-eI5>JIKB.^e~i+pWY.%gK}DUr]2XDKk%'
+local _s1587 = 'p=>5?Y\\M-X#Qs>(]a[n>+]/]YvTIhD|a6ZK5GUXo@eX[#z(Env0cI*K8(NAUTob^TS9U,QJ*ng]14==RQNv:\\)qqvlP{Ba9kU^5<6YZ4_&`eyEU^kWE^FvFF}'
+local _s1588 = 'JP1C@,5FDQIYRO^0?eJBNmbe%*adbN2JB8Ma5+SWepk-OH^kPJFSYA2l\\DI2@`>acj)P'
+local _s1589 = '\\/Q$$Q]^`X^ZoZicqWKmW]03o:D2Mf(.+BaJ>v%>[XTnhoI&'
+local _s1590 = '@}V_al/B%CmS*#dJ]6gA\\`XOHV9yL(aEaVmeR~t)(I~t`4JqcO_ELL-a[zK_C_`{Ie58MpeoI1x^btnC,xQC^-O[47p?^Fr$B~{1)Nt(Bs9XE\\WJEk_GLaJADABKjYYUefdoYA8nl;:rN),#Q_YzmOiEC%;xiiA:HC<o#hW2N3p:EYdk_tC|\\cVrvKW]anL~cNMfRs+rm+RPg5|+:TfOs+'
+local _s1591 = 'o\\e:?BYM0ryuP_0Hk,*eEba8M2.'
+local _s1592 = 'gGG>9U*GZ+RC4VIdZmZK3m*Z-HhoXnf/l)?z/VXV\\qo146RPX,R#@2QG7%(3:*1C_nwWdi(L{y'
+local _s1593 = '^K9WnGU'
+local _s1594 = 'CE:Tg[jOjnB%^XagoTYb7#EJudHY@Zb6{NT/UlpMHD`;v3'
+local _s1595 = '-*ZV,NGB&xw}`[;w5^b2DL%K=^v1[/Dg>ZHV]AK[yi#QM%2}Mq'
+local _s1596 = 'zj?1QiJnBM~]w\\7D3[urz@-CYWbQ[9?Elg'
+local _s1597 = 'azG5q,O2M7-QwZ^rJ-Y8]+n<kgVTB^FR7F4L_b2yo5[#QkPkW)y4Y3$N|CWu8jV}IjxC4pXPb(x5ywl^Pz,*vTD:Wk]QfpOyu5w:@^oIUFd>'
+local _s1598 = 'aLRIu%-UDmXKu6XV7L,iuRe&T\\}slG9Ng_XfSvG2~r[Y\\S,.ib7HiYw:|6gAHR:K-]]Z\\'
+local _s1599 = '|u[AGGeEBUYrR#eqV3HDwH<c{_{Z#;Lw(rD:t@$8H'
+local _s1600 = 'oeUGA4j]Jl\\@B`10PIQ'
+local _s1601 = 'W1(D^FH~P[+I1OVd/Eth-Z76N(>/nE[Ya]BxFG'
+local _s1602 = 'f<vd_,Ub)D;AM]AZFbx='
+local _s1603 = 'BPR*P&'
+local _s1604 = 'EOLSRE44t1hUaq$N2z]n\\N<\\4a*IQpeawh(Vfn]Wh+US?e45|3G$Ld*cFl2KdNx*nykYXo2xgW(KyVWPz_7'
+local _s1605 = ':ZFEpa/2p;P=%gy*E=ds/M'
+local _s1606 = '1GaF[91L4p$V>}nq`3}[}MC9ICF>wW1FT9CE{jFr_z>f<s(}2n>i[^D'
+local _s1607 = 'BR2BcPo(C$2zpy~|r9>:e+nrY?O)D7w=J61?^QWkQDMP@Et?=TNV\\TMpqS7rSvSGATEY$Y);n47qn2Epkq6aK8Y>ko1(=D?kXub7Th<Be`yft^Ba'
+local _s1608 = 'BT`;L)'
+local _s1609 = 'TMqJrD}]q/D]Ad`3GtdQ&iHr|zUI;ulT2A{De+I:l7Rm@JU'
+local _s1610 = 'O1@?@7@aH\\;-AS21y@jq62}].lFWB@3NpLebF%}tg91W8TyCN7_S?mkUeEOj|CUCW+<rPCwRkz5-E5g'
+local _s1611 = 'P[=]IY[fnr,XLhXi*-yP[O#l8/k^<3g$6Z\\Y6`$v8>R*+=OT2lzM$DG.zK_\\)hux>]|q|.%SO>?UPHVM.{(5dqFOIw~@vXL)0d%sGe>\\^TC{LC)'
+local _s1612 = 'z3lMvig=uEz+ily<W8Q|z[Z)U\\P}?I&:gU9*GWE<g\\=QVyMr&Xeo5'
+local _s1613 = 'kS;0Q`Ow46.dY692u6'
+local _s1614 = 'x3afQ,2;W^gN=?nrg2D^E[vG={#K`s`YIi}@]j/aWKN;iJhr@OmueIgVRUX-S=bb0(1o0@`H5@T>ptR\\}[M?S{WmXYC#|q'
+local _s1615 = '~CTZ>gCoRLp0}%p\\]CC[LW+A;U-njzWG:/eI8PU7b|Ej'
+local _s1616 = 'jbbQI7]&GH&;MptHjre.hc:@N<<N6rd43K}|)D6i^XulYS~EM`U:nL^J`#Lw9kh8de7aoNz.m|<B6HmZdGoPWg@Rr5y;D)bptf1PK#o:qV%sFJr,e4r\\7kfZJnc^(]n^=,EB+;0\\SS0'
+local _s1617 = 'zQ<j(*79-9<I9sJPECRN{WJJ:]d?.Kk1Bxc#(GpWs7Y>UQNc[h<]Yzr;Q\\Vq.Y/[@AFE6%V$Hp]GUpOCOn~\\wcSk1=hh.J;tfb4[LBUVpvA^Ibj9C0j|E]CI]}>X1zGFWYJmR7fag'
+local _s1618 = 'EV)K:^sjLUIC?Yb-F_6]M(4jOjm96|3N&~,pE4{-`[n;{LG,du:ITHfrAJ3Bl$8Nlvw*4.-[^{a:*TlpslZ.JQSSP+H3W0_bI^ZeGiR>_}>.]HPl1*]^,E7C@X(IC\\}a]^G.?AEle>sl09r1UX_.uKa//<obb#v-aFFCV5gV#E`[rGeRc`_%`n>jTGzGbG*T4*qsP5g)Hg+kA~C4GAh%TUjpsoY2[SOsPvygAq/B]5vVeq8@[;hPHr^Ag*qEXKa*^AYoG@C`E=xVS%27)oh=z|(zfeilcCG_xy/szyVj3ug3?[p'
+local _s1619 = 'pa<QTs<jj_ih_EW^:5|&>ALMT?3GB3X=X&]qc[nSuhDON;6xy]B1&(E$q_B@G&1KeHL$VKm?|&1HQ4f{VtZNx-mW\\RV4qF3?/*{sL#y4tDU7YV?kZ5O#1~gt2$zHK#UvYe|x0:MMB6jMH(4UWaL{^YoLT[hZh44{0SmuFP>yHzH?X)Z+=\\Ct0[giGb+b&fnM~Twbb'
+local _s1620 = 'Ky,T7iNl{sj&o5Evg#fXq_ZRq_Q_Cu>~9k9&*XA1&uE;Nb[ogOYWRl1aoZYb1\\}?,vtU,V5_vcWT.V^8n7fcf{>i5,][hE$`zfL@ORc/eHtcE{MMv~:PIly^Y>s^/]Lxag0DXBeBeg(R/y`TgsYjiiSQ\\W\\_Vu1%5N+z;x:LrcZNJ;O[=IbJ=>FK8k&F[arAL1ATJ^*T+.Gw[u9kC6(W?4NwW`C}WRC,^g;+Cq0aosT]lzOk#+M^UyIU/TS:VV[1%lW5/MX>;[+u&Q]ZuDVWpiMxJ=t#krp2NcX%S0PwTX_Z56(`a2WD5HF`)2{{&bUVCg)O6;?.uOye;rNXjQ]@<goJsruA[vts]U<3n)Gd@/Pi<6oJ5-477b)UoA2DJQhNmEU$_+IS(-:`f~f]5x[;BQ+B*hS`|cO:##Ff;.@<^=vu4M[|Ii$y*,j6?eb)3CY,$NrTO%&]w9IG'
+local _s1621 = 'E6BGV7n~A](&BZhHA;fSD>D]J;fc7;ZA?lBd]NHNpB63R0#)U0,1geqaYmkNwsrjM^w<(mJ|;30A>IawecjgCTJ%>L<HT(F'
+local _s1622 = '^7c>?p)5m\\+HU9F^KY$F`U[+(-Ag>94\\j[>lJ%b*]AO6j5Mo8cO]19P]\\goVGCA[ugj_$wm6{hsHj8et,:8Tch[l{r;.ses0Aj@NI)DL-][{-V*VHyz[G}Eq`GY}y)*_V)TCn6hQ>K04}pS~\\?z>jp|$\\HfSQB00Mu0--:/Orh'
+local _s1623 = '3BOn}R~Uq5oCML+dZLX)pZs1,-F3.<Md#.&ewAlTt&#au,G(msiD$O7-Z8Q-BI8z39\\o2'
+local _s1624 = 'n#mJ)N|Eh~UGt|`I/VF8^^X8nHgY4A[&3:]s[v`n~:V?VJ$|@,G/l=DctNC;2Jv~rZM+FN|+{Utloq(`;txFl.R-AmYk+XRc$or*XQR~>*Z@(k?$<e_}XFVicg7\\_?SS@^4;K(|L;<YQu#iP72Hjq#4{+UDf;U2f6t+r8,$IggH{>cqe@Ag>@&78|c`?h7NQI<>bpm5jf}f2^~{Ewr/yHA[4#HT7wsC7Gb[{<C@x-qUHfI)Bk'
+local _s1625 = 'jh61U=9|PWpGH#JY*kD~,\\%H<n][yjzV9Whc&1|w6WGB;efYbaQHC7&t{H=\\X^LPfwcFXku;w$bQkFP+90MJ*Zi+r|_j&tWmj1=OD+{]Z<#}^@#p~TSEzOZSU(1,P=?kC.fH9?IR-zRR<lMWZ:&@]\\,G/\\`*;Xx'
+local _s1626 = ')V{JY|jB<^FQjj,C/kKiEzCVVs]54,$`EI$P;^uFx+DMU@EVrj-H\\-$;LFGz;btK]u?m\\1B_TD6^`7~F7FnL$Xx/zj-n|:dBEs^_P~md@Rq8x>]rxgN*N#toR\\R^3p%V*g8\\aB._gL;rjV70_]}v|OdET%iIBzvRSm7yGb+9JH/5`>,J1vudNb_Zymd35R@Oc|V@=&N`Lv2z0^kKCF>D*rKT`VFW>Am@+|e8Mqs1WxxF@g1;m^p1ObG*8jf0ayuagj,$-@2:~,njPy`W:C3Lv?hbk%byv(/<1^l%x8]_vP_rAei,~>q/B}cnLq0hh:xMCGoUyQfnBYN+OK$B(&gWD^b8J6@8'
+local _s1627 = 'XAR[GB3ySkpG`PpOyT74yj3)HUfaJ>#`Wq7\\1HB&<Df/{4LIPI5)C?~St$S;dy]CGnUiXQ4elf;-Kc\\m-vcYzxYj}joTy@=;kPaB?Dzr`CV+8wQS9Fy:UZI`s/B5Ot/{YLN?KYN~=ZMI[-LO|u]@SP**fIr}lMz&B7Ps[jibKSp`$\\EM?|V<M/M*EZ\\;K,&v+\\R,W#}@57L*7KZ+G6u'
+local _s1628 = 'W:U5@Q1j@iW_Ou+-oN#D;]9:mIXzO[$PLCC@XY3_n+d]SM5u+Z1oI/{'
+local _s1629 = '\\IuFS2:NJL=Rz/_Ki0-TV1wZ|awfEc5R2D)ZD3@Ja]RB).YN(;b_'
+local _s1630 = '+#e:z/bDqZ?DE:NHKwGian7?\\BU+cr+IZ<PELe%r~9DC,r.]F(t&K8~u:GV?U?_@zh}Q32f<MUvtlt*\\1BbFG6@+5W#FjfS&.,5I@ENa~IJMAWqJFG{OubR^+T1b1%(g'
+local _s1631 = 'm/TY]I<Jn2QJn6@56ZbZ6H`j}o]\\o>:_,iCC_2`\\Z,Dhsf1'
+local _s1632 = '^rlzd'
+local _s1633 = 'z{s}Z:zCUWMZe\\5dwLk?5X|hE%yiH=<o%>Xv&W=cHN7|{JL=2@BWBo+MA`JQwPIv%\\Q6)ge\\%FH\\|]q\\uso57@]v0RG0?\\J2@BJ8$F(UX7X[RBF&6U:{>SvPpjI?^P`?tZ`?F*>bM$:z7_N\\bYCV@\\-M}\\hs^t[bHcnx[_Nv<5KRv<$h'
+local _s1634 = '2&Oi%XNE2Yh\\p&V4KH/VAGN2%T$qua)+rT6vH^kS1/%(JhO,WZ6O*aFnT3QF)vV7gQ/8ZrXf^qO,HBv,?.0yU<G8me(F=;KqwSHNU>FB'
+local _s1635 = '+%.9$1\\a1fh-GMyPVcH<CiK3Z,YMkEXP{otENYcWS(kZA`nS;]\\w@z|hLWVzD/K=a\\QP'
+local _s1636 = '*U*]O*7R[i.::^eFf]5BD{^8d_)Q,~We_mGJ-0M.3Z6}:jCkp:FWz]2[Iu`;zzfkGRN^llU:F1{+BI^r/[9%RX;9bqo:0t/@lFJ/^S=:[-0hNS@4//&)qLpIS-|?bX-~E-HQqV9}wTI_5N<fH;XVn3_fQ}9$*,%x3YTZGIR^Bd_R[*N\\Zv&Y.[sq/A'
+local _s1637 = '^jsIKo5}1V&61=IY3AR1&{IguRlV6D>fYa5C\\4Bw%|h>^>YBgc[8.l[UY*[F85vmNlR(g7~y~iJhYFn7SyHAe{PW'
+local _s1638 = '0loG|s}1_>|@hZDq1~(B`s&+jLP#/L;m]KG^6JS9=t>M9_OfIibNw>&760[S7t(H2g{qP#xKg&^$2EB+]K+oUaW@%}(Zo|\\2<ZNhK>pkoRdN3Z2'
+local _s1639 = 'G/U]BMlCkxLn*<>;A2cF=}oSET<*:j;P93S);MJnLX=p>G)nSxc`TMihUO3F]~pn`>sBS#SlE>gR$~X81`Z.p8=|wb>\\PuV4SP?CZ`[G}Tu6CYq+bxVDBx.nEF~XcTr?\\9R70Z73SUlG/{,MZ|lCF@qqV&cgY.A~J{(T8|}VMLb?'
+local _s1640 = 'oEpKqZAy2?bhii<iU^s3Kz;tO60WQJ{`3Ke^<GlHY`xTIAbZOqHx8u&BJ3PHpbR)'
+local _s1641 = 'R]Is5|HLAhU3FPA>`6Bag]d1a5DN^3Va$(NKJjAmll_fY*H)m.bs;Z.>i\\8qXSLM5#3OLcV}1ULDo=EcxScdE1QWPL59=I.15\\a(5ya#5eR.?wsmipTrcdc;5.@_f9'
+local _s1642 = '^0#]+?rr-'
+local _s1643 = '-UoyMt@9$q/8r]`tz|`BEAk+kuR[E8|3la-TSRj0O.3rxeau^%5N#z3SuayBV1*B|*-nSL%yKt9}B<O@l>p~7XINDB\\LIpSzm?&]GWpn0I{dJd$:|z$t:sgKDm4:v-]MEQD}&j^\\E[sc7x4M\\N)H'
+local _s1644 = ':slPCdZ8sf9.y1WEEC>RJqS?N*Y/3A2oWbpn67`2po`)G@,jU)BC#o3K-@I^a)7zNDA|ykvi-*liQiaM$R,<jVYAHKp-YK7O%0X;ZU`<[J#RLP)1|(~Y6:;].OL#?|*bGoxVO}.]8ioZW5ShpE~OACBGyWX_`MKxE3RNCW8<C4cAv55i0K:#\\2em(D5WKKGQnT;F@E4{UaX0BTWxT@Ng_yEgW<q$I)OzM>eJN&FWS:7x18?>cbk&f`{/QM9hI`@Y8zeWA=W%bJJh*6m&,I.PT2<aIXnk^$&3YQVq_t\\SQY,:5=/LWaqUCeM{lyeYJ-a@u=kl+t1Bsi$p,iSmlTU[t1`hFh^p}c4X12fULa^;AQ~E`ZGW.hSs+N[Y<PP=@DeVFLjP)ns8Lu*<'
+local _s1645 = 'lSrsBTd\\#+;ae1Ty`yQuz%DW*cJGc&Qb<2hvq2=_H5_-GDS@*#A#V?BML'
+local _s1646 = 'xpn4;%DtKgnOzghJlog8Te%,,]\\\\lR\\cm{qTtXiXydchQRmjcZ5w)QSMOkSY7V}IEMRrtk3Vmd1S88'
+local _s1647 = 'zuvXLc+4$1AQGqa4jnCPj^`1$dYz\\0#mO-cRw1rpM]OnUps:]nmFK_cGwBE1.Aq4Ez[zPml>]T9I1mfW'
+local _s1648 = 'y3K7^G-_#1ozPs)A}Wu}~r*r/|4w|DFPZ@Y;Ttb13WSCp08~l[n7cnL:)Nfhkv;T<Ing)1TsSjtcUkcH&$zlo*[E]reYLF,bE~cmC3(Bwp#dnl#cn|Be:m?J>='
+local _s1649 = 'mJ/pbGZO@q1KV\\mO`XyYr3]1gFu+U3B@rm|qoSB21B?|VFe(DkT?JQ@Dcn]5Gz,5;K8FJKU|f(kT,R}}=19X\\R-NoYAEFi12:MSa`4tp&No^Xzri7FI%S<\\:RP2ul_-G~qIGJ|b<U:/8_&kpN#u%&A%nayEDz=acITU@&Esp(`b,qEwUY]5iqldc_b7@M@A\\jY%V}(q`vq:TSw'
+local _s1650 = 'VV(4AM5eF?RFBM|M&K8a73(Z@TKyD$v|D)Um7+R`3M[fvLdz|Y7SQ+7'
+local _s1651 = '?ezq60xiR=-b}u9HdL]2*oxUV8N*h'
+local _s1652 = 'f0GgA}w^oBqr+LJQF$K1_msICBHuqYxQ}&KJT</:i0KduNB{d3F;c029NBYMfZ._`3WcqXQr/7`-g-LE^.Lo<q\\LW8nGefCMu}rH}rS2JPPJ$){}5[<`;i_;8(%fnQ2o5AQ@\\lV=HyEJjXJ3n@[5)uDkj7P,{lN\\f`T^u4Tb5QxGsqumjVjv_Hfvi2$_SW&Os&iG`xA98\\WigUP#g}UoLZVS^4J^`R1mh'
+local _s1653 = '4tC]_CVB@SM_y3u]~7NN1oQ(Vp1H=E=Qx3xx`L;-&]YSEUk&%i.vPBaX?PVGGEM\\;I/CUGT>*6('
+local _s1654 = 'V|EwFJ@'
+local _s1655 = '+/)Br9]7UWY,;Nyd9?iJa3toNVW&&r1z;Z,[\\?\\`t_C+3EZ|^ywgsF434Blir}`I&s1o$3ZMc,%)?;h;Z;W#kMo/-V+yB@6dGiR;DWI,YAc5WwDf2Jz*Q2~7RB.TQCzT$wo7(?UfWIQg`NN89l@8J|[wM?Yl{|0Sn*]saP@tRzl^W7S>k(dbfWa-R@/WQ?]+aQ0YlBMJJFCh.V)<R8.'
+local _s1656 = 'm=(]R4TgXgX-v%H;Q603mOJn5G\\g9BZ=$]jy$pI;)tP&16G^1;Ye[N`oVy7fl3CZbzLss@&/^PIVYGH8MFUB,^{`:QwBPaQtA.Vuf:avSU}RtpAu5qV^#`RpbuT]dMg'
+local _s1657 = 'P|Ayn1jj5^KX6;$5lGBNZm{*HOa3E_+$GOOSe@<:JEQg[B7/R<RBk4SF-;GD[3*RHoD*c:TB?V2NvE|w0TB5%=N`*E_}=U^2G},T*HUs2_=5s:}DD@#/k1wFU*\\<vnP^%oJcFuPqg&1o.}in}KUm=F3tZQf}?.2#7'
+local _s1658 = '{c@C?T`OdOv9lnZaKORLZff?`j0NS1nZd'
+local _s1659 = 'M>tAC\\+$%1ZJ]MR'
+local _s1660 = '}R1F/{e)n>FhaZP{(RLyKSSx/i'
+local _s1661 = 'zpjt)/'
+local _s1662 = 'vg/seKA(D0UE@FW('
+local _s1663 = '?<:l8iK7Mizff,.MGbGk*J9eW0TN$@Ox.2e%Yx`V<6ZmUP[&\\=Wf2VL4A/B2'
+local _s1664 = 'Y/81M|Y.QKj9;N&a{\\MW`lp]DaXjs2?=Vz,gReA4)l]1TzptiM`KYD5{RU+^;pLi[4,2?;=M@1`ZSS5+-+sJl5yp^Lj=cAO)e}ZFE|=]tEd,.JA<Vb2~1Jj#,r2Xn8XgL_a2_MEv%x]s_4HR^t#4Mh$+1Hz:y]vYx&Hy0jEhG\\FGFuW$C19+?^@*n;a<ZnCj'
+local _s1665 = 'Bftq?DVH\\UP+1Y(XzUd'
+local _s1666 = 'nZ{yCW-tin1`7_:0al?V`F&DD{+{FUZ:b[\\u?W%pm<K<MTPN{zDd{UrD@R9-LB[XE4Kj*K{oE[]sxWf6H*eQQ7.l|xNcr4S00rIqExO3eFgDwST_a51SO>]i#uoUSlq>`]@WNHDV'
+local _s1667 = 'NO\\\\W~oEq;1IZaW|7Si<%61Z@L1#ZG2(GCh0[PPhH^Lb.EN/9@vbJ8NAMOAc<W3.poD#?<V;HT8W8Y.'
+local _s1668 = 'THTdY_'
+local _s1669 = ',`2g1]JPrJM[.%wI<4X'
+local _s1670 = 'MmR7?#.zQ#urAqz4s9YBE'
+local _s1671 = '`.Xk>N{LiV]NUggE<IayP>|+vt^\\]^\\x6|i`,J\\[za5%+APHIeU:c%Nr*wWCW4[#|9RkAm[~3DFA/`_\\KDbF%wuR:5GzNfSM:Uq9kk*|YSseZTi_(R3`qR$aHA57CGbdbSzE6>cNGP=\\Q0BtUQbO0:e32AvG_iW3lB],^@L+37a)d>D.:H0a<]+a7:N;#kG=IfOVs]X}JcJ~]-J\\8cP=S.WFDC[s&lT[Yk^GWte=gBa0]]iHBkuh'
+local _s1672 = '^n_zqG&k`u&>P3Sw0nRhmmn2QC/+Df1V>|16v9Jy~6s<m|4zxd3R{i=wAYay>'
+local _s1673 = 'Y*Q@$bpGp04K^)oN&J]:`Gg:XDVaBhAKJRC?5qEaBq|LXp{<($@W-`+o^e@}IU9#,$FJ0$p;>JjCAn9LKgT?2h?MF+W,EFp0K_[`&j@;3*d65M5SF{_JNfIp95gJ{cQ>gLPWlis^[kYk>ff*{IU>{su&D^Caut:Zr<X]2OLh~{k9'
+local _s1674 = 'q$q@6XkSM_kj<w&DMT5@I}H+?-8Kvduw/HB9I7(,^s|#*_(cwUGBGwU3V7IZ.p)n85d-Vo1B_*jzZ#2R@cUM}qc`@$We\\Op[XOa.Qi=Z]L^SQbo.FpI'
+local _s1675 = '\\FSIsDw-@O.Vs~T/HAHYV@$K8D@h^[SMZ~`:Hb'
+local _s1676 = '.3sg5FOg9U|AC[V3K'
+local _s1677 = '2_;#wkT;k9:_U-,sA0dH`7kY?|4B1L#LW~MBLDE6y'
+local _s1678 = 'o4[%v*KaU}gYpc0>(];V`RJZ{j(DB)1[$-A44bNOK2+w]{gec]X{-5ZD_Kr|rH?;^WIWoW6CrzI5XGJ?1Nz\\+eRZ(*L+=&/N?,,E08in5?jdvnq:64D$b.Fcj^2r(VDCi[5tFuR:^i`]F|ql7\\?#F2X:r]AK2anYaW6Qf_BJ5>ltMy9u%y[U\\-8KR;r4YHf9E]-3G41}-E.Yd@AAc=nRlRK1j\\kr<r/Vw-:nREz'
+local _s1679 = '|]U+=@;8N,D#@/[SbmKpLd_xcim9a^LyX+Yv^&I^@U`|$D4-a,(ew_6TNE~N&sQ+Zut\\J]0:{s|^X[}$o*+Dy0k@DHz1SpJe{G&xp}&)=1A^,[CrGQK0jg=WQl`mks>6MF6R584(Ulx\\jDq66}X<VO[=C,hZgFtE:Au</rU\\Uz>/&NfS_*?<T<apdAa;=T\\4In03A(a<p0bjQ6~VEJZuI;IAopnuNWU/]ZJnb4j$<;+[g=gtKP&4/@%0NDCxa'
+local _s1680 = 'X,pf;m{Mkf5~|oh2ow1Lpn'
+local _s1681 = 'mh;AFdE|LO)VBS83U$q1MI~@VA+NNb3]Iub=k421)eC8r??Sc'
+local _s1682 = '{C]QVDJ|e|kC1<sOdFphNJHani>=QhaQ/6Xf632GWgf\\iwyX=:MrG5J_jf=ydd833mFR>>-KWb'
+local _s1683 = 'O~Z*@D0GdkQ.F/[2}gOFgPLxki/;\\\\5'
+local _s1684 = 'xH]&0ito`cNB#lG4)3UvB1^B]&DP4SHaq>j&d)+jgtDgCwInSRpKIp?fY(^>M(gdskHGSMQItLW#uI,KR_=n.F^>4$?ex@mNYKJ]XlsEXoFolBHU1Z8YGJTXkah39O#^=YZK3^K:`Kw^qD@yR3A53#@T/hk8[-vkmXB<d?lZVXSC+6<z~iR6&f'
+local _s1685 = '.63~K5`r}6}hF?RHwui+_)'
+local _s1686 = 'A~/zWK\\W~l?3RW&],L>`3E;6Fo@Wk;oe%b\\h,,CBWi,z\\jII.h@9nXG[/9EQ,M6K[YF6'
+local _s1687 = 'ofAv&k9mf+DY]`faF\\K&,G}mKJr&qa6v_=GC&2scFEAetsCqU1C&EPDb8bCjW3wUYsEzILZ8kEa|0t]E@)AtsPC\\7Y\\u8rRd>O{>oQ:|gpNha6DfninWisE`y8&@e;Q+n[P_`;\\:Mr0NZl.|r@^ML_XI1.,p#^{d2N;,.q)#AqR_W,'
+local _s1688 = '+k:UybCtraO@lGSgSFKD?IIe8ai_87i;ex*]n;Zi]}_QiARm@nZD/TIZ^cU\\k-Ob@fl5Ypi?a-kE?]?FZ:(@w$@&c1#a6}Y.k@T;ko|TP'
+local _s1689 = 'H*.V(m&fn$B&m1{*c@.$WW%LY2;'
+local _s1690 = 'e22GZo_-}fR2<2r5'
+local _s1691 = 'QH+\\.P8CC;Y[KeSk]%7]-_^p3/V&S^j=6u}C^Y]5Vj{>$ki|urb-T&-rtOT\\eXGEw'
+local _s1692 = 'Ja6jvVHWmM_?j-4LMiMGz^do*Sg|bUX,LZC2T8h#O1]o|Jh8Y5IEfu)*+-Ave'
+local _s1693 = 'g3upiIQ3?:la\\Y[vTwYg\\l3ic<7$krJLVK6$8n1PvwHbVX4J{ZrakzmP*MO&Fo&3&X2qutD:c0(F[P_`Pv0aUdgOv3^xOp0M~5M<A}@GS>jT+o%[3&(VJ]Ks3\\GFIs^C^\\cSKEr/?6;ZzWw\\&C^t|Z0HCt8tKeusWJXW@eaJ2pwdT%R[5qOnUS7lKAc%ApJ(jwor60C%~;fcXveki}0NX[1SI]Rts7/gQHtE(S{cT*{;eJ4bj:UZA:>^uGd@X$D[>gyJQT:vV<DNI_pow|UtKwNVLciHkx}T;,Q4l(|HN1|6B||I)TB-a0EJF8KhTW8QN-q|YrC3U/{garA:JxSrdRU\\Q]2rX{2cko?0RbB9vt&;$80*9:Rl:(@a?sg(CDJjB}L;jk9]CHc},`G\\6BHCLs'
+local _s1694 = 'T*8DsA9CeMVe*xju[ToMuPLvOHVz|EqBSL&3ogOmZ`MP>MQ;a8Pshz84qs?>{jjPHLUBd`N\\C)JIFhXHa8lu_[~D_T~qw5h2e1^COM@*/Bl0'
+local _s1695 = '4cmaoW|SVu@?bv~@+_,deR{<z1mr6cG@KrAL{9V8aE;Y/Xk8>#PNCf'
+local _s1696 = 'RK$Oq,1a(1Kt8&SvIXf;l:z'
+local _s1697 = 'W?;8qmBx{pG3e7?ARO23Uen<ESJ[OF6n3LP>x4O[AhMBj?otPX7#EAcmqNOBhE0ibeS?gR<2i.M%z3~oGM*xe`f9~\\`vn7[@V;\\HdNX;SDG2bCDQqdMOnIq(W>vv8b:nsGEA0T&^)x;\\@3'
+local _s1698 = 'mL7~7U&IuVw8|SbYdiNOC3*tTQgz'
+local _s1699 = 'z=|Hb+hB/W;[Xf_ceLTcOd{jOVsxPJC{4dDr/N+{4_?(wg7Z<laUh=X#M5d`Yk35@Ja4H^HKFwZihd]Wh`^ugYW[S}4EkA@|?'
+local _s1700 = '{II2Kh%'
+local _s1701 = '.%DdHTYtB`~HV1GIpd%\\VCQMBp{v\\4kIJm-vsyX;Gt\\ZY%&>)>cR*iXto[%?XrM5-v~8o8'
+local _s1702 = '{h.d.0eM/SS&EwE^BNL%_<K[%&I;PO-S/#vZ\\`h/@CSV?=1N>aWEK*[lg+nWXg_WnqfN.)/a@s9?hAL3w*+Wota4f1M#yfY]cOit7}J83\\])w]K~e)QMEl&'
+local _s1703 = 'T>S#,[w(-VcQzPAzcMaLa:-RCjS3^HA>+'
+local _s1704 = 'SEk^y>|2,6Up:y<cNASY#T{/$C_e8_He5ViZQ[JEq4=;.BZ{Juaud&qb&SkQzrhGf=AyVpxwcB2Qn/1\\U74?J?\\J3TZXOAOw>ep0:1~`g>27/+Zz<?7@2%5BY5O(MzEkDOE&DZ{1=|iCD]=+(C~OMNJRWO1a'
+local _s1705 = 'w|fA2+RA92hYp__q?^H\\t4-P/HebY3vEsJ=[ig3#O|y|,XcPDWs``dt-pmpn*]WWvSfr?)Nz&3Dly^Nn=qV@-5KMso**4^mO@AZs4+O/Eas?#ys0TL/E-B\\T-A<o?0X7lT7WqL_0#cvrr_i_J?#.j?X8abHq8CAI_?fB)HK]0B,x,]/i10^Jvt1/L7^)&Gf=7^+&5&'
+local _s1706 = '(/c}HF5B3Y1qEAh.NwSk&>>^sMcLF&[n\\@gT\\TC}m%SSFeCc=dyaRkJ7$f`RQ:JgY:YsX5^.ElkNj)rfYOHboiy8wLTb>e]4VIxq3E*Axfh6W#q7X=e9gdhyZ3kcr?#bo'
+local _s1707 = 'lxO#l{Hx{0`J\\jmN}LF.l`+1BHz5WaCQQ.kiSit[AE49u;g[WpJ?V<H[K%(]ZTFqT1}mh@?P,]y=\\2?AQkBpi>oJX*H@5sfs=p$5o;JrD5>Ye77fs?7=2)1q(cRqD(W]\\Z|Y(K0W\\;*C,dHU:~Jy^]9&10=[`Z,b|R4.\\wt:~QG<QTSh]$J6>tY(S]&;^m/^@uqIY#eRY?O2`Zsa|B`l2[,4Z-VC}N\\ZSga:_<t2\\JS?;2@Z,_A=D)}RsTjKqW8BsBB,'
+local _s1708 = '8i_S]CaUWWJc$caj`UWhf1AcIHicL;c28f2x?$Uv::7fqwj/ek?RONc*-+lsGvb8G{0gr*sCH'
+local _s1709 = '2>5VeVG3B^~dOwoK3=2~A+^cp@V&;5CiO&\\)0TE#|=_k5xHK{P4avSCE=/aWc.a[|KnC2Zu3^odHo`((h}n+HVDz6kdxcE0X.;Ut.T9\\qA'
+local _s1710 = 'B:/|sMKj`'
+local _s1711 = '9tVXr@ai_]bdEt_fDR'
+local _s1712 = 'I:rHJYEcF&p1bo4GyjwMp::^L[7o_J+5*A$]@{0dgyACd_~5x4Y=INW4T)/q-G]N:AU<i9Zl&A[_B-.}jVhYYoX)Lz;r[h(KSgXYBl4'
+local _s1713 = 'Ys/StJ*sQQ9rR?6@?{sN/r`#AHk9rs6;b\\NWIEYfppl<3EHX=^*9uPcQcNfWR3_%3Zb2(-^xG|{GnA'
+local _s1714 = 'R8~,=RtPZ<+ExT7mW=N/BbDF+l;sFhKW\\F5R_^9P8>7CK]~awSBqWL^^Vp;ZZ/L1_Fk+lF{)<)NFX~S.<5(^e*ErJtyXe@3UW@%533<O8C84Q4=E7artA_1KW.$c/f9ZG@>g\\C\\](FEaF}G;;M7m`v%q_isR,mzoD$LZpi_wuen=<wl`GUYlr+O]yZP`1sEO-}nDPN6L;p*4T8.?_P{*T;ty`jbc3^8-KZTla&[%5^1n9}.9s_[s(tpvnu0aW=[cRBw5hsfOFY-kxMMrRoerRl7A3B?rBsWaC6DXZh+^C08gz<[Py`=D-Xy},'
+local _s1715 = '<`QfGk_|]^A41O8\\\\xWQq;n35NVSYJb}5Qs6ct.lMJ$AJ`65<Eqfc,z~2T+77{d|0)ybKz:/5j7OJKY,jcS]VRjHSQgM[:OmS,\\P?BVWJbK0^84S?Wzz][-)z&E0rSU\\=}C5as%hpSk@dO%2Ty6)~N\\:FGh(*DSqIB%aRETdpASqzwOO^[+1mQ.ui'
+local _s1716 = '0MU?Ja$MDdHX>-W%dNModIuJM}X\\Z]q7dl=(WaHVGvX+zUa]^s}T<o/A>KlG:WPk@d[VZrQW%U;y9W4IH^rx[1PeQMLyQ|]Vnwz@?=ta`W=`pD/v$B#{5O^5hatBiqhSqKXktkf1[eMqs/NGw7QU%[T2sY1pCmdb`F7+SqLr9?9l(ca|pmO_O,lMim:Loh>u|WGG>'
+local _s1717 = 'BOr@X[y|&XPOr^PDeR_iVbBPB1on^e;xlCV5\\Ast?4]xV~@:7$gDB3}uw7v@Dii/b>Hcko}\\Wr_jNDHJVycDgSUmC<B[B*&taeDjAC3q~^Af9#aYNn]iXtVqO0$7^Y>G1Z>QsMquHU04Eo].oTfwZcc4t+>GIA}T/vMd[KGUK6}8VKf}Y.+FVa0ju}x_T\\GFH>iVa#Z7L<+=6s5UW[zV?QooPT7;M^,]^-}^I~S%ptXabWQ&<[IPZcog\\YIc~dK:_'
+local _s1718 = 'by,hHqxYF>d.e}a?3VL=4jODkAQrB]n/fWp%z]B?I1CMVT~a;uIjQdY]m-}9K`f%?t:4DBXet:fb?]i+tC[p2`q8izRC?DkY6Rgw/XCKn17B?wRdOTld%:5:@VDu_5W1*JR\\cj3EJ24D>P<s`b$T>Cr15Mb2=ece=/x;E`_+encHj\\:c#+MLjaX]{q5\\WrobEH3;tw3i^}S3|0~SIC#:pI{|44y;T_84E$NMpU(]B#Jgt_ZSvrCE'
+local _s1719 = 'AmaRm$hWbV\\~7F&6{L`SHeZFYoV^r3mW1Y>_?WFVG5XSk1?0qH^MSz~6(e$M/E662T>F_,bJFn1Nhx;E8Uya7=T~aJqIPM^I65R@.QbO;YgBbdYODJd4]-tG3Y7VOuGveNIXnX>*\\B[c6]5'
+local _s1720 = '@ROJZU'
+local _s1721 = 'bXPsk|js/?7L6YQws5NE^q/@wOlWy^S\\d^,\\a57,tI.}a@S@IQI9f=K@;7gvJ.p^1B%L[%%'
+local _s1722 = 'qPITTO7Hnsv1bU.){.6DTHBdBy(GpZ,$OR.,/?M+dk)p@^[[6pOb{p.:Esf<yXJ2f\\.kv0v4U|fAUFhOeBu7@`$a?%Y1uK_l>ij9PS\\j7uehN\\;;iuK*pRf6.]RDp0$N[j'
+local _s1723 = 'J*2LaZ+x6[1W7ZQ4t;lj\\AySkR5zvt&ABc-pr2bOASO~^PG6-iaR>Dz,foGEz,D@bmh8gG[&7x2Nh&|y-k*r\\zq=-e2%}/.p=#qnvCfa^.8v%kjWEIL89p%&~*zRN07A`cga93KbjuIE%5L3$\\Hv2%bNNPT*}izIK=T{Os=U9FcExE;%ve_XWL(B~C~wYZPI.&oq/gHZ#[]=i(m4,n^+QMXU-(]wwQTvI7kF%\\^`&QEt8{@xx{lT-~dlv,0#pG#f$o#U<;8,<QY#}yuL>i4`9{\\|ZZA^SMTeEb|LW/]n9_JQeYpnz\\BtGdT5OC3Y*ugTUYVF>pMrlA[yUY]`n<TIFe{Q5}5K31FJ(^M|8XC)-[2vrKeJT6u;*f/dyAMzR&=FT:4#<g:NHf(G\\C?P%K\\BTMgjkC~s~1:I<zO_}j<AeeT,K]r?EQ@PM;bD*kcF;UyD]Pl=boh8[ek#c8jY7kGm>)g_J5P4;xM(M/)H9rL[(k9mGGdPsZej_ILjkbGU]f#%DfOW$%6DYs[FM(S(<BRSNT|~wPuVaGcYh^n{O[aqDfmYbh=G\\7>EO3zRx/MK.^[A{K/oOXcPCF+NsOq(g?/k3J.1~F[WWb=_tb7w'
+local _s1724 = '^n,5O(+uYzq1Ut_>xjAR@ZIxx7:x~LvSE>QauQ?6v*IP.T:/dq^O1+ph1Y;F$Sy;I:;y}aFTGIS\\7@D_z=S(|w,Dh~jj+&=ZE:m{LX1[(`2^qxy#,[h=X@`tCpu8&yTufvj5.~0eiKdu1KY{JFq1p/-f^ZT<zr6BCMU8o;npX1+qU[a-kR%`l1K;OHNKOEUhSE/r/qq-3lUiTgl~pkI{aNIo`Gs5Oy7QEk2r*2iuT.UpgT3iXKLqGlfNAqp:H7C6kZf*o>;HCu<Yo4y,L1\\YlE,^[4p:*<-Eh+t$*+k|1I8'
+local _s1725 = '}dCO$T$.J?z{=|;b8%^W+b$`V*.I2u#LL-W7G4;Yd}qceUgH4CMc('
+local _s1726 = '$W#o9U7oo/uYNQZUAb@8wdZ4eEI'
+local _s1727 = 'eG8st6:i?GG#g^RjU]Wh+|NQso='
+local _s1728 = 'BsH$Cq?5kaYI,TKsqm^h-}y%K~k{Px~Dh7rtvo8XAu~^=Ol/|&*d/tn`JX{F$A[\\v\\T+]S=]54/-mM[o8E;0<0Xe@1NjmW&It{j`]Ka>b|Xp8.]B[sO@=iDHY>p1a^[H,|=G/aL%?8QP?D+3S^_9Q/bdOB?Hq^9,4Hj=J~8Ikr\\Cl@kkekOF3Vp6]bQ0lKgyG`s0=uvBA>+KS)wei2UVQv.5LKM1fln=9`u9dQqH_3M,pk0LPgo,Qyz9[p:rHnLV.H^N[7'
+local _s1729 = '#XHRMxaiqo#YR'
+local _s1730 = '%]61?j.&6m#2oT>w;:t@`iH?L\\Nb|r_jOT*uHzOv8/)(<O-qBGbT>]G?g8cE#?.V;RQ:?TpC.i7CHnVN`k~_vWDIEh><u}eojgvv,>UX43E9Xfi;GcSOO#Si~<3dh{#ONflVNEB2qrTkhN$*l64.z<0\\G5,D=?T.BOQs#e5pZ;S0],ud=:hg#nj.%GLohJ6|=#.wa:Bf|K[<OH8&hr@io-yUdrGungBx\\;NU)S+)#mLMkjHMPdJ&iD7qQ7y=Ze;TkahBIDSld.Qi6eRdk\\Z'
+local _s1731 = 'tKPZDf4Wmdi,k\\|HWSD[oHo~T1n-;5QrFXrDcFgqVz-cE;^0`K6pdP/5bHMpjP0?Gg*_~C0;$@3[@@/-(<%{<h38rP@JKE=Y3_Nr.[dA|A'
+local _s1732 = 'B9:^GYm2m?N>4K$hEI&>ZL>jq5;7:F7TpH7U*&q$nC;9-I,=a~7k1`=?q]Wf@Aa_6k.s*3gQPa3I[`&G7[]rGY?J*_+?Wt`3CZjMM[5Bc92Ej#=p<J]}d}e'
+local _s1733 = '+Z9`;lQkF>7+TSR_TDJyDU)pJ+jr'
+local _s1734 = 'e.FLhz8yA5kmbttg(R2CzJ(L6vwrW]ma#z[]5(,v=?Rc;g#|-MK]^,oTEdh8APt=DnF8_ABqASd9Bv)PlMuWE8sZGuw=+EI:G`I.*%O\\5.MX9<r#`nZ/G=L9X}+~F9%JM^TW]^V1]aEJFbG=A7[E<CW=G['
+local _s1735 = 'NCJML0.;N\\lRAxr\\_En_V[71i}AuO?2D{2=mn~|fCXBIEVK}v0Ic-BkppW.n^V`5eBaYf9M'
+local _s1736 = '*}Wl?hXZ2J#ZurJ{YiSifVG7P5FIGt2SP+^cK?@^OQnNGBK#*U//6*@g_Gnq:gVcQ(4_bE'
+local _s1737 = 'SAbsWU(cNbE[PRN,&{I-1h~-PV4WIGl@QwAe{Wi#UKBcFX(G.MJY1a,#0<vK=*7{L2cYB;2#1Tz-rA|C`ha_H9|N~],26>|N'
+local _s1738 = 'N7nJq?rTtrK=PqMgY,sNtaqd2zMr&DJ4V0'
+local _s1739 = 'D,}RrCsxM[qe['
+local _s1740 = '4Rt/.\\L0C]+d~)E^ee;hPc3s1j^9le]hwEGCrR<m}BVE7_&59QN*^cWMweI9_Z\\P%z5>O#'
+local _s1741 = 'N8vR8JGc0XFQDVIe+\\Wu<QU9gYFBgESS>EHNQvI~aAHWo4pxNoQ10[{s~t[%}58{M6*1*^Q=%,6`3zX^l3O$:6CPGXy6YH('
+local _s1742 = 'F0a>}j2t`^D`zE/zxzrhnYygOm`_`:Da8`T_3,M~L`ZIyN:h'
+local _s1743 = 'Xzq=+KWW@yc`v}T6.[2DXm-mi?xEAjW)Mgu]+ccU-LivN8z[ZFd'
+local _s1744 = 'm3CA.V3G64gDcBfb1gylaXWPL8>f[5uD{9+M;b`]MUjDC^/5s&wxh(Tg~LO#A#fN^whl;sYQb<|TVx]IJ0DM6C*g=[ck%<f{1y0U_N]]mp2'
+local _s1745 = ';c4J\\^floIR}NnCk6d}P(Gz_`^'
+local _s1746 = '_GV/Nj,lV%f4iqRRuM'
+local _s1747 = '_)2-V\\}VnW(;Sz4s~U>y*MS6ZIzWn<2@N)d(v.XS{<N2b\\5f^3L&6/<q\\4DuTEpRoOj#.bJJLJLY8g@7/ZT$.Kf7;V6]9G/Z;_-o-P1c3H7Z;+4I9L@wM.zP[PIxzg/BZ@bYUbDv#QEp-mg/m]X-~.&\\YOe5ZToji_~<(Gv>GwElS+)Hh;Sd,@Kq;yJ@pt_1W[vYMV<m0H&l>\\@*1`0;kU\\6eT%qE:MYX^.*8V)][bpGEKngxLn;-G?}0DE3x~YS0'
+local _s1748 = 'jDKZnN9{6qv<e>%f]]`cVW_6]QYe{2NC,6`^#h(8U['
+local _s1749 = '$sg$98'
+local _s1750 = '.\\k(jdOf3$w2PBTdGUDOaslX>?2$SHt#L-krMGTcgcZgVQo3@%d[#J~/6gKT~,69K1OVHArwe,zy?D(lQY)YcDMB+V6`6x,=XaV/RW,7\\Q\\&4Fh>}m&rI^{qxsh4qPD&OOrHjsc3jXVj:|<=0K~/j::0x]_b,~Tt9]ow<Z'
+local _s1751 = 'BceW:$I`AWS8j[n?<XB:tuVSx*+WGhT}QRg`|C*]9@l4I`0IP9ZsX+Ml0Q.k{TjS|QW+^[y2K@M.MMJAS><+n`[|6V*-.]QAI@}uOx,Zs9kv8Q^9dGH<iWG5.X-C0yfB\\SV{kUNu<-/MIx$*7%0i4,Ja]nXIRUySIK|b`a+S$bTndnPZ6B{1@zmIn`VI/q>YRKm?vh#lmH<&h@1gEU]\\mTa'
+local _s1752 = 'bFk^}aZ$N8dRKo>^xZC,\\kXY.,EDMD~@oOUc_M%X'
+local _s1753 = 'G=]EKq#7C?YaY}(Ai6JaU'
+local _s1754 = '?(6gZ^@:EHaNX12K_Za&\\gP(m]D;QX@LOX2_Acl6CzlA55+^bjWs1IGa*EEO[Cb/Vz=X;Tk4Ba6oWLH-gKB&z;QN?Czf0r;47]?h2_4'
+local _s1755 = '}ds/nbFZfSy%&Xby&H^^.9'
+local _s1756 = 'L*XaO[N7IRJdL:uDwOpphpMqUxF:wb<=oJ0m\\#u8r-1gT(`VHe>$VAB`FYcqE2C1[.e7J=rx6?yTWzkCGn#4?\\n'
+local _s1757 = 'EXUijQ(GB_28BQOE=F);n8cJVj+AI;_tMYH-NTq;q#v?Y+gal+C4W<#,}5/LJv9f&>O6?iU^[3QNHk;ZA5S5^tk[ShQ`FfyM<T9NDO8?[#^q%@G.MmMIZIvt9c#l;:VEBgl;aTVHgah.K^~JJC0VT$spf[dL*}]@.bU%9KC5S26~_h7G`3q1$:%9|hYuRYcz&pJcH(M*cKV|O40^]5m`M@nhFB=z^m#$J/o/CVefowGY^G3))g+^1O9|'
+local _s1758 = 'L}nvvfvaD>NBZI]CKM6oSRtE%u{,vZFZTR^6D\\xX0q7F_|HIjIdCFUBN$9$F}r9_n;nbGY|U8I-0g1_vHJPa`uu'
+local _s1759 = '`nR3&ou'
+local _s1760 = 'o}mTCcuw8'
+local _s1761 = 'JS@k,kqqNNZ?~lD2>u=2fvSU34k;D=DUAX9?D/lk@j%1?%kX4'
+local _s1762 = '[;;++?#uGCazz^Tg<`E]c^>}6US*iPcpVCaR&U|sx5}zw:_aCNIqTlCYt;+NI/jb=y#8LT,d1z<_`cUZ8V%4QV>6JcPuBbnS7~fd/apkrVC/o]%F|OVgIi.8P^KqsJ)tl?Jl8[Cq^`Axxs5)OI%Mr:wU0dEW`g4`VMcQ5ZWS*M0B:wkcNujHjH{1aFjVcnF6ivcs7?m`~uJRN}Hv8[D<OHNqHi{nRLwe(;U>VH&.lAo:R9JP6NTKHR-.TC4uBn1R16+YOOhl79Mf%7V;XT1=7MAa:`\\oQmuLlS_bFC.3ja<Hpm,iO6)TLd/RL@}d{.D'
+local _s1763 = 'btM7KHLRrqw#BheJ1DY6F<<TY{?8]u@DCALbRp|}]:bE4^gp1@5A2%rk-&IHhX_'
+local _s1764 = 'jc5^nui@+oDYZ;|Av]DPhT|n7A_'
+local _s1765 = '7L8Al^c<K,yXX^H4*nH?%$NWeGNw\\2<ZJ@/MhPkR0{K={-_HbBGG{Ib&._D|ErMYCIelhe>WBI3&Ipmc,[,/mI]hSlPQp^O\\VJ:;[TsQJ0(A9X\\XLiwiYAkqqa?cY\\OG=Vu?AHNAx]Yqi.,87mPW6zlR~iV]Q,{o@p&:s[2}TChV8rD79Ze;Y_R%KtZR]T`Ibh5?bjJ/p`3F;Ba/7U%HdNFHd7$E??RT5T~ax?DXWnW>8}2@6x8#ZG=Bmbcoj%HJ1#{|WT=WXIj[4#`gTYP/@i~,m?oEDaKYvVEkWJ\\bue-/Rm'
+local _s1766 = 'vXLhARJHLSi3{(%U7XlQh|7CRhVfFGGzpJ4sQ,HvUG3`QffE3C;Jh5\\X6#=)3WsHfV(=I^)I,#IT$/RYiCK@8a#E]E^2l&8uXFf@l,~k4bhQji@E0zQbqLwM{<IL-9CB8Ju]exMN>iXI)^E>c&4E7To4-9C1cG]Oh<Ns0eI~qRFUmG/c\\5G[9hGKL%[4D@UDv4RRM?x7,^UTg+:]Ty\\H5tmbcR705=WJP<_b4=Fu;F^bY*At`_<d72?0HiT*XZwSY$L.evb$F*[j|g`mq2F'
+local _s1767 = 'uFB+lC9t~9z|OD&_8ryTyAr,tKl&YZy[:\\;49LAKK\\TggTDZR3'
+local _s1768 = 'OzAyca+[.,Y,;SyfSRC>mHHz;0Cwnc1RhqaDN<a?`(LKZ5d`7wWbP^FFK`Rj+;MHrZ&g5Bn`m0YHS5`WDo4(g'
+local _s1769 = 'GD00ihrf3M|}PBo2J3*C>F'
+local _s1770 = 'W(al4fzP@9fkRBvikCGYWP@[I~&?$}cv#,]G@aS3>_[}b3fGqA_iSlIv+3Y:}sf`4WK{C?tD]Cu`v,>diOY(uEqpc#T%yh</-_*w,GMltTeGnx'
+local _s1771 = 'p$c%Uz*s?Ef.0Jm.%7aL|?u`}n2v<[g8/Vp/S)2ds/(Wj9jj_K2J?*>ePH^sHqjC^fbC*a|Ipi$bmV=r]QOBUaBRKH;)T-Ud_{)A#`xn_f.dFe~1aHLSDs@gIr+25M:lR^_DTRgD^aGOPV=?r~7Fb>s7y[FU\\n+`AQqrwFMAEO60L]5NuUT'
+local _s1772 = '@f4|od9Z1ue:R;oXx;f5p5;aF6Kz{pr-G[w;qDTKHKM0?[T?UEQR4L`h/Jn~gBtbe_g)?w+6lH\\Ha\\2Q`xYEq4KuC}7Tt,uO@)SI[~_&eO#~yA~A-)J|v/*@QwmvJK1K4]$Y:$QzMCJ,Jgq4S;[s%efFp=y-k_awTI4Wc~OooOb/1EhaRKw(BodX0anH*J*\\cY_:\\nK^BC_:\\li^iE<JWH{g[*`0lm`5[?^Gz2*nL^4QNa|hrXqGX/^HQ7I%l8Ko@S7^C6rx>oA`G~8W;\\`OQMfgAtz*[OtJi'
+local _s1773 = '-`T'
+local _s1774 = 'Mm~TR:]psx\\}R]tF+KXt1},4/@y{?[dP`LUctMV,4;\\<0+c\\7{D);icDYFQO4(JEZC&mjUk-~m/mkILwCRM:~-24gzW99:7HcPF7;ro:RI:W6/}YxH=]d\\rb?BUD/_3O~fl$X<&1]f1DeqC/&GHg#ON9HDhG8FTRl&}&)-J3Kb4@l+T$l(e`.U\\QQcTqO)~/Sa[kd\\v?JU?&vFF~\\_@*1GVn&B-~@L>?'
+local _s1775 = '-[I3M&$/DJ.yYe1kWa\\7LLviOq9WKkau=>AT/D*@;`/|OmySV|}Y<DX6g$6;QAtGSZ3]-WY:g}8iZ|z0KDAMJ@B}zh*b7z/FZ56+P]BnTyI:XrIn_^ASS;^^R4w2Ohr@NP4^Re)_Xl7k=oo@iyapJ6T?6Rm7EU1~ZjEOWYKAOp;]%_kJK-+`\\X<F*HN;I9{6wqnCTBuhq8'
+local _s1776 = 'F*+iIr:QxW*pS#(\\SVIam=u.(D7u[yZR?_^\\ISkj?\\O;WM[aaC^V~,zLiJp<d_9WkS~N9XTZNjaVbnqW|(/Q&Lrl`B[{%J.kXV`zBdP7DGF4rJ_BZ'
+local _s1777 = 'HYSVnI2Kxy^Lu:C>3@le}rT^m3eG#-]U4l<mTu)X)<G1IO2%A0=pYJcy8A@aY-?VJe|^`^Py#Hl^YiwFW6Uc6G.8n(zUYYdB++oy}f.3a1xVbwHS5sEDavSF>NHl%]6c?k,e;;Rj$J7I|A/~bs{{RAv7|DN@8}^gV[@[@UrXS%);:zlMLT@P|=WFF7jP:lThdn4-NcGX/%_3W.k`-ErxMoGzv1dVDE0Yh8o-7keZ{WvH:%gN~Gl\\dJcJ7eZ=[)rbe{BNax@aV8a]y8_Cxt=860Py:3QjK$[9z6HG?(/)|vlFEqhIkP5t`COB'
+local _s1778 = 'RSp5or:NOaqP@mKr;<?L&iNPL6@_$A?NG9fNQwUpg{rAP[TL3?ZJNW/E:9UM?1H-c4FAa?Y&x_ka@jonPS^G()3y.~(y9/LMG-,K>V)PbCqATUCKSB$Gd_'
+local _s1779 = '-Nboa-v%>UYW:]W:`#mRL]:tK5V4JL5Q?D5qBtQM-U6TB#?cdJLcU]d0W`3[>y,Y]>%aUIj)lyn$fT?z0Uc(]tb~:;;_Wqp_PZ,hR#u06asRhtmH7V7xkprr.I*\\sUkNbF|8c@`%yI}|>Y\\7vBlOEe{X/}aIda\\U\\O<3O:Oc1:6_MV<M3*.cc~R.~O>OvKr0]uNmMagI$jy;FpU@>YZ.U&QCpkMIc.0V:M9CP.M5/6nyQ&59WH>i-Ou<'
+local _s1780 = 'VM8Q-1Q6ViqTbxKNaBqy08yZ\\X4@<f}a?)jsLL1DmDuMZ2y_,W&Hq>OKNW.>`#+U(jPUV49;8RN?Z8UrH87D\\e%]NlYks\\`oaPBW)Hv\\NFyK9^bTg:}E*UT'
+local _s1781 = 'QV/E@a^]MsVqDDJrMUHa7BU:E-5pha+ll%rl5a+'
+local _s1782 = 'mbmpN-5t_];>^zAO'
+local _s1783 = 'rMp&lCbv[T{Fz?y1eQOdhFFORmr1?3cy%~zuib?JE8^qo#zr6F|mdl62u0qWzpCyD*<hhDW%pM_9DMtKFA2q;tc6:btPBBzhQ`/2<4`tCK}?2Sels0W?X7?G/wVLVYAf_Js|P0G2cJo&hcUFMHQ>rz/'
+local _s1784 = 'A?E/xzH<HUe08`Yej7vK@1J=[0=ED^:3seh.{cNvC:UmgTBYlj]a=Ma8HVWKSx83pbol&'
+local _s1785 = 'oQWB%1pCf,V/1a&88(qvvs+tLIAeJ$V.RC5cvhNt>SR<YYKou6p_\\C(t8u=GFw82+^)q4Jdg$wPV[_5HY&uFEY73`iQ7SX.I`^AmiY&=J?u+?Bl3t,`{;_cmzARUll}$5Vw7O^HGtS;MbdQJ]Xlg{_Fjk\\FMTgMv3lwntC`+u7B#@(X;)z)7fUnMf+Ax*J};6WWgQ/#p|'
+local _s1786 = 'HjhJ5}8w5fUQN_h\\>KQ].>O^%@RKC1UW#PN<8^}Z=75J5KUGMQ|7oX70bA,[Thc38Eueden:/?qBe-T`8`r@/_K^Q\\?{#S{{LY5YF:<EVr,c<TE/FCaaf:``TsfvdNT_~\\BHY2@ZX8]^COmWm^/,@zVD-Bo{2cDhL&]|x/B)%5DYTinHs$[G6^e9vC8k3]0VR]o?,eH<@*y?pQIE}.'
+local _s1787 = 'l7tLjh'
+local _s1788 = 'v;fm8XaUHo-oOszXha[+qh?_v\\x9ob8U)]?P]m`:K_S6x>Nr<1GfTW`06)Fa?y}wm|<(rU+uL2vNuqA6E7\\8{U0Lznza^Utog*63c0a@Y(B9^LET.8[y75_kzDX-Lw&R(Pc7oZ#)@JqLaXn9#HwWP6bp*[[Om<X65mwOZG[KEiBS8FU,=vl1HVB@4}DVaU-=CJdS=Oy*5Awm6D5Vy'
+local _s1789 = 'tY->aT+?p'
+local _s1790 = 'L)gNa/`:@rNFGcEO%^SmYlUNJTFjL9zfw2\\$pmL$0AKMZ#'
+local _s1791 = '&qkZw|xHc<DbdJk_UU,Z4r-POO?ZH?&Il(kvEjjb=*5Aw6Sm;UvnL|aoL^x*0_0'
+local _s1792 = '5FJ}GQ0dHlpuU6xXJCF]_;D~f=XHEdb*xAraXHE}j3GrF+W]/z}o}vNI;Vbet;@GQ-+~R2fT1w^\\5xm$RBVIRuc9VXP0davUbUS>'
+local _s1793 = 's`c/l1>WJhWHpeOF^/}A<rXfZTrC9C\\iVt+Yu<EDH>q(]+o`VmZgOVB%`7n~RMh(U\\{\\BpPK`|45Hb1ndvW;AplIFl9][U4yo{&+;1,xGXBP3v]ENDXEhI5*IN)p'
+local _s1794 = '=|lo?Hy4IE3eoacq83HHwesLq)6x3/i62x*\\B04c|Z;lI^\\MrM%rwfXj)*S?otygdWw`nC[~fnXtf-'
+local _s1795 = '5hCR3lx_^71MWbO{00`FEDE.d0HEVmSr6svSVvQtC{z8>+T.Fp9vuF%:=RQ^M<3iYO/Ny@QY[S%V'
+local _s1796 = 'a(k^6DnW4=2]BGKHD={^R_@F[8_H?U-&XfKbVqIS[97Y1^Q~5N@Ut\\A<~0h?)d=zQUQ:+\\K7EXMO\\}7[=~Cn6(_?S;xB0c}lakSUO5tUyUXh^i+q>lX162p?QTP0~qK>[@:=N^_*mK<_'
+local _s1797 = '&pvt:[`COc]tlwTb*;QGVD1D/sE[~d5)rx)R.O*ysr7m>.9?K&tKnt+\\>'
+local _s1798 = '23b6?S{SLulOQqO=PGtYAnku?}a4)cOKyG:v`_[@<[l5Z3uP-I@bkNVZ`kf8>_QoBi>*yt#i8O4Pd8B$g@m5mPi4cZDL}\\MJ<q}k`lDVsjjSDrsPTQ<PHfdJTK*n9SX-**Z+P'
+local _s1799 = 'BGxcA-G>Y]bah?@Sp[/5\\3{ylN9*wu^G2A1VF14qxzx3/ZY2H_\\65E{5J:}/9^5i`L1=/Mn}|*#>V`A]l.T0AaZW.9C*9S+7oe):cIbPL(h'
+local _s1800 = 'nf+JZb4CyZK8jLS+[>UekhLf{rCUQ@ei1'
+local _s1801 = ')ZQ;.-g0q7P#\\2*S%:xIJVF%fJF[Pe_~2#M3ZwM.>+D8iwKyt:S%.{Ul6ca`/eQZhi_CIA$MW2agJD>)VrP=RFLj6me-V3sx{.Ch\\yJl2pO.q^Lae]efq5/m:Jd1``J^knaAs&%89/cc/J,Z@qS=.R=WC6^RaL)fYWG5kE//VG]mPW{h/D`GK}td.+U-+>56{*_72fP$O[]^ZV1e5m/`-&F|/&y`Lu)Ya1D{EcSQuuC>p>TzMi[Y(X>wzcw`.i%&im\\KoM.@]rwVT2:q%g#L{0O{.F+xJmB^LI2J_Qcoi@r8eTWi$C^Nw:a;-,4@8VUo`+<E@wJAC=n-2Y`AJoB_SagJQ5^;^d-]{:B#3i\\46hJd%iR&u]vbsEOm18ZkA..MWnb7SjC^`J1e;98f,52tJFO-XxLo'
+local _s1802 = '$Sg#=[nAagUJPaQBWpXGS0dJC;ej5O|N3(wk,`T94@[bOJNKA8_X&wg\\0;t;I<P<*QP5_4PkGp2(`xl{sIFuEBa.,[AQy/Km`k.d34brZjD)OLR%DmB6k<)fx#OFqZ&KkSQrAQ@kO=;eC_]yG@Ao?Wc7RF-T,*S05=5SWs%[|V|J7:E__,:aW}Z38xI(#[IX:f`Cenm5X?0jV|`Tylpg21KZB6-e{dP6jMrx_o^|7l_|leCw3&7%IHb[o;CaW<843r<7G3`KV%fvKMkuJGTv2nD\\gBtOjEBoY<}ni_Wv-n=tK~u#?dn:E\\;@chjvSRiftre:ipV?i7D~{ad<qcZHfeSSZjxM9qBUH(\\i#jc.y(K|q]Kr$rf\\,DXLHgP{-`W>J~OD/bh%q;arlnXtR_L5qeN?qwJpqs&2b~Y)O`;[2>{/&JE5_7<)Ds*2`3@\\dEnF@.dpoOO,TZV.i1QgI/`3`A)n`fN.bGHBp~T@U|-5uPC-9dcLu9#9CX&JhgH4U\\OYAWCbuVYDi|vi[c|dkXDlBm:JoWPfv5oxdR}h\\znvm2Dq21e%Mg/MrX[]/bX<<s]5,I'
+local _s1803 = '`LEOJ-Zg5n'
+local _s1804 = '|R[dW&LTYb)%LKIMj;@a5<bW6>gB?9#HpE~khrO,b^op\\2H}=XK;n`D?HL[{ID*)]rVQn,T\\)aV0>0JKnKSsv[Qx9[X-i2XsD4E^YibQ9A6-.F>%eGw|@/}(XD9z&8?cT&Jt72xr3VAUV_M`x-(GelN+%q2mrV]DdpE#aGcOZhW=;GMSLBcD]>^R4zZ76JD]J-ZB3E.\\m;n.'
+local _s1805 = 'ohiZZ&lhO_#-Y)o=)A5My[tJl>j4R@2\\`nk2nFy%6PW4.v-Yp/`6GQvO{KC<s>d7NAG7'
+local _s1806 = '?f`qp$5U3b&+$4OUHrF\\ZBRUQ7-SakhF^>ghW6_h-0tb-Ame[2]hI62W=>\\V-%,Ra7$zl8?,$=VO,Y[zub\\U#Oi[RsNMguy'
+local _s1807 = 'Er_J?PCC8S='
+local _s1808 = '((8{t<U4uE6wu5*K|eSr[0Od{;^Cf*EI2i%QX+Z+E=B6im^i4o>Kk|0\\rinqj2R8NR{^{b*y\\3ui:3Q^4lXZ?P/g:8$_kMfD3d2Qt8_O5hkMaRm>3oK6Z;WGBbss6-7rZi9||xPFy^V_\\`]kj=)z9NKA9gVognTR-FC{qX]PX?`.-$E<#8{s=IHcKki<TEB8SN[ASE`7OZ2)xh?2m0{_TvOXmn2*<MBc5-CSuJfr)pE<Q_R}bX]HZ6zEXlNrIC_8YBi9s(}G3VNp+]_$(U#.dfx,]0b?IgLiW$q9i0m>CRtC`<W>L.^aC3,|G/Czml)~Gd6m~)A-LbS,77KO11M,-~7L<;\\Yd$qbhgG#_m%G_H`'
+local _s1809 = 'a#{I6?Y*G'
+local _s1810 = 'D8Y]vjVE8\\)9F=gZGVEr*$+^RERhViuZ&Gb?nrMFY7OXpJZ1}R_tZ)fSUIg1noI^14kQ08<&_N]C/UHBIcA*20:Q-gnvhm,rL2=Y?eI@>^i1R$.501@HF|YDF&uK/NuIO\\fPp2'
+local _s1811 = '=G<=%]D2sw}C0TW[1^o;\\p9zwP#x=[#TipldtNXllWt1&Taa4Fu%VS?Zi_BS3D8xor5P9a2(,Rl50Zt4;y6>X\\i\\Zb=P,0uksGfr:)hQFdI2,UEH8U5aPfW^2U1EC9NBiKpp?c|dR6$M]7go/?KP2IFk24I.]vA)hB3mGUNo#?W$,Gf'
+local _s1812 = 'ydqX_)H:J+]mY/@aOU'
+local _s1813 = '8V@:fvW7Li3~K9e:aNW:&_lWf1BMB{5A4w+f&ag41ea;?/*]ax:V~[W]4&\\3o3O='
+local _s1814 = 'rzsyKEZjC.}|uu%b)n(2Bwo~<k4U&6lB*pRM]OQudp0)XfN`QRdhO)f_NH`NXHW\\@>J3ZRW5aAe$P+[?Wh4o2lC(l_nqYLfaZ>1sSuTg'
+local _s1815 = '9IBGmW'
+local _s1816 = 'oAPNMW8sU/BX&X=S:*LCVBXS:1c,Zbi^^T|P*}(]_T`..=`DAw?M:t.=J+uGVC{,P~P+?,lcpWRiJ'
+local _s1817 = '@bs/?4s<14A\\Pkkakwkyi2a;T[94K9raN=S>O,3C)0(1{-kNJe<&e\\[N.c2'
+local _s1818 = 'B{?KzvffC@u/Nm?>uV,g>TH{U`zW-GU-2<GXyG?C7p%-o:\\8h&R/9S]=]e7ddGG`<&etNR9uja|=6xSy=9CRBn+yKAWsYwsaNMLEJ{q\\H^2d1riAW7Z9Q#JjY/nl.x\\hTliOYQ%oCE/%1#*2z4s|E1oiQ?e|9Zq1_O+Se3Of=SbScu,-z$2H^j(mVP}YTs_Vkl??N\\}gMKGjEhrc]L0I,MfofjG\\w_C0qM.J}:&?Dxp;a5t|}Q677;zEK?dJ/JPpm<X:c\\@X59p^+DJUD#0:T\\W#Q>`D5eHhU[-j4Fu#sVR>87:Sntwl<N\\nfx6iiTg@<^,sCM5=|2ldhXGlZ[EG9Lcj:17fROo6;YQIr^f(@AmRzt%eBRgQq]:SCe8XAHP,t\\y.Sf5yFCO#$PFWMt.Pl:6}qEBsaZm;mCOby'
+local _s1819 = 'RNpdNCf_mrVDD(?KZghqi&`M/YiLM)X[/WiG`>1N3.,3?@tq8*JMvWyYr78_;iN4ctfQdgq~?#5A:&2lhOIP=&n%e_7Kn&@qYzSZ,1ETlWR|R@_YxHWE1sSCT+XAAs1mm}e?^@$FWz]sc>fpK=5,+2*b+UI~}v?Yx8+|[uJ9^sRMUXaE]HRB|U<FS^s]l^+~Trs^G@oHHXJ+&<G5@Mor:h=}96nL,vK16X]JKnVIm+?NisVkOIfWb'
+local _s1820 = 'jd+W:`?svbe-9oFAo.<TJ~u1y?UB8iMOY:}^HrU0DwiXcGCo)f@4<,g99fJJ[cG/c?nqFl?RWqM=axyN6gv%4j]@xNou{o=/c_6bzDT~WhINognKL9+E9<6A-F49{|R5]H>Opq[9eDS?3QaUJCZf?1}f;/8qIzbwN&yyzDuVbRYxP5L:_:oD];+HcqDdKR_$84W.EKX5zTQ'
+local _s1821 = '1`hVB9v|URL>?wr4NDbS:sN2BN7Ote++m<JT%]5mYoBb|=>>gx]+Z@9bzB'
+local _s1822 = '[SH_3v</WE@]lHB-,*36dfC/0G7=9Qb?1XgMgWCtPA}+_Lgo1QtQ.XH<f(j?:F36:EMS0]Cj:p)5sN@?f?gjjgCs\\B(,KW9AIGZ7a_ap0Vw#d.r\\UE(6JyM|\\OOE|2\\N=PX@taSELlU%VM%WuMqjtWuj3`r9Ra9LV/J6DjoY2'
+local _s1823 = 'YNgIay96?mfQxX~ZgM;tx_w_1\\&rpSDCjao/.$\\9HLOd@zMW9x.3<XAmbrBG*po&6Pp4yf4iYxZfES5%AC]ZX>i.j$<#AdHaLK>BsR;m#{3j;%gLo)L.A`6(\\3k|>VBXBW6#nK7:C/v0.ZYgaXf^]KS7&L6FnN,/6k(4CU$q5`Kvtw/MKq&3,xi&NMD\\h:gefJJ-Mu[,CDtM1$Dt,A4]PY}^AJhkOe9kV3`dNx|k&CiOqS|cR(2xTbt~qz}/Z_3rD^L`_@b>DbJ}>`f;P0=Co'
+local _s1824 = '/2l\\Ls$vXll47^LI<D54mw%A-gJ0C=LbfL93$BIDN_/c>5+.GUv[wDUACYCLfY\\{{HR_<'
+local _s1825 = 'g_?Bi)Zz9,JRnLH@1GAH#c_||t-8|;ViV\\^<k1lYD_1Y4~(b75kqnDy6F?]V/lTZ*JET3c82)#M[g_g,YyY2]L0DIAm2AZkFTW7Nj`i]rd+;kbu65Nd3N]8RPWB=='
+local _s1826 = 'wnx[+6o8aNWAK5F'
+local _s1827 = '`+&L1y[$)NX'
+local _s1828 = 'mB;Kiv1I=1}%u0l*39Af}wR~to8l-Yrv]b^ZjYOPE\\Q~9OjNC9Y*fmr3@=}qhafXo|#X^2HiYE+h-5f(mHSth2JBQs`;+N-c=&@:pHZ9_c*'
+local _s1829 = '<fJg9+,1p*^33*/g6zAE~xA&tlZm]`.YEa3SbmvogQv`KyqeTL5$FS/xPrdm0)`BDJwHh|ubZfWLmsx_xsZI#djUutpJWSsV%<m$g<2mNJ^%vHSl7I?IA]|sb`-kP18ZBlUx<ZkM^.XqBzmydEiZ{YgN3*;+E%+W.N,nN|E}d<F,&#0p/EO3az;J(M@N[K//4YIGcd7|:$@Vr+D18xI/lAVNJ9R`'
+local _s1830 = '/F3=JoWE\\fI@;,t6>wmJM=p{$^?h3GJ6x@1^`6^UwWxzW5HHO/eE.G=7JrA(%,^Q@<ge(C5DZ)RG@1EmZIhSEne&fYbCHJ3>>Ih'
+local _s1831 = '1vS9.mZ[\\/<RsLGpj7h[,kB|E?GPXi'
+local _s1832 = '*fPDpLfqWxSkA0<'
+local _s1833 = 'Of^ZGm\\WHqObh^&^D1JR;KKNRIAIp9PZRf5tRPzUV::b1COZ<>x-5bgAh\\{a1)WV>?mu-oha>3`bRKmdp%%l6jI=T6SY:D$Ty3[xrKHO$7QYu<]8\\msB]XXPu9pHFB[]x33\\N4~RS-AGixxfOrL2A0ZlG5dFUzx5^kP?^ET;`j~2%`O~R%L](6+el{8]P>==2R+l94@\\&IBLhsR6`y(Z'
+local _s1834 = 'eCbW#crJ(\\EG;QUlVHj:G=>/\\=GMvE]f<zOoS#Ifuz.cs(nL)U%:rNFv[--]%|;4Zgv:R`CW7+A3Do^vdUmkPGc:t}fz_aCY1]X*X{NU2VKbNuj=JB_mw]0n*oddBv7|o-KXU;?t}nX)(uV/({dMy3G=Wb\\Z?p_eR[bojn+58OaKD*P,5#Rd#<=`aw]bByL|C3DQ`Zp61tE/>Uz;md>I@ZA;l#\\tgmvG0mPYw'
+local _s1835 = '1*ruYR?eRUJ:5O09@[q@m#*CXNH|`T3<T\\A_JEGYR9-M~>><+X7saRw.jQwE\\>5_n\\pF7^FeZXgg\\T=^%zS<Cb:;C@>'
+local _s1836 = 'LD;EsOKU}U]JwKgWRVZ]4de@Q5b^)?5`H,fh=}/5EleZ_pN:OLf#DiDP;zP?~FjL_1>M.,py|d=@kG-fw8LHnb*Y/:8b6mm]Ky2FwhQU38|K$/<M#ci^e`nN]])*wNRq90]:lZRS^SI2m|\\Qx}B:.B=n|;)[;Y<Dcu}?/UFAiWD$`$U\\I|&ZPc2|n\\kZmCdEQiYSr_AdWu^@3;.0mW4K.S&25:LD}&NYF+>\\J/<\\(OLqCWJYeY'
+local _s1837 = 's--RChE@h$nm=MR36BUfNpE;2D7&{QV4-L`dhpg6Ytw*Eg@<:9E0a`P[C1zXa;@3v*b;TaqLrxiT+2TUloEHw6@X?^1V7g[pN2Ij7xeMF'
+local _s1838 = '`uxtF$VH9yPNr'
+local _s1839 = 'IDvm.l;T^V<:z}ODc\\mz^&V;G,a%PDgXdM5UqTr_Ev}>GAfrX7v}aE{%Y5aC.&'
+local _s1840 = 'EFCv&gME&G,jU=\\S{T2E@PoIr)kuH89#A[aGWD`a/0B'
+local _s1841 = 'NkD)h:`KyXV,mf^0Y*O0v2CXH^my/]uHWIa_iMINQ'
+local _s1842 = '$_N8aO-pVG{8%Q<>F3Y6C2nf{rLJ?NK=(:XxeK@:fsi5WgA1}X@hji+m%@[JG@&WzJA~TfRI&iP<W/aK8x(Xo-0r[JfB=[D4%3R'
+local _s1843 = '1WN{8<os<Eo,_fMDn?arx.G,QUOCBG`H;J]VYroc[dJHbirf3lIbY\\;0^;8GKxi]D/XXa65@B)TMZ>ruQoqYhJ3L|[_z3WJO9?rO4(~fQ_JxZJ7qOIjP>_0ol:mY2Sm}Ph-3>@tFdDFRPjC[|nS?Q@[UTmm0$aMKTFNBEE_bVo|Ky~|RmXRpggU?JLg,k*u`,K:K'
+local _s1844 = 's8B~_ja9&AF3N4&?)\\b>_c6?[t-)%r'
+local _s1845 = 'n[[2#Td3lp}_KsBjEYh:+>d;uEgA2=%yhWV0oi5>9&p7^||=ACA\\4orUTr~j~J.ckLZH}D&};%8X;NQombu]wVfkFE/6tyEn*^g&<X)r4IFZ[fB0HD)zAN,e_ln(K<WkQaWl;#U<SU<$gL@>L88(4i75C5^A0q/DF9=LO#pZYBJ6#6ki~Z}qcz#8.^qaMS/pdbg8c+sAd8?.MR,f_ee:)^6/cv1z>YH92a?$B_v/k#|j.++%`6l8Y#e\\k^pp{lj5nbBp]67hHN511W|&,Z*95PRW1\\axZNxr0HS_za7YhFY6|NS3O]8\\55X#N^;8`Y~%X0pr}4[hsANi,fYSBgRbs%m@@%NLa)kvfbZ;7e/}?XoSx%sJRt?sDe}_$$bZi-'
+local _s1846 = 'ahy[V(tTmXZLfG<2dlF_d<L{o:75;R`&->.H{'
+local _s1847 = '/$X7OK`,1LjZH0mQ7g~2Wn5J}D5G\\PRRLI5S/}RCG5[smQ]R`*IcXRv\\#M6=;<IEBW`jb3J[T/}2\\YVyvd6J>8^7#{>SPgbfRaHKxIpgmtEE6J1ZSP2{]_K6`dET'
+local _s1848 = '{EE/_:GzD{[h&tYb`3^dw\\]v-RNo<o@FVzF*Q]UN#2^Gwb<DtHc#:0Wt}+b^xh'
+local _s1849 = 'rDP{Ga0eQcO52XWKI+97==Q=KO3{W;\\YxPh$p[dmKPn,?BmBJJ-T:EL{-DN,AIm{[uo*IXm//h_eQrS;06ct[@u+YRGG_Fx~)HBJMMC$,F<tR^v?rTkfL=Qi)P0BCGOqGvLF4963GiPq`Al-U/A%dR66-fG2[k-Qi_s<YD\\)o?R6D6N1q~t$r<g/#A|}PCNjX#X4SD]>:p5g;?s~EQ<AmPRz3/5>y_lO;&U2FI|ch\\[w0Kb'
+local _s1850 = 'V#UQD\\IewrW}z<UIF@Bj_.SjH3u1ds?*'
+local _s1851 = 'gR_zw0wX_ut@@X<|IDLJH$TQ5\\:`V{Zb1m~-m3ZqNG~`\\I}`mHH.QCYcN-r^X>Dj#y}X%*DU^QKVr@R:eNTPn3K_)vkz1Gg<(q7q5Ilmou@mI[`eMm{L0|o=YKF0iPA6\\Tupzhj3t:W7u8Q[AE%pHVfe+p&a@L$wl~ZIB`7D-AdhE^FL;%r[LSfQ>V7/oCfG\\CBJ[Lk^HS50R4DuUYq2MvSJ6&5J[elSGCxqUF/.HZwj1j-%GQyEMs2r^e2#MY/v(nSj\\1,f'
+local _s1852 = 'MTj|{l/:zW]],a|4g$i2v\\X~'
+local _s1853 = 'u$hC;KfAK?l>\\wBHX[B'
+local _s1854 = 'DU{<tgm1&H+bivI2BereJ8Q]weCT?4lkVF8d0N]]`o@PGmt(q}GFVWgL[HabTes,?c5L|t2Q]sUo8#[1xDb<78Y9rwe5/[buB#m;@-Jbr$eJQWARY'
+local _s1855 = '\\IN=]j.q.StxW]A&<8OVytdw/zUBAgI{\\BUL[hZwEoW=_/.*sA(MBR\\w)TNOXj=M_ZI@`YkN7kvs+;SDag%`?KV3x8AR#X]/MUI4({L]E>Cva?tQzl~.+rUbZ]Y7U?GQKGN<Vu1f@cB>DJbyz@}dD%@pI;gFY/WlJA(DYb[{&[Uii3ph_fP3'
+local _s1856 = '}_(14D[,vdT|ZCJgQZZ+B)'
+local _s1857 = '(/W0-]ANi9U+gMZO.Ama/<yw->YTQ=cKB/b`keyo_KKCx3=0b98FwAD^|phCTItVn=[C9R74hCM&SbGkYKe||#\\7CKy`o/I-j:~%D2[W3e3L^h6F[Dvj~ghK*tbL|c:^#4Thnfr/jZznhh9QqZBKp'
+local _s1858 = '\\yf2fbOu2i=%&v{wV(qS0bT_3NTG-kR~--[w}'
+local _s1859 = 'v(,eU=<F/3%H2~+<+U1Pf9J|+q.JUiM764]_NT=6)+qmLq#5D@&[3EiqG^&JH^&)_&(uwg/Pa6t1`ogSU]f=EA0cD}^r_='
+local _s1860 = 'jI;?s^mNRXmTF[_ODya_:IJ[-kJ(QJkD%FQ4$d2Hr8L?7/SISULS+F)?jI@KPf'
+local _s1861 = '3<K=slVy9WJ_gaLY8$T^+N6(Q//DmeQp{}cV5+ns\\L/k'
+local _s1862 = 'J;j=%3R7t5H9Y~q/FT&9TZUHlv=^j=[$*cXLYl:1:(=b`+rns`]&jZ~<Bh&cZfvlB+P:\\)A-c_P1HsS*-7@Te)P6HF\\&fzWp=M]Up'
+local _s1863 = 'qQKf|:aCmJ^H.iW%k+RKq:LO[u<^}~\\WlZRZX5sKH9qJ98uL_$YA0aBAZZ]M%-s<TrqFYfZIi5W~D.%l*#?aN'
+local _s1864 = 'waFcB9cG]C9,?Flw-kJ$DQ(*$#W~%=L]0aK+Q$xnwc,dVC&c0E5.YJ:BKYI~sN4I^e(w:=6JJHA.[$O:1V*G/JW}_vfrB5SkcWVvC~8C@=M%FB:em@7D_L-E_:8+n]{BeoI1USm=[ER+$7W.#Xl/W]A#q\\Qqw_`amWj,Wf:B1K9<`S>)2OqrGlS^JGv?T=s9QY3vO?aVI`\\uc&tGkKE=UbdH%}$Y^R050xWS^\\~2~3LEP#)}TN&%hPa8Y;Gz\\P]}|4{i6Y`;vyX{h?sv.@4rTN.Q@rVe2n^)i)U;|`Ij.86}'
+local _s1865 = 'L7M@U$'
+local _s1866 = 'w*a8SW-GhSFjXM^'
+local _s1867 = 'Khnk_SX/^J.KZ/?8ayo%^]lp:\\3VEc7M&j3YE#1bRGYEL7Bw6.?,+&;&lz,(e-tEo7IEe[N<ZyR{0}[n07'
+local _s1868 = 'rs%$04wmy;%a8TL>j@HN4Iz0;Bo(WG]NEE#JW3/LiI8YW5A*<>V:.=uQJBI/@1.8q>Am}S&wp>kr5LgOAe::bnlMVJswquQVgxon?0'
+local _s1869 = 'j0j+~\\OEyPhJ$aHhaGmP[#s\\wFW\\`\\TBO0\\v5gX5lFAPV#]0$iapPc8S-nX+[E;APW,UZPHE91\\Jw{JcU+X}|QtfaRfyvf/$[[i9FLy*<PD~D-x6En~s\\a6L3#uj0Ay2NU7}$[`9GI80B`_S@[|WJyd~V<Rw8;z6O_WD<_5feGDGA:ZLaD?g{_Gqk\\DyqCZ:U?iMfjUD4O:xuy||KOp'
+local _s1870 = 'd@eV*0dp<<tyn4V0?}J[,c&8;j3jy,3|IsmL[1eFEM$Aw\\6Krlq\\%%pK?.e*@41Fb`BPyzjv2C<Y4$Q#mS8\\'
+local _s1871 = 'GQ-A'
+local _s1872 = 'qaVD47WI5C#M_gg1~N0L+GELaId4C]W\\\\(-Ok?OHK'
+local _s1873 = ']QU'
+local _s1874 = '/Q(9C62=Xc9'
+local _s1875 = '$_P9=XxuUr$d?U:=(W]D[+A#MTV#$_<j`w1c50gt=x-9WycE](\\vUX[bsh1VwLwWq``8A6N]vAkh2wpm*+}tGtJ@Fy{os&6M|$rmCW5.+Ew@Vs7tma^7VgEDHip/Qj0TEawp?>cc`Vc<oFFCQopInhDU5Bu*AN`q][z?7O5Ju|8WGRjBjIkwPs+C'
+local _s1876 = '7V_V^/H}&|Lq(hgHQ:zjQ5'
+local _s1877 = 'fvj1:l)Z7XIGMTK1uaqX1RiX9II>hYIM(LxiVjoY`pcV>EC:2\\$XiQ$}/Y=9Ecd:SDx)|k.0R.6qIEH/3bK+nJkF3S=IOV23sG~K(:ztUZ#eU^J`T7QHoooktN*i4JrSE6bCmd?vR+|^KJB9=R,5`?G@1OcG\\I*eDwGJS3M:c^Iy[QuJ4H9](F:$~d(-GGbUZdu2l`o/UO2[`agvij`ud([Y-@d]%_xfA@an^LnbQ3ROjw\\I2HXv$a-C&Py~*CBsYNo<nF^,[_45EY\\-&w~0PCHBpAIyH%M6]e|1eWV'
+local _s1878 = 'QYKVqIBS-Q,(o?:A}:DIwqo0'
+local _s1879 = '7w#6^dW7*2*Fl$0}se>::dBLA$0fWmlb9G]<5PV{8`'
+local _s1880 = 'JCmx#H](I79ftVCUY7tV1>^8]L.cleSWNFYOWYX^1c@*iq<v?\\[7[;0f/p@$3b\\]GY(hXn(7o5L]pe?xkk3~hREAS_BOaQT1/~R0nFS7`z3J.:BIl>y}mzpqEWYtP6BhW;HD]?MBgj$vCF'
+local _s1881 = 'iUeh{tM,Cq5CF]#)Fym}+;AqSrd0P@Jr{FEDyEiciPeBT=3P@>@Pv[VQnDDAw:KnYsRKZmo\\;Y#M9\\`TOnFk08$*r/Fk0T(2z+O3Z-I-cVTY+i[^,gv{&UJF(Q2V1gbi3b1PjNLIz=*&?XT5KVNW>,QO(BSfh`_v^l4^?<M.Zj0SKhz_hsX&;|N%e602{'
+local _s1882 = '&oQdclZIKT2H^~$GAAH@u{:.Q/if%:9tTvQ*b'
+local _s1883 = 'UbTAA?BApbAg}/_FU#9#Uz4hA,ad*uYMNOwF'
+local _s1884 = 'Y].a53vs.R0aEbtVP2BGLQ/?3H<TE0x.x_]LU`DD6q51|My;4T]tNis$-O'
+local _s1885 = 'G.O=`:IdF}6pII</As_AT`yP`)wGEl>QYF*O~I@)h]MBI}LpH@Dz`*q94.A-+F&c7k^yW\\/fDp7\\QGd@0.le2{I/?(x-Ngd)3YVq^Zx6\\R:XD6UEb;Sd;r+68$7\\cUEE^`&F[1++AqI,?tjZ(RX`'
+local _s1886 = '9EaX~^O3ak(_3pn[SVaKxkFa{j<@3n;4[f[YE2M.9mYT7{.WCPX5g;'
+local _s1887 = '<a<4AMbo+`(gSmHU$Z8UeJ'
+local _s1888 = '3_QNZs`#6]ylJNlY(u]b0/Z3YIGRGXZwzccpDK^9*ZFUFZLZ6?S$tKJa.rAk'
+local _s1889 = '2km-b=RJ\\Yht6OM2a~(F8Aot%4H5'
+local _s1890 = 'e_vAFbR:=y3gE:QWZ[)+_m)R>|~5B,9Oy&(WU[Orj+[VHA/9n)Q)TR+j$'
+local _s1891 = 'p?nLTzT_k:\\1+C{Em1'
+local _s1892 = 'FbjqO)zD~1EgEQuAu1.Y\\9YLc3E(ui`U_<.U;eFZ_~04ySs\\4Oj]a<=%&}l|-cz6lkIU;*fK/)aMlP49y=n[C@nn<ZENK/,Z([c[i[*\\Bi0Z_&t#R*Vayu_=;(V#~_m+xN%W%78>/4`?:2A'
+local _s1893 = 'UIuBVY)q{zGgC#$nIVe?MhX1:AV\\K=4~]uk+UKZhY.R@%UhEMVR;t)'
+local _s1894 = ';4>K80EOCwD-Y@|.Y%e9werbU_p*y`8O%]I^?gnQ9QiM*Mve^Ch@<squAsG@V:9Z6LG5:6zI^j>cUv#iX=FEB9,3L(5+5wcx+OD_b]E_E_GTO.cd{5:)ZwDzQ4~(?XH#vIX'
+local _s1895 = 'Ovw@FnajhZw>>FAZ3;@viLJ}w,J<C&qpraXP:FOwDz<_Dq[^CT)M'
+local _s1896 = '+;C`hFbUQHgfaRbA_w;xI-*If(1yI}-l;8JEHZzJEby5atW[&ej%(SPBAP|lrJY:y^U?i|K%jRrhqv1zzHxDBRGPN(Z_iXgMbNB{,[w,ma2$Vq?jbA?@o\\mmsK`W__H=qQ=}jG7c#BzqIJvE`D`4o@e//SHGJMpjp?7g^[]1ZF)0xr]Vt9yE?~5O-Pcwdoc&IA'
+local _s1897 = 'M*w=0^6b+ILb\\@SEzlISnXuko1rKiN#?q_^dj<eKadS~1G?$3yVc2XcXGdsTj0ENYy?Qx2=o.46|'
+local _s1898 = 'IsBv^|H^qht_Ht-Tw0Ds>i*S=rdAjV:cs9m7\\ZZ7.nC}7},odKi]g3h\\9ozRtA;R)U~`}whB=[wUh&^bGC7L2bO*{.R*Cj>dGi=Jcu5y8\\K]eteH'
+local _s1899 = 'To|[/OHS}yjEm*bndyw37.M1?hNa@NXc+^1EZU1c^BDKR`OgocHP4%(t]W)=l[K<Mg1W8s]m|Y_6bVrw{a)xui&-4M+,2G[Q6tu9'
+local _s1900 = '<OGNL:/J2WnS8:lFnfLiX3+WgT~?7_09#\\)4=7kWT%JFP^`.6=VoQwVtTsUDz2eEW|DLn_jPY;B@=>N7]haCGJ8Hr3Rh2Yi>:0>B+l,DMQAQ'
+local _s1901 = 'lz+a9bILmc-Rf&aC&I>(B8h0W\\^nR\\R/];&xbQ6xVcBQ;k-<mUT3$Nq#+rGYWP|6#+tc^Dwf[zfq`j3PcP+-F]3;m.84aE(?2FkN~@7TO.\\;HZ%]Mz4^wDxi&rNL-T.(tt-9d\\QQ\\2p9yMzK;)WR`rw7j2>fKM0#s/Mgb#r0VA1|Ryp`d|,@bnX],K3cB`>G\\1A=QAJ$LE\\C=M>Qg^uAKA(1f$rLK(P9Ta,}'
+local _s1902 = 'h;3lGZGK8jH0iN<d6yTjk1EC%AL>e#bAFWSua0(T~-|F0mhLDXw)8kj-Ha=c4fLbI;N`:rJnC-KT/s^w}XO$M5:jC9?4Dv#gr>dmALl)^.?~'
+local _s1903 = 'Y.Db^|XLUX#*\\}m(>A1UsUOxw.NkRN'
+local _s1904 = '*m1.NIKQ;5]'
+local _s1905 = 'S-*lN}vtY`Eg@x_+SMATPHO&/HBl$B`Ks`^L@nGK<X_B?mbt<_ka;|XqTO:@s%pN;=AUB@HW7dL2nuCzsTf#dNmnq=VYFgo3y<B3>;p5E`Y=Khs5Fn$j(Ec#_h(t70HfN[WE(SS<`4$1T1H&LIKG~SBu]7]$ELGVU\\;vH&/nrv1ZVw'
+local _s1906 = '4P&0M?R{uFdL8TK%G}R`8_AIqG]emd}~IOtaT|b0Y%%E&X&[hm.gE~e'
+local _s1907 = '{%\\iVe+NV|rP;3q]rW&~3]$?K?rr`#h^:*J\\{oZ3c#F>4|Ahq;d=rZ=MIyrE+@6BXC?T&IXPhU6j|;C?C%S*OkHRdG9{-G:\\=%/KAstt)3RO_-*Ys'
+local _s1908 = 'p:S3_k=X?wU1z;s:Dxk?D-JvX/;'
+local _s1909 = '21)`4sQ?#qT^b[fX$rwrjhR>T+h98x>pzFazmo(.]p$@C(=F@\\lS,_J-\\bcnBv`NKNKzzu_KpF`CX;OeW1G&hq^?F-#K'
+local _s1910 = 'vA$_nBTIcXO|@K]-4/-n#2}LjU/~G7iTdT@.U5LO/SY?%h?`Yb6*uBMP{h`]t+]u[ul_2_y3S'
+local _s1911 = '5IH)hC\\qYE)\\rki?4gcK>}}sI?xXN?o=M|OWG~U\\)8kRjI*ZKV[^&ua?(x$u{5g6QDWR3~oX+OjU&44Hs\\QUsc$@z56LT<U~DDg'
+local _s1912 = '_td=tu]O=9*:HjZmq&6:ibCQryZ_QZCLqL/tvX&mjZ8Ha\\WrbC-e'
+local _s1913 = '[{#aKy8PxG^%iH'
+local _s1914 = 'G/(C.<H9j(3$W{X#v~_p,(\\JSHYKns6X@*tJYW7MWGIAf<)_W/4N^XqN4DVuAfgwV-Ka:eTnVu8V=b0@QaGhgIr)n=j96V2~'
+local _s1915 = 'i0$8XyZKi-0]Tfs&OL[R>Ws[9g{]m]0zI-\\RrZfRJArsg(lK9*5RNV4yfjlAQ*BX9.eucg\\?Y-Iy<rAOMWnQ}=PKK],w/~21N=e@UBMvEF'
+local _s1916 = '\\VP*lL[[gtiL;hoV\\z$ZgyLLXcJ`GBM0k$P@Qr'
+local _s1917 = 'V_H5ni'
+local _s1918 = 'az\\Z2}6ias-L}&:;]n1q>\\M=pR3S<SY`PumxX8/82GXKyF'
+local _s1919 = '?>}qRsi^Txi*@qQ}y[@+cA>5XuMAz;?m4*Qsm\\C@2UxO)$0n:*7,)C>daRYWY9Fg6drbn,zt@_65FFhFZa<[nu.37A$U8tn`XcmfBr^#HQ:Q?1=4DoVFbF9/C;Kk'
+local _s1920 = '7WP.:eVh9PeS31L(4]aW#R(b<x0KbqZAG%D=9zGi<5I)C7=MnnT8Mk#aiaWo.$){]gL]0O-~hD_*H3>\\(#e$)y9kTyczzmI_Xq}tdFbj]jzI;MsK=[W8.h\\Erj`b*>u^lM50A\\F{[\\tS@21q/hb3JE?Ir>4*z]a$[pkQVb\\_r5'
+local _s1921 = 'GqdKEP8Ze&YFV9BFU4Wiq'
+local _s1922 = '*GZwkW.D.EOC#go0-BpF`M?Wf._U0yw*F~>hYUuEU'
+local _s1923 = 's~r/prW}D]kVZb9DY*R3T[;=JgBf8h>ktyy_.PVKN0v<PS.5BN5Et0f/ywySJWkg$SlJ:jATQ$J8x`rX7ujgt7U&Fv[]L'
+local _s1924 = 'Vf+ut+1#K~zmr.?`y9fQi[Mz}jROJ_}:OQ^HVkVjSTVjuK9cSTpZ<fm17]c^zui^4\\I_pK[i5w9Dv+9_'
+local _s1925 = 'F}v$kHn[(9+$U_@NFEDI96$HYZB*bHDnW0DL#&BKyg\\_bgiEJ'
+local _s1926 = 'rN[MSu\\-Nbe$&V<Z0{@5$gXeGD\\@@8byGfCpv<zjE5?o*]*|Z\\i15QT<2We?:\\8EJ2'
+local _s1927 = 'eKSLN`aeW9[8,f9|P6)CB1<btOT,4#Ga)VB<\\(sY.gI+vLOZO@[+a^NxCSK$VSAU=nHpC\\z19i1JV?RU[wYweBY@5M`-3FOrz72=OVG50AxHB]](2Z{_9xS<[,bgdHrRYGdkpaHa~zHOIL\\WONc)bFKMgNp`.H)f8O5oom>n\\8dYOY<}:gq<OzY^GCp[.FVGeAFym1UATl&}\\C*nH.~2pn}Z5@RAFpVLgReWv08bEWXy0+RU8M8I\\F/IJYJsRlnJM)r47fkg<`h@WZY}%g%)1YlF/*R^H?g=;aCi3Kz2s\\Nw)]DdK,/82VE:@Rz=I^S@tOj,By=^sKvKUd}4#3wflB6(lbwNfm`|?L4J>H{dl#6~&Y)8.27JOdc^AQfhR'
+local _s1928 = 'x+BdKzXf~X8)1Oj+I'
+local _s1929 = 'H3?JnPqS%<BX`UKMiC}B)cqE$@7xvuZEQ1m@#;aG39>JL8wM:wDNuY@/9`gNZ2M#?:@G&:*Dr=z}i:F\\`&$.OFl=*lHF,Bp6NWLe`E3\\|QZRL-}U/p:a^\\sMA|Qa*42dcgNKZZ6EL'
+local _s1930 = '\\p^fQOb\\bCpN'
+local _s1931 = '/=3K>c_@'
+local _s1932 = '~2u8Sg~MoS9e:j^F5|keK9{3{L~9^rdB46\\Ehm%ZFuh&+nn{tq2@ATr]^Ph6WA8PL6wGNB~K@ZA~4^?WWg^RTX7#y[2GVGnb^`j21TtnA9=t|>-s?D'
+local _s1933 = '5_]n<E;I^Bv]GyR,K5LB4B1o\\5z[Oa62,Xdjn'
+local _s1934 = '|#e'
+local _s1935 = '3]{$l>V_Qm)~tmoYh:suX60m6FOtH]4Zo[(HP~4}\\N6=k9x@kVKV'
+local _s1936 = '#{&N&n8(L'
+local _s1937 = 'J4T;*-,?(3]v)d?~27*128l~'
+local _s1938 = ',ki5pkx*<*]7kAVoq^Gl7>ZA@edITMI{ie_ZBA]]A8evq8:u-.k#<cR&ozjXh8HCbL$GKC[3$6srM;8DIAGDXzm*2EW,09{7)MbciBOZuX.*&2b`b0|I[p[eN?A:u~D,ylaPw7l#*o,:G{4G/0n9&FV4/f<Ayk6hkEnFcmVo}bKL%^XM/M{`|w|*mu^ad|{j>+8t?u,Xe68u>A)(U>(fyn(w}x`5'
+local _s1939 = 'Dx;5nG`8~dz;n:Nnu^i'
+local _s1940 = '.Fkj](MU_u|UR'
+local _s1941 = 'WA_B/J?}}9zL*tV1}Q`awkQRx]64ZN4${v/If\\Br,c]QvokHv:^ciAM[;sRQ#QGfc*G/X5Y3oe&-QcUvP7;d^Wwp|~o#2O%Pd$|XhmNAHh('
+local _s1942 = 'C>&ScDqsBr&.v;v5_RpV.2LXV$W9-r3/@`6gMI5@J(r[\\`M`6*<1-0DcasW{9ZVf((f-3VVxu].>R98;9zU)B;DLjV];[h]_nL]M4_&S3CJevsNp[3n{spONB_f)H]N#&L<?WK,YWS(}o%T}+,W:V3[bR$j2mKeT@7]5^F7JI3pK=U8]xu8gB|_pFV@bwI^3AeW<)MFJc&Kv>L_I=@oPQrp7g>IuKo-E?Ak\\@u*k/S]T3EkcZkCS{+qv4]}wi\\*_)+pX9rq{N[Fty(?isQ2[aGy|tIR?5@)~VN:%<aaKSuq}LTKaBD?EQhVKW8^LPZbiJYFqP-s~p]+<r&aYZA%z4z8RiO8S{Z/@bNc?>U+n2D38<+{cR${>G^Lnob-I$&X#n46X^v%wkBWkPx_;0Qmh[(z\\\\Ltp,K+AZBTwI{h0K#Z:aQwNGi<X|_K@oE]G4~2b}'
+local _s1943 = ';8Y_`Z2Ds8qum2]f9^q=dT)wn:s6<`vIag(Yxr)elxWpzAHo3E$^xRZF?6jQ/u'
+local _s1944 = '({7T>9b@a66ME?4eW:5KHVR69z585OpRQ3ZjUZ&:Ntd0NFvQwz$]rqR,\\Hf?@P^~U}W'
+local _s1945 = '&O]Hw;*@0'
+local _s1946 = 'p#IjWOiX93o7%/7-3./HJrKa9Zr=+L/n3C9p8^S{=H[qLY%RH`O]_J-gvLhJiz?p}#?$`49YB_s`$g{0C5%-oaqA*o(B^l3[c:z4^6=0mA1@$Q-I>_pd-]:feJ?Ez+P58VnJcE(a8U$9&Zus6<1jHFndWS@$cc|gDa#~Vil74A[[H'
+local _s1947 = '8H_WX$_UL`k7Gq,m/th;O7_)YW%sMy%6#|rN[+7L+<9D?s+k`Jo)sI[.}83}.[JDqLA.fu`C3A2HaNkf`-V^07yP<RrFXD<qvv?Q:S)v}%mSK'
+local _s1948 = 'k)U$ZPOG~)83ZDD2xg1}q46>r]8^p28cpXxv-S^$3MqL\\d*`v-qDswb{@EV+R2@n%no2IA&z%pJ0)t:o#uCi-=23zT@%YMuJ'
+local _s1949 = 'bC4G4GygTAM<sVxe\\:=N7mw_@Wb>@Ssj(KB`AQF}mX>l<'
+local _s1950 = 'g<VL:KB`h98&k`ApC,b=W_D^J5Ee_<^1MQWCGKJ<`GGP;D?}Y4B9,U(<w<EA\\=HeCSkedZ/TzUE`X&n=_>>L=d,_<.@`XCQ\\O%Y1>Sb@iU0mtP~Xi]Lr}fpD;QmrmW-1]>S(GFBH4DF/~X|e73:Qt/,:y)hm-1&%7W6g`YR@PY4ND.$VFq?Lkm9'
+local _s1951 = ')jzIcLWs^JxSQ*.W8KZ(kKdzD}NKU_(OkJ4~27P0mqB^k9b]q*j@nu1Z*|[e]t-\\S`*$SffT(BSbK];8'
+local _s1952 = '2bM=;S`>fC{1Lu-+zFy<\\Lt:eCN,:h~cO'
+local _s1953 = 'kQWF/&g>]A]T2oVNmgHnLeFkA{C02o7k*^R{MW>*G4\\aP^CV*u\\W;biH9<1D7NE_1Enr:cQ59Ll8%n,>E^>NeY~T*6Dx_X&v^[:)mE+bDeZcBhGw?{InLs^Zc.\\)v].][/w6V9)s/gE3>qa4Q.ZOwO6P3ter{bNKC;ExnTRr{Q?i+EXr]d\\d;~YO<M6jIRT0jDCx$SUb?[,yp{OWfACuHeH]X,%1X;C6aPEJbZyISjUNC5dYn?$a`[/|cQgHR8p~iY'
+local _s1954 = '9oLx)TcJ/c6LNA.gs]d*(.?m`zca=64?Z..nm=fB?>Ta$G1)Iqs-y5]z#ye^S*eMo/?X_jBDSR$7k@TKWg,M|TfuB4|QTmj=b:\\TN;dV3o[\\Aj\\c1zgK=G<.9g[`9iZZTxt=m:LT?4a5{#+1f`~TCdCgCWXhD#fh4so^S;`{j_j&-X]/8In)RwoN(rI^xGeg-_V;uKC>=f6Og4it?BbR9v6:nvycPnG[{M_<1>/PQD+c{:sOy1d.:6hJdo/QToi(Xgh`eDg$`g$;9MgH6u1_VC'
+local _s1955 = 'tS+a\\B2<VcT$6#%vSOWIG7%=r-6O3]pLXHg[oFCX)@SbaXC[Nov\\Z[7=@lR15<eRK}ikSEc<=x1ST,kJHm*:.Fik5j^9Az=}rW~`rD@\\(xb/1k6HxN1,`{dAxOa86}.rm47@#d`OD7cFS>R.ySN1[T`[P*k_1[`_@>-W1;*hIDGX)viO%m}P<c5}>7:Uu&sFV}k-%Zhl:UxM,ps)vH`Gg}p;r5HWVvSP%Sb$L`Y_cH`R)#H(Chy#;WywHi=D^p:u=i~a:f?3W[]^OQxV_D8\\Y[)L[&]}vPQ*3J?mAV{WgMXvfjW`cE)M97o#4JTSso/`Vh5]S$9YYT@Z/E_MfkDBZ>cj/?Y@hL5Fh>Ph,h2Q-GyA%UjXQ52{1x.5Ya<Ab5QTEndL]Nf?\\mt8o7`?&8Pe\\9\\YBXmi3qG?g9^-2dlD|.^$zrBM3};4Y9pBDmf0^GQ:#CMoklBGoTkfh8/bXY<K*R$3/'
+local _s1956 = '+bDa1D2II0EMgjL2f%:c`>2{=;LOk]2JOffDE2~qa)4^%s*JXP\\Zbn'
+local _s1957 = 'l)C~/7h1L.ievm?h\\CW+JvCu?ZM_zK#8O.u-vvb,Gr{5Z`kt-=e:m:]&0HXeN)Azb0:Y9#akdcZcHzb,c6G+0BOmXXr>oJ)ZK6uV:Z%/4ULB//8U,Q[N}Rky)K/>o~mPN32tq_+k|/RomLWDARMM)+v+HwlqgpE<1^^s+@Ei%}YA@'
+local _s1958 = '|\\]HFm%5qQP=TD<]0d<'
+local _s1959 = '|B[Bug,yz5b*I`XevT%)R.ks^~|C1_~L%Z}N9Eiv]}`]{jTV'
+local _s1960 = '~Uk;5QH%,b3vU8v(~<z?.c1h6@|1fK|i.DKt64y22?gF6F4.u/xWgB;U;,UlpKCzX,B$u5=s;%k6:F9iny^g*.CH<I;R;Y%s6L2=9A#G[\\ud[?7DGZ\\W7^Zn]wc8_?59l=oe06Fl2Plg8,;Pq]6?C$|v5wF#^qTB]<`#E1RQ/CA^g+PwCX0EX;iYoLMeXBCUFD$4{j@\\K_}H\\HR:&N6kVRlP_EA?7T6zsN5%Ca,%2Tbl&F/j4bu0XYB9sh-o&/^CbZR0t:B7X0~SYw(9pNZ*EBQo{p>[i^\\73UUi//vd8v`AZkU=LYzdv`%U1*+R`(i;|k7?N5Y8eR?_@vl(lGgd-)/re^xjerm2mf1V3HD|H]tCPa{U4aln_/#lZ'
+local _s1961 = 'F?wysgNP5fBO\\CiIN;r:stM/p9SBic\\%${ECG;F@K>IO3KC'
+local _s1962 = 'JBBS<$'
+local _s1963 = 'z2uNo?Al~~/Ng/aaWD3$78=H>oGiZ(o^+i=B}c:Er:H,bZ5`(Emxxa.CMWVOoo(QI0YR&Ls8~;S2PXAF`eDIHt5%av<bJ4YyER3JWJ;-XejCd64_K`\\3b~QxsJ-q9KQcE)2D]gYN0Hg[w{_mi0+E))bDDW#`ARU.E-n'
+local _s1964 = '3JGzb0L`(QO+a44sRB]7^QQWpH{JT:BOOgZPCPe81$j@Bm}jwHL\\>qOP^889<q^S>ft>H`-a|rR=Ca9Z,.YdT[M>h<>ES&KVBWMZq|Ds$rZ~[mPCp#:+gvdnOcx$id\\{U4@OJ<3xg<EV:x^3k+aC.)9Q&3OGy\\e'
+local _s1965 = ']uYIP2E.3VvXNUYcp|;5sa2SUyWXAE]^>S&Ja153j'
+local _s1966 = 'mg#u:JN=5IGRBGVoSqK@r|oUcZU>hzd5&s8T^d78@+%P3ioHWTX]bn$q8d2O5,tg9hKirOk-#}D}hsdAkx[[@#rFT^2zSYwALKw?mm:Ha8qQxeGS=FNs;iJxFwgUgqs|Vg`*,fw5BAF$`3T{Vx'
+local _s1967 = '5=\\TO}te/MhK2C0+~WIuNO|ec4(>e]@;Z]%x%ru)?7};WC|^8W@Hc9[?Lc*u@RU$[`JcbN9=b`B8?L?*/%MM3a-XZZ{t_\\'
+local _s1968 = 'xZ\\cS/31QlXWf]-gOF3+I?8P,X8qLVI5;]oTEI,1RM?f2XDgS_'
+local _s1969 = 'j+m~'
+local _s1970 = '>2**H<S0MZfqX(G/L]^XsP%3Uma*yr<iF$cb'
+local _s1971 = 'WDh>t>0R::U4F,.`SMrh>)xRL;`_viOC'
+local _s1972 = 'kbW]G(['
+local _s1973 = 'Q)tNr%Y9UG`Mn7m-nuiGRJq?H9XArJ~8G+LLRHvN5vduiblNcNUEEToIPof$gUtnZTOo`E:JeFbZ_?.[6{ipATHJLY`Ms4-;n:6PBL#,z@tV#>Sn\\bNUCfq:F|LI.(E0\\Q[\\$g9gpGzIfkFrkwqThTCJe'
+local _s1974 = '?YL`WGR`D74h2_+;:SU|<=*J$%<S,NzTQqRw\\;u,Io\\0]+hYS[]TGuN6F|PB`lXn:kyxTI1_LYoAM|\\hg7^ZfY-Fv;zOA>M?e:(yKXO?]0$*OLvCeGAF/4BF6h,6LkX<j9^/'
+local _s1975 = 'p`46vUcJYX4^`H\\EZ0dxJSqfj1~_%Q*<6SHz38Aum|eka*=IW_r6Gfdb10myz}FMR;dHGORYJwGct<o~X,{LqHvMc}]t[l.VbjIdVyCq4P{9Zp]iBX7A.nd^tLSMH{3cQXO/7u;]l:POMM$<2obBK<vofsfa3$/BNHHD]ja?b+);44IR[Y;.(=;gsFY.GTHay%JNbx73Kvg|OVmU`}-b;ukiPk1:XXg=@2jnWQ,3CU8HaLugsgstC8e{z7lPTA{4T+H+BY&^z&lG`'
+local _s1976 = 'H):h_F40]8b<\\3oGt1POT6}m]Cp=E]XLRASOP$H.}GNdU%;ekHN*aLMc#<;KM&>v#=u@`5Ez`)6vCq-hr=b;gqJb}fjB'
+local _s1977 = 'l?Siq`.9P*TW40Vlb1FWVu[C$u3R*oY0~l,Cf'
+local _s1978 = 'y]0-(MqyV?EFloJC[1Zi>V.3:;m\\5N]$GfHfVQ&]G}Ss_|d3|HJ}jPV8w]T|AfO3><Ruw#$dYR}X01aoRIiRlr]lHLay5|{2,`N625SNgeN]=LHG-:=(e~pmZ6'
+local _s1979 = '8|]u(D\\we$C~HcLy<[z6BYRkJs\\Xxc5KxG%-_,e@y6P25BuVt0cl.p34zO\\|^hS*OqCH)mB{&Y-{v=b&8n\\qiQ?&5^VTySP;.8K0li?<8,_D}y0`{,#;gyTr10SLTQ]AH~XNx2C{zsh4>WT[aaT[{EX`$1dN7EG;s~_iZ}Ov3m6gu7}_3XA]h;]$rYG?>zn%LgRe}Y2;De{Wyv:d*l;z=DI^TBFsX[*@3EER>R2.^rE;VGu'
+local _s1980 = 'M(gp&2B?_iJkf::1ilYKIq4ln7Y~uqadZ?eMavLPOw[cBJDRO]1l0^4DGK?}}x{B%k39KY[rhTxb~/-A1-pqqr9K[E9f^PoQ9a4LXK7'
+local _s1981 = 'xHT?@W<c$oDKS[N+*JvogqC7w<i4M[Xr?|Vs~__WVo:aJKD(\\Kzf)jv#Q^$vslr#S;,y<w`'
+local _s1982 = ';W2=@3vj]IIG$.6q,PUXqXDKjGZ_4N\\K-M^)=YJJ](T>S`bWHb)&Q{SoDrXMQ5-)P7D_*iVnyg8Pv*G'
+local _s1983 = 'pTjc$x9&kkdQm3>ep(ahr0ICHJ`B#(fC2zLFa$]+z2s2|}7Oi7ZC{:;MVEEJ+7ck21)s,`2EFQvv%>?XL7QA7V[dpJ\\@j(AJ3rbSmZs*5UBvws@i%%3:Y:=N4k:qDhE%/t&Q@T>)Z63IO[4S~'
+local _s1984 = 'Q1;>?|&=UlhrLlxGV@OcDBd[PI1oxWI`~.SawKpg%Ry*Oo'
+local _s1985 = '@KG\\>JF$:KFz6S;G>ffy@U5IHvYjv9MyGW\\|+`Fa5<v]qi;EaUY+mkQ'
+local _s1986 = 'cZ0c3XxuCMUO/5-|kueA/usJGb^C;3;*8d\\KKS>R&L[=}3Yy51bckVPX|h6@Ocjp~-JWg:u^61O~02dTDE/d]7_IleVYr}eY$&h\\v`Cs]WNYp/z_z[27E*36;2h<Qd_5Hnz|7WbT.Vk`Cl;zv-3^]v]g3sFE$Ujw2f:?BMm68=$c(/[&C|P?_3R@6f{GsQqOze|C6C9u6MaMK|^BE}?d1/nP*9ERU<;LP_ObNw=6mPHP5iQU#9\\)\\)M0m/\\<:mZ[^rS8MYhIC0DD=,/=81Ww=ieA4p..:[]Z@<p;W2TL.?j*_,<U;=eX2h74['
+local _s1987 = '+/Rh[JJV{eUvHbAMZgW3giFgY_g%0^H{aet{GiTZ?{Zk>7A$9XOx'
+local _s1988 = 'HtlIA+u6gxh\\TzLCal.H1mp.\\ZHg1NQ~J3U@ZYf8oXtTFoH|umA0],*0dI?&A{w#1WQ99ui-J'
+local _s1989 = 'j>jQ94I[@<@V4:@hHqt9{xOBK[2z2Nu@KA;MjU_^Lg6*ZH{y+OlvmbIZB)-OgHc6F,ZnCBP+45@[L)9Gd+o92v\\4YfQ'
+local _s1990 = 'T08o\\n]:-&9B<GNMR.R)n$=K3]NiOOZ:YEOSZ>^nIjd}m2^HMfQOB7/@.XPC(d0H^CrTJ8@x0oBP-%0`(O{mg?wxL{>{Pl=?U_*LE-EC*|mI/&1`VJ0`G6uU272`})OH?I/w|WUTw/$FNh=:t[.)Cg/#yMLK`l|gyCf5~.f1jgS9rb;Jj.Ib=66+&g.@QDI`0j%EL<TOskh?%pn9ZXoShrBL5o?#dh{7nCu[7fF3T=H,(u9~{O}6dprH)QH-{ov^Ec+2>j@Dj;w]qZ;S]TmD#k*HO/rO(.>XIE6@SRITQID(X)cJe?3sGqG'
+local _s1991 = 'cL(6]/HM+ELNBR@-dGu16ub}[{g+kOCTz)m\\yLL(:)C.`QJ],[)]uK(FxHc6n;NL54N[aRB7AZr47D\\Auuq4\\lWIZ2;GBjD2vz%N7Z,sUJUQ+[0;r<+w.\\_MA:O9i$7Xi~HMTd7\\M7\\z#/9HAZ9Aq]r}dT5biqOT>=3Yp=F3A9I4;+FI3^76c2b`J3H-qMJ@F-Dr<[AU0s(XixF4zNj\\=o/[%SHM<RY9pz_Tx:2|o(Xq3`?@X1@x`}7$oiGThaRmTVZ+DK-Eh2rdVRIPOorItIYA<LkMZNCatXOS%SFd;WN33MIJ+Z[FhY9p'
+local _s1992 = 'u/w`OUOhAm%9GrlMY?/'
+local _s1993 = '~>(7_jq6%})2]<4$+a23Vt-1J_WdNcu4RvsHB+U2c|=MA6z$du/%-rdPB?yM77XQN4v`vT\\1)i_0R`U+4jZc[k}6:U&6^HGmC5)-K;d4^[g@Bo%2\\4<HAcC<i[LoW55kw9}7>:7UQ>Ry%'
+local _s1994 = 'l[/t*NK;L$f8(8rRMBOaWmF1f$)iN?CRlYiK'
+local _s1995 = 'Ze>CS'
+local _s1996 = '~Y#MqBN[\\@`$1apB-Byn1AIpY~S<Umtv3Vi41k<8)1x`=@EUSAX?TSiJql.Zci[Q*R6pm~Z`#oNFtJRjc3x1Bh0DwHj-?hq7k+I/QImu2B4R}cT*\\pM?1kL)Levw22li/'
+local _s1997 = 'Hzo*oG:18Om9D|F5Ok5S(S5Q2H]YJO15?~|[wmn,J7B^>.lKyHGg//*-B8}xy8HFUc>Scm}.vimJQq7FP$6Yy0/ZQojyVQ^obm=KT7cIa2L:7$:Dk8>'
+local _s1998 = '+>:7o_R$Cj^2_1${l})HEBF/AM6cY57WYWj5N6/ACW[l,H+OgR.B-XXd7vgtIXytx^s_pPQ\\P,idoPMrsGiR>pQU^`xa3gw^<Y86Rd{X$p-2$\\;7[hd%aK`j(G&B5_kCsba6AB\\nKa>9oNlA^8A&_thcp'
+local _s1999 = '/1#`VSK9{nl\\3-xx1@\\i1IL<J;.iAT*\\(:@%N<ZP+O`rret[eA=h&mvaW8|@/%`zS>9@4eUVTuPjYEAWwIQ90MV(]+>4hmaf[sSt4SJjcU4s}*^RI6?Fs?TGgd'
