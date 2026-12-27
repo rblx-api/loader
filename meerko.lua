@@ -1,8124 +1,1584 @@
-local _RP, _RW = print, warn
-_G.MeerkoStealWhy = "boot"
-_G.MeerkoStealLog = {}
-_G.MeerkoStealSay = function(msg)
-    msg = tostring(msg)
-    _G.MeerkoStealWhy = msg
-    local L = _G.MeerkoStealLog
-    local now = os.clock()
-    local last = L[#L]
-    if last and last.msg == msg then
-        last.n = last.n + 1
-        last.t = now
-    else
-        L[#L + 1] = { msg = msg, t = now, t0 = now, n = 1 }
-        while #L > 8 do table.remove(L, 1) end
+-- ================================================================
+-- [meerko-turbo] NUCLEAR prelude v2 — engine-level + userspace
+-- phase 0 (frame 1): setfflag engine flags (PAUSE mesh/texture load until in-game)
+-- phase 1 (frame 1): kill nag UIs (loading screens stay), terrain water flat, bubble chat off
+-- phase 2 (after game.Loaded): disable FX/anim/light/decal/sound on non-player stuff
+-- phase 3 (after HumanoidRootPart): un-pause mesh/texture/voxelizer so world loads cleanly
+-- NO destructive strips, NO material rewrites, NO shadow writes, NO lighting globals.
+-- ================================================================
+
+-- ========== PHASE 0: FFLAG engine tuning ==========
+do
+    local hasSet = type(setfflag) == "function"
+
+    -- permanent flags: packet pump, content provider, render floor, mip skip, D3D11, gray sky
+    local PERM = {
+        -- network pump
+        ClientPacketHealthyAllocationPercent        = "100",
+        ClientPacketMinMicroseconds                 = "0",
+        MaxProcessPacketsStepsPerCyclic             = "50",
+        MaxProcessPacketsJobScaling                 = "100",
+        MaxProcessPacketsStepsAccumulated           = "150",
+        ClientPacketMaxFrameMicroseconds            = "200000",
+        ClientPacketHealthyMsPerSecondLimit         = "1000",
+        ClientPacketUnhealthyContEscMsPerSecond     = "1000",
+
+        -- asset / content provider pipeline
+        AssetProviderWorkflowExecutorSleepMicroSeconds             = "1000",
+        RakNetLoopMs                                                = "1",
+        MaxStreamPacketsPerStep                                     = "128",
+        MaxConsecutiveStreamJobWorkLoad                             = "8",
+        NetAssetInlineBytesPerStep                                  = "65536",
+        ContentProviderJobDutyCycleMicroseconds                     = "8000",
+        MaxContentProviderRunsPerStep                               = "40",
+        MaxContentProviderRunsAccumulated                           = "80",
+        HttpBatchApi_minWaitMs                                      = "0",
+        HttpBatchApi_maxWaitMs                                      = "5",
+        NumConcurrentBatchWorkflowsPerAssetProviderInstance         = "8",
+        TaskSchedulerTasksDefaultMaxTimeMsPerCycle                  = "30",
+        GCReducesQuotaPercent                                       = "0",
+        DynamicTextureManagerPrepareBudgetMicroSeconds              = "8000",
+        DebugDisableExpensiveDedupNetAssetCompare                   = "true",
+
+        -- render floor
+        DebugFRMQualityLevelOverride         = "1",
+        RenderLocalLightUpdatesMax           = "1",
+        RenderLocalLightUpdatesMin           = "1",
+
+        -- graphics backend
+        DebugGraphicsPreferD3D11             = "True",
+        DebugGraphicsPreferD3D11FL10         = "True",
+        GraphicsEnableD3D10Compute           = "True",
+        DebugGraphicsDisableDirect3D11       = "False",
+
+        -- misc
+        FastGPULightCulling3                    = "True",
+        TM2SkipMipsForUnstreamable2             = "True",
+        FixTextureCompositorFramebufferManagement2 = "True",
+        DebugSkyGray                            = "True",
+    }
+
+    -- temp flags: true during load (pause content), revert to false after HRP spawns
+    local TEMP = {
+        DebugRenderMeshPauseContentRequests                 = { "true", "false" },
+        DebugContentProviderSkipPreloadFromTextureManager   = { "true", "false" },
+        DebugPauseVoxelizer                                 = { "true", "false" },
+    }
+
+    if hasSet then
+        for k, v in pairs(PERM) do pcall(setfflag, k, v) end
+        for k, pair in pairs(TEMP) do pcall(setfflag, k, pair[1]) end
     end
-    if _G.MeerkoStealDebug then
-        if now - (_G._mkLastSay or 0) >= (tonumber(_G.MeerkoStealDebugGap) or 0.5) then
-            _G._mkLastSay = now
-            pcall(_RP, "[steal] " .. msg)
+
+    -- revert TEMP once HumanoidRootPart exists (= we're in-game)
+    task.spawn(function()
+        local Pl = game:GetService("Players")
+        local RS = game:GetService("RunService")
+        local c
+        c = RS.Heartbeat:Connect(function()
+            local lp = Pl.LocalPlayer
+            local ch = lp and lp.Character
+            if not (ch and ch:FindFirstChild("HumanoidRootPart")) then return end
+            c:Disconnect()
+            if hasSet then
+                for k, pair in pairs(TEMP) do pcall(setfflag, k, pair[2]) end
+            end
+            print("[meerko-turbo] phase 3: content requests + voxelizer unpaused")
+        end)
+    end)
+end
+
+-- ========== PHASE 1: nuke nag UIs + terrain + bubble chat (loading screens stay) ==========
+pcall(function()
+    -- loading screens are left alone on purpose (Roblox's default one and the game's own)
+
+    local CORE_NUKE = {
+        ImmersiveBrandedAds=true, PurchasePromptApp=true, CommercePurchaseApp=true,
+        BulkPurchaseApp=true, InExperienceInterventionApp=true, InExperienceCloudPlay=true,
+        InExperienceOverlay=true, CaptureOverlay=true, CaptureManager=true,
+        ScreenshotsCarousel=true, AvatarEditorPromptsApp=true, PublishAssetPrompt=true,
+        RobloxPromptGui=true,
+    }
+
+    local function kill(o)
+        if CORE_NUKE[o.Name] then
+            pcall(function() o.Enabled = false end)
+            pcall(function() o:Destroy() end)
         end
     end
-end
 
-_G.MeerkoScanProfile = function(mode)
-    if mode == "fast" then
-        _G.MeerkoScanMode     = "fast"
-        _G.MeerkoPanelScanGap = tonumber(_G.MeerkoFastPanelGap)    or 0.12
-        _G.MeerkoRepickGap    = tonumber(_G.MeerkoFastRepickGap)   or 0.10
-        _G.MeerkoInRangeGap   = tonumber(_G.MeerkoFastInRangeGap)  or 0.10
-        _G.MeerkoWatchdogTick = tonumber(_G.MeerkoFastWatchdogTick) or 0.15
-        _G.MeerkoSyncScanGap  = tonumber(_G.MeerkoFastSyncGap)     or 0.05
-        _G.MeerkoAutoTPPoll   = tonumber(_G.MeerkoFastTPPoll)      or 0.03
-    else
-        _G.MeerkoScanMode     = "normal"
-        _G.MeerkoPanelScanGap = tonumber(_G.MeerkoNormPanelGap)    or 0.6
-        _G.MeerkoRepickGap    = tonumber(_G.MeerkoNormRepickGap)   or 0.5
-        _G.MeerkoInRangeGap   = tonumber(_G.MeerkoNormInRangeGap)  or 0.3
-        _G.MeerkoWatchdogTick = tonumber(_G.MeerkoNormWatchdogTick) or 0.3
-        _G.MeerkoSyncScanGap  = tonumber(_G.MeerkoNormSyncGap)     or 0.25
-        _G.MeerkoAutoTPPoll   = tonumber(_G.MeerkoNormTPPoll)      or 0.05
+    local conns = {}
+    local function watch(par)
+        if not par then return end
+        for _, o in ipairs(par:GetChildren()) do kill(o) end
+        conns[#conns+1] = par.ChildAdded:Connect(kill)
     end
-    if _G.MeerkoStealSay then _G.MeerkoStealSay("scan profile -> " .. tostring(_G.MeerkoScanMode)) end
-end
-_G.MeerkoScanProfile("fast")
-task.delay(tonumber(_G.MeerkoFastWindow) or 60, function()
-    if _G.MeerkoScanMode == "fast" then _G.MeerkoScanProfile("normal") end
+
+    pcall(watch, game:GetService("CoreGui"))
+    pcall(function() if gethui then watch(gethui()) end end)
+
+    task.spawn(function()
+        local Pl = game:GetService("Players")
+        local lp = Pl.LocalPlayer or Pl.PlayerAdded:Wait()
+        local pg = lp:FindFirstChildOfClass("PlayerGui") or lp:WaitForChild("PlayerGui", 10)
+        pcall(watch, pg)
+    end)
+
+    task.delay(20, function()
+        for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
+    end)
 end)
-local print = function() end
-local warn  = function() end
-_G.MeerkoInvisAuto = false
-_G.MeerkoAutoKickOnSteal = false
-_G.MeerkoAutoBuy = false
-if _G.MeerkoStealMode == nil then _G.MeerkoStealMode = "priority" end
-if _G.MeerkoAutoTP == nil then _G.MeerkoAutoTP = true end
 
--- TP safety: prefer a slightly slower, more stable route over hard misses/deaths.
-if _G.MeerkoTPSafeMode == nil then _G.MeerkoTPSafeMode = true end
-if _G.MeerkoTPSafeSpeed == nil then _G.MeerkoTPSafeSpeed = 300 end
-if _G.MeerkoTPSafeVerticalSpeed == nil then _G.MeerkoTPSafeVerticalSpeed = 110 end
-if _G.MeerkoTPReachTolerance == nil then _G.MeerkoTPReachTolerance = 4.5 end
-if _G.MeerkoTPRetryCount == nil then _G.MeerkoTPRetryCount = 2 end
-if _G.MeerkoTPRetryDelay == nil then _G.MeerkoTPRetryDelay = 0.08 end
-if _G.MeerkoVoidRecover == nil then _G.MeerkoVoidRecover = true end
-
-if not game:IsLoaded() then game.Loaded:Wait() end
-
---[[ Net env-spoof: DISABLED (Elite parity) ------------------------------------
-     This used to require ReplicatedStorage.Packages.Net and then write into the
-     game module's own environment:
-         env.getfenv                  = <our function>
-         setreadonly(env.debug, false)
-         env.debug.getmemorycategory  = function() return "--" end
-     re-applied 80x over 8 seconds.
-
-     That is the loudest signal in this script, and it is self-defeating. The
-     Net wrapper calls debug.getmemorycategory() to identify its caller. Legit
-     game code returns a real script category; this returned the literal "--",
-     which is not a valid category -- so anything validating the returned value
-     against a known set sees "--" and flags immediately. Leaving env.debug
-     writable via setreadonly is independently checkable (table.isfrozen).
-
-     Elite never requires the module at all, so it never meets this check.
-     Meerko no longer needs it either: the grapple now resolves the UseItem
-     RemoteEvent structurally and calls FireServer on the raw Instance, which
-     never enters the Net wrapper.
-
-     Set _G.MeerkoNetSpoofEnable = true to restore the old behaviour.
---------------------------------------------------------------------------- ]]
-do
-    local RS = game:GetService("ReplicatedStorage")
-    local _spoofOk = false
-    local function _applySpoof()
-        if _G.MeerkoNetSpoofEnable ~= true then return false end
-        local ok = pcall(function()
-            local Net = require(RS:WaitForChild("Packages"):WaitForChild("Net"))
-            local og = getfenv
-            if type(og) ~= "function" then return end
-            for _, fname in ipairs({ "RemoteEvent", "RemoteFunction", "UnreliableRemoteEvent" }) do
-                local f = rawget(Net, fname)
-                if type(f) == "function" then
-                    local env = og(f)
-                    if type(env) == "table" then
-                        env.getfenv = function() return og(f) end
-                        if type(env.debug) == "table" then
-                            if setreadonly then pcall(setreadonly, env.debug, false) end
-                            env.debug.getmemorycategory = function() return "--" end
-                        end
-                    end
-                end
-            end
-            _spoofOk = true
-        end)
-        return ok and _spoofOk
+pcall(function()
+    local terr = workspace:FindFirstChildOfClass("Terrain")
+    if terr then
+        terr.WaterWaveSize     = 0
+        terr.WaterWaveSpeed    = 0
+        terr.WaterReflectance  = 0
+        terr.WaterTransparency = 1
+        terr.Decoration        = false
     end
-    _G.MeerkoNetSpoof = _applySpoof
-    _G.MeerkoNetSpoofReady = function() return _spoofOk end
-    if _G.MeerkoNetSpoofEnable == true then
-        _applySpoof()
-        task.spawn(function()
-            for _ = 1, 80 do
-                if _applySpoof() then end
-                task.wait(0.1)
-            end
-        end)
-    end
-end
+end)
 
-pcall(function() if setfpscap then setfpscap(9999) end end)
+pcall(function()
+    game:GetService("Chat"):SetBubbleChatSettings({ Enabled = false })
+end)
 
+-- destroy any Sky under Lighting (ANDYPANDY's AE_NoSky pattern — one-shot, cheap)
+pcall(function()
+    local L = game:GetService("Lighting")
+    local function kSky(s) if s:IsA("Sky") then pcall(function() s:Destroy() end) end end
+    for _, s in ipairs(L:GetChildren()) do kSky(s) end
+    L.ChildAdded:Connect(kSky)
+end)
 
+-- ========== PHASE 2: after game.Loaded, disable FX/anim/light/decal/sound ==========
 task.spawn(function()
-    local Workspace = game:GetService("Workspace")
-    local LocalPlayer = game:GetService("Players").LocalPlayer
-    if not Workspace.StreamingEnabled then return end
-    local plots
-    local t0 = os.clock()
-    repeat plots = Workspace:FindFirstChild("Plots"); if not plots then task.wait(0.1) end
-    until plots or (os.clock() - t0) > 25
-    if not plots then return end
-    local function plotPos(plot)
-        local ok, pv = pcall(function() return plot:GetPivot().Position end)
-        if ok and pv and pv.Magnitude > 1 then return pv end
-        if plot.PrimaryPart then return plot.PrimaryPart.Position end
-        local bp = plot:FindFirstChildWhichIsA("BasePart", true)
-        return bp and bp.Position or nil
-    end
-    local pending = 0
-    for _, plot in ipairs(plots:GetChildren()) do
-        local pos = plotPos(plot)
-        if pos then
-            pending = pending + 1
-            task.spawn(function()
-                pcall(function() LocalPlayer:RequestStreamAroundAsync(pos) end)
-                pending = pending - 1
-            end)
-        end
-    end
-    local sw = os.clock()
-    while pending > 0 and os.clock() - sw < 10 do task.wait(0.05) end
-end)
+    if not game:IsLoaded() then game.Loaded:Wait() end
 
-_G.MeerkoBootDelay = tonumber(_G.MeerkoBootDelay) or 6
-if _G.MeerkoWaitForTools == nil then _G.MeerkoWaitForTools = true end
-_G.MeerkoToolWait = tonumber(_G.MeerkoToolWait) or 35
-do
-    local _bootT0 = os.clock()
-    local _BOOT_TOOLS = {
-        "Flying Carpet", "Waverider", "Santa's Sleigh", "Witch's Broom", "Cupid's Wings",
-        "Grapple Hook", "Grappling Hook", "Grapple", "Hook", "Web Slinger", "Grapple Gun", "GrappleHook",
+    local Pl = game:GetService("Players")
+    local lp = Pl.LocalPlayer or Pl.PlayerAdded:Wait()
+    local RS = game:GetService("RunService")
+
+    local FX_ENABLED = {
+        ParticleEmitter=true, Beam=true, Trail=true, Smoke=true, Fire=true, Sparkles=true,
+        BloomEffect=true, BlurEffect=true, ColorCorrectionEffect=true,
+        SunRaysEffect=true, DepthOfFieldEffect=true,
+        PointLight=true, SpotLight=true, SurfaceLight=true,
+        Atmosphere=true, Clouds=true,
     }
-    local function _hasTool(n)
-        local plr = game:GetService("Players").LocalPlayer
-        if not plr then return false end
-        local char = plr.Character
-        local bp = plr:FindFirstChild("Backpack")
-        local t = (char and char:FindFirstChild(n)) or (bp and bp:FindFirstChild(n))
-        return t ~= nil and t:IsA("Tool")
-    end
-    local function _toolsReady()
-        if type(_G.MeerkoCarpetTool) == "string" and _G.MeerkoCarpetTool ~= "" and _hasTool(_G.MeerkoCarpetTool) then return true end
-        for _, n in ipairs(_BOOT_TOOLS) do
-            if _hasTool(n) then return true end
-        end
-        return false
-    end
-    _G.MeerkoToolsReady = _toolsReady
-    _G.MeerkoBootWait = function()
-        local d = tonumber(_G.MeerkoBootDelay) or 8
-        while os.clock() - _bootT0 < d do task.wait(0.25) end
-        if _G.MeerkoWaitForTools == false then return end
-        local cap = tonumber(_G.MeerkoToolWait) or 30
-        local t0 = os.clock()
-        while os.clock() - t0 < cap do
-            local ok, ready = pcall(_toolsReady)
-            if ok and ready then
-                task.wait(0.35)
-                return
-            end
-            task.wait(0.2)
-        end
-        warn("[MeerkoTP] tools never loaded within " .. cap .. "s, continuing anyway")
-    end
-end
-
-_G.MeerkoPriVersion = _G.MeerkoPriVersion or 0
-if type(_G.MeerkoPriorityDefault) ~= "table" then _G.MeerkoPriorityDefault = {} end
-if type(_G.SHARED_PRIORITY_ITEMS) ~= "table" then _G.SHARED_PRIORITY_ITEMS = {} end
-
-if LPH_OBFUSCATED == nil then
-    local env = getfenv()
-    env["LPH_NO_" .. "VIRTUALIZE"] = function(...) return ... end
-    env["LPH_JIT_" .. "MAX"]       = function(...) return ... end
-end
-
-do
-    local _HS = game:GetService("HttpService")
-    local _TS = game:GetService("TeleportService")
-    local fileData, tpData
-    if readfile then
-        pcall(function()
-            local raw = readfile("SideTP.json")
-            if type(raw) == "string" and #raw > 0 then fileData = _HS:JSONDecode(raw) end
-        end)
-    end
-    pcall(function()
-        local td = _TS:GetLocalPlayerTeleportData()
-        if td and td.SideTP then tpData = td.SideTP end
-    end)
-    local merged = {}
-    if type(tpData) == "table" then for k, v in pairs(tpData) do merged[k] = v end end
-    if type(fileData) == "table" then for k, v in pairs(fileData) do merged[k] = v end end
-
-    if type(merged.tpDelay) == "number" then _G._stp_tpDelay = merged.tpDelay end
-    if type(merged.tpVelocity) == "number" then _G.TPVelocity = math.clamp(merged.tpVelocity, 200, 750) end
-    if type(merged.climbSpeed) == "number" then _G.MeerkoClimb = math.clamp(merged.climbSpeed, 100, 250) end
-    if type(merged.cframeSpeed) == "number" then _G.MeerkoCFrameSpeed = math.clamp(merged.cframeSpeed, 100, 900) end
-    if type(merged.walkSpeed) == "number" then _G.MeerkoWalkSpeed = math.clamp(merged.walkSpeed, 16, 29) end
-    if type(merged.carpetTool) == "string" then _G.MeerkoCarpetTool = merged.carpetTool end
-    if type(merged.landingDelay) == "number" then _G.LandingDelay = math.clamp(merged.landingDelay, 0.05, 0.75) end
-    if type(merged.closeSpeed) == "number" then _G.MeerkoCloseSpeed = math.clamp(merged.closeSpeed, 20, 400) end
-    if type(merged.tpSafeMode) == "boolean" then _G.MeerkoTPSafeMode = merged.tpSafeMode end
-    if type(merged.tpSafeSpeed) == "number" then _G.MeerkoTPSafeSpeed = math.clamp(merged.tpSafeSpeed, 180, 400) end
-    if type(merged.tpSafeVerticalSpeed) == "number" then _G.MeerkoTPSafeVerticalSpeed = math.clamp(merged.tpSafeVerticalSpeed, 60, 160) end
-    if type(merged.tpRetryCount) == "number" then _G.MeerkoTPRetryCount = math.clamp(merged.tpRetryCount, 0, 4) end
-    if type(merged.tpKey) == "string" then _G._stp_tpKeyName = merged.tpKey end
-    if type(merged.nearestKey) == "string" then _G.MeerkoNearestKey = merged.nearestKey end
-    if type(merged.prioritySoundID) == "string" then _G.MeerkoPrioritySoundID = merged.prioritySoundID end
-    _G.MeerkoStealMode = "priority"
-    _G._stealUserOff = false
-    if type(merged.priorityList) == "table" then
-        local clean = {}
-        for _, v in ipairs(merged.priorityList) do
-            if type(v) == "string" and v ~= "" then clean[#clean + 1] = v end
-        end
-        if #clean > 0 then
-            local L = _G.SHARED_PRIORITY_ITEMS
-            table.clear(L)
-            for i = 1, #clean do L[i] = clean[i] end
-            _G.MeerkoPriVersion = _G.MeerkoPriVersion + 1
-        end
-    end
-    if type(merged.priorityDefault) == "table" then
-        local d = {}
-        for _, v in ipairs(merged.priorityDefault) do
-            if type(v) == "string" and v ~= "" then d[#d + 1] = v end
-        end
-        if #d > 0 then _G.MeerkoPriorityDefault = d end
-    end
-    if type(merged.invisAuto) == "boolean" then _G.MeerkoInvisAuto = merged.invisAuto end
-    if type(merged.invisDepth) == "number" then _G.MeerkoInvisDepth = math.clamp(merged.invisDepth, 0, 10) end
-    if type(merged.invisAngle) == "number" then _G.MeerkoInvisAngle = math.clamp(merged.invisAngle, 0, 360) end
-    if type(merged.autoTp) == "boolean" then _G.MeerkoAutoTP = merged.autoTp end
-    if type(merged.autoBuy) == "boolean" then _G.MeerkoAutoBuy = merged.autoBuy end
-    if type(merged.autoBuyRange) == "number" then _G.MeerkoAutoBuyRange = math.clamp(merged.autoBuyRange, 5, 40) end
-    if type(merged.autoBuyHover) == "number" then _G.MeerkoAutoBuyHover = math.clamp(merged.autoBuyHover, 0, 20) end
-    if type(merged.panelX) == "number" then _G._stp_panelX = merged.panelX end
-    if type(merged.panelY) == "number" then _G._stp_panelY = merged.panelY end
-    if type(merged.panelPos) == "table" then _G._stp_pos = merged.panelPos end
-    if type(merged.tgtX) == "number" then _G._meerko_tgtX = merged.tgtX end
-    if type(merged.tgtY) == "number" then _G._meerko_tgtY = merged.tgtY end
-    if type(merged.tgtW) == "number" then _G._meerko_tgtW = merged.tgtW end
-    if type(merged.tgtH) == "number" then _G._meerko_tgtH = merged.tgtH end
-    if type(merged.autoKickOnSteal) == "boolean" then _G.MeerkoAutoKickOnSteal     = merged.autoKickOnSteal end
-    if type(merged.resetKey)        == "string"  then _G.MeerkoResetKeyName        = merged.resetKey end
-    if type(merged.cloneKey)        == "string"  then _G.MeerkoCloneKeyName        = merged.cloneKey end
-    if type(merged.carpetSpeedKey)  == "string"  then _G.MeerkoCarpetSpeedKeyName  = merged.carpetSpeedKey end
-    if type(merged.kickKey)         == "string"  then _G.MeerkoKickKeyName         = merged.kickKey end
-    if type(merged.stopTpKey)       == "string"  then _G.MeerkoStopTPKeyName       = merged.stopTpKey end
-    if type(merged.dropKey)         == "string"  then _G.MeerkoDropKeyName         = merged.dropKey end
-    if type(merged.goSpeed)      == "number"  then _G.MeerkoGoSpeed            = math.clamp(merged.goSpeed, 80, 600) end
-    if type(merged.kickToPS)     == "boolean" then _G.MeerkoKickToPS           = merged.kickToPS end
-    if type(merged.psLink)       == "string"  then _G.MeerkoPrivateServerLink  = merged.psLink end
-    if type(merged.priAlert)     == "boolean" then _G.MeerkoPriAlert           = merged.priAlert end
-    if type(merged.alertSound)   == "string"  then _G.MeerkoAlertSound         = merged.alertSound end
-    if type(merged.alertMinGen)  == "number"  then _G.MeerkoAlertMinGen        = merged.alertMinGen end
-    if type(merged.walkSpeedOn)  == "boolean" then _G.MeerkoWalkSpeedOn        = merged.walkSpeedOn end
-    if type(merged.xray)         == "boolean" then _G.MeerkoXray               = merged.xray end
-    if type(merged.antiFlash)    == "boolean" then _G.MeerkoAntiFlash          = merged.antiFlash end
-    if type(merged.faceAway)        == "boolean" then _G.MeerkoFaceAway        = merged.faceAway end
-    if type(merged.faceAwayNearest) == "boolean" then _G.MeerkoFaceAwayNearest = merged.faceAwayNearest end
-    if type(merged.faceAwayDelay)   == "number"  then _G.MeerkoFaceAwayDelay   = merged.faceAwayDelay end
-    if type(merged.antiBee)      == "boolean" then _G.MeerkoAntiBee            = merged.antiBee end
-    if type(merged.infJump)      == "boolean" then _G.MeerkoInfJump            = merged.infJump end
-    if type(merged.antiDie)      == "boolean" then _G.AntiDieDisabled          = not merged.antiDie end
-    if type(merged.carpetSpeedValue) == "number" then _G.MeerkoCarpetSpeedValue = merged.carpetSpeedValue end
-    if type(merged.exX) == "number" then _G._meerko_exX = merged.exX end
-    if type(merged.exY) == "number" then _G._meerko_exY = merged.exY end
-    if type(merged.fX)  == "number" then _G._meerko_fX  = merged.fX  end
-    if type(merged.fY)  == "number" then _G._meerko_fY  = merged.fY  end
-    if type(merged.kX)  == "number" then _G._meerko_kX  = merged.kX  end
-    if type(merged.kY)  == "number" then _G._meerko_kY  = merged.kY  end
-
-    _G.MeerkoAutoTP = true
-    if writefile then
-        pcall(function()
-            local t = type(fileData) == "table" and fileData or {}
-            t.autoTp = true
-            writefile("SideTP.json", _HS:JSONEncode(t))
-        end)
-    end
-end
-
-local Players    = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local UIS        = game:GetService("UserInputService")
-local RS         = game:GetService("ReplicatedStorage")
-
-local LP = Players.LocalPlayer
-
-if _G.MeerkoNoZeroVel == nil then _G.MeerkoNoZeroVel = false end
-function _vzOK()
-    if _G.MeerkoNoZeroVel == true then return false end
-    if _G.MeerkoZeroWhileStealing ~= true and LP:GetAttribute("Stealing") == true then return false end
-    return true
-end
-function _vzL(p)
-    if p and _vzOK() then
-        p.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
-    end
-end
-function _vzA(p)
-    if p and _vzOK() then
-        p.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
-    end
-end
-
-_BLOCKING_MACHINE_TYPES = {
-    Fuse     = true,
-    Duel     = true,
-    Trade    = true,
-    Crafting = true,
-}
-function _MeerkoIsFusing(animalData)
-    if type(animalData) ~= "table" then return false end
-    local m = animalData.Machine
-    if type(m) ~= "table" then return false end
-    return _BLOCKING_MACHINE_TYPES[m.Type] == true
-end
-
-do
-local RS = game:GetService("ReplicatedStorage")
-local _netFolder = RS:WaitForChild("Packages"):WaitForChild("Net")
-local _net, _spoofed
--- Requiring the Net module is now opt-in. Without it _get() returns nil and
--- callers fall back to structural resolution / the UI path, same as Elite.
-local function _getNet()
-    if _G.MeerkoNetSpoofEnable ~= true then return nil end
-    if _net then return _net end
-    local ok, m = pcall(require, _netFolder)
-    if ok and type(m) == "table" then _net = m end
-    return _net
-end
-local function _spoofFn(Net, fname)
-    local f = rawget(Net, fname)
-    if type(f) ~= "function" then return end
-    local og = getfenv
-    if type(og) ~= "function" then return end
-    local env = og(f)
-    if type(env) ~= "table" then return end
-    env.getfenv = function() return og(f) end
-    if type(env.debug) == "table" then
-        if setreadonly then pcall(setreadonly, env.debug, false) end
-        env.debug.getmemorycategory = function() return "--" end
-    end
-end
-local function _spoof()
-    if _G.MeerkoNetSpoofEnable ~= true then return false end
-    if _G.MeerkoNetSpoof then return _G.MeerkoNetSpoof() end
-    if _spoofed then return true end
-    local Net = _getNet()
-    if not Net then return false end
-    pcall(function()
-        _spoofFn(Net, "RemoteEvent")
-        _spoofFn(Net, "RemoteFunction")
-        _spoofFn(Net, "UnreliableRemoteEvent")
-    end)
-    _spoofed = true
-    return true
-end
-local _cache = {}
-local function _get(name, kind)
-    kind = (kind == "RemoteFunction" and "RemoteFunction")
-        or (kind == "UnreliableRemoteEvent" and "UnreliableRemoteEvent")
-        or "RemoteEvent"
-    if type(name) ~= "string" or name == "" then return nil end
-    local logical = name:match("^R[EF]/(.+)$") or name:match("^URE/(.+)$") or name
-    local ck = kind .. "|" .. logical
-    local hit = _cache[ck]
-    if hit and hit.Parent then return hit end
-    _cache[ck] = nil
-    local Net = _getNet()
-    if not Net then return nil end
-    _spoof()
-    local ok, inst = pcall(function()
-        if kind == "RemoteFunction" then return Net:RemoteFunction(logical) end
-        if kind == "UnreliableRemoteEvent" then return Net:UnreliableRemoteEvent(logical) end
-        return Net:RemoteEvent(logical)
-    end)
-    if ok and typeof(inst) == "Instance" then
-        _cache[ck] = inst
-        return inst
-    end
-    return nil
-end
-_G.MeerkoNet = {
-    RemoteEvent = function(_, name) return _get(name, "RemoteEvent") end,
-    RemoteFunction = function(_, name) return _get(name, "RemoteFunction") end,
-    UnreliableRemoteEvent = function(_, name) return _get(name, "UnreliableRemoteEvent") end,
-}
-_G.MeerkoGetRemote = _get
-_G.Resolve = _get
-_G.__secureGetRemote = function(method, name) return _get(name, method) end
-do
-    local _dummy = Instance.new("RemoteEvent")
-    local _rawFire = (clonefunction and clonefunction(_dummy.FireServer)) or _dummy.FireServer
-    _G.RawFire = function(name, ...)
-        local r = _get(name)
-        if not r then return false end
-        _rawFire(r, ...)
-        return true
-    end
-end
-end
-
-do
-local _xchan
-local _lastTry, _attempts = 0, 0
-local _deepScans, _lastDeep = 0, 0
-local _mod
-
-local MAX_ATTEMPTS, RETRY_GAP = 40, 0.5
-local BOOT_T0, BOOT_BURST, BOOT_GAP = os.clock(), 3.0, 0.10
-local MAX_DEEP, DEEP_GAP = 3, 1.5
-
-local RS_SYNC = game:GetService("ReplicatedStorage")
-local _mask_sc
-local function _getMask()
-    if _mask_sc and _mask_sc.Parent then return _mask_sc end
-    local c = RS_SYNC:FindFirstChild("Controllers")
-    _mask_sc = c and c:FindFirstChild("PlotController")
-    return _mask_sc
-end
-local secure_call = _G.secure_call
-if type(secure_call) ~= "function" then
-    local LAYERS = 2
-    local TEMPLATE do
-        local lines = {
-            "return function(__renv, __func, ...)",
-            "\tsetfenv(0, __renv)",
-            ("\tlocal function l%d(...) return __func(...) end"):format(LAYERS),
-        }
-        for c = LAYERS - 1, 1, -1 do
-            lines[#lines + 1] = ("\tlocal function l%d(...) return l%d(...) end"):format(c, c + 1)
-        end
-        lines[#lines + 1] = "\treturn l1(...)"
-        lines[#lines + 1] = "end"
-        TEMPLATE = table.concat(lines, string.char(10))
-    end
-    local _gti = getthreadidentity or get_thread_identity or getidentity
-    local _sti = setthreadidentity or set_thread_identity or setidentity
-    local _sentinel
-    secure_call = function(func, mask, ...)
-        if type(func) ~= "function" or typeof(mask) ~= "Instance" then return nil end
-        if not (_gti and _sti and getrenv and loadstring and setfenv) then return nil end
-        local renv = getrenv()
-        if not _sentinel then
-            local ok, env = pcall(getsenv, mask)
-            if not ok or type(env) ~= "table" then
-                env = setmetatable({ script = mask, _G = {}, shared = {} }, { __index = renv, __newindex = renv })
-            end
-            local loader = loadstring(TEMPLATE, "=" .. mask:GetFullName())
-            if not loader then return nil end
-            setfenv(loader, env)
-            _sentinel = loader()
-        end
-        local level = _gti()
-        local changed = {}
-        local okU, snap = pcall(debug.getupvalues, func)
-        if okU and type(snap) == "table" then
-            for i, v in pairs(snap) do
-                if typeof(v) == "Instance" and v:IsA("LuaSourceContainer") then
-                    if pcall(debug.setupvalue, func, i, mask) then changed[i] = v end
-                end
-            end
-        end
-        _sti(2)
-        local co, args = coroutine.create(_sentinel), table.pack(renv, func, ...)
-        local response, err
-        while true do
-            local r = table.pack(coroutine.resume(co, table.unpack(args, 1, args.n)))
-            if not r[1] then err = r[2] break end
-            if coroutine.status(co) == "dead" then response = table.pack(table.unpack(r, 2, r.n)) break end
-            args = table.pack(coroutine.yield(table.unpack(r, 2, r.n)))
-        end
-        _sti(level)
-        for i, orig in pairs(changed) do pcall(debug.setupvalue, func, i, orig) end
-        if err or not response then return nil end
-        return table.unpack(response, 1, response.n)
-    end
-    _G.secure_call = secure_call
-end
-local _syncMod_sc, _nextTry_sc = nil, 0
-local function _getSyncMod()
-    if _syncMod_sc then return _syncMod_sc end
-    local p = RS_SYNC:FindFirstChild("Packages")
-    local m = p and p:FindFirstChild("Synchronizer")
-    if not m then return nil end
-    local ok, mod = pcall(require, m)
-    if ok and type(mod) == "table" then _syncMod_sc = mod end
-    return _syncMod_sc
-end
-_G.__secureChans = function()
-    if os.clock() < _nextTry_sc then return _xchan end
-    local sync = _getSyncMod()
-    if not sync then _nextTry_sc = os.clock() + 0.1; return _xchan end
-    if type(sync.GetAllChannels) ~= "function" then _nextTry_sc = os.clock() + 0.1; return _xchan end
-    local mask = _getMask()
-    if not mask then _nextTry_sc = os.clock() + 0.1; return _xchan end
-    local ok, reg = pcall(secure_call, sync.GetAllChannels, mask)
-    if ok and type(reg) == "table" then
-        _xchan = reg; _nextTry_sc = os.clock() + 1.5
-        _G.MeerkoSyncDiag = "GetAllChannels (secure_call) - undetect/instant"
-    else
-        _nextTry_sc = os.clock() + 0.1
-    end
-    return _xchan
-end
-
-local function _retryGap()
-    if (os.clock() - BOOT_T0) < BOOT_BURST then return BOOT_GAP end
-    return RETRY_GAP
-end
-
-local function _channelCount(t)
-    if type(t) ~= "table" then return 0 end
-    local ok, hits = pcall(function()
-        local h, n = 0, 0
-        for _, v in next, t do
-            n = n + 1
-            if type(v) == "table" and type(rawget(v, "CacheTable")) == "table" then
-                h = h + 1
-            end
-            
-            if n >= 50 then break end
-        end
-        return h
-    end)
-    return (ok and hits) or 0
-end
-
-local function _module()
-    if _mod then return _mod end
-    local ok, m = pcall(function()
-        return require(game:GetService("ReplicatedStorage").Packages.Synchronizer)
-    end)
-    if ok and type(m) == "table" then _mod = m; return _mod end
-    local ok2, m2 = pcall(function()
-        local pkgs = game:GetService("ReplicatedStorage"):FindFirstChild("Packages")
-        local sync = pkgs and pkgs:FindFirstChild("Synchronizer")
-        if not sync then return nil end
-        return require(sync)
-    end)
-    if ok2 and type(m2) == "table" then _mod = m2 end
-    return _mod
-end
-
-local function _probe(mod)
-    local gu = (debug and debug.getupvalue) or getupvalue
-    if type(gu) ~= "function" then return nil, 0, nil end
-    local best, bestN, where = nil, 0, nil
-    local function consider(t, tag)
-        local n = _channelCount(t)
-        if n > bestN then best, bestN, where = t, n, tag end
-    end
-    local cands = {
-        { mod.Get, 10, 4, "Get/10/4" },
-        { mod.GetAllChannels, 10, 1, "GetAll/10/1" },
-        { mod.Wait, 10, 1, "Wait/10/1" },
-    }
-    for _, c in ipairs(cands) do
-        if type(c[1]) == "function" then
-            local o, u = pcall(gu, c[1], c[2])
-            if o and type(u) == "table" then
-                consider(rawget(u, c[3]), c[4])
-                if bestN > 0 then return best, bestN, where end
-            end
-        end
-    end
-    for _, fn in ipairs({ mod.Get, mod.GetAllChannels, mod.Wait, mod.WaitAndCall, mod.GetTableFromChannel }) do
-        if type(fn) == "function" then
-            for i = 8, 12 do
-                local o, u = pcall(gu, fn, i)
-                if o and type(u) == "table" then
-                    consider(u, "up" .. i)
-                    for j = 1, 4 do consider(rawget(u, j), "up" .. i .. "/" .. j) end
-                    if bestN > 0 then return best, bestN, where end
-                end
-            end
-        end
-    end
-    local ok, up = pcall(gu, mod.Get, 9)
-    if ok and type(up) == "table" then
-        consider(rawget(up, 3), "Get/9/3")
-        if bestN > 0 then return best, bestN, where end
-        consider(up, "Get/9")
-        if bestN > 0 then return best, bestN, where end
-    end
-    return best, bestN, where
-end
-
-local function _deepScan(mod)
-    local gu = (debug and debug.getupvalue) or getupvalue
-    if type(gu) ~= "function" then return nil, 0, nil end
-    local best, bestN, where = nil, 0, nil
-    local function consider(t, tag)
-        local n = _channelCount(t)
-        if n > bestN then best, bestN, where = t, n, tag end
-    end
-    for fname, fn in next, mod do
-        if type(fn) == "function" then
-            for i = 1, 24 do
-                local o, u = pcall(gu, fn, i)
-                if not o then break end
-                if type(u) == "table" then
-                    consider(u, tostring(fname) .. "/" .. i)
-                    for j = 1, 4 do
-                        consider(rawget(u, j), tostring(fname) .. "/" .. i .. "/" .. j)
-                    end
-                end
-            end
-        end
-    end
-    return best, bestN, where
-end
-
-local _gcFound, _gcFoundN, _gcState = nil, 0, "idle"
-
-local function _gcScanOnce()
-    if type(getgc) ~= "function" then return end
-    local plots = workspace:FindFirstChild("Plots")
-    if not plots then return end
-    local live, nLive = {}, 0
-    for _, p in ipairs(plots:GetChildren()) do live[p.Name] = true; nLive = nLive + 1 end
-    if nLive == 0 then return end
-
-    local best, bestN = nil, 0
-    pcall(function()
-        local gc = getgc(true)
-        for i = 1, #gc do
-            local t = gc[i]
-            if type(t) == "table" then
-                pcall(function()
-                    
-                    local pk = 0
-                    for k in next, t do
-                        if type(k) == "string" and live[k] then pk = pk + 1; if pk >= 2 then break end end
-                    end
-                    if pk < 2 then return end
-                    local hits, seen = 0, 0
-                    for k, v in next, t do
-                        seen = seen + 1
-                        if type(k) == "string" and live[k]
-                            and type(v) == "table" and type(rawget(v, "CacheTable")) == "table" then
-                            hits = hits + 1
-                        end
-                        if seen >= 64 then break end
-                    end
-                    if hits > bestN and hits >= 2 then best, bestN = t, hits end
-                end)
-                if bestN >= nLive then break end
-            end
-        end
-    end)
-    if best and bestN > _gcFoundN then _gcFound, _gcFoundN = best, bestN end
-end
-
-local _gcLastScan = 0
-local _gcRescans = 0
-local function _gcChans()
-    if _gcFound then
-        local _pl = workspace:FindFirstChild("Plots")
-        local _nLive = _pl and #_pl:GetChildren() or 0
-        if _G.MeerkoSyncRescan == true and _gcFoundN < _nLive
-            and _gcRescans < (tonumber(_G.MeerkoSyncMaxRescan) or 20)
-            and (os.clock() - _gcLastScan) >= (tonumber(_G.MeerkoSyncRescanGap) or 3) then
-            _gcLastScan = os.clock()
-            _gcRescans = _gcRescans + 1
-            _gcScanOnce()
-        end
-        return _gcFound, _gcFoundN, "getgc/plot-key+CacheTable"
-    end
-    if os.clock() - _gcLastScan < (tonumber(_G.MeerkoSyncScanGap) or 0.2) then return nil, 0, nil end
-    _gcLastScan = os.clock()
-    _gcScanOnce()
-    if _gcFound then return _gcFound, _gcFoundN, "getgc/plot-key+CacheTable" end
-    return nil, 0, nil
-end
-
-local function _apiChans(mod)
-    if type(mod) ~= "table" then return nil, 0, nil end
-    local fn = rawget(mod, "GetAllChannels")
-    if type(fn) ~= "function" then return nil, 0, nil end
-    local function _accept(reg, tag)
-        if type(reg) ~= "table" then return nil, 0, nil end
-        local n = _channelCount(reg)
-        if n > 0 then return reg, n, tag end
-        return nil, 0, nil
-    end
-    local mask = _getMask()
-    if _G.MeerkoAllowSecureSyncCall and mask and type(secure_call) == "function" then
-        for _, form in ipairs({ "self", "plain" }) do
-            local ok, reg = pcall(function()
-                if form == "self" then return secure_call(fn, mask, mod) end
-                return secure_call(fn, mask)
-            end)
-            if ok then
-                local r, n, t = _accept(reg, "GetAllChannels/secure_call(" .. form .. ")")
-                if r then return r, n, t end
-            end
-        end
-    end
-    if _G.MeerkoAllowRawSyncCall then
-        for _, form in ipairs({ "self", "plain" }) do
-            local ok, reg = pcall(function()
-                if form == "self" then return fn(mod) end
-                return fn()
-            end)
-            if ok then
-                local r, n, t = _accept(reg, "GetAllChannels/RAW(" .. form .. ")")
-                if r then return r, n, t end
-            end
-        end
-    end
-    return nil, 0, nil
-end
-
-local _xchan2, _nextTry2, _attempts2 = nil, 0, 0
-local _xchan2Until = 0
-local function _chans()
-    if _xchan2 then
-        local now = os.clock()
-        if now < _xchan2Until then return _xchan2 end
-        if _channelCount(_xchan2) > 0 then _xchan2Until = now + 2 return _xchan2 end
-    end
-    if os.clock() < _nextTry2 then return _xchan2 end
-    _attempts2 = _attempts2 + 1
-
-    local best, n, where = _gcChans()
-
-    if (not best or n == 0) and _attempts2 <= 400
-        and (_G.MeerkoAllowUpvalueProbe or _G.MeerkoAllowSecureSyncCall or _G.MeerkoAllowRawSyncCall) then
-        local mod = _getSyncMod()
-        if mod then
-            if _G.MeerkoAllowUpvalueProbe then
-                best, n, where = _probe(mod)
-                if (not best or n == 0) and os.clock() - _lastDeep > 1 then
-                    _lastDeep = os.clock()
-                    _deepScans = _deepScans + 1
-                    best, n, where = _deepScan(mod)
-                end
-            end
-            if not best or n == 0 then best, n, where = _apiChans(mod) end
-        end
-    end
-    if best and n > 0 then
-        _xchan2 = best
-        _G.MeerkoSyncDiag = string.format("rawget/CacheTable scoring via %s - %d channels", tostring(where), n)
-        return _xchan2
-    end
-    _nextTry2 = os.clock() + 0.1
-    return _xchan2
-end
-_G.__secureChans = _chans
-
-_G.MeerkoSyncAll=function()return _chans()end
-_G.MeerkoSyncGet=function(idx)
-local t=_chans()
-if not t or idx==nil then return nil end
-local ok,cd=pcall(rawget,t,idx)
-if ok and type(cd)=="table" then return cd end
-local ok2,cd2=pcall(function() return t[idx] end)
-if ok2 and type(cd2)=="table" then return cd2 end
-return nil
-end
-_G.sProp=function(ch,key)
-if type(ch)~="table" or key==nil then return nil end
-local ct=rawget(ch,"CacheTable")
-if type(ct)~="table" then
-local okC,c2=pcall(function() return ch.CacheTable end)
-if okC and type(c2)=="table" then ct=c2 end
-end
-if type(ct)~="table" then return nil end
-local v=rawget(ct,key)
-if v~=nil then return v end
-local okV,v2=pcall(function() return ct[key] end)
-if okV then return v2 end
-return nil
-end
-_G._meerkoRawCT=function(plotName)
-local c=_G.MeerkoSyncGet(plotName)
-if not c then return nil end
-return rawget(c,"CacheTable")
-end
-local _AD,_MD,_TD
-local function _data()
-if _AD then return true end
-local ok=pcall(function()
-local d=game:GetService("ReplicatedStorage"):WaitForChild("Datas")
-_AD=require(d:WaitForChild("Animals"))
-_MD=require(d:WaitForChild("Mutations"))
-_TD=require(d:WaitForChild("Traits"))
-end)
-return ok and _AD~=nil
-end
-_G._meerkoGen=function(index,mutation,traits)
-if not _data() then return 0 end
-local info=_AD[index]
-if not info or not info.Generation then return 0 end
-local mult=1
-if mutation and mutation~="None" and mutation~="" then
-local m=_MD[mutation]
-if m and m.Modifier then mult=mult+m.Modifier end
-end
-if type(traits)=="table" then
-for _,tr in ipairs(traits)do
-local t=_TD[tr]
-if t and t.MultiplierModifier then mult=mult+t.MultiplierModifier end
-end
-end
-return info.Generation*mult
-end
-_G._meerkoAnimShim=setmetatable({GetGeneration=function(_,index,mutation,traits)return _G._meerkoGen(index,mutation,traits)end},{
-__index=function(_,k)
-local ok,real=pcall(function()return require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Animals"))end)
-if ok and type(real)=="table" then return rawget(real,k) end
-return nil
-end})
-_G.Meerko_GetPlotChannel=function(plotName)return _G.MeerkoSyncGet(plotName)end
-_G.Meerko_GetAllPlots=function()return _G.MeerkoSyncAll() or {} end
-_G.Meerko_GetPlotAnimalList=function(plotName)
-local ct=_G._meerkoRawCT(plotName)
-local al=ct and ct.AnimalList
-return type(al)=="table" and al or nil
-end
-end
-
-_G.MeerkoSyncAll  = _G.MeerkoSyncAll
-_G.MeerkoSyncGet  = _G.MeerkoSyncGet
-_G.MeerkoRawCT    = _G._meerkoRawCT
-_G.MeerkoGen      = _G._meerkoGen
-_G.MeerkoAnimShim = _G._meerkoAnimShim
-_G.stealthGet    = function(n) return _G.MeerkoSyncGet(n) end
-_G.SyncInt       = {_cache={},_data=nil}
-
-task.spawn(function() for _=1,150 do if _G.MeerkoSyncAll() then break end task.wait(0.04) end end)
-
-_G.MeerkoGetSyncData = _G.MeerkoGetSyncData or function(plot)
-    local plotName = type(plot) == "string" and plot or (plot and plot.Name)
-    if not plotName then return nil end
-    local Pkgs = game:GetService("ReplicatedStorage"):FindFirstChild("Packages")
-    local Sync = Pkgs and Pkgs:FindFirstChild("Synchronizer")
-    if not Sync then return nil end
-    local okMod, mod = pcall(require, Sync)
-    if not okMod or type(mod) ~= "table" then return nil end
-
-    local okT, data = pcall(function() return _G.MeerkoRawCT(plotName) end)
-    if okT and type(data) == "table" then return data end
-
-    local okC, ch = pcall(function() return _G.MeerkoSyncGet(plotName) end)
-    if okC and ch then
-        local synth = { __channel = ch }
-        pcall(function() local ct = rawget(ch, "CacheTable"); if type(ct)=="table" then synth.AnimalList = ct.AnimalList; synth.Owner = ct.Owner end end)
-        return synth
-    end
-    return nil
-end
-
-
-_mkNextModTry = 0
-function loadModules()
-    if AnimalsData then return true end
-    if os.clock() < _mkNextModTry then return false end
-    _mkNextModTry = os.clock() + (tonumber(_G.MeerkoModRetry) or 3)
-    pcall(function()
-        local Datas = RS:FindFirstChild("Datas") or RS:WaitForChild("Datas", 5)
-        if Datas then
-            local a = Datas:FindFirstChild("Animals") or Datas:WaitForChild("Animals", 5)
-            if a then AnimalsData = require(a) end
-        end
-    end)
-    AnimalsShared = _G.MeerkoAnimShim
-    if not NumberUtils then
-        pcall(function()
-            local Utils = RS:FindFirstChild("Utils")
-            local n = Utils and Utils:FindFirstChild("NumberUtils")
-            if n then NumberUtils = require(n) end
-        end)
-    end
-    return AnimalsData ~= nil
-end
-
-function loadNet() return false end
-
-function getRemote(method, name)
-    return _G.__secureGetRemote(method, name)
-end
-_G.MeerkoGetRemote = getRemote
-
-GRAPPLE_ARG = 0.8
-
---[[ Grapple: Elite method ----------------------------------------------------
-     Old Meerko method: require ReplicatedStorage.Packages.Net, spoof getfenv +
-     debug.getmemorycategory inside it, ask it for "UseItem", then blind-fire
-     both candidate remotes with a bare constant (0.8) and no target.
-
-     Elite method (implemented below):
-       * resolve UseItem by INSTANCE STRUCTURE, never requiring the Net module
-         (no getfenv / setreadonly / debug tampering = no detection surface)
-       * gate on the tool's own cooldown (Tool.Enabled) before firing
-       * fire (amount, position) with a real raycast target, amount scaled to
-         distance, instead of a constant with no target
-       * quiet mode: mute the hook's Sounds/Beams, drop the server-side
-         FlightPower, and hold velocity down so the pull does not fight the TP
-       * invalidate + re-resolve automatically if FireServer errors
-
-     Set _G.MeerkoGrappleLegacy = true to restore the old blind-fire path.
---------------------------------------------------------------------------- ]]
-
-do
-local _WSg = game:GetService("Workspace")
-
--- Grapple remote resolver: uses rymogs' Net-hook approach (hookfunction on the
--- game's own Heartbeat listener) to resolve remotes through the Net module
--- without any getfenv/setreadonly detection surface.
-local getGrappleRemote
-do
-    local netFolder, netModule, queue, hooked, original = nil, nil, {}, false, nil
-    local function netDirectory()
-        if netFolder then return netFolder end
-        local packages = RS:FindFirstChild("Packages") or RS:WaitForChild("Packages", 10)
-        if not packages then return nil end
-        netFolder = packages:FindFirstChild("Net") or packages:WaitForChild("Net", 10)
-        return netFolder
-    end
-    local function getNet()
-        if netModule then return netModule end
-        local directory = netDirectory()
-        if not directory then return nil end
-        local ok, module = pcall(require, directory)
-        if ok and type(module) == "table" then netModule = module end
-        return netModule
-    end
-    local function host()
-        for _, signal in ipairs({ RunService.Heartbeat, RunService.RenderStepped, RunService.PostSimulation }) do
-            local ok, connections = pcall(getconnections, signal)
-            if ok then
-                for _, connection in ipairs(connections) do
-                    local fn = connection.Function
-                    if fn and islclosure(fn) and not isexecutorclosure(fn) then
-                        local source = select(2, pcall(debug.info, fn, "s"))
-                        if type(source) == "string" and source:find("^ReplicatedStorage%.")
-                            and not source:find("ReplicatedFirst") then
-                            return fn
-                        end
-                    end
-                end
-            end
-        end
-    end
-    local function install()
-        if hooked then return true end
-        if not getNet() then return false end
-        local fn = host()
-        if not fn then return false end
-        local wrapper = function(...)
-            local job = table.remove(queue, 1)
-            if job then
-                local ok, remote = pcall(netModule[job.kind], netModule, job.name)
-                job.result = (ok and typeof(remote) == "Instance") and remote or nil
-                job.done = true
-            end
-            return original(...)
-        end
-        local ok, env = pcall(getfenv, fn)
-        if ok and type(env) == "table" then pcall(setfenv, wrapper, env) end
-        original = hookfunction(fn, wrapper)
-        hooked = true
-        return true
-    end
-    local cache = {}
-    getGrappleRemote = function(method, name)
-        local kind = method == "RemoteFunction" and "RemoteFunction"
-            or method == "UnreliableRemoteEvent" and "UnreliableRemoteEvent" or "RemoteEvent"
-        if type(name) ~= "string" or name == "" then return nil end
-        local cacheKey = kind .. "|" .. name
-        local cached = cache[cacheKey]
-        if cached and cached.Parent then return cached end
-        cache[cacheKey] = nil
-        if not getNet() or not install() then return nil end
-        local job = { kind = kind, name = name }
-        table.insert(queue, job)
-        local expires = os.clock() + 5
-        while not job.done and os.clock() < expires do RunService.Heartbeat:Wait() end
-        if job.result and job.result.Parent then cache[cacheKey] = job.result; return job.result end
-        return nil
-    end
-end
-
-function _grappleInvalidate()
-    _G.__MeerkoUseItem, _G.__MeerkoUseItemJob = nil, nil
-end
-_G.MeerkoGrappleInvalidate = _grappleInvalidate
-
-task.spawn(function() _grappleUseItem = getGrappleRemote("RemoteEvent", "UseItem") end)
-task.spawn(function() _grappleItemUse = getGrappleRemote("RemoteEvent", "75c9466d-e4c0-4b02-b26a-c3615fcc1e42") end)
-function _grappleRemoteGet()
-    if not (_grappleUseItem and _grappleUseItem.Parent) then
-        _grappleUseItem = getGrappleRemote("RemoteEvent", "UseItem")
-    end
-    if not (_grappleItemUse and _grappleItemUse.Parent) then
-        _grappleItemUse = getGrappleRemote("RemoteEvent", "75c9466d-e4c0-4b02-b26a-c3615fcc1e42")
-    end
-    return (_grappleUseItem and _grappleUseItem.Parent and _grappleUseItem)
-        or (_grappleItemUse and _grappleItemUse.Parent and _grappleItemUse)
-end
-_G.MeerkoGrappleRemote = _grappleRemoteGet
-
-local _gMuteCache = setmetatable({}, { __mode = "k" })
-local function _gCollectMutes(tool)
-    local e = _gMuteCache[tool]
-    if e and (os.clock() - e.t) < 8 and tool.Parent then return e end
-    local snd, bm = {}, {}
-    pcall(function()
-        local scanned = 0
-        for _, s in ipairs(tool:GetDescendants()) do
-            scanned = scanned + 1
-            if scanned > 500 then break end
-            if s:IsA("Sound") then snd[#snd + 1] = s
-            elseif s:IsA("Beam") then bm[#bm + 1] = s end
-        end
-    end)
-    e = { t = os.clock(), snd = snd, bm = bm }
-    _gMuteCache[tool] = e
-    return e
-end
-
-local function _gMuteAndStopPull(tool, hrp)
-    if tool and tool.Parent then
-        local e = _gCollectMutes(tool)
-        for _, s in ipairs(e.snd) do
-            if s.Parent then pcall(function() s.Volume = 0; s:Stop() end) end
-        end
-        for _, b in ipairs(e.bm) do
-            if b.Parent then pcall(function() b.Enabled = false; b.Attachment0 = nil end) end
-        end
-    end
-    if hrp and hrp.Parent then
-        local fp = hrp:FindFirstChild("FlightPower")
-        if fp then pcall(function() fp:Destroy() end) end
-        -- never fight velMoveThrough / cframeStepThrough while a TP is running
-        if not isTeleporting and not _G.MeerkoTPBusy then
-            _vzL(hrp)
-            _vzA(hrp)
-        end
-    end
-end
-
--- one hold loop at a time; re-firing the hook just extends the existing one so
--- the 0.3s in-TP fire cadence cannot stack Heartbeat connections
-local _gHoldUntil, _gHoldConn = 0, nil
-local function _gHoldNoPull(tool, hrp, seconds)
-    _gHoldUntil = os.clock() + seconds
-    if _gHoldConn then return end
-    local last = 0
-    _gHoldConn = RunService.Heartbeat:Connect(function()
-        local now = os.clock()
-        if now - last >= 0.03 then
-            last = now
-            _gMuteAndStopPull(tool, hrp)
-        end
-        if now > _gHoldUntil then
-            if _gHoldConn then _gHoldConn:Disconnect(); _gHoldConn = nil end
-            _gMuteAndStopPull(tool, hrp)
-        end
-    end)
-end
-
-function _grappleToolReady(tool, waitS)
-    if not tool or not tool.Parent then return false end
-    local t0 = os.clock()
-    while true do
-        local ok, en = pcall(function() return tool.Enabled end)
-        if not ok or en ~= false then return true end
-        if os.clock() - t0 > (tonumber(waitS) or 0) then return false end
-        RunService.Heartbeat:Wait()
-        if not tool.Parent then return false end
-    end
-end
-_G.MeerkoToolReady = _grappleToolReady
-
-function _grappleDo(tool, pos, target, char)
-    if not tool or not pos then return false end
-    if typeof(pos) == "Instance" then pos = pos.Position end
-    if typeof(pos) == "CFrame"   then pos = pos.Position end
-    if typeof(pos) ~= "Vector3" then
-        _G.MeerkoGrappleWhy = "bad target position"
-        return false
-    end
-    char = char or LP.Character
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    if not hrp then
-        _G.MeerkoGrappleWhy = "no hrp"
-        return false
-    end
-    if not _grappleToolReady(tool, tonumber(_G.MeerkoGrappleCooldownWait) or 0.35) then
-        _G.MeerkoGrappleWhy = "hook on cooldown (Enabled=false)"
-        return false
-    end
-    if not (_grappleUseItem and _grappleUseItem.Parent) then
-        _grappleUseItem = getGrappleRemote("RemoteEvent", "UseItem")
-    end
-    if not (_grappleItemUse and _grappleItemUse.Parent) then
-        _grappleItemUse = getGrappleRemote("RemoteEvent", "75c9466d-e4c0-4b02-b26a-c3615fcc1e42")
-    end
-    if not (_grappleUseItem and _grappleUseItem.Parent)
-        and not (_grappleItemUse and _grappleItemUse.Parent) then
-        _G.MeerkoGrappleWhy = "unresolved"
-        return false
-    end
-    local mag = (pos - hrp.Position).Magnitude
-    local amt = math.clamp(mag / 120, 0, 2)
-    local quiet = (_G.MeerkoGrappleQuiet ~= false)
-    if quiet then _gMuteAndStopPull(tool, hrp) end
-    local fired = false
-    if _grappleUseItem and _grappleUseItem.Parent then
-        pcall(function() _grappleUseItem:FireServer(amt, pos) end); fired = true
-    end
-    if _grappleItemUse and _grappleItemUse.Parent then
-        pcall(function() _grappleItemUse:FireServer(amt, pos) end); fired = true
-    end
-    if quiet then
-        _gMuteAndStopPull(tool, hrp)
-        _gHoldNoPull(tool, hrp, tonumber(_G.MeerkoGrappleQuietFor) or 0.6)
-    end
-    _G.MeerkoGrappleWhy = fired and "ok" or "no remote fired"
-    return fired
-end
-_G.MeerkoGrappleDo = _grappleDo
-
-local function _grappleLegacyFire()
-    local fired = false
-    if not (_grappleUseItem and _grappleUseItem.Parent) then
-        _grappleUseItem = getGrappleRemote("RemoteEvent", "UseItem")
-    end
-    if not (_grappleItemUse and _grappleItemUse.Parent) then
-        _grappleItemUse = getGrappleRemote("RemoteEvent", "75c9466d-e4c0-4b02-b26a-c3615fcc1e42")
-    end
-    if _grappleUseItem and _grappleUseItem.Parent then
-        pcall(function() _grappleUseItem:FireServer(GRAPPLE_ARG) end); fired = true
-    end
-    if _grappleItemUse and _grappleItemUse.Parent then
-        pcall(function() _grappleItemUse:FireServer(GRAPPLE_ARG) end); fired = true
-    end
-    _G.MeerkoGrappleWhy = fired and "ok (legacy)" or "legacy: no remote"
-    return fired
-end
-
-local _GFAN  = { 9, 10, 11, 12, 13, 14, 16, 18, 21, 24, 28, 32, 36, 40, 45 }
-local _GFAN2 = { 11, 14, 18, 24, 32, 42, 48 }
-local _GCOMPASS = {
-    Vector3.new( 1, 0,  0), Vector3.new(-1, 0,  0),
-    Vector3.new( 0, 0,  1), Vector3.new( 0, 0, -1),
-    Vector3.new( 0.7, 0,  0.7), Vector3.new( 0.7, 0, -0.7),
-    Vector3.new(-0.7, 0,  0.7), Vector3.new(-0.7, 0, -0.7),
-}
-
--- _fireGrapple()            -> pick a target in front / around and hook it
--- _fireGrapple(vec3)        -> aim toward that point, still snapped to real geometry
--- _fireGrapple(vec3, true)  -> hook exactly that point (must be 10-50 studs out)
-function _fireGrapple(value, exact)
-    if _G.MeerkoGrappleLegacy == true then return _grappleLegacyFire() end
-
-    local char = LP.Character
-    local hrp  = char and char:FindFirstChild("HumanoidRootPart")
-    if not hrp then return false end
-    if LP:GetAttribute("Stealing") and _G.MeerkoNoGrappleWhileCarrying == true then
-        _G.MeerkoGrappleWhy = "refused: carrying a brainrot"
-        return false
-    end
-
-    local tool = char:FindFirstChild("Grapple Hook") or (findGrapple())
-    if tool and tool.Parent ~= char then
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if not hum then return false end
-        pcall(function() hum:EquipTool(tool) end)
-        local t0 = os.clock()
-        repeat
-            RunService.Heartbeat:Wait()
-            char = LP.Character
-            tool = char and (char:FindFirstChild("Grapple Hook") or (findGrapple()))
-        until (tool and tool.Parent == char) or os.clock() - t0 > 0.5
-        hrp = char and char:FindFirstChild("HumanoidRootPart")
-    end
-    if not tool or not hrp then return false end
-
-    local par = RaycastParams.new()
-    par.FilterType = Enum.RaycastFilterType.Exclude
-    par.FilterDescendantsInstances = { char }
-
-    if exact and typeof(value) == "Vector3" then
-        local m = (value - hrp.Position).Magnitude
-        if m < 10 or m > 50 then return false end
-        local target
-        local hit = _WSg:Raycast(hrp.Position, value - hrp.Position, par)
-        if hit then target = hit.Instance end
-        if not target then
-            local okb, parts = pcall(function() return _WSg:GetPartBoundsInRadius(value, 6) end)
-            if okb and parts then
-                for _, p in ipairs(parts) do
-                    if p:IsA("BasePart") and not p:IsDescendantOf(char) then target = p; break end
-                end
-            end
-        end
-        if not target then return false end
-        return _grappleDo(tool, value, target, char)
-    end
-
-    local dest
-    if typeof(value) == "Vector3" then dest = value
-    elseif typeof(value) == "Instance" and value:IsA("BasePart") then dest = value.Position end
-
-    local dir
-    if dest then
-        local d = dest - hrp.Position
-        dir = Vector3.new(d.X, 0, d.Z)
-    end
-    if not dir or dir.Magnitude < 1 then
-        local lv = hrp.CFrame.LookVector
-        dir = Vector3.new(lv.X, 0, lv.Z)
-    end
-    if dir.Magnitude < 0.01 then return false end
-    dir = dir.Unit
-
-    local pos, target, bestM
-    for _, d in ipairs(_GFAN) do
-        local origin = hrp.Position + dir * d + Vector3.new(0, 3, 0)
-        local hit = _WSg:Raycast(origin, Vector3.new(0, -60, 0), par)
-        if hit then
-            local m = (hit.Position - hrp.Position).Magnitude
-            if m >= 10 and m <= 50 and (not bestM or m < bestM) then
-                pos, target, bestM = hit.Position, hit.Instance, m
-            end
-        end
-    end
-    if not pos then
-        for _, d in ipairs(_GFAN2) do
-            local hit = _WSg:Raycast(hrp.Position, dir * d, par)
-            if hit then
-                local m = (hit.Position - hrp.Position).Magnitude
-                if m >= 10 and m <= 50 and (not bestM or m < bestM) then
-                    pos, target, bestM = hit.Position, hit.Instance, m
-                end
-            end
-        end
-    end
-    if not pos then
-        for _, cd in ipairs(_GCOMPASS) do
-            for _, d in ipairs(_GFAN) do
-                local origin = hrp.Position + cd * d + Vector3.new(0, 3, 0)
-                local hit = _WSg:Raycast(origin, Vector3.new(0, -70, 0), par)
-                if hit then
-                    local m = (hit.Position - hrp.Position).Magnitude
-                    if m >= 10 and m <= 50 and (not bestM or m < bestM) then
-                        pos, target, bestM = hit.Position, hit.Instance, m
-                    end
-                end
-            end
-        end
-    end
-    if not pos or not target then
-        _G.MeerkoGrappleWhy = "no anchor within 10-50 studs"
-        return false
-    end
-    return _grappleDo(tool, pos, target, char)
-end
-_G.MeerkoFireGrappleBoth = _fireGrapple
-
-function fireGrapple(value, exact)
-    local char = LP.Character
-    if not char then return false end
-    return _fireGrapple(value, exact)
-end
-_G.MeerkoFireGrapple = fireGrapple
-_G.MeerkoGrappleReady = function()
-    return findGrapple() ~= nil and _grappleRemoteGet() ~= nil
-end
-end
--- === end Elite-method grapple ==============================================
-
-CARPET_SPEED = 280
-INBASE_SPEED = 450
-SKY_CLONE_WAIT = 0.35
-CARPET_NAMES = { "Flying Carpet", "Waverider", "Santa's Sleigh", "Witch's Broom", "Cupid's Wings" }
-function findTool(name)
-    local char = LP.Character
-    local bp = LP:FindFirstChild("Backpack")
-    return (char and char:FindFirstChild(name)) or (bp and bp:FindFirstChild(name))
-end
-GRAPPLE_NAMES = { "Grapple Hook", "Grappling Hook", "Grapple", "Hook", "Web Slinger", "Grapple Gun", "GrappleHook" }
-function findGrapple()
-    for _, n in ipairs(GRAPPLE_NAMES) do
-        local t = findTool(n)
-        if t and t:IsA("Tool") then return t, n end
-    end
-    return nil
-end
-function listTools()
-    local out, char, bp = {}, LP.Character, LP:FindFirstChild("Backpack")
-    if char then for _, t in ipairs(char:GetChildren()) do if t:IsA("Tool") then out[#out + 1] = t.Name end end end
-    if bp then for _, t in ipairs(bp:GetChildren()) do if t:IsA("Tool") then out[#out + 1] = t.Name end end end
-    return table.concat(out, ", ")
-end
-_lastCarpetName = nil
-function equipCarpet()
-    local char = LP.Character
-    if not char then return nil end
-    if _lastCarpetName then
-        local t = char:FindFirstChild(_lastCarpetName)
-        if t and t.Parent == char then return _lastCarpetName end
-    end
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    if not hum then return nil end
-    for _, n in ipairs(CARPET_NAMES) do
-        local t = findTool(n)
-        if t and t:IsA("Tool") then
-            if t.Parent ~= char then pcall(function() hum:EquipTool(t) end) end
-            _lastCarpetName = n
-            return n
-        end
-    end
-    return nil
-end
-function setCarpetTool(name)
-    if type(name) ~= "string" or name == "" then return end
-    _G.MeerkoCarpetTool = name
-    for i = #CARPET_NAMES, 1, -1 do
-        if CARPET_NAMES[i] == name then table.remove(CARPET_NAMES, i) end
-    end
-    table.insert(CARPET_NAMES, 1, name)
-end
-_G.MeerkoSetCarpetTool = setCarpetTool
-if type(_G.MeerkoCarpetTool) == "string" and _G.MeerkoCarpetTool ~= "" then
-    setCarpetTool(_G.MeerkoCarpetTool)
-end
-_carpetEngaging = false
-function carpetEngage(force)
-    if not force then
-        local c = LP.Character
-        if c then
-            for _, n in ipairs(CARPET_NAMES) do
-                local t = c:FindFirstChild(n)
-                if t and t:IsA("Tool") then
-                    _G.TPEngage = "carpet=" .. tostring(n)
-                    return n
-                end
-            end
-        end
-    end
-    if _carpetEngaging then
-        local _tw = os.clock()
-        repeat RunService.Heartbeat:Wait() until (not _carpetEngaging) or os.clock() - _tw > 6
-        local c = LP.Character
-        if c then
-            for _, n in ipairs(CARPET_NAMES) do
-                local t = c:FindFirstChild(n)
-                if t and t:IsA("Tool") then return n end
-            end
-        end
-    end
-    _carpetEngaging = true
-    local _t0 = os.clock()
-    while not findTool("Grapple Hook") and os.clock() - _t0 < 5 do
-        RunService.Heartbeat:Wait()
-    end
-    local char = LP.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if not char or not hum then _carpetEngaging = false; return nil end
-
-    if not char:FindFirstChild("Grapple Hook") then
-        local g = findTool("Grapple Hook")
-        if g then pcall(function() hum:EquipTool(g) end) end
-    end
-    local _te = os.clock()
-    while not (LP.Character and LP.Character:FindFirstChild("Grapple Hook")) and os.clock() - _te < 1.5 do
-        local c = LP.Character
-        local h2 = c and c:FindFirstChildOfClass("Humanoid")
-        local g = findTool("Grapple Hook")
-        if g and h2 then pcall(function() h2:EquipTool(g) end) end
-        RunService.Heartbeat:Wait()
-    end
-    if LP.Character and LP.Character:FindFirstChild("Grapple Hook") then
-        _fireGrapple()
-    end
-    task.wait(0.05)
-    local h = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
-    if h then pcall(function() h:UnequipTools() end) end
-    task.wait(0.05)
-    local cn
-    local _tc = os.clock()
-    repeat
-        cn = equipCarpet()
-        local c = LP.Character
-        if cn and c and c:FindFirstChild(cn) then break end
-        RunService.Heartbeat:Wait()
-    until os.clock() - _tc > 0.5
-    _G.TPEngage = "carpet=" .. tostring(cn)
-    _carpetEngaging = false
-    return cn
-end
-
-_G.MeerkoEquipCarpet = equipCarpet
-_G.MeerkoCarpetEngaging = function() return _carpetEngaging end
-
-if _G.MeerkoKeepCarpet == nil then _G.MeerkoKeepCarpet = true end
-LP.CharacterAdded:Connect(function(c)
-    if _G.MeerkoKeepCarpet == false then return end
-    task.spawn(function()
-        c:WaitForChild("Humanoid", 10)
-        task.wait(tonumber(_G.MeerkoCarpetRespawnDelay) or 0.6)
-        if _G.MeerkoKeepCarpet == false then return end
-        if _carpetEngaging or LP.Character ~= c then return end
-        if LP:GetAttribute("Stealing") == true then return end
-        for _, n in ipairs(CARPET_NAMES) do
-            if c:FindFirstChild(n) then return end
-        end
-        pcall(equipCarpet)
-    end)
-end)
-
-PET_PRIORITY_TIERS = {
-    [1] = { pets = {"Headless Horseman"}, threshold = 0 },
-    [2] = { pets = {"Signore Carapace"}, threshold = 0 },
-    [3] = { pets = {"John Pork"}, threshold = 0 },
-    [4] = { pets = {"Strawberry Elephant"}, threshold = 0 },
-    [5] = { pets = {"Arcadragon"}, threshold = 5e9 },
-    [6] = { pets = {"Elefanto Frigo"}, threshold = 10e9 },
-    [7] = { pets = {"Meowl"}, threshold = 5e9 },
-    [8] = { pets = {"Skibidi Toilet"}, threshold = 5e9 },
-    [9] = { pets = {"Love Love Bear"}, threshold = 0 },
-    [10] = { pets = {"Antonio"}, threshold = 0 },
-    [11] = { pets = {"Pancake and Syrup"}, threshold = 0 },
-    [12] = { pets = {"Griffin"}, threshold = 0 },
-    [13] = { pets = {"Globa Steppa","La Supreme Combinasion","Fishino Clownino","Dragon Gingerini","Tirilikalika Tirilikalako"}, threshold = 5e9 },
-    [14] = { pets = {"Ginger Gerat","Pet"}, threshold = 10e9 },
-    [15] = { pets = {"Hydra Bunny","Digi Narwhal","Kalika Bros"}, threshold = 3e9 },
-    [16] = { pets = {"Hydra Dragon Cannelloni","Dragon Cannelloni","Bunny and Eggy"}, threshold = 3e9 },
-    [17] = { pets = {"Ketupat Bros","Rosey and Teddy","La Casa Boo","Fragola la la"}, threshold = 3e9 },
-    [18] = { pets = {"Fragola La La La","Cerberus","Guest 666","Los Hackers"}, threshold = 1e9 },
-    [19] = { pets = {"Garama and Madunung","Spooky and Pumpky","Reinito Sleighito","Burguro And Fryuro","Cooki and Milki","Fragrama and Chocrama","La Food Combinasion","Los Amigos","Foxini Lanternini","Capitano Moby","Fortunu and Cashuru","Los Sekolahs","Celestial Pegasus"}, threshold = 750e6 },
-    [20] = { pets = {"La Secret Combinasion","Sammyni Fattini","Cloverat Clapat","Popcuru and Fizzuru"}, threshold = 1e9 },
-}
-
-TIER_LOOKUP = {}
-for tier, data in pairs(PET_PRIORITY_TIERS) do
-    for _, name in ipairs(data.pets) do TIER_LOOKUP[name] = tier end
-end
-
-LOCKED_TIERS = { [1]=true, [2]=true, [3]=true, [4]=true }
-
-DIRECT_THRESHOLDS = {
-    [3] = { [4] = 10e9 },
-    [4] = {},
-    [5] = { [6] = math.huge },
-    [6] = { [9] = math.huge, [10] = math.huge, [12] = 15e9 },
-    [10] = { [12] = 20e9 },
-    [11] = { [12] = 10e9 },
-}
-
-MUTATION_PRIORITY = {
-    ["Galaxy"]=1,["Candy"]=1,["Yin Yang"]=1,["YinYang"]=1,["Divine"]=1,
-    ["Cursed"]=1,["Lava"]=1,["Radioactive"]=1,["Cyber"]=1,["Rainbow"]=1,["Bloodrot"]=2,
-}
-
-MUTATED_BEATS_GRIFFIN = {
-    ["Fishino Clownino"]=true,["Globa Steppa"]=true,
-    ["La Supreme Combinasion"]=true,["Tirilikalika Tirilikalako"]=true,
-}
-
-function getMutPrio(m)
-    if not m or m == "" or m == "None" then return 0 end
-    if MUTATION_PRIORITY[m] then return MUTATION_PRIORITY[m] end
-    local n = tostring(m):lower():gsub("[%s%-_]","")
-    if n == "bloodrot" then return 2 end
-    if n == "yinyang" or n == "galaxy" or n == "candy" or n == "divine"
-        or n == "cursed" or n == "lava" or n == "radioactive" or n == "cyber"
-        or n == "rainbow" then return 1 end
-    return 0
-end
-
-function getCumThreshold(hi, lo)
-    if DIRECT_THRESHOLDS[hi] and DIRECT_THRESHOLDS[hi][lo] then return DIRECT_THRESHOLDS[hi][lo] end
-    if LOCKED_TIERS[hi] then return math.huge end
-    local total = 0
-    for t = hi + 1, lo do
-        local td = PET_PRIORITY_TIERS[t]
-        if td and td.threshold > 0 then total = total + td.threshold end
-    end
-    return total
-end
-
-function _normName(s)
-    return tostring(s):lower():gsub("[%s%-_'%.]", "")
-end
-_priCacheVer, _priCache = -1, {}
-function _priLookup()
-    local ver = _G.MeerkoPriVersion or 0
-    if _priCacheVer ~= ver then
-        table.clear(_priCache)
-        local plist = _G.SHARED_PRIORITY_ITEMS
-        if type(plist) == "table" then
-            for i = #plist, 1, -1 do _priCache[_normName(plist[i])] = i end
-        end
-        _priCacheVer = ver
-    end
-    return _priCache
-end
-_G.MeerkoPriLookup = _priLookup
-function _priIndexOf(name)
-    if not name then return nil end
-    return _priLookup()[_normName(name)]
-end
-
-function petOutranks(aName, bName, aMut, bMut, aMPS, bMPS)
-    local iA = _priIndexOf(aName)
-    local iB = _priIndexOf(bName)
-    if iA ~= nil and iB ~= nil then return iA < iB end
-    if (iA ~= nil) ~= (iB ~= nil) then return iA ~= nil end
-    return (aMPS or 0) > (bMPS or 0)
-end
-
-function getPlotChannel(plotName)
-    local channel
-    pcall(function() channel = _G.MeerkoSyncGet(plotName) end)
-    return channel
-end
-
-function channelGet(channel, key)
-    if not channel then return nil end
-    local v
-    pcall(function()
-        local ct = rawget(channel, "CacheTable")
-        if type(ct) == "table" then v = ct[key] end
-    end)
-    if v ~= nil then return v end
-    pcall(function()
-        local d = rawget(channel, "Data")
-        if type(d) == "table" then v = d[key] end
-    end)
-    if v ~= nil then return v end
-    pcall(function() v = rawget(channel, key) end)
-    return v
-end
-
-function isMyPlot(channel)
-    if not channel then return false end
-    local owner = channelGet(channel, "Owner")
-    if not owner then return false end
-    local result = false
-    pcall(function()
-        if typeof(owner) == "Instance" and owner:IsA("Player") then
-            result = owner.UserId == LP.UserId
-        elseif type(owner) == "table" and owner.UserId then
-            result = owner.UserId == LP.UserId
-        elseif typeof(owner) == "Instance" then
-            result = owner == LP
-        elseif type(owner) == "string" then
-            
-            result = owner:lower() == LP.Name:lower()
-                or owner:lower() == (LP.DisplayName or LP.Name):lower()
-        end
-    end)
-    return result
-end
-
-function ownerInGame(channel)
-    if not channel then return false end
-    local owner = channelGet(channel, "Owner")
-    if not owner then return false end
-    local inGame = false
-    pcall(function()
-        if typeof(owner) == "Instance" and owner:IsA("Player") then
-            inGame = Players:FindFirstChild(owner.Name) ~= nil
-        elseif type(owner) == "number" then
-            inGame = Players:GetPlayerByUserId(owner) ~= nil
-        elseif type(owner) == "table" and owner.Name then
-            inGame = Players:FindFirstChild(tostring(owner.Name)) ~= nil
-        elseif typeof(owner) == "Instance" and owner.Name then
-            inGame = Players:FindFirstChild(owner.Name) ~= nil
-        elseif type(owner) == "string" then
-            
-            if Players:FindFirstChild(owner) then
-                inGame = true
-            else
-                local lo = owner:lower()
-                for _, pl in ipairs(Players:GetPlayers()) do
-                    if pl.Name:lower() == lo or (pl.DisplayName or ""):lower() == lo then inGame = true break end
-                end
-            end
-        end
-    end)
-    return inGame
-end
-
-_petModelCache = setmetatable({}, { __mode = "v" })
-_genCache = {}
--- read the brainrot's own overhead "$3.5M/s" label when the data lookup comes up empty
-local _MPS_SUFFIX = { K = 1e3, M = 1e6, B = 1e9, T = 1e12, Q = 1e15 }
-function _worldMPS(plot, slot)
-    local podiums = plot and plot:FindFirstChild("AnimalPodiums")
-    local podium = podiums and podiums:FindFirstChild(tostring(slot))
-    if not podium then return nil end
-    local best = nil
-    for _, d in ipairs(podium:GetDescendants()) do
-        if d:IsA("TextLabel") or d:IsA("TextButton") then
-            local txt = d.Text
-            if type(txt) == "string" and txt ~= "" then
-                local num, suf = txt:match("%$%s*([%d%.]+)%s*([KMBTQ]?)%s*/s")
-                if num then
-                    local v = tonumber(num)
-                    if v then
-                        v = v * (_MPS_SUFFIX[suf] or 1)
-                        if not best or v > best then best = v end
-                    end
-                end
-            end
-        end
-    end
-    return best
-end
-function getPetPosition(plot, slot, strict)
-    local podiums = plot:FindFirstChild("AnimalPodiums")
-    if not podiums then return nil end
-    local podium = podiums:FindFirstChild(tostring(slot))
-    if not podium then return nil end
-
-    
-    local key = plot.Name .. "\0" .. tostring(slot)
-    local cached = _petModelCache[key]
-    if cached and cached.Parent and cached:IsDescendantOf(podium) then
-        local ok, cf = pcall(function() return cached:GetBoundingBox() end)
-        if ok then return cf.Position end
-    end
-    _petModelCache[key] = nil
-
-    for _, desc in ipairs(podium:GetDescendants()) do
-        if desc:IsA("Model") and desc.Name ~= "Claim" and desc.Name ~= "Base" and desc.Name ~= "Decorations" then
-            if desc:FindFirstChildWhichIsA("MeshPart", true) then
-                local ok, cf = pcall(function() return desc:GetBoundingBox() end)
-                if ok then
-                    _petModelCache[key] = desc
-                    return cf.Position
-                end
-            end
-        end
-    end
-
-    if strict then return nil end
-    local ok, cf = pcall(function() return podium:GetPivot() end)
-    if ok then return cf.Position end
-    return podium.Position
-end
-
-function scanAllPets()
-    local pets = {}
-    if not loadModules() then return pets end
-
-    local Plots = workspace:FindFirstChild("Plots")
-    if not Plots then return pets end
-
-    local _mkSeen, _mkUse, _mkTotal = 0, 0, 0
-    local _mkTags = {}
-    for _, plot in ipairs(Plots:GetChildren()) do
-        _mkTotal = _mkTotal + 1
-        local channel = getPlotChannel(plot.Name)
-        if not channel then _mkTags[#_mkTags + 1] = "nochan" continue end
-        _mkSeen = _mkSeen + 1
-        if isMyPlot(channel) then _G.MeerkoMyPlot = plot.Name _mkTags[#_mkTags + 1] = "MINE" continue end
-        if _G.MeerkoMyPlot == plot.Name then _mkTags[#_mkTags + 1] = "MINE" continue end
-        if not _G.MeerkoMyPlot and channelGet(channel, "Owner") == nil then _mkTags[#_mkTags + 1] = "noowner?" continue end
-        if _G.MeerkoRequireOwner ~= false and not ownerInGame(channel) then _mkTags[#_mkTags + 1] = "left" continue end
-        _mkUse = _mkUse + 1
-
-        local animalList = channelGet(channel, "AnimalList")
-        if not animalList then _mkTags[#_mkTags + 1] = "nolist" continue end
-        local _mkPlotN = 0
-
-        for slot, animalData in pairs(animalList) do
-            if type(animalData) ~= "table" then continue end
-            local animalName = animalData.Index
-            if not animalName then continue end
-            local animalInfo = AnimalsData and AnimalsData[animalName]
-            if not animalInfo and _G.MeerkoRequireKnown == true then continue end
-            if _MeerkoIsFusing(animalData) then continue end
-
-            local mutation = animalData.Mutation or "None"
-
-            local genValue
-            local _gk = plot.Name .. "\0" .. tostring(slot)
-            local _gc = _genCache[_gk]
-            if _gc and _gc.n == animalName and _gc.m == animalData.Mutation and _gc.t == animalData.Traits then
-                genValue = _gc.g
-            else
-                genValue = 0
-                pcall(function()
-                    genValue = AnimalsShared:GetGeneration(animalName, animalData.Mutation, animalData.Traits, nil)
-                end)
-                if genValue and genValue > 0 then
-                    _genCache[_gk] = { n = animalName, m = animalData.Mutation, t = animalData.Traits, g = genValue }
-                end
-            end
-            if (not genValue or genValue <= 0) and _G.MeerkoWorldMPS ~= false then
-                local wm = _worldMPS(plot, slot)
-                if wm and wm > 0 then genValue = wm end
-            end
-
-            local displayName = (animalInfo and animalInfo.DisplayName) or animalName
-
-            local pos = getPetPosition(plot, slot, (_G.MeerkoRequireOwner == false) or (_G.MeerkoRequireModel == true))
-
-            if pos then
-                if genValue >= (tonumber(_G.MeerkoMinMPS) or 0) then
-                    table.insert(pets, {
-                        name = displayName,
-                        index = animalName,
-                        mps = genValue,
-                        mutation = mutation,
-                        traits = type(animalData.Traits) == "table" and animalData.Traits or {},
-                        position = pos,
-                        plot = plot.Name,
-                        slot = tostring(slot),
-                    })
-                    _mkPlotN = _mkPlotN + 1
-                end
-            end
-        end
-        _mkTags[#_mkTags + 1] = tostring(_mkPlotN)
-    end
-
-    _G.MeerkoScanInfo = string.format("plots %d scanned of %d  pets %d  [%s]  %s", _mkUse, _mkTotal, #pets, table.concat(_mkTags, " "), tostring(_G.MeerkoScanMode))
-    local _priLk = _priLookup()
-    for _, p in ipairs(pets) do
-        p._pri = _priLk[_normName(p.name)] or (p.index and _priLk[_normName(p.index)]) or nil
-    end
-
-    local mode = _G.MeerkoStealMode
-    if mode == "highest" then
-        table.sort(pets, function(a, b) return (a.mps or 0) > (b.mps or 0) end)
-        return pets
-    end
-
-    table.sort(pets, function(a, b)
-        local ia, ib = a._pri, b._pri
-        if ia and ib then
-            if ia ~= ib then return ia < ib end
-            return (a.mps or 0) > (b.mps or 0)
-        end
-        if (ia ~= nil) ~= (ib ~= nil) then return ia ~= nil end
-        return (a.mps or 0) > (b.mps or 0)
-    end)
-
-    return pets
-end
-_G.MeerkoScanAllPets = scanAllPets  
-
-function scanForTP()
-    local full = scanAllPets()
-    if type(full) ~= "table" then full = {} end
-    if _G.MeerkoScanTiered and _G.MeerkoUseTiered ~= false then
-        local ok, tiered = pcall(_G.MeerkoScanTiered)
-        if ok and type(tiered) == "table" and #tiered > 0 then
-            local seen = {}
-            for _, p in ipairs(full) do
-                if p and p.plot and p.slot ~= nil then
-                    seen[tostring(p.plot) .. "_" .. tostring(p.slot)] = true
-                end
-            end
-            for _, p in ipairs(tiered) do
-                if p and p.plot and p.slot ~= nil then
-                    local uid = tostring(p.plot) .. "_" .. tostring(p.slot)
-                    if not seen[uid] then
-                        seen[uid] = true
-                        full[#full + 1] = p
-                    end
-                end
-            end
-        end
-    end
-    return full
-end
-
-function _petUid(p)
-    if not p then return nil end
-    return tostring(p.plot) .. "_" .. tostring(p.slot)
-end
-function _pickPetOnFoot(pets, myPos)
-    if not pets or #pets == 0 then return nil end
-    local best
-    if _G.MeerkoStealMode == "nearest" and myPos then
-        local bestD = math.huge
-        for _, p in ipairs(pets) do
-            if not p.conveyor and p.position then
-                local d = (p.position - myPos).Magnitude
-                if d < bestD then bestD = d; best = p end
-            end
-        end
-    else
-        for _, p in ipairs(pets) do
-            if not p.conveyor then best = p; break end
-        end
-    end
-    return best or pets[1]
-end
-function _findTPSyncedPet(pets)
-    local uid = _G.MeerkoStealTargetUID
-    if type(uid) ~= "string" or uid == "" then return nil end
-    for _, p in ipairs(pets) do
-        if _petUid(p) == uid then return p end
-    end
-    return nil
-end
-function _clearTPSync()
-    _G.MeerkoTPSyncActive = false
-    _G.MeerkoStealTargetUID = nil
-    _G.MeerkoStealTarget = nil
-end
-function _armTPSync(pet)
-    if not pet then return end
-    _G.MeerkoStealTargetUID = _petUid(pet)
-    _G.MeerkoStealTarget = pet
-    _G.MeerkoTPSyncActive = true
-    local gen = (_G._MeerkoTPSyncGen or 0) + 1
-    _G._MeerkoTPSyncGen = gen
-    task.delay(12, function()
-        if _G._MeerkoTPSyncGen == gen then _clearTPSync() end
-    end)
-end
-_G.MeerkoClearTPSync = _clearTPSync
-function _findStealTarget(pets)
-    if not _G.MeerkoTPSyncActive then return nil end
-    return _findTPSyncedPet(pets)
-end
-function _publishStealTarget(pet)
-    if not pet then return end
-    _G.MeerkoStealTargetUID = _petUid(pet)
-    _G.MeerkoStealTarget = pet
-end
-
-MK_UPPER = {
-    B = {{coord=Vector3.new(-487.921448,16.850713,-75.768013),facing="NORTH"},{coord=Vector3.new(-332.379730,16.850722,-75.762100),facing="NORTH"},{coord=Vector3.new(-487.134918,16.850713,-18.094154),facing="SOUTH"},{coord=Vector3.new(-316.300171,16.850713,-17.845898),facing="SOUTH"}},
-    C = {{coord=Vector3.new(-330.765381,16.850713,31.424425),facing="NORTH"},{coord=Vector3.new(-502.989349,16.850713,31.172430),facing="NORTH"},{coord=Vector3.new(-489.077087,16.850713,89.010147),facing="SOUTH"},{coord=Vector3.new(-330.908936,16.850713,88.930145),facing="SOUTH"}},
-    D = {{coord=Vector3.new(-331.264893,16.850713,138.209167),facing="NORTH"},{coord=Vector3.new(-487.935181,16.850713,138.026321),facing="NORTH"},{coord=Vector3.new(-487.774933,16.850713,195.882538),facing="SOUTH"},{coord=Vector3.new(-330.799133,16.850575,196.022354),facing="SOUTH"}},
-}
-MK_LOWER = {
-    B = {{coord=Vector3.new(-335.725586,-3.048217,-74.984589),facing="NORTH"},{coord=Vector3.new(-503.214233,-3.048217,-75.043137),facing="NORTH"},{coord=Vector3.new(-483.619385,-3.718430,-18.844337),facing="SOUTH"},{coord=Vector3.new(-316.147095,-3.048218,-18.818844),facing="SOUTH"}},
-    C = {{coord=Vector3.new(-335.985413,-3.048218,32.051426),facing="NORTH"},{coord=Vector3.new(-503.277008,-3.048217,31.956175),facing="NORTH"},{coord=Vector3.new(-483.749390,-3.048218,88.147003),facing="SOUTH"},{coord=Vector3.new(-315.793823,-3.048217,88.163979),facing="SOUTH"}},
-    D = {{coord=Vector3.new(-335.476654,-3.048218,139.001083),facing="NORTH"},{coord=Vector3.new(-503.710083,-3.048218,138.989883),facing="NORTH"},{coord=Vector3.new(-315.654938,-3.048218,195.302444),facing="SOUTH"},{coord=Vector3.new(-483.859253,-3.048218,195.269043),facing="SOUTH"}},
-}
-UPPER_Y_THRESHOLD = 7
-TALL_PETS = { ["La Secret Combinasion"]=true, ["La Jolly Grande"]=true }
-TALL_OFFSET = 3
-
-BASES_LOW = {
-    [1] = Vector3.new(-476.52, -2, 220.94090270996094),
-    [2] = Vector3.new(-476.52, -2, 113.77315521240234),
-    [3] = Vector3.new(-476.52, -2, 6.178487777709961),
-    [4] = Vector3.new(-476.52, -2, -101.07275390625),
-    [5] = Vector3.new(-342.66, -2, 221.44737243652344),
-    [6] = Vector3.new(-342.66, -2, 113.41409301757812),
-    [7] = Vector3.new(-342.66, -2, 6.249461650848389),
-    [8] = Vector3.new(-342.66, -2, -99.73458862304688),
-}
-BASES_HIGH = {
-    [1] = Vector3.new(-479.51, 18, 220.94090270996094),
-    [2] = Vector3.new(-479.51, 18, 113.77315521240234),
-    [3] = Vector3.new(-479.51, 18, 6.178487777709961),
-    [4] = Vector3.new(-479.51, 18, -101.07275390625),
-    [5] = Vector3.new(-339.48, 18, 221.44737243652344),
-    [6] = Vector3.new(-339.48, 18, 113.41409301757812),
-    [7] = Vector3.new(-339.48, 18, 6.249461650848389),
-    [8] = Vector3.new(-339.48, 18, -99.73458862304688),
-}
-FRONT_Y_LOW   = -3.048217
-FRONT_Y_HIGH  = 16.850713
-COLUMN_SPLIT_X = -410
-FRONT_Z_CLAMP  = 18
-SIDE_NEAR_Z    = 45
-
-function getClosestBaseIdx(pos)
-    local closest, dist = 1, math.huge
-    for i = 1, 8 do
-        local b = BASES_LOW[i]
-        local d = (pos.X - b.X)^2 + (pos.Z - b.Z)^2
-        if d < dist then dist = d; closest = i end
-    end
-    return closest
-end
-
-function buildFrontCandidate(idx, isUpper, playerZ)
-    local base = isUpper and BASES_HIGH[idx] or BASES_LOW[idx]
-    local frontY = isUpper and FRONT_Y_HIGH or FRONT_Y_LOW
-    local frontZ = math.clamp(playerZ - base.Z, -FRONT_Z_CLAMP, FRONT_Z_CLAMP) + base.Z
-    local coord = Vector3.new(base.X, frontY, frontZ)
-    local faceDir = (idx <= 4) and Vector3.new(-1, 0, 0) or Vector3.new(1, 0, 0)
-    return coord, faceDir
-end
-
-function plotSides(coordTable, idx)
-    local base = BASES_LOW[idx]
-    local isWest = idx <= 4
-    local out = {}
-    for _, coords in pairs(coordTable) do
-        for _, data in ipairs(coords) do
-            if ((data.coord.X < COLUMN_SPLIT_X) == isWest)
-               and math.abs(data.coord.Z - base.Z) < SIDE_NEAR_Z then
-                out[#out + 1] = data
-            end
-        end
-    end
-    return out
-end
-
-function _floor1LaserSolid(plotName)
-    local solid = false
-    pcall(function()
-        local Plots = workspace:FindFirstChild("Plots")
-        local plot = Plots and Plots:FindFirstChild(plotName)
-        if not plot then return end
-        for _, d in ipairs(plot:GetDescendants()) do
-            if d:IsA("BasePart") and (d.Name == "LaserHitbox" or d.Name == "Laser")
-                and d.CanCollide and d.Position.Y <= 9 then
-                solid = true
-                break
-            end
-        end
-    end)
-    return solid
-end
-
-function isPlotUnlocked(plotName)
-    local ok, res = pcall(function()
-        local channel = getPlotChannel(plotName)
-        if not channel then return false end
-        if channelGet(channel, "BlockEndTimeFirstFloor") ~= nil then return false end
-        return not _floor1LaserSolid(plotName)
-    end)
-    return ok and (res == true)
-end
-
-function findClosest(petPos, coordTable)
-    local best, bestKey, bestDist = nil, nil, math.huge
-    for skyKey, coords in pairs(coordTable) do
-        for _, data in ipairs(coords) do
-            local c = data.coord
-            local d = math.sqrt((petPos.X - c.X)^2 + (petPos.Z - c.Z)^2)
-            if d < bestDist then bestDist = d; best = data; bestKey = skyKey end
-        end
-    end
-    return best, bestKey
-end
-
-do
-_vizParts = {}
-_vizGen = 0
-
-function _vizEnsure()
-    if _vizFolder and _vizFolder.Parent then return end
-    _vizFolder = Instance.new("Folder")
-    -- was "MeerkoPathViz": Workspace is readable by the game's own LocalScripts,
-    -- so a self-identifying name is a free detection. Cleanup is by reference.
-    _vizFolder.Name = "Effects"
-    _vizFolder.Parent = workspace
-    _vizAnchor = Instance.new("Part")
-    _vizAnchor.Name = "Anchor"
-    _vizAnchor.Anchored = true; _vizAnchor.CanCollide = false; _vizAnchor.CanQuery = false
-    _vizAnchor.CanTouch = false; _vizAnchor.Transparency = 1; _vizAnchor.Size = Vector3.one
-    _vizAnchor.CFrame = CFrame.new()
-    _vizAnchor.Parent = _vizFolder
-end
-clearViz = function()
-    if _vizFolder then pcall(function() _vizFolder:Destroy() end) end
-    _vizFolder, _vizAnchor = nil, nil
-    table.clear(_vizParts)
-end
-local function _ghost(cf, size, color, op)
-    _vizEnsure()
-    local a = Instance.new("BoxHandleAdornment")
-    a.Adornee = _vizAnchor
-    a.AlwaysOnTop = true
-    a.ZIndex = 0
-    pcall(function() a.Shading = Enum.AdornShading.XRayShaded end)
-    a.Color3 = color
-    a.Transparency = 1 - op
-    a.Size = size
-    a.CFrame = cf
-    a.Parent = _vizAnchor
-end
-local function _neon(cf, size, color, ball, transp)
-    _vizEnsure()
-    local p = Instance.new("Part")
-    p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false
-    p.Material = Enum.Material.Neon; p.Color = color
-    p.Transparency = transp or 0
-    if ball then p.Shape = Enum.PartType.Ball end
-    p.Size = size; p.CFrame = cf; p.Parent = _vizFolder
-end
-function vizLine(a, b, color)
-    local d = b - a
-    if d.Magnitude < 0.05 then return end
-    _neon(CFrame.lookAt((a + b) * 0.5, b), Vector3.new(0.25, 0.25, d.Magnitude), color, false, 0)
-end
-function vizDot(pos, color, sz)
-    _neon(CFrame.new(pos), Vector3.new(sz, sz, sz), color, true, 0)
-end
-vizPath = function(fromPos, waypoints)
-    if _G.MeerkoShowPath ~= true then return end
-    if #waypoints == 0 then return end
-    local COL = Color3.fromRGB(255, 195, 45)
-    local prev = fromPos
-    for _, wp in ipairs(waypoints) do
-        vizLine(prev, wp, COL)
-        prev = wp
-    end
-    vizDot(waypoints[#waypoints], COL, 1.6)
-end
-end
-
-MK_SPEED = 125
-MK_ARRIVE = 3
-_STRIP_OK = (type(getconnections) == "function")
-function _climbCap()
-    local v = math.clamp(tonumber(_G.MeerkoClimb) or 200, 100, 250)
-    if not _STRIP_OK then v = 55 end
-    return v
-end
-
-function vZero(hrp)
-    if hrp then _vzL(hrp); _vzA(hrp) end
-end
-
-
-function _setFlightVel(hrp, vel)
-    local char = hrp and hrp.Parent
-    local part = (char and (char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso"))) or hrp
-    if part then part.AssemblyLinearVelocity = vel end
-end
-
-function velMoveThrough(hrp, waypoints, speedOverride, allowJump, quickStart)
-    if not hrp or not hrp.Parent or #waypoints == 0 then return end
-    local _runSpeed = speedOverride or (_G.TPVelocity and math.clamp(_G.TPVelocity, 200, 750)) or CARPET_SPEED
-    vizPath(hrp.Position, waypoints)
-    local wpIdx = 1
-    local done = false
-    local conn
-    local function finish()
-        if done then return end
-        done = true
-        if hrp and hrp.Parent then
-            _vzL(hrp)
-            _vzA(hrp)
-            local _, y = hrp.CFrame:ToEulerAnglesYXZ()
-            hrp.CFrame = CFrame.new(waypoints[#waypoints]) * CFrame.Angles(0, y, 0)
-        end
-        if conn then conn:Disconnect() end
-    end
-    local lastDist, stall = math.huge, 0
-
-    local _stStart = os.clock()
-    local _lastJump = 0
-
-    local _routeLen = 0
-    do
-        local _p = hrp.Position
-        for _, wp in ipairs(waypoints) do
-            _routeLen = _routeLen + (_p - wp).Magnitude
-            _p = wp
-        end
-    end
-    local _mayJump = _routeLen >= (tonumber(_G.MeerkoJumpMinDist) or 100)
-
-    local _ = quickStart
-
-    conn = RunService.Heartbeat:Connect(LPH_NO_VIRTUALIZE(function()
-        if not hrp or not hrp.Parent or done then
-            if conn then conn:Disconnect() end
-            return
-        end
-        if _G.MeerkoTPStop then finish() return end
-        equipCarpet()
-        if _mayJump and _G.MeerkoJumpEachStep ~= false then
-            local _now = os.clock()
-            if _now - _lastJump >= (tonumber(_G.MeerkoJumpGap) or 0.2) then
-                _lastJump = _now
-                local _jh = hrp.Parent and hrp.Parent:FindFirstChildOfClass("Humanoid")
-                if _jh then
-                    pcall(function() _jh:ChangeState(Enum.HumanoidStateType.Jumping) end)
-                    pcall(function() _jh.Jump = true end)
-                end
-            end
-        end
-        local target = waypoints[wpIdx]
-        local diff = target - hrp.Position
-        local mag = diff.Magnitude
-        local _spd = _runSpeed
-        if wpIdx < #waypoints and mag < 26 then
-            local nxt = waypoints[wpIdx + 1]
-            local b = nxt - target
-            if mag > 0.1 and b.Magnitude > 0.1 and diff.Unit:Dot(b.Unit) < 0.9 then
-                _spd = math.min(_spd, 240)
-            end
-        end
-        local _arr = math.max(MK_ARRIVE, _spd / 60 * 1.25)
-        if mag < _arr then
-            wpIdx = wpIdx + 1
-            if wpIdx > #waypoints then finish() return end
-            lastDist, stall = math.huge, 0
-            if _G.MeerkoZeroEachStep ~= false and _vzOK() then
-                pcall(function()
-                    local _v = hrp.AssemblyLinearVelocity
-                    local _keepY = (_G.MeerkoZeroStepKeepY == false) and 0 or math.max(_v.Y, 0)
-                    hrp.AssemblyLinearVelocity = Vector3.new(0, _keepY, 0)
-                    hrp.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
-                end)
-            end
-            if _mayJump and _G.MeerkoJumpEachStep ~= false then
-                local _wh = hrp.Parent and hrp.Parent:FindFirstChildOfClass("Humanoid")
-                if _wh then
-                    _lastJump = os.clock()
-                    pcall(function() _wh:ChangeState(Enum.HumanoidStateType.Jumping) end)
-                    pcall(function() _wh.Jump = true end)
-                end
-            end
-            target = waypoints[wpIdx]
-            diff = target - hrp.Position
-            mag = diff.Magnitude
-        end
-
-        if mag > lastDist - 0.05 then stall = stall + 1 else stall = 0 end
-        lastDist = mag
-        if stall >= (tonumber(_G.MeerkoStallFrames) or 18) then finish() return end
-
-        if mag >= 0.1 then
-            local dir = diff.Unit
-            if (allowJump or diff.Y > 10) and diff.Y > 5 and wpIdx < #waypoints then
-                local hum = hrp.Parent and hrp.Parent:FindFirstChildOfClass("Humanoid")
-                if hum then
-                    local st = hum:GetState()
-                    if st ~= Enum.HumanoidStateType.Jumping and st ~= Enum.HumanoidStateType.Freefall then
-                        pcall(function() hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
-                        pcall(function() hum.Jump = true end)
-                    end
-                end
-            end
-            local _sp = _spd
-            if _G.MeerkoTPSafeMode ~= false then
-                _sp = math.min(_sp, tonumber(_G.MeerkoTPSafeSpeed) or 300)
-            end
-            local _mc = _climbCap()
-            local _vCap = tonumber(_G.MeerkoTPSafeVerticalSpeed) or 110
-            if dir.Y > 0 and dir.Y * _sp > math.min(_mc, _vCap) then
-                _sp = math.min(_mc, _vCap) / dir.Y
-            elseif dir.Y < 0 and math.abs(dir.Y * _sp) > _vCap then
-                _sp = _vCap / math.abs(dir.Y)
-            end
-            _setFlightVel(hrp, Vector3.new(dir.X * _sp, dir.Y * _sp, dir.Z * _sp))
-        end
-    end))
-
-    local totalDist = 0
-    do
-        local prev = hrp.Position
-        for _, wp in ipairs(waypoints) do
-            totalDist = totalDist + (prev - wp).Magnitude
-            prev = wp
-        end
-    end
-    local timeout = totalDist / math.min(MK_SPEED, _runSpeed) + (tonumber(_G.MeerkoFlightGrace) or 2)
-    local elapsed = 0
-    while not done and elapsed < timeout do
-        task.wait(0.05)
-        elapsed = elapsed + 0.05
-        if not (hrp and hrp.Parent) then break end
-    end
-    finish()
-    vZero(hrp)
-end
-
-_OTHER_CLONES = {}
-do
-    local _MY_CLONE = tostring(LP.UserId) .. "_Clone"
-    local _seen = {}
-    local function _isOtherClone(inst)
-        if not inst then return false end
-        local n = inst.Name
-        if n == _MY_CLONE then return false end
-        if n:match("^%d+_Clone$") then return true end
-        if not n:find("lone", 1, true) then return false end
-        if not inst:IsA("Model") then return false end
-        if inst == LP.Character then return false end
-        if not inst:FindFirstChild("HumanoidRootPart") then return false end
-        if not inst:FindFirstChildOfClass("Humanoid") then return false end
-        for _, pl in ipairs(Players:GetPlayers()) do
-            if pl.Character == inst then return false end
-        end
-        return true
-    end
-    local function _neutralize(inst)
-        if not inst or _seen[inst] then return end
-        _seen[inst] = true
-        _OTHER_CLONES[#_OTHER_CLONES + 1] = inst
-        local function declaw(d)
-            if d:IsA("BasePart") and d.CanCollide then pcall(function() d.CanCollide = false end) end
-        end
-        for _, d in ipairs(inst:GetDescendants()) do declaw(d) end
-        inst.DescendantAdded:Connect(declaw)
-        inst.Destroying:Connect(function()
-            _seen[inst] = nil
-            for i = #_OTHER_CLONES, 1, -1 do
-                if _OTHER_CLONES[i] == inst then table.remove(_OTHER_CLONES, i); break end
-            end
-        end)
-    end
-    local function _scan(inst)
-        if _isOtherClone(inst) then _neutralize(inst) end
-    end
-    for _, c in ipairs(workspace:GetChildren()) do _scan(c) end
-    workspace.ChildAdded:Connect(function(c)
-        _scan(c)
-        task.defer(function() if c and c.Parent == workspace then _scan(c) end end)
-    end)
-end
-
-do
-    local _pSeen = setmetatable({}, { __mode = "k" })
-    local function _declaw(d)
-        if d:IsA("BasePart") and d.CanCollide then pcall(function() d.CanCollide = false end) end
-    end
-    local function _declawChar(char)
-        if not char then return end
-        for _, d in ipairs(char:GetDescendants()) do _declaw(d) end
-        if not _pSeen[char] then
-            _pSeen[char] = true
-            char.DescendantAdded:Connect(_declaw)
-        end
-    end
-    local function _hookPlayer(pl)
-        if pl == LP then return end
-        if pl.Character then _declawChar(pl.Character) end
-        pl.CharacterAdded:Connect(function(c) task.wait(0.15); _declawChar(c) end)
-    end
-    for _, pl in ipairs(Players:GetPlayers()) do _hookPlayer(pl) end
-    Players.PlayerAdded:Connect(_hookPlayer)
-    task.spawn(function()
-        _G.MeerkoBootWait()
-        while true do
-            task.wait(3)
-            local myHrp = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
-            for _, pl in ipairs(Players:GetPlayers()) do
-                if pl ~= LP and pl.Character then
-                    local h = pl.Character:FindFirstChild("HumanoidRootPart")
-                    if not myHrp or (h and (h.Position - myHrp.Position).Magnitude <= 150) then
-                        for _, d in ipairs(pl.Character:GetDescendants()) do _declaw(d) end
-                        task.wait() 
-                    end
-                end
-            end
-        end
-    end)
-end
-
-local _len
-do
-local _DIRS = { Vector3.new(1,0,0), Vector3.new(-1,0,0), Vector3.new(0,0,1), Vector3.new(0,0,-1) }
-local _STRUCT = { ["structure base home"] = true, ["Wall"] = true, ["Floor"] = true, ["Roof"] = true }
-local _SKIP_NAME = { ["DeliveryHitbox"]=true, ["StealHitbox"]=true, ["LaserHitbox"]=true,
-    ["AnimalTarget"]=true, ["Multiplier"]=true, ["Laser"]=true, ["Hitbox"]=true,
-    ["Spawn"]=true, ["MainRoot"]=true, ["SecondFloor"]=true, ["ThirdFloor"]=true, ["Slope"]=true }
-local function _blocks(inst)
-    if not inst then return false end
-    if _SKIP_NAME[inst.Name] then return false end
-    if inst.CanCollide then return true end
-    local _par = inst.Parent
-    if _par and (_par.Name == "ObstacleVolumes" or _par.Name == "ObstacleVolume") then return false end
-    if _STRUCT[inst.Name] then return true end
-    local s = inst.Size
-    if s and math.max(s.X * s.Y, s.X * s.Z, s.Y * s.Z) > 150 then return true end
-    return false
-end
-local function _blocksWide(inst)
-    if not inst then return false end
-    if _SKIP_NAME[inst.Name] then return false end
-    if inst.CanCollide then return true end
-    local _par = inst.Parent
-    if _par and (_par.Name == "ObstacleVolumes" or _par.Name == "ObstacleVolume") then return false end
-    if _STRUCT[inst.Name] then return true end
-    local s = inst.Size
-    if s and math.max(s.X * s.Y, s.X * s.Z, s.Y * s.Z) > 30 then return true end
-    return false
-end
-local function _block(origin, target, blockFn)
-    blockFn = blockFn or _blocks
-    local rp = RaycastParams.new()
-    rp.FilterType = Enum.RaycastFilterType.Exclude
-    rp.IgnoreWater = true
-    local skip = {}
-    for _, pl in ipairs(Players:GetPlayers()) do
-        if pl.Character then skip[#skip + 1] = pl.Character end
-    end
-    for _, cl in ipairs(_OTHER_CLONES) do skip[#skip + 1] = cl end
-    local o = origin
-    for _ = 1, 16 do
-        rp.FilterDescendantsInstances = skip
-        local d = target - o
-        if d.Magnitude < 0.05 then return nil end
-        local res = workspace:Raycast(o, d, rp)
-        if not res then return nil end
-        if blockFn(res.Instance) then return res end
-        skip[#skip + 1] = res.Instance
-        o = res.Position + d.Unit * 0.3
-    end
-    return nil
-end
-local function _clear(a, b) return _block(a, b) == nil end
-local function _clearDist(origin, dir, maxD)
-    local res = _block(origin, origin + dir.Unit * maxD)
-    if not res then return maxD end
-    return (res.Position - origin).Magnitude
-end
-function _len(pts)
-    local s, prev = 0, pts[1]
-    for k = 2, #pts do s = s + (pts[k] - prev).Magnitude; prev = pts[k] end
-    return s
-end
-local function _pull(pts)
-    if #pts <= 2 then return pts end
-    local out = { pts[1] }
-    local i = 1
-    while i < #pts do
-        local j = #pts
-        while j > i + 1 and not _clear(out[#out], pts[j]) do j = j - 1 end
-        out[#out + 1] = pts[j]
-        i = j
-    end
-    return out
-end
-local function _stages(toPos)
-    local st = {}
-    for _, dr in ipairs(_DIRS) do
-        local cd = _clearDist(toPos, dr, 46)
-        if cd >= 12 then st[#st + 1] = toPos + dr * math.min(cd - 5, 38) end
-    end
-    return st
-end
-local function _routeClear(pts)
-    for i = 1, #pts - 1 do
-        if not _clear(pts[i], pts[i + 1]) then return false end
-    end
-    return true
-end
-local function _peakY(pts)
-    local m = -math.huge
-    for _, p in ipairs(pts) do if p.Y > m then m = p.Y end end
-    return m
-end
-local function _starts(fromPos)
-    local pts = { fromPos }
-    if _block(fromPos, fromPos + Vector3.new(0, 40, 0)) then
-        for _, dr in ipairs(_DIRS) do
-            local cd = _clearDist(fromPos, dr, 40)
-            if cd >= 12 then pts[#pts + 1] = fromPos + dr * math.min(cd - 5, 34) end
-        end
-    end
-    return pts
-end
-
-local function _candidates(sp, stage, toPos)
-    local list = {}
-    local function add(mid)
-        if mid then list[#list + 1] = { sp, mid, stage, toPos }
-        else list[#list + 1] = { sp, stage, toPos } end
-    end
-    add(nil)
-    add(Vector3.new(stage.X, sp.Y, stage.Z))
-    add(Vector3.new(sp.X, stage.Y, sp.Z))
-    local dir = Vector3.new(stage.X - sp.X, 0, stage.Z - sp.Z)
-    if dir.Magnitude > 0.1 then
-        dir = dir.Unit
-        local perp = Vector3.new(-dir.Z, 0, dir.X)
-        for _, off in ipairs({ 20, -20, 40, -40 }) do
-            add(sp + perp * off)
-        end
-    end
-    return list
-end
-
-local PathfindingService = game:GetService("PathfindingService")
-local _CLEARANCE = 16
-local function _clearWideRay(a, b)
-    return _block(a, b, _blocksWide) == nil
-end
-
-local _SWEEP_R = 4
-local _ENDPOINT_SLACK = 6
-local _canSphere = nil
-local function _sweepBlockFn(inst)
-    if _G.MeerkoStrictSweep == false then return _blocks(inst) end
-    return _blocksWide(inst)
-end
-local function _sweepDir(a, b)
-    local rp = RaycastParams.new()
-    rp.FilterType = Enum.RaycastFilterType.Exclude
-    rp.IgnoreWater = true
-    local skip = {}
-    for _, pl in ipairs(Players:GetPlayers()) do
-        if pl.Character then skip[#skip + 1] = pl.Character end
-    end
-    for _, cl in ipairs(_OTHER_CLONES) do skip[#skip + 1] = cl end
-    local o = a
-    for _ = 1, 24 do
-        rp.FilterDescendantsInstances = skip
-        local d = b - o
-        if d.Magnitude < 0.05 then return false end
-        local res
-        local ok = pcall(function() res = workspace:Spherecast(o, _SWEEP_R, d, rp) end)
-        if not ok then _canSphere = false; return nil end
-        if not res then return false end
-        if _sweepBlockFn(res.Instance) then return true end
-        skip[#skip + 1] = res.Instance
-        local adv = (res.Distance or 0) - 0.05
-        if adv > 0 then o = o + d.Unit * math.min(adv, d.Magnitude) end
-    end
-    return true
-end
-local function _sweepBlocked(a, b, slackA, slackB)
-    if _canSphere == nil then
-        _canSphere = pcall(function()
-            workspace:Spherecast(Vector3.new(0, 10000, 0), 1, Vector3.new(0, -1, 0), RaycastParams.new())
-        end)
-    end
-    if not _canSphere then return nil end
-    local d = b - a
-    local len = d.Magnitude
-    if len < 0.1 then return false end
-    local u = d / len
-    local a2 = a + u * math.min(slackA or _ENDPOINT_SLACK, len * 0.4)
-    local b2 = b - u * math.min(slackB or _ENDPOINT_SLACK, len * 0.4)
-    local fwd = _sweepDir(a2, b2)
-    if fwd == nil then return nil end
-    if fwd then return true end
-    local rev = _sweepDir(b2, a2)
-    if rev == nil then return nil end
-    return rev
-end
-
-local function _clearWide(a, b, slackA, slackB)
-    if not _clear(a, b) then return false end
-    local sw = _sweepBlocked(a, b, slackA, slackB)
-    if sw ~= nil then return not sw end
-    local d = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
-    if d.Magnitude < 0.1 then
-        local ox = Vector3.new(_CLEARANCE, 0, 0)
-        local oz = Vector3.new(0, 0, _CLEARANCE)
-        return _clearWideRay(a + ox, b + ox) and _clearWideRay(a - ox, b - ox)
-            and _clearWideRay(a + oz, b + oz) and _clearWideRay(a - oz, b - oz)
-    end
-    local perp = Vector3.new(-d.Z, 0, d.X).Unit * _CLEARANCE
-    local up = Vector3.new(0, _CLEARANCE, 0)
-    return _clearWideRay(a + perp, b + perp)
-        and _clearWideRay(a - perp, b - perp)
-        and _clearWideRay(a + up, b + up)
-        and _clearWideRay(a - up, b - up)
-end
-
-local function _crestClear(a, b)
-    if not _clear(a, b) then return false end
-    local cl = tonumber(_G.MeerkoCrestClearance) or 6
-    local d = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
-    if d.Magnitude < 0.1 then
-        return true
-    end
-    local perp = Vector3.new(-d.Z, 0, d.X).Unit * cl
-    return _clearWideRay(a + perp, b + perp)
-        and _clearWideRay(a - perp, b - perp)
-        and _clearWideRay(a + Vector3.new(0, cl, 0), b + Vector3.new(0, cl, 0))
-end
-
-local function _pullWide(pts)
-    if #pts <= 2 then return pts end
-    local out = { pts[1] }
-    local i = 1
-    local n = #pts
-    while i < n do
-        local j = n
-        while j > i + 1 do
-            local a, b = out[#out], pts[j]
-            local sA = (i == 1) and _ENDPOINT_SLACK or 0
-            local sB = (j == n) and _ENDPOINT_SLACK or 0
-            if _clearWide(a, b, sA, sB) then break end
-            j = j - 1
-        end
-        out[#out + 1] = pts[j]
-        i = j
-    end
-    return out
-end
-
-local function _pushOffWalls(pts)
-    if #pts <= 2 then return pts end
-    local MARGIN = 8
-    local MAX_PUSH = 12
-    local out = { pts[1] }
-    for i = 2, #pts - 1 do
-        local p = pts[i]
-        local shift = Vector3.zero
-        for _, dr in ipairs(_DIRS) do
-            local res = _block(p, p + dr * MARGIN, _blocks)
-            if res then
-                local dist = (res.Position - p).Magnitude
-                if dist < MARGIN then
-                    shift = shift - dr * (MARGIN - dist)
-                end
-            end
-        end
-        do
-            local resUp = _block(p, p + Vector3.new(0, MARGIN, 0), _blocks)
-            if resUp then
-                local dist = (resUp.Position - p).Magnitude
-                if dist < 4 then shift = shift + Vector3.new(0, -(4 - dist), 0) end
-            end
-        end
-        if shift.Magnitude > 0.1 then
-            if shift.Magnitude > MAX_PUSH then shift = shift.Unit * MAX_PUSH end
-            local moved = p + shift
-            if _clear(out[#out], moved) then
-                out[#out + 1] = moved
-            else
-                out[#out + 1] = p
-            end
-        else
-            out[#out + 1] = p
-        end
-    end
-    out[#out + 1] = pts[#pts]
-    return out
-end
-
-
-do
-local _vxFloor, _vxSqrt = math.floor, math.sqrt
-local _vxMin, _vxMax = math.min, math.max
-local function _vxAbs(n) return n < 0 and -n or n end
-
-local _vxOverlap = OverlapParams.new()
-_vxOverlap.FilterType = Enum.RaycastFilterType.Exclude
-_vxOverlap.RespectCanCollide = true
-
-local _vxCast = RaycastParams.new()
-_vxCast.FilterType = Enum.RaycastFilterType.Exclude
-_vxCast.RespectCanCollide = true
-_vxCast.IgnoreWater = true
-
-local _vxOrigin
-local _vxDimX, _vxDimY, _vxDimZ = 0, 0, 0
-local _vxSz, _vxInflate = 4, 2.5
-local _vxSolid = {}
-local _vxHeight = 5
-
-local function _vxWorld(sz, x, y, z)
-    local h = sz * 0.5
-    return Vector3.new(_vxOrigin.X + x * sz + h, _vxOrigin.Y + y * sz + h, _vxOrigin.Z + z * sz + h)
-end
-local function _vxKey(x, y, z) return x + y * 1024 + z * 1048576 end
-
-local function _vxIsSolid(x, y, z)
-    if x < 0 or y < 0 or z < 0 or x >= _vxDimX or y >= _vxDimY or z >= _vxDimZ then return true end
-    local k = _vxKey(x, y, z)
-    local c = _vxSolid[k]
-    if c ~= nil then return c end
-    local h = _vxSz * 0.5
-    local cx = _vxOrigin.X + x * _vxSz + h
-    local cy = _vxOrigin.Y + y * _vxSz + h
-    local cz = _vxOrigin.Z + z * _vxSz + h
-    local sxz = _vxSz + _vxInflate
-    local vy = _vxHeight > _vxSz and _vxHeight or _vxSz
-    local vcy = cy - h + vy * 0.5
-    local parts = workspace:GetPartBoundsInBox(CFrame.new(cx, vcy, cz), Vector3.new(sxz, vy, sxz), _vxOverlap)
-    local solid = #parts > 0
-    _vxSolid[k] = solid
-    return solid
-end
-
-local function _vxSegClear(from, to, radius, height, sample)
-    local dir = to - from
-    local mag = dir.Magnitude
-    if mag < 0.05 then return true end
-    if workspace:Raycast(from, dir, _vxCast) then return false end
-    local r = radius > 1 and radius or 1
-    if workspace:Blockcast(CFrame.new(from), Vector3.new(r * 2, height, r * 2), dir, _vxCast) ~= nil then return false end
-    local n = _vxFloor(mag)
-    if sample ~= false and n >= 2 then
-        local step = dir / n
-        local torso = Vector3.new(r * 2, 3, r * 2)
-        for i = 1, n - 1 do
-            local pt = from + step * i
-            if #workspace:GetPartBoundsInBox(CFrame.new(pt), torso, _vxOverlap) > 0 then return false end
-        end
-    end
-    return true
-end
-
-local _vxNeigh = {}
-do
-    for dx = -1, 1 do
-        for dy = -1, 1 do
-            for dz = -1, 1 do
-                if dx ~= 0 or dy ~= 0 or dz ~= 0 then
-                    local nz = (dx ~= 0 and 1 or 0) + (dy ~= 0 and 1 or 0) + (dz ~= 0 and 1 or 0)
-                    local kd = dx + dy * 1024 + dz * 1048576
-                    _vxNeigh[#_vxNeigh + 1] = { dx, dy, dz, _vxSqrt(dx * dx + dy * dy + dz * dz), nz, kd }
-                end
-            end
-        end
-    end
-end
-
-local function _vxNoCorner(cx, cy, cz, off)
-    if off[5] < 2 then return true end
-    if off[1] ~= 0 and _vxIsSolid(cx + off[1], cy, cz) then return false end
-    if off[2] ~= 0 and _vxIsSolid(cx, cy + off[2], cz) then return false end
-    if off[3] ~= 0 and _vxIsSolid(cx, cy, cz + off[3]) then return false end
-    return true
-end
-
-local function _vxSnapGoal(goalPos, x, y, z)
-    if not _vxIsSolid(x, y, z) then return x, y, z end
-    for r = 1, 16 do
-        for dx = -r, r do
-            for dy = -r, r do
-                for dz = -r, r do
-                    if _vxMax(_vxAbs(dx), _vxAbs(dy), _vxAbs(dz)) == r then
-                        local nx, ny, nz = x + dx, y + dy, z + dz
-                        if not _vxIsSolid(nx, ny, nz) and (_vxWorld(_vxSz, nx, ny, nz) - goalPos).Magnitude <= 8 then
-                            return nx, ny, nz
-                        end
-                    end
-                end
-            end
-        end
-    end
-    return x, y, z
-end
-local function _vxSnapStart(pos, x, y, z)
-    if not _vxIsSolid(x, y, z) then return x, y, z end
-    for r = 1, 16 do
-        for dx = -r, r do
-            for dy = -r, r do
-                for dz = -r, r do
-                    if _vxMax(_vxAbs(dx), _vxAbs(dy), _vxAbs(dz)) == r then
-                        local nx, ny, nz = x + dx, y + dy, z + dz
-                        if not _vxIsSolid(nx, ny, nz) and not workspace:Raycast(pos, _vxWorld(_vxSz, nx, ny, nz) - pos, _vxCast) then
-                            return nx, ny, nz
-                        end
-                    end
-                end
-            end
-        end
-    end
-    return x, y, z
-end
-
-local function _vxPush(h, f, key)
-    local i = #h + 1
-    h[i] = { f, key }
-    while i > 1 do
-        local p = _vxFloor(i * 0.5)
-        if h[p][1] <= h[i][1] then break end
-        h[p], h[i] = h[i], h[p]
-        i = p
-    end
-end
-local function _vxPop(h)
-    local n = #h
-    if n == 0 then return nil end
-    local top = h[1]
-    h[1] = h[n]
-    h[n] = nil
-    n -= 1
-    local i = 1
-    while true do
-        local l, r, s = i + i, i + i + 1, i
-        if l <= n and h[l][1] < h[s][1] then s = l end
-        if r <= n and h[r][1] < h[s][1] then s = r end
-        if s == i then break end
-        h[i], h[s] = h[s], h[i]
-        i = s
-    end
-    return top[2]
-end
-
-local _vxHeurW = 2
-local function _vxAStar(sz, startCell, goalCell, startPos, goalPos)
-    local sx, sy, sz2 = _vxSnapStart(startPos, startCell.x, startCell.y, startCell.z)
-    local gx, gy, gz = _vxSnapGoal(goalPos, goalCell.x, goalCell.y, goalCell.z)
-    local goalKey = _vxKey(gx, gy, gz)
-    local startKey = _vxKey(sx, sy, sz2)
-
-    local nodes = { [startKey] = { x = sx, y = sy, z = sz2, g = 0, parent = nil } }
-    local closed = {}
-    local heap = {}
-    _vxPush(heap, 0, startKey)
-
-    local function Heur(x, y, z)
-        local ax, ay, az = x - gx, y - gy, z - gz
-        return _vxSqrt(ax * ax + ay * ay + az * az)
-    end
-
-    local pops = 0
-    while #heap > 0 do
-        local curKey = _vxPop(heap)
-        if closed[curKey] then continue end
-        closed[curKey] = true
-        pops += 1
-        if pops > 300000 then break end
-
-        local cur = nodes[curKey]
-        if curKey == goalKey then
-            local path = {}
-            local n = cur
-            while n do
-                path[#path + 1] = _vxWorld(sz, n.x, n.y, n.z)
-                n = n.parent and nodes[n.parent]
-            end
-            local rev = {}
-            for i = #path, 1, -1 do rev[#rev + 1] = path[i] end
-            return rev
-        end
-
-        local cx, cy, cz = cur.x, cur.y, cur.z
-        local cg = cur.g
-        for _, off in _vxNeigh do
-            local nk = curKey + off[6]
-            if closed[nk] then continue end
-            local nx, ny, nz = cx + off[1], cy + off[2], cz + off[3]
-            if _vxIsSolid(nx, ny, nz) then continue end
-            if not _vxNoCorner(cx, cy, cz, off) then continue end
-            local tg = cg + off[4]
-            local ex = nodes[nk]
-            if not ex or tg < ex.g then
-                if ex then
-                    ex.g, ex.parent, ex.x, ex.y, ex.z = tg, curKey, nx, ny, nz
-                else
-                    nodes[nk] = { x = nx, y = ny, z = nz, g = tg, parent = curKey }
-                end
-                _vxPush(heap, tg + _vxHeurW * Heur(nx, ny, nz), nk)
-            end
-        end
-    end
-    return nil
-end
-
-local function _vxSimplify(path, radius, height)
-    if not path or #path < 3 then return path end
-    local out = { path[1] }
-    local anchor = 1
-    local i = 2
-    while i <= #path do
-        if not _vxSegClear(path[anchor], path[i + 1] or path[i], radius, height, false) then
-            out[#out + 1] = path[i]
-            anchor = i
-        end
-        i += 1
-    end
-    out[#out + 1] = path[#path]
-    return out
-end
-
-voxelRoute = function(fromPos, toPos)
-    local char = LP.Character
-    local _flt = char and { char } or {}
-    for _, cl in ipairs(_OTHER_CLONES) do _flt[#_flt + 1] = cl end
-    _vxOverlap.FilterDescendantsInstances = _flt
-    _vxCast.FilterDescendantsInstances = _flt
-
-    local sz      = tonumber(_G.MeerkoPathCell)   or 4
-    local inflate = tonumber(_G.MeerkoPathRadius) or 2.5
-    local height  = tonumber(_G.MeerkoPathHeight) or 5
-    local pad     = tonumber(_G.MeerkoPathPad)    or 40
-
-    _vxSz, _vxInflate, _vxHeight = sz, inflate, height
-    table.clear(_vxSolid)
-
-    local mn = Vector3.new(_vxMin(fromPos.X, toPos.X), _vxMin(fromPos.Y, toPos.Y), _vxMin(fromPos.Z, toPos.Z)) - Vector3.new(pad, pad, pad)
-    local mx = Vector3.new(_vxMax(fromPos.X, toPos.X), _vxMax(fromPos.Y, toPos.Y), _vxMax(fromPos.Z, toPos.Z)) + Vector3.new(pad, pad, pad)
-    _vxOrigin = mn
-    local size = mx - mn
-    _vxDimX = _vxFloor(size.X / sz) + 1
-    _vxDimY = _vxFloor(size.Y / sz) + 1
-    _vxDimZ = _vxFloor(size.Z / sz) + 1
-    if _vxDimX * _vxDimY * _vxDimZ > 200000 then return nil end
-
-    local startCell = {
-        x = _vxFloor((fromPos.X - _vxOrigin.X) / sz),
-        y = _vxFloor((fromPos.Y - _vxOrigin.Y) / sz),
-        z = _vxFloor((fromPos.Z - _vxOrigin.Z) / sz),
-    }
-    local goalCell = {
-        x = _vxFloor((toPos.X - _vxOrigin.X) / sz),
-        y = _vxFloor((toPos.Y - _vxOrigin.Y) / sz),
-        z = _vxFloor((toPos.Z - _vxOrigin.Z) / sz),
-    }
-
-    local path = _vxAStar(sz, startCell, goalCell, fromPos, toPos)
-    if not path then return nil end
-    path = _vxSimplify(path, inflate, height)
-    if not path or #path == 0 then return nil end
-
-    local route = {}
-    for idx = 2, #path do route[#route + 1] = path[idx] end
-    if #route == 0 or (route[#route] - toPos).Magnitude > 0.5 then
-        route[#route + 1] = toPos
-    end
-    return route
-end
-
-end
-
-_G.MeerkoVoxelRoute = voxelRoute
-
-local _MAP_CENTER = { minX = -458, maxX = -362, minZ = -40, maxZ = 185 }
-local _BYPASS_Z_NORTH, _BYPASS_Z_SOUTH = 205, -95
-local _BYPASS_X_WEST,  _BYPASS_X_EAST  = -525, -295
-
-local function _inCenterZone(x, z)
-    return x >= _MAP_CENTER.minX and x <= _MAP_CENTER.maxX
-       and z >= _MAP_CENTER.minZ and z <= _MAP_CENTER.maxZ
-end
-
-local function _segmentCrossesCenter(a, b)
-    if _inCenterZone(a.X, a.Z) or _inCenterZone(b.X, b.Z) then return true end
-    for i = 1, 10 do
-        local t = i / 11
-        if _inCenterZone(a.X + (b.X - a.X) * t, a.Z + (b.Z - a.Z) * t) then return true end
-    end
-    return false
-end
-
-local function _findBestCenterDetour(fromPos, toPos, y)
-    local candidates = {
-        { Vector3.new(fromPos.X, y, _BYPASS_Z_NORTH), Vector3.new(toPos.X, y, _BYPASS_Z_NORTH) },
-        { Vector3.new(fromPos.X, y, _BYPASS_Z_SOUTH), Vector3.new(toPos.X, y, _BYPASS_Z_SOUTH) },
-        { Vector3.new(_BYPASS_X_WEST, y, fromPos.Z), Vector3.new(_BYPASS_X_WEST, y, toPos.Z) },
-        { Vector3.new(_BYPASS_X_EAST, y, fromPos.Z), Vector3.new(_BYPASS_X_EAST, y, toPos.Z) },
-    }
-    local best, bestLen = nil, math.huge
-    for _, pair in ipairs(candidates) do
-        local w1, w2 = pair[1], pair[2]
-        if _clearWide(fromPos, w1) and _clearWide(w1, w2) and _clearWide(w2, toPos) then
-            local len = (fromPos - w1).Magnitude + (w1 - w2).Magnitude + (w2 - toPos).Magnitude
-            if len < bestLen then bestLen = len; best = { w1, w2 } end
-        end
-    end
-    return best
-end
-_G.MeerkoSegmentCrossesCenter = _segmentCrossesCenter
-_G.MeerkoFindCenterDetour     = _findBestCenterDetour
-
-local function _rowBoxX() return tonumber(_G.MeerkoRowBoxX) or 26 end
-local function _rowBoxZ() return tonumber(_G.MeerkoRowBoxZ) or 30 end
-local function _rowLane() return tonumber(_G.MeerkoRowLane) or 30 end
-
-local function _nearestBase(p)
-    local bi, bd = nil, math.huge
-    for i = 1, 8 do
-        local b = BASES_LOW[i]
-        local d = (p.X - b.X) ^ 2 + (p.Z - b.Z) ^ 2
-        if d < bd then bd = d; bi = i end
-    end
-    if bd > 70 * 70 then return nil end
-    return bi
-end
-
-local function _segmentHitsOtherBase(a, b, ignA, ignB)
-    local hx, hz = _rowBoxX(), _rowBoxZ()
-    for i = 0, 24 do
-        local t = i / 24
-        local px = a.X + (b.X - a.X) * t
-        local pz = a.Z + (b.Z - a.Z) * t
-        for k = 1, 8 do
-            if k ~= ignA and k ~= ignB then
-                local bs = BASES_LOW[k]
-                if math.abs(px - bs.X) <= hx and math.abs(pz - bs.Z) <= hz then
-                    return true
-                end
-            end
-        end
-    end
-    return false
-end
-
-local function _findRowDetour(fromPos, toPos, y)
-    local iFrom, iTo = _nearestBase(fromPos), _nearestBase(toPos)
-    if not _segmentHitsOtherBase(fromPos, toPos, iFrom, iTo) then return nil end
-
-    local colX = BASES_LOW[iTo or 1].X
-    local off  = _rowLane()
-    local lanes = {}
-    local outer = (colX < COLUMN_SPLIT_X) and (colX - off) or (colX + off)
-    lanes[#lanes + 1] = outer
-    local inner = (colX < COLUMN_SPLIT_X) and (colX + off) or (colX - off)
-    if not _inCenterZone(inner, (fromPos.Z + toPos.Z) * 0.5) then
-        lanes[#lanes + 1] = inner
-    end
-
-    local best, bestLen = nil, math.huge
-    for _, laneX in ipairs(lanes) do
-        local w1 = Vector3.new(laneX, y, fromPos.Z)
-        local w2 = Vector3.new(laneX, y, toPos.Z)
-        if _clearWide(fromPos, w1) and _clearWide(w1, w2) and _clearWide(w2, toPos)
-           and not _segmentHitsOtherBase(w1, w2, iFrom, iTo) then
-            local len = (fromPos - w1).Magnitude + (w1 - w2).Magnitude + (w2 - toPos).Magnitude
-            if len < bestLen then bestLen = len; best = { w1, w2 } end
-        end
-    end
-    return best
-end
-_G.MeerkoFindRowDetour = _findRowDetour
-
-local _hopRP = RaycastParams.new()
-_hopRP.FilterType = Enum.RaycastFilterType.Exclude
-
-local function _partTopY(inst)
-    local ok, t = pcall(function()
-        local cf, sz = inst.CFrame, inst.Size
-        local half = (math.abs(cf.RightVector.Y) * sz.X
-            + math.abs(cf.UpVector.Y) * sz.Y
-            + math.abs(cf.LookVector.Y) * sz.Z) / 2
-        return cf.Position.Y + half
-    end)
-    if ok and t then return t end
-    return inst.Position.Y + (inst.Size.Y / 2)
-end
-
-local function _hopBlockerTop(a, b)
-    local ignore = { LP.Character }
-    for _, cl in ipairs(_OTHER_CLONES) do ignore[#ignore + 1] = cl end
-    local top = nil
-    for _ = 1, 10 do
-        _hopRP.FilterDescendantsInstances = ignore
-        local r = workspace:Raycast(a, b - a, _hopRP)
-        if not r then break end
-        if _blocks(r.Instance) then
-            local t = _partTopY(r.Instance)
-            if not top or t > top then top = t end
-        end
-        ignore[#ignore + 1] = r.Instance
-    end
-    return top
-end
-
-local function _hopRoute(fromPos, toPos)
-    local flat = Vector3.new(toPos.X - fromPos.X, 0, toPos.Z - fromPos.Z)
-    local dist = flat.Magnitude
-    if dist < 8 then return nil end
-    local dir = flat.Unit
-    local step = tonumber(_G.MeerkoHopStep) or 8
-    local clear = tonumber(_G.MeerkoHopClear) or 4
-    local maxUp = tonumber(_G.MeerkoHopMaxUp) or 22
-    local groundY = fromPos.Y
-    local route = {}
-    local inHop, hopY, hopStart = false, nil, nil
-    local i = step
-    while i <= dist do
-        local a = fromPos + dir * (i - step)
-        local b = fromPos + dir * math.min(i, dist)
-        local ga = Vector3.new(a.X, groundY, a.Z)
-        local gb = Vector3.new(b.X, groundY, b.Z)
-        if not _clear(ga, gb) then
-            local top = _hopBlockerTop(ga, gb) or (groundY + 6)
-            local want = top + clear
-            if want - groundY > maxUp then return nil end
-            if not inHop then
-                inHop, hopY, hopStart = true, want, ga
-                route[#route + 1] = Vector3.new(a.X, want, a.Z)
-            elseif want > hopY then
-                hopY = want
-                route[#route + 1] = Vector3.new(a.X, want, a.Z)
-            end
-        elseif inHop then
-            inHop = false
-            route[#route + 1] = Vector3.new(b.X, hopY, b.Z)
-            route[#route + 1] = gb
-        end
-        i = i + step
-    end
-    if inHop then
-        route[#route + 1] = Vector3.new(toPos.X, hopY, toPos.Z)
-    end
-    route[#route + 1] = toPos
-    return route
-end
-_G.MeerkoHopRoute = _hopRoute
-
-function computeRoute(fromPos, toPos, facingDir, maxLift, preferCrest)
-    local _ = maxLift
-
-    if _G.MeerkoHopFirst == true and not _clearWide(fromPos, toPos) then
-        local hop = _hopRoute(fromPos, toPos)
-        if hop and #hop > 0 then return hop end
-    end
-
-    if _G.MeerkoCrestFirst == true and not _clearWide(fromPos, toPos) then
-        local baseY = math.max(fromPos.Y, toPos.Y, 26)
-        local lifts = { tonumber(_G.MeerkoCrestLift) or 12, 20, 30, 44, 60 }
-        for _, lift in ipairs(lifts) do
-            local cruiseY = baseY + lift
-            local up   = Vector3.new(fromPos.X, cruiseY, fromPos.Z)
-            local over = Vector3.new(toPos.X,   cruiseY, toPos.Z)
-            local crest = { fromPos, up, over, toPos }
-            local ok = true
-            for i = 1, #crest - 1 do
-                local a, b = crest[i], crest[i + 1]
-                if (a - b).Magnitude > 0.5 then
-                    if not _crestClear(a, b) then ok = false; break end
-                end
-            end
-            if ok then return crest end
-        end
-    end
-
-    local centerPatch = nil
-    if _segmentCrossesCenter(fromPos, toPos) and not _clearWide(fromPos, toPos) then
-        centerPatch = _findBestCenterDetour(fromPos, toPos, fromPos.Y)
-        if centerPatch and #centerPatch > 0 then
-            fromPos = centerPatch[#centerPatch]
-        end
-    end
-    local rowPatch = _findRowDetour(fromPos, toPos, fromPos.Y)
-    if rowPatch and #rowPatch > 0 then
-        fromPos = rowPatch[#rowPatch]
-    end
-
-    local function _withPatch(route)
-        if (not centerPatch or #centerPatch == 0)
-           and (not rowPatch or #rowPatch == 0) then return route end
-        local merged = {}
-        if centerPatch then for _, p in ipairs(centerPatch) do merged[#merged + 1] = p end end
-        if rowPatch    then for _, p in ipairs(rowPatch)    do merged[#merged + 1] = p end end
-        for _, p in ipairs(route) do merged[#merged + 1] = p end
-        return merged
-    end
-
-    if _clearWide(fromPos, toPos) then return _withPatch({ toPos }) end
-
-    if preferCrest then
-        local cruiseY = math.max(fromPos.Y, toPos.Y, 26) + 12
-        local up   = Vector3.new(fromPos.X, cruiseY, fromPos.Z)
-        local over = Vector3.new(toPos.X,   cruiseY, toPos.Z)
-        local crest = { fromPos, up, over, toPos }
-        local ok = true
-        for i = 1, #crest - 1 do
-            local a, b = crest[i], crest[i + 1]
-            if (a - b).Magnitude > 0.5 then
-                local sA = (i == 1) and _ENDPOINT_SLACK or 0
-                local sB = (i == #crest - 1) and _ENDPOINT_SLACK or 0
-                if not _clearWide(a, b, sA, sB) then ok = false; break end
-            end
-        end
-        if ok then return _withPatch(crest) end
-    end
-
-    do
-        local vr = voxelRoute(fromPos, toPos)
-        if vr and #vr > 0 then return _withPatch(vr) end
-    end
-
-    local entry = facingDir and (toPos - facingDir * 14) or toPos
-
-    local best, bestLen = nil, math.huge
-    local function consider(pts)
-        if not pts or #pts < 2 then return end
-        local n = #pts
-        for i = 1, n - 1 do
-            local a, b = pts[i], pts[i + 1]
-            if (a - b).Magnitude > 0.5 then
-                local sA = (i == 1) and _ENDPOINT_SLACK or 0
-                local sB = (i == n - 1) and _ENDPOINT_SLACK or 0
-                if not _clearWide(a, b, sA, sB) then return end
-            end
-        end
-        local pulled = _pullWide(pts)
-        local L = _len(pulled)
-        if L < bestLen then best, bestLen = pulled, L end
-    end
-
-    do
-        local dirF = Vector3.new(entry.X - fromPos.X, 0, entry.Z - fromPos.Z)
-        if dirF.Magnitude > 0.1 then
-            dirF = dirF.Unit
-            local perp = Vector3.new(-dirF.Z, 0, dirF.X)
-            local midBase = (fromPos + entry) * 0.5
-            for _, off in ipairs({ 14, -14, 24, -24, 38, -38, 56, -56, 76, -76 }) do
-                consider({ fromPos, midBase + perp * off, entry })
-                consider({ fromPos, fromPos + perp * off, entry + perp * off, entry })
-            end
-        end
-    end
-
-    local navRaw
-    if not best then
-        local groundTo = Vector3.new(entry.X, fromPos.Y, entry.Z)
-        local path = PathfindingService:CreatePath({
-            AgentRadius = 16, AgentHeight = 5, AgentCanJump = true, AgentJumpHeight = 10, AgentMaxSlope = 89,
-        })
-        local FLOAT = 5
-        local nav = { fromPos }
-        local ok = pcall(function()
-            path:ComputeAsync(Vector3.new(fromPos.X, fromPos.Y, fromPos.Z), groundTo)
-        end)
-        if ok and path.Status == Enum.PathStatus.Success then
-            local last = fromPos
-            for _, wp in ipairs(path:GetWaypoints()) do
-                if (wp.Position - last).Magnitude >= 8 then
-                    nav[#nav + 1] = wp.Position + Vector3.new(0, FLOAT, 0)
-                    last = wp.Position
-                end
-            end
-        end
-        nav[#nav + 1] = entry + Vector3.new(0, FLOAT, 0)
-        nav = _pushOffWalls(nav)
-        navRaw = nav
-        consider(nav)
-    end
-
-    local route = best
-    if not route and _clear(fromPos, toPos) then route = { toPos } end
-    if not route and navRaw then route = _pullWide(navRaw) end
-    if not route then route = { toPos } end
-    if (route[#route] - toPos).Magnitude > 0.5 then
-        route[#route + 1] = toPos
-    end
-    return _withPatch(route)
-end
-end
-
-function equipTool(name)
-    local char = LP.Character
-    if not char or char:FindFirstChild(name) then return char ~= nil end
-    local bp = LP:FindFirstChild("Backpack")
-    if not bp then return false end
-    local tool = bp:FindFirstChild(name)
-    if tool and tool:IsA("Tool") then tool.Parent = char; return true end
-    return false
-end
-
-function unequipAll()
-    local char, bp = LP.Character, LP.Backpack
-    if not char or not bp then return end
-    for _, t in pairs(char:GetChildren()) do
-        if t:IsA("Tool") then t.Parent = bp end
-    end
-end
-
-function doClone()
-    local char = LP.Character or LP.CharacterAdded:Wait()
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if not char or not hum then return false end
-
-    local cloner = (LP:FindFirstChild("Backpack") and LP.Backpack:FindFirstChild("Quantum Cloner"))
-                or char:FindFirstChild("Quantum Cloner")
-    if not cloner then return false end
-
-    if cloner.Parent ~= char then
-        pcall(function() hum:EquipTool(cloner) end)
-        task.wait()
-    end
-
-    pcall(function() hum:UnequipTools() end)
-    task.wait()
-    if cloner.Parent ~= char then
-        pcall(function() hum:EquipTool(cloner) end)
-        task.wait()
-    end
-
-    local pg = LP:FindFirstChild("PlayerGui")
-    local tf = pg and pg:FindFirstChild("ToolsFrames")
-    local qc = tf and tf:FindFirstChild("QuantumCloner")
-    local tb = qc and qc:FindFirstChild("TeleportToClone")
-
-    _G.isCloning = true
-    pcall(function() cloner:Activate() end)
-    task.wait(0.05)
-
-    local fired = false
-    if tb then
-        tb.Visible = true
-        pcall(function() firesignal(tb.MouseButton1Click) end)
-        pcall(function() firesignal(tb.MouseButton1Up) end)
-        pcall(function() firesignal(tb.Activated) end)
-        fired = true
-    end
-
-    task.delay(0.55, function() _G.isCloning = false end)
-    return fired
-end
-
-_TweenTS = game:GetService("TweenService")
-function meerkoTween(rootPart, hum, targetPos, lookDir)
-    if not rootPart or not rootPart.Parent then return end
-    local STEP = 20
-    local speed = (_G.TPTravelSpeed or 100)
-    local hasLook = lookDir ~= nil and lookDir.Magnitude > 0.001
-    local prevAnchored = rootPart.Anchored
-    _vzL(rootPart)
-    _vzA(rootPart)
-    pcall(function() rootPart.Anchored = true end)
-    local deadline = os.clock() + 12
-    while rootPart and rootPart.Parent and os.clock() < deadline do
-        local pos = rootPart.Position
-        local toTarget = targetPos - pos
-        local d = toTarget.Magnitude
-        if d < 0.5 then break end
-        local stepDist = math.min(STEP, d)
-        local stepGoal = pos + toTarget.Unit * stepDist
-        local stepCF
-        if hasLook then
-            stepCF = CFrame.lookAt(stepGoal, stepGoal + lookDir)
-        else
-            stepCF = (rootPart.CFrame - rootPart.CFrame.Position) + stepGoal
-        end
-        local dur = math.clamp(stepDist / speed, 0.02, 1)
-        local tw = _TweenTS:Create(rootPart, TweenInfo.new(dur, Enum.EasingStyle.Linear), { CFrame = stepCF })
-        tw:Play()
-        tw.Completed:Wait()
-    end
-    pcall(function() rootPart.Anchored = prevAnchored end)
-    if rootPart and rootPart.Parent then _vzL(rootPart) end
-end
-
-function _makeOneWay(plat)
-    if not plat then return end
-    local rsConn
-    local lastY = nil
-    rsConn = RunService.Stepped:Connect(function()
-        if not plat or not plat.Parent then
-            if rsConn then rsConn:Disconnect() end
-            return
-        end
-        local char = LP.Character
-        local hrp = char and char:FindFirstChild("HumanoidRootPart")
-        if hrp then
-            local currentY = hrp.Position.Y
-            if not lastY then lastY = currentY end
-            local deltaY = currentY - lastY
-            local isMovingUp = (hrp.AssemblyLinearVelocity.Y > 1) or (deltaY > 0.01 and deltaY < 5)
-            if isMovingUp then
-                plat.CanCollide = false
-            else
-                plat.CanCollide = (currentY > plat.Position.Y + 0.1)
-            end
-            lastY = currentY
-        end
-    end)
-end
-
-function goToBrainrot(petPos, slot)
-    if not petPos then return end
-    local char, hrp, hum
-    local _t0 = os.clock()
-    repeat
-        char = LP.Character
-        hrp = char and char:FindFirstChild("HumanoidRootPart")
-        hum = char and char:FindFirstChildOfClass("Humanoid")
-        if hrp and hum then break end
-        RunService.Heartbeat:Wait()
-    until os.clock() - _t0 > 3
-    if not hrp or not hum then return end
-    pcall(function() hrp.Anchored = false end)
-    local _equipped = false
-    do
-        local _e0 = os.clock()
-        repeat
-            char = LP.Character
-            for _, _cn in ipairs(CARPET_NAMES) do
-                if char and char:FindFirstChild(_cn) then _equipped = true; break end
-            end
-            if _equipped then break end
-            equipCarpet()
-            RunService.Heartbeat:Wait()
-        until _equipped or os.clock() - _e0 > (tonumber(_G.MeerkoGoCarpetWait) or 1.5)
-        if _equipped then task.wait(tonumber(_G.MeerkoGoCarpetSettle) or 0.03) end
-    end
-    char = LP.Character
-    hrp = char and char:FindFirstChild("HumanoidRootPart")
-    hum = char and char:FindFirstChildOfClass("Humanoid")
-    if not hrp then return end
-    pcall(function() hrp.Anchored = false end)
-    local _plotRad = (petPos.Y <= 8.9) and 26 or 25
-    do
-        local _t0b = os.clock()
-        repeat
-            local p = hrp.Position
-            local inRad = false
-            local plotsFolder = workspace:FindFirstChild("Plots")
-            if plotsFolder then
-                for _, plot in ipairs(plotsFolder:GetChildren()) do
-                    pcall(function()
-                        local pp = plot:GetPivot().Position
-                        if math.abs(p.X - pp.X) < _plotRad and math.abs(p.Z - pp.Z) < _plotRad then inRad = true end
-                    end)
-                    if inRad then break end
-                end
-            end
-            if inRad then break end
-            RunService.Heartbeat:Wait()
-        until os.clock() - _t0b > (tonumber(_G.MeerkoGoPlotWait) or 0.4)
-    end
-    local h = petPos.Y
-    pcall(function()
-        hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
-        hrp.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
-    end)
-    local _wentUnder = false
-    local _slot = tonumber(slot)
-    local _under = tonumber(_G.MeerkoUnderOffset) or 6
-    local targetY = hrp.Position.Y
-    if (_slot and _slot >= 19) or (not _slot and h > 23.15) then
-        targetY = h - (tonumber(_G.MeerkoUnderOffset3) or 4)
-        _wentUnder = true
-    elseif (_slot and _slot >= 11) or (not _slot and h >= 11 and h <= 23.15) then
-        targetY = h - _under
-        _wentUnder = true
-    elseif (_slot and _slot >= 1) or (not _slot and h >= -6.9 and h <= 8.9) then
-        targetY = tonumber(_G.MeerkoFloor1Y) or -4
-        if _G.MeerkoFloor1Platform ~= false then _wentUnder = true end
-    else
-        targetY = h - _under
-        _wentUnder = true
-    end
-    local _to = Vector3.new(petPos.X, targetY, petPos.Z)
-    if hrp and hrp.Parent then
-        -- Keep whatever direction we were already facing after cloning in;
-        -- only move the position. (CFrame.new(_to) alone would reset the
-        -- rotation and snap us to face the plot/brainrot.)
-        do
-            local _s1 = tonumber(_G.MeerkoGoGlideSpeed1) or 150
-            local _t1 = tonumber(_G.MeerkoGoGlideTime1) or 0.03
-            local _s2 = tonumber(_G.MeerkoGoGlideSpeed2) or 400
-            local _cap = tonumber(_G.MeerkoGoGlideMax) or 2.5
-            local _g0 = os.clock()
-            while os.clock() - _g0 < _cap do
-                if not (hrp and hrp.Parent) then break end
-                if LP:GetAttribute("Stealing") or _G.MeerkoTPStop then break end
-                local d = _to - hrp.Position
-                if d.Magnitude <= 3 then break end
-                equipCarpet()
-                if _G.MeerkoGoJump == true then
-                    local _gh = hrp.Parent and hrp.Parent:FindFirstChildOfClass("Humanoid")
-                    if _gh then
-                        pcall(function() _gh:ChangeState(Enum.HumanoidStateType.Jumping) end)
-                        pcall(function() _gh.Jump = true end)
-                    end
-                end
-                if _G.MeerkoGoZeroEachFrame ~= false then
-                    pcall(function()
-                        hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
-                        hrp.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
-                    end)
-                end
-                local _v = d.Unit * (((os.clock() - _g0) < _t1) and _s1 or _s2)
-                if _G.MeerkoGoNoRise ~= false and hrp.Position.Y >= _to.Y - 0.5 and _v.Y > 0 then
-                    _v = Vector3.new(_v.X, 0, _v.Z)
-                end
-                _setFlightVel(hrp, _v)
-                RunService.Heartbeat:Wait()
-            end
-        end
-        if _G.MeerkoGoJump == true then
-            local _gh = hrp.Parent and hrp.Parent:FindFirstChildOfClass("Humanoid")
-            if _gh then
-                pcall(function() _gh:ChangeState(Enum.HumanoidStateType.Jumping) end)
-                pcall(function() _gh.Jump = true end)
-            end
-        end
-        local _snapCF = CFrame.new(_to) * (hrp.CFrame - hrp.CFrame.Position)
-        pcall(function()
-            hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
-            hrp.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
-            hrp.CFrame = _snapCF
-        end)
-        -- Hold it for a few frames: a single write can be undone by the
-        -- humanoid's own physics step or a server correction landing in the
-        -- same tick, which would drop us back where we came from.
-        for _ = 1, (tonumber(_G.MeerkoSnapHoldFrames) or 8) do
-            RunService.Heartbeat:Wait()
-            if not (hrp and hrp.Parent) then break end
-            if (hrp.Position - _to).Magnitude > 4 then
-                pcall(function()
-                    hrp.CFrame = _snapCF
-                end)
-                if _G.MeerkoGoJump == true then
-                    local _gh = hrp.Parent and hrp.Parent:FindFirstChildOfClass("Humanoid")
-                    if _gh then
-                        pcall(function() _gh:ChangeState(Enum.HumanoidStateType.Jumping) end)
-                        pcall(function() _gh.Jump = true end)
-                    end
-                end
-            end
-        end
-    end
-    if _wentUnder and _G.MeerkoPlatform ~= false then
-        local _platPos = (hrp and hrp.Parent and hrp.Position) or _to
-        local _feetY = _platPos.Y - 3
-        local _sz = tonumber(_G.MeerkoPlatSize) or 10
-        -- was named "ANGVELSTempPlatform" and found again by that name; both the
-        -- name and the name-lookup are visible to the game. Track it by reference.
-        local _old = _G.__MeerkoPlat
-        if _old and _old.Parent then pcall(function() _old:Destroy() end) end
-        local _plat = Instance.new("Part")
-        _G.__MeerkoPlat = _plat
-        _plat.Size = Vector3.new(_sz, 1, _sz)
-        _plat.Position = Vector3.new(petPos.X, _feetY - (tonumber(_G.MeerkoPlatDrop) or 1.5), petPos.Z)
-        _plat.Anchored = true; _plat.CanCollide = false; pcall(_makeOneWay, _plat); _plat.Transparency = 1
-        _plat.Material = Enum.Material.SmoothPlastic; _plat.Parent = workspace
-        task.spawn(function()
-            local _s = tick()
-            while tick() - _s < (tonumber(_G.MeerkoPlatLife) or 20) do
-                if LP:GetAttribute("Stealing") then break end
-                task.wait(0.1)
-            end
-            if _plat and _plat.Parent then _plat:Destroy() end
-        end)
-    end
-end
-
-_Stats = game:GetService("Stats")
-function _pingMs()
-    local ok, p = pcall(function() return LP:GetNetworkPing() * 1000 end)
-    if ok and type(p) == "number" and p > 0 then return p end
-    local ok2, p2 = pcall(function()
-        return _Stats.Network.ServerStatsItem["Data Ping"]:GetValue()
-    end)
-    if ok2 and type(p2) == "number" and p2 > 0 then return p2 end
-    return 0
-end
-_G.MeerkoPingMs = _pingMs
-function _pingAdjustSpeed(spd)
-    local thresh = tonumber(_G.MeerkoPingThresh) or 170
-    local capped = tonumber(_G.MeerkoHighPingSpeed) or 400
-    if _pingMs() >= thresh and spd > capped then return capped end
-    return spd
-end
-
-function _inVoid(hrp)
-    if not hrp or not hrp.Parent then return true end
-    local voidY = tonumber(_G.MeerkoVoidY) or -50
-    return hrp.Position.Y < voidY
-end
-function _waitOutOfVoid(timeout)
-    local t0 = os.clock()
-    local good = 0
-    while os.clock() - t0 < (timeout or 12) do
-        if _G.MeerkoTPStop then return false end
-        local char = LP.Character
-        local hrp = char and char:FindFirstChild("HumanoidRootPart")
-        if hrp and hrp.Parent and not _inVoid(hrp) and math.abs(hrp.AssemblyLinearVelocity.Y) < 12 then
-            good += 1
-            if good >= 4 then return true end
-        else
-            good = 0
-        end
-        RunService.Heartbeat:Wait()
-    end
-    return false
-end
-
-do
-    local lastSafe = nil
-    local recovering = false
-    RunService.Heartbeat:Connect(LPH_NO_VIRTUALIZE(function()
-        if _G.MeerkoVoidRecover == false then return end
-        local char = LP.Character
-        local hrp = char and char:FindFirstChild("HumanoidRootPart")
-        if not hrp or not hrp.Parent then return end
-        local voidY = tonumber(_G.MeerkoVoidY) or -50
-        if hrp.Position.Y >= voidY then
-            if math.abs(hrp.AssemblyLinearVelocity.Y) < 40 then
-                lastSafe = hrp.Position
-            end
-            return
-        end
-        if recovering or not lastSafe then return end
-        recovering = true
-
-        pcall(function()
-            _vzL(hrp)
-            _vzA(hrp)
-            hrp.CFrame = CFrame.new(lastSafe + Vector3.new(0, 5, 0))
-        end)
-        task.spawn(function()
-            local delay = tonumber(_G.MeerkoVoidRecoverDelay) or 0
-            if delay > 0 then task.wait(delay) end
-            local vy = tonumber(_G.MeerkoVoidY) or -50
-            local tries = 0
-            while tries < 80 do
-                local c = LP.Character
-                local h = c and c:FindFirstChild("HumanoidRootPart")
-                if not h or not h.Parent then break end
-                if h.Position.Y >= vy and math.abs(h.AssemblyLinearVelocity.Y) < 18 then
-                    break
-                end
-                if lastSafe then
-                    pcall(function()
-                        _vzL(h)
-                        _vzA(h)
-                        h.CFrame = CFrame.new(lastSafe + Vector3.new(0, 5, 0))
-                    end)
-                end
-                tries = tries + 1
-                RunService.Heartbeat:Wait()
-            end
-            recovering = false
-        end)
-    end))
-end
-
-isTeleporting = false
-
-task.spawn(function()
-    local _since = nil
-    while true do
-        task.wait(1)
-        if isTeleporting then
-            _since = _since or os.clock()
-            if os.clock() - _since > (tonumber(_G.MeerkoTPWatchdog) or 25) then
-                isTeleporting = false
-                _G.MeerkoStealHold = false
-                _since = nil
-                if _G.MeerkoTPDebug ~= false then
-                    warn("[MeerkoTP] watchdog: isTeleporting was stuck -> cleared")
-                end
-            end
-        else
-            _since = nil
-        end
-    end
-end)
-
-_G.MeerkoDoClone = doClone
-_G.MeerkoIsTeleporting = function() return isTeleporting end
-
-function cframeStepThrough(hrp, waypoints, stepSize)
-    if not hrp or not hrp.Parent or #waypoints == 0 then return end
-    stepSize = stepSize or 24
-    local lockY = hrp.Position.Y
-    vizPath(hrp.Position, waypoints)
-    local wpIdx = 1
-    local deadline = os.clock() + 10
-    local _lastFire = 0
-    while hrp and hrp.Parent and os.clock() < deadline do
-        if _G.MeerkoTPStop then break end
-        do
-            local char = hrp.Parent
-            local hum = char and char:FindFirstChildOfClass("Humanoid")
-            if hum and char and not char:FindFirstChild("Grapple Hook") then
-                local g = findGrapple()
-                if g then pcall(function() hum:EquipTool(g) end) end
-            end
-            if os.clock() - _lastFire > 0.3 then
-                _lastFire = os.clock()
-                if char and char:FindFirstChild("Grapple Hook") then
-                    -- Elite-method fire can yield (cooldown gate / equip wait);
-                    -- spawn it so the 24-stud step cadence stays on Heartbeat
-                    task.spawn(_fireGrapple)
-                end
-            end
-        end
-        local target = waypoints[wpIdx]
-        local flat = Vector3.new(target.X - hrp.Position.X, 0, target.Z - hrp.Position.Z)
-        local mag = flat.Magnitude
-        if mag < 2 then
-            wpIdx = wpIdx + 1
-            if wpIdx > #waypoints then break end
-            RunService.Heartbeat:Wait()
-        else
-            local hop = math.min(stepSize, mag)
-            local nextPos = hrp.Position + flat.Unit * hop
-            local _, y = hrp.CFrame:ToEulerAnglesYXZ()
-            hrp.CFrame = CFrame.new(Vector3.new(nextPos.X, lockY, nextPos.Z)) * CFrame.Angles(0, y, 0)
-            _vzL(hrp)
-            _vzA(hrp)
-            task.wait(hop / math.clamp(tonumber(_G.MeerkoCFrameSpeed) or 450, 60, 900))
-        end
-    end
-    do
-        local hum = hrp and hrp.Parent and hrp.Parent:FindFirstChildOfClass("Humanoid")
-        if hum then pcall(function() hum:UnequipTools() end) end
-        task.wait(0.05)
-        equipCarpet()
-    end
-    if hrp and hrp.Parent then
-        _vzL(hrp)
-        _vzA(hrp)
-    end
-end
-
-function _isStraightRoute(fromPos, route)
-    if not route or #route <= 1 then return true end
-    local turns, lastDir, prev = 0, nil, fromPos
-    for _, wp in ipairs(route) do
-        local seg = wp - prev
-        if seg.Magnitude > 1 then
-            local dir = seg.Unit
-            if lastDir and dir:Dot(lastDir) < 0.94 then turns = turns + 1 end
-            lastDir = dir
-        end
-        prev = wp
-    end
-    return turns <= (tonumber(_G.MeerkoStraightMaxTurns) or 1)
-end
-
-function doVelocityTP(forceGrapple)
-    if isTeleporting then return end
-    if LP:GetAttribute("Stealing") == true then return end
-    isTeleporting = true
-    if _G.MeerkoDisarmSteal then _G.MeerkoDisarmSteal() end
-    _G.MeerkoTPStop = false
-    clearViz()
-    if not NetModule then pcall(loadNet) end
-
-    local char = LP.Character
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if not hrp or not hum then isTeleporting = false; return end
-
-    pcall(function()
-        hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
-        hrp.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
-    end)
-
-    if _inVoid(hrp) or hrp.AssemblyLinearVelocity.Y < -40 then
-        _waitOutOfVoid(12)
-        if _G.MeerkoTPStop then isTeleporting = false; return end
-        char = LP.Character
-        hrp = char and char:FindFirstChild("HumanoidRootPart")
-        hum = char and char:FindFirstChildOfClass("Humanoid")
-        if not hrp or not hum then isTeleporting = false; return end
-    end
-
-    local allPets = scanForTP()
-    if #allPets == 0 then
-        local _t0 = os.clock()
-        while #allPets == 0 and os.clock() - _t0 < (tonumber(_G.MeerkoTPScanWait) or 10) do
-            task.wait(0.05)
-            allPets = scanForTP()
-        end
-    end
-    if #allPets == 0 then isTeleporting = false; return end
-
-    if not (type(_G.MeerkoStealTargetUID) == "string" and _G.MeerkoStealTargetUID ~= "") then
-        local pool, seen = {}, {}
-        local function _absorb(list)
-            if type(list) ~= "table" then return end
-            for _, p in ipairs(list) do
-                if not p.conveyor and p.plot and p.slot ~= nil then
-                    local uid = tostring(p.plot) .. "_" .. tostring(p.slot)
-                    local ex = seen[uid]
-                    if not ex then
-                        seen[uid] = p
-                        pool[#pool + 1] = p
-                    elseif (p.mps or 0) > (ex.mps or 0) then
-                        for i = 1, #pool do
-                            if pool[i] == ex then pool[i] = p break end
-                        end
-                        seen[uid] = p
-                    end
-                end
-            end
-        end
-        _absorb(allPets)
-        for _ = 1, (tonumber(_G.MeerkoTPScans) or 2) do
-            task.wait(tonumber(_G.MeerkoTPScanGap) or 0.05)
-            local _ok, _more = pcall(scanForTP)
-            if _ok then _absorb(_more) end
-        end
-        if #pool > 0 then allPets = pool end
-    end
-
-    local pet
-    if type(_G.MeerkoStealTargetUID) == "string" and _G.MeerkoStealTargetUID ~= "" then
-        pet = _findStealTarget(allPets)
-        if not pet then isTeleporting = false; return end
-    else
-        local prio, best
-        for _, p in ipairs(allPets) do
-            if not p.conveyor then
-                if p._pri and (not prio or p._pri < prio._pri) then prio = p end
-                if not best or (p.mps or 0) > (best.mps or 0) then best = p end
-            end
-        end
-        pet = prio or best or allPets[1]
-    end
-    local petPos = pet.position
-    local petName = pet.name
-    if _G.MeerkoArmSteal then pcall(_G.MeerkoArmSteal, pet) end
-    _G.MeerkoStealSay(string.format("TP start -> %s [%s/%s] mps=%s pri=%s of %d", tostring(pet and pet.name), tostring(pet and pet.plot), tostring(pet and pet.slot), tostring(pet and pet.mps), tostring(pet and pet._pri), #allPets))
-
-    _G.MeerkoStealHold = true
-
-    pcall(fireGrapple)
-
-    local adjY = petPos.Y
-    if TALL_PETS[petName] then adjY = petPos.Y - TALL_OFFSET end
-    local coordTable = adjY > 23.15 and MK_UPPER or MK_LOWER
-
-    if petPos.Y <= 8.9 and isPlotUnlocked(pet.plot) then
-        carpetEngage(forceGrapple)
-        vZero(hrp)
-        local _to = Vector3.new(petPos.X, -4, petPos.Z)
-        local route = computeRoute(hrp.Position, _to, nil)
-        if not route or #route == 0 then route = { _to } end
-        local _straight = _isStraightRoute(hrp.Position, route)
-        local _obSpeed = math.clamp(tonumber(_G.TPVelocity) or 400, 200, 750)
-        if _straight then
-            _obSpeed = math.clamp(tonumber(_G.MeerkoStraightSpeed) or 300, 100, 500)
-        end
-        do
-            local _len, _prev = 0, hrp.Position
-            for _, wp in ipairs(route) do _len = _len + (wp - _prev).Magnitude; _prev = wp end
-            if _len < 100 then
-                _obSpeed = math.clamp(tonumber(_G.MeerkoCloseSpeed) or 80, 20, 400)
-            end
-        end
-        _obSpeed = _pingAdjustSpeed(_obSpeed)
-        velMoveThrough(hrp, route, _obSpeed, true, true)
-        if hrp and hrp.Parent then
-            _vzL(hrp)
-            _vzA(hrp)
-        end
-        _G.MeerkoStealHold = false
-        isTeleporting = false
-        if _G.MeerkoTPStop then return end
-        return
-    end
-
-    local closestData, skyKey = findClosest(petPos, coordTable)
-    if not closestData or not skyKey then _G.MeerkoStealHold = false; isTeleporting = false; return end
-
-    local destPos = closestData.coord
-
-    local _carpet = carpetEngage(forceGrapple)
-    vZero(hrp)
-
-    local facingDir = closestData.facing == "NORTH" and Vector3.new(0, 0, -1) or Vector3.new(0, 0, 1)
-
-    local _frontApproach = false
-    do
-        local isUpper = (coordTable == MK_UPPER)
-        local idx = getClosestBaseIdx(petPos)
-        local frontCoord, frontFace = buildFrontCandidate(idx, isUpper, hrp.Position.Z)
-        local bestCoord, bestFace = frontCoord, frontFace
-        local bestDist = (hrp.Position - frontCoord).Magnitude
-        local pickedFront = true
-
-        -- 1st floor (MK_LOWER) approaches from the side only.
-        -- The front candidate is still built and left in bestCoord as a
-        -- fallback: plotSides() can legitimately return nothing for a plot,
-        -- and without it there would be no destination at all.
-        local _sideOnly = (not isUpper) and (_G.MeerkoFirstFloorSideOnly ~= false)
-
-        local _tb = BASES_LOW[idx]
-        local _isWest = idx <= 4
-        local _rowBlocked = false
-        local _dx, _dz = hrp.Position.X - _tb.X, hrp.Position.Z - _tb.Z
-        local _distToBase = math.sqrt(_dx * _dx + _dz * _dz)
-        local _sideRange = tonumber(_G.MeerkoSideTPRange) or 100
-        -- _rowBlocked forces the front approach, so it must not run in side-only mode
-        if not _sideOnly and _G.MeerkoPreferFrontOnRow ~= false and _distToBase > _sideRange then
-            for i = 1, 8 do
-                if i ~= idx and (i <= 4) == _isWest then
-                    local bz = BASES_LOW[i].Z
-                    if (bz - hrp.Position.Z) * (bz - _tb.Z) < 0 then _rowBlocked = true; break end
-                end
-            end
-        end
-
-        -- drop the front's distance so the nearest side always wins the compare
-        if _sideOnly then bestDist = math.huge end
-
-        if not _rowBlocked then
-            for _, d in ipairs(plotSides(coordTable, idx)) do
-                local dd = (hrp.Position - d.coord).Magnitude
-                if dd < bestDist then
-                    bestDist = dd
-                    bestCoord = d.coord
-                    bestFace = d.facing == "NORTH" and Vector3.new(0, 0, -1) or Vector3.new(0, 0, 1)
-                    pickedFront = false
-                end
-            end
-        end
-        destPos = bestCoord
-        facingDir = bestFace
-        _frontApproach = pickedFront
-        if _G.MeerkoTPDebug ~= false then
-            local _mode = pickedFront and "FRONT" or "SIDE"
-            if _sideOnly then
-                -- pickedFront still true here means no side coord existed
-                _mode = pickedFront and "FRONT(sideonly-fallback)" or "SIDE(sideonly)"
-            end
-            warn(string.format(
-                "[MeerkoTP] PICK baseIdx=%d %s floor=%s | pet=(%.0f,%.0f,%.0f) plot=%s | dest=(%.0f,%.0f,%.0f) | me=(%.0f,%.0f,%.0f) | sides=%d",
-                idx, _mode, isUpper and "2nd" or "1st",
-                petPos.X, petPos.Y, petPos.Z, tostring(pet.plot),
-                destPos.X, destPos.Y, destPos.Z,
-                hrp.Position.X, hrp.Position.Y, hrp.Position.Z,
-                #plotSides(coordTable, idx)))
-        end
-    end
-
-    if facingDir and facingDir.Magnitude > 0.1 then
-        local axis = facingDir.Unit
-        local toPlayer = hrp.Position - destPos
-        local sign = (axis:Dot(toPlayer) >= 0) and 1 or -1
-        destPos = destPos + axis * sign * (tonumber(_G.MeerkoCloneBackoff) or 0.5)
-    end
-
-    local _route = computeRoute(hrp.Position, destPos, facingDir, nil, true)
-
-    local ASCEND_STEP = 10
-    local _stepped = {}
-    do
-        local prev = hrp.Position
-        for _, wp in ipairs(_route) do
-            local dy = wp.Y - prev.Y
-            if dy > ASCEND_STEP * 1.5 then
-                local n = math.ceil(dy / ASCEND_STEP)
-                for s = 1, n - 1 do
-                    local t = s / n
-                    _stepped[#_stepped + 1] = Vector3.new(
-                        prev.X + (wp.X - prev.X) * t,
-                        prev.Y + dy * t,
-                        prev.Z + (wp.Z - prev.Z) * t
-                    )
-                end
-            end
-            _stepped[#_stepped + 1] = wp
-            prev = wp
-        end
-    end
-    local _mainSpeed = math.clamp(tonumber(_G.TPVelocity) or 400, 200, 750)
-    do
-        local _len, _prev = 0, hrp.Position
-        for _, wp in ipairs(_route) do _len = _len + (wp - _prev).Magnitude; _prev = wp end
-        if _len < 100 then
-            _mainSpeed = math.clamp(tonumber(_G.MeerkoCloseSpeed) or 80, 20, 400)
-        end
-    end
-    _mainSpeed = _pingAdjustSpeed(_mainSpeed)
-    velMoveThrough(hrp, _stepped, _mainSpeed, true, true)
-    if _G.MeerkoTPStop then
-        if hrp and hrp.Parent then vZero(hrp) end
-        _G.MeerkoStealHold = false
-        isTeleporting = false
-        return
-    end
-
-    do
-        local above = destPos + Vector3.new(0, 16, 0)
-        local _t0 = os.clock()
-        while os.clock() - _t0 < 1.5 do
-            if not hrp or not hrp.Parent then break end
-            if LP:GetAttribute("Stealing") or _G.MeerkoTPStop then break end
-            equipCarpet()
-            local d = above - hrp.Position
-            local flat = Vector3.new(d.X, 0, d.Z).Magnitude
-            if flat <= 3 and hrp.Position.Y >= destPos.Y then break end
-            if d.Y > 3 then
-                local _hum = hrp.Parent and hrp.Parent:FindFirstChildOfClass("Humanoid")
-                if _hum then
-                    local st = _hum:GetState()
-                    if st ~= Enum.HumanoidStateType.Jumping and st ~= Enum.HumanoidStateType.Freefall then
-                        pcall(function() _hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
-                        pcall(function() _hum.Jump = true end)
-                    end
-                end
-            end
-            _setFlightVel(hrp, d.Unit * math.min(math.max(d.Magnitude * 8, 55), 320))
-            _vzA(hrp)
-            RunService.Heartbeat:Wait()
-        end
-    end
-
-    do
-        local _runCap = _frontApproach and (tonumber(_G.MeerkoFrontRunIn) or 120) or 320
-        if _G.MeerkoTPSafeMode ~= false then
-            _runCap = math.min(_runCap, tonumber(_G.MeerkoTPSafeSpeed) or 300)
-        end
-        local _t0 = os.clock()
-        local _bestMag, _bestT = math.huge, os.clock()
-        while os.clock() - _t0 < 4 do
-            if not hrp or not hrp.Parent then break end
-            if LP:GetAttribute("Stealing") or _G.MeerkoTPStop then break end
-            equipCarpet()
-            local diff = destPos - hrp.Position
-            local mag = diff.Magnitude
-            if mag <= 3 then break end
-            if mag < _bestMag - 0.5 then _bestMag = mag; _bestT = os.clock()
-            elseif os.clock() - _bestT > 0.6 then break end
-            if diff.Y > 3 then
-                local _hum = hrp.Parent and hrp.Parent:FindFirstChildOfClass("Humanoid")
-                if _hum then
-                    local st = _hum:GetState()
-                    if st ~= Enum.HumanoidStateType.Jumping and st ~= Enum.HumanoidStateType.Freefall then
-                        pcall(function() _hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
-                        pcall(function() _hum.Jump = true end)
-                    end
-                end
-            end
-            _setFlightVel(hrp, diff.Unit * math.min(math.max(mag * 8, 55), _runCap))
-            _vzA(hrp)
-            RunService.Heartbeat:Wait()
-        end
-    end
-
-    if hrp and hrp.Parent and not _G.MeerkoTPStop then
-        local _tol = tonumber(_G.MeerkoTPReachTolerance) or 4.5
-        local _retryMax = math.clamp(tonumber(_G.MeerkoTPRetryCount) or 2, 0, 4)
-        for _retry = 1, _retryMax do
-            if not (hrp and hrp.Parent) or _G.MeerkoTPStop then break end
-            local _flatOff = Vector3.new(destPos.X - hrp.Position.X, 0, destPos.Z - hrp.Position.Z).Magnitude
-            local _yOff = math.abs(destPos.Y - hrp.Position.Y)
-            if _flatOff <= _tol and _yOff <= 6 then break end
-            if _G.MeerkoTPDebug ~= false then
-                warn(string.format("[MeerkoTP] REACH retry %d/%d: flat=%.1f y=%.1f -> fresh route", _retry, _retryMax, _flatOff, _yOff))
-            end
-            task.wait(tonumber(_G.MeerkoTPRetryDelay) or 0.08)
-            local _fresh = computeRoute(hrp.Position, destPos, facingDir, nil, true)
-            if not _fresh or #_fresh == 0 then _fresh = { destPos } end
-            local _freshStepped = {}
-            local _prev = hrp.Position
-            for _, _wp in ipairs(_fresh) do
-                local _dy = _wp.Y - _prev.Y
-                if _dy > 15 then
-                    local _n = math.ceil(_dy / 10)
-                    for _s = 1, _n - 1 do
-                        local _t = _s / _n
-                        _freshStepped[#_freshStepped + 1] = Vector3.new(
-                            _prev.X + (_wp.X - _prev.X) * _t,
-                            _prev.Y + _dy * _t,
-                            _prev.Z + (_wp.Z - _prev.Z) * _t)
-                    end
-                end
-                _freshStepped[#_freshStepped + 1] = _wp
-                _prev = _wp
-            end
-            local _retrySpeed = _mainSpeed
-            if _G.MeerkoTPSafeMode ~= false then
-                _retrySpeed = math.min(_retrySpeed, tonumber(_G.MeerkoTPSafeSpeed) or 300)
-            end
-            velMoveThrough(hrp, _freshStepped, _retrySpeed, true, true)
-            if hrp and hrp.Parent then
-                _vzL(hrp); _vzA(hrp)
-            end
-        end
-    end
-
-    if hrp and hrp.Parent then
-        hrp.CFrame = CFrame.new(hrp.Position, hrp.Position + facingDir)
-    end
-    vZero(hrp)
-
-    local syncFrames = (_G.MeerkoTPSafeMode ~= false) and 8 or 5
-    local syncConn
-    syncConn = RunService.Heartbeat:Connect(LPH_NO_VIRTUALIZE(function()
-        if not hrp or not hrp.Parent then syncConn:Disconnect(); return end
-        syncFrames = syncFrames - 1
-        hrp.CFrame = CFrame.new(destPos, destPos + facingDir)
-        _vzL(hrp)
-        _vzA(hrp)
-        if syncFrames <= 0 then syncConn:Disconnect() end
-    end))
-
-    for _ = 1, 20 do
-        task.wait(0.05)
-        if hum.FloorMaterial ~= Enum.Material.Air then break end
-    end
-
-    do
-        local stable, _st0 = 0, os.clock()
-        while os.clock() - _st0 < 3 do
-            if _G.MeerkoTPStop then break end
-            local _hrp = char and char:FindFirstChild("HumanoidRootPart")
-            if not _hrp or not _hrp.Parent then break end
-            local flat = (Vector3.new(_hrp.Position.X, 0, _hrp.Position.Z) - Vector3.new(destPos.X, 0, destPos.Z)).Magnitude
-            if flat <= 3.5 and math.abs(_hrp.Position.Y - destPos.Y) <= 4 then
-                stable = stable + 1
-                if stable >= 4 then break end
-            else
-                stable = 0
-                pcall(function() _hrp.CFrame = CFrame.new(destPos, destPos + facingDir) end)
-                _vzL(_hrp)
-                _vzA(_hrp)
-            end
-            RunService.Heartbeat:Wait()
-        end
-    end
-    local _ahrp = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
-    local _clonePos = (_ahrp and _ahrp.Parent and _ahrp.Position) or destPos
-
-    local _clonePlat = Instance.new("Part")
-    -- was "MeerkoHubClonePlatform"; an unnamed Part is indistinguishable from
-    -- the thousands the game already has in Workspace.
-    _clonePlat.Size = Vector3.new(12, 1, 12)
-    _clonePlat.Position = Vector3.new(_clonePos.X, _clonePos.Y - 3, _clonePos.Z)
-    _clonePlat.Anchored = true
-    _clonePlat.CanCollide = true
-    _clonePlat.Transparency = 1
-    _clonePlat.Material = Enum.Material.SmoothPlastic
-    _clonePlat.Parent = workspace
-
-    if _ahrp and _ahrp.Parent then
-        _vzL(_ahrp)
-        _vzA(_ahrp)
-    end
-
-    local _preClonePos, _preCloneChar
-    do
-        _preCloneChar = LP.Character
-        local _h = _preCloneChar and _preCloneChar:FindFirstChild("HumanoidRootPart")
-        _preClonePos = _h and _h.Position or destPos
-    end
-    local _charAdded = false
-    local _caConn = LP.CharacterAdded:Connect(function() _charAdded = true end)
-
-    _G.MeerkoStealHold = false
-
-    task.wait(tonumber(_G.LandingDelay) or tonumber(_G.TPCloneDelay) or 0.35)
-
-    if facingDir and facingDir.Magnitude > 0.1 then
-        local _pinHum = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
-        if _pinHum then pcall(function() _pinHum.AutoRotate = false end) end
-        for _ = 1, 4 do
-            local _h = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
-            if not _h or not _h.Parent then break end
-            pcall(function()
-                _h.CFrame = CFrame.new(_h.Position, _h.Position + facingDir)
-                _vzL(_h)
-                _vzA(_h)
-            end)
-            RunService.Heartbeat:Wait()
-        end
-    end
-
-    local _cloneOk = doClone()
-    if _clonePlat then
-        local _plat = _clonePlat
-        _clonePlat = nil
-        task.delay(1.5, function() pcall(function() _plat:Destroy() end) end)
-    end
-    do
-        local _t0 = os.clock()
-        repeat
-            if _charAdded then break end
-            if LP.Character ~= _preCloneChar then break end
-            local _h = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
-            if _h then
-                local _dx = _h.Position.X - _preClonePos.X
-                local _dz = _h.Position.Z - _preClonePos.Z
-                if (_dx * _dx + _dz * _dz) > 1 then break end
-            end
-            RunService.Heartbeat:Wait()
-        until os.clock() - _t0 > (tonumber(_G.MeerkoCloneSettle) or 0.5)
-    end
-    if _caConn then _caConn:Disconnect() end
-
-    pcall(function()
-        local _rh = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
-        if _rh then _rh.AutoRotate = true end
-    end)
-
-    goToBrainrot(petPos, pet and pet.slot)
-    isTeleporting = false
-    if _G.MeerkoTPStop then return end
-    if _G.MeerkoArmSteal then pcall(_G.MeerkoArmSteal, pet) end
-    _G.MeerkoStealSay("TP arrive -> " .. tostring(pet and pet.name) .. " [" .. tostring(pet and pet.plot) .. "/" .. tostring(pet and pet.slot) .. "]")
-end
-
-_manualTPBusy = false
-function manualFullTP()
-    if _manualTPBusy or isTeleporting then return end
-    if LP:GetAttribute("Stealing") == true then return end
-    _manualTPBusy = true
-    if _G.MeerkoScanProfile and _G.MeerkoScanMode == "fast" then _G.MeerkoScanProfile("normal") end
-    local okAll = pcall(function()
-        local _t0 = os.clock()
-        local _lastN, _lastTop = -1, nil
-        repeat
-            local ok, pets = pcall(scanForTP)
-            if ok and pets and #pets > 0 then
-                local top = tostring(pets[1].plot) .. "_" .. tostring(pets[1].slot)
-                if #pets == _lastN and top == _lastTop then break end
-                _lastN, _lastTop = #pets, top
-                task.wait(tonumber(_G.MeerkoScanSettle) or 0.06)
-            else
-                task.wait(0.05)
-            end
-        until os.clock() - _t0 > (tonumber(_G.MeerkoTPMaxWait) or 4)
-        doVelocityTP(true)
-    end)
-    _manualTPBusy = false
-    return okAll
-end
-_G.MeerkoStartSideTP = manualFullTP
-
-if type(_G.SHARED_PRIORITY_ITEMS) ~= "table" or #_G.SHARED_PRIORITY_ITEMS == 0 then
-_G.SHARED_PRIORITY_ITEMS = {
-    "Headless Horseman","Strawberry Elephant","Signore Carapace","John Pork","Meowl",
-    "Elefanto Frigo","Arcadragon","Skibidi Toilet","Griffin","Antonio",
-    "Dragon Aquanini","Dragon Gingerini","Love Love Bear","Kalika Bros","Moby Bros",
-    "Grabatron","Jelly Moby","La Supreme Combinasion","Ginger Gerat","Digi Narwhal",
-    "Hydra Dragon Cannelloni","Hydra Bunny","Bunny and Eggy","Kraken","Fishino Clownino",
-    "Tirilikalika Tirilikalako","Pancake and Syrup","Dragon Cannelloni","Sammyni Cakini","Ketupat Bros",
-    "Bumbatron","Venuspino","Dug dug dug","La Casa Boo","Rico Dinero",
-    "Foxini Lanternini","Duggy Bros","Rosey and Teddy","Globa Steppa","Los Hackers",
-    "Cerberus","Fragrama and Chocrama","Cooki and Milki","La Secret Combinasion","Burguro and Fryuro",
-    "Capitano Moby","Spooky and Pumpky","Garama and Madundung","Popcuru and Fizzuru","Pizza and Ranch",
-    "Reinito Sleighito","Tenini Ballini","Fragola La La La","Ketchuru and Musturu","Tralaledon",
-    "Tictac Sahur","Ketupat Kepat","Tang Tang Keletang","Orcaledon","La Ginger Sekolah",
-    "Los Spaghettis","Lavadorito Spinito","Swaggy Bros","La Taco Combinasion","Los Primos",
-    "Los Chillis","Chillin Chili","Tuff Toucan","W or L","Chipso and Queso",
-    "Guest 666","Money Money Reindeer","Quackini Snackini","Los Sekolahs","Los Tacoritas",
-    "Los Amigos","Fortunu and Cashuru","Jolly Jolly Sahur","Boppin Bunny","Gym Bros",
-    "Los Cupids","Festive 67","Celularcini Viciosini","Cloverat Clapat","La Food Combinasion",
-    "Hopilikalika Hopilikalako","Celestial Pegasus","Sammyni Fattini","Money Money Bros","La Spooky Grande",
-    "Cash or Card","Swag Soda","Los Planitos","Lovin Rose","Tacorita Bicicleta",
-    "Los Jolly Combinasionas","La Romantic Grande","La Easter Grande","Los Hotspotsitos","Rosetti Tualetti",
-    "Los Bros","Gobblino Uniciclino","Chicleteira Cupideira","La Extinct Grande","Las Sis",
-    "Nacho Spyder","Gold Gold Gold","Los Mariachis","Snailo Clovero","La Jolly Grande",
-    "Los Candies","Churrito Bunnito","Bananito","Eviledon","Los 67",
-    "Los Sweethearts","Noo my Heart","La Lucky Grande","Ventoliero Pavonero","Baskito",
-    "Chimnino","Los Puggies","Camera Ramena","Los 25","Spinny Hammy",
-    "Money Money Puggy","Cigno Fulgoro","Los Spooky Combinasionas","Chicleteira Noelteira","Mariachi Corazoni",
-    "Tacorillo Crocodillo","Noo my Gold","Los Mobilis","Mieteteira Bicicleteira","DJ Panda",
-    "Los Combinasionas","Nuclearo Dinossauro","Bacuru and Egguru","Spaghetti Tualetti","La Grande Combinasion",
-    "Esok Sekolah",
-}
-end
-
-UIS.InputBegan:Connect(function(input, gameProcessed)
-    if gameProcessed then return end
-    if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
-    if input.KeyCode == Enum.KeyCode.V then
-        task.spawn(function() pcall(doClone) end)
-    end
-    local want = _G._stp_tpKeyName
-    if type(want) ~= "string" or want == "" then want = "T" end
-    if input.KeyCode.Name == want then
-        task.spawn(function() pcall(manualFullTP) end)
-    end
-end)
-
-task.spawn(function() pcall(loadModules) pcall(loadNet) end)
-
-_G.MeerkoChannelsReady = false
-
-task.spawn(function()
-    local char = LP.Character or LP.CharacterAdded:Wait()
-
-    local hrpReady, humReady = false, false
-    task.spawn(function() char:WaitForChild("HumanoidRootPart", 20); hrpReady = true end)
-    task.spawn(function() char:WaitForChild("Humanoid", 20); humReady = true end)
-    local _tw0 = os.clock()
-    while (not hrpReady or not humReady) and os.clock() - _tw0 < 20 do
-        RunService.Heartbeat:Wait()
-    end
-    pcall(loadModules); pcall(loadNet)
-    if _G.MeerkoAutoTP == false then return end
-
-    if _G.MeerkoWaitForTools ~= false and type(_G.MeerkoToolsReady) == "function" then
-        local _tt0 = os.clock()
-        local _tcap = tonumber(_G.MeerkoToolWait) or 30
-        while os.clock() - _tt0 < _tcap do
-            local ok, ready = pcall(_G.MeerkoToolsReady)
-            if ok and ready then break end
-            if _G.MeerkoAutoTP == false then return end
-            task.wait(0.2)
-        end
-    end
-    pcall(carpetEngage)
-    do
-        local _d = tonumber(_G._stp_tpDelay) or tonumber(_G.TPDelay) or 0
-        if _d > 0 then task.wait(_d) end
-    end
-
-    local _w0 = os.clock()
-    local _wMax = tonumber(_G.MeerkoAutoTPWait) or 20
-    while os.clock() - _w0 < _wMax do
-        if _G.MeerkoAutoTP == false then return end
-        if LP:GetAttribute("Stealing") == true then return end
-        local ok, pets = pcall(scanForTP)
-        if ok and pets and #pets > 0 then break end
-        task.wait(tonumber(_G.MeerkoAutoTPPoll) or 0.05)
-    end
-    pcall(doVelocityTP)
-    if _G.MeerkoScanProfile then _G.MeerkoScanProfile("normal") end
-end)
-
-do
-    local Players = game:GetService("Players")
-    local RunService = game:GetService("RunService")
-    local LP = Players.LocalPlayer
-    local PG = LP:WaitForChild("PlayerGui")
-
-    local function diag()
-        pcall(loadModules)
-        local Plots = workspace:FindFirstChild("Plots")
-        local nPlots = Plots and #Plots:GetChildren() or 0
-        local nCh, nOwn, nAl = 0,0,0
-        if Plots then
-            for _, plot in ipairs(Plots:GetChildren()) do
-                local ch = getPlotChannel(plot.Name)
-                if ch then
-                    nCh = nCh + 1
-                    if ownerInGame(ch) then nOwn = nOwn + 1 end
-                    if channelGet(ch, "AnimalList") then nAl = nAl + 1 end
-                end
-            end
-        end
-        local ok, pets = pcall(scanAllPets)
-        local nPets = (ok and pets and #pets) or 0
-        local msg = string.format("plots=%d ch=%d owner=%d animals=%d PETS=%d", nPlots, nCh, nOwn, nAl, nPets)
-        print("[TP TEST] " .. msg)
-        if nPets > 0 and pets[1] then
-            print("[TP TEST] top=", pets[1].name, pets[1].plot, pets[1].slot)
-        end
-        return nPets
-    end
-
-    local function findStealPrompt(pet)
-        if not pet then return nil end
-        if pet.plot and pet.slot then
-            local plots = workspace:FindFirstChild("Plots")
-            local plot = plots and plots:FindFirstChild(pet.plot)
-            local podiums = plot and plot:FindFirstChild("AnimalPodiums")
-            local podium = podiums and podiums:FindFirstChild(tostring(pet.slot))
-            if podium then
-                local base = podium:FindFirstChild("Base")
-                local spawn = base and base:FindFirstChild("Spawn")
-                local attach = spawn and spawn:FindFirstChild("PromptAttachment")
-                if attach then
-                    for _, p in ipairs(attach:GetChildren()) do
-                        if p:IsA("ProximityPrompt") then return p end
-                    end
-                end
-                for _, d in ipairs(podium:GetDescendants()) do
-                    if d:IsA("ProximityPrompt") then return d end
-                end
-            end
-        end
-        return nil
-    end
-
-    local InternalStealCache = {}
-    local STEAL_HOLD_DURATION = 1.3
-    local STEAL_PROXIMITY = tonumber(_G.MeerkoStealProximity) or 28
-    local _stealHoldStart, _stealHoldActive = 0, false
-    local _stealTarget, _stealArmedAt = nil, 0
-    local _lastTargetPick, _lastPickUid, _currentTargetName = 0, nil, nil
-    local _stealLastScan, _autoLastScan = 0, 0
-    local _inRangeLast = 0
-    local _armCheckAt = 0
-    local _petsCache, _petsCacheAt = nil, 0
-
-    -- one scan shared by the picker, the in-range check and the watchdog
-    local function _scanCached(now, maxAge)
-        if _petsCache and (now - _petsCacheAt) <= (maxAge or 0.15) then return _petsCache end
-        local ok, pets = pcall(scanAllPets)
-        if ok and type(pets) == "table" then
-            _petsCache, _petsCacheAt = pets, now
-            return pets
-        end
-        return nil
-    end
-
-    -- is the brainrot still on that podium, per the game's own data
-    local function _petListed(plot, slot)
-        local ch = getPlotChannel(plot)
-        local al = ch and channelGet(ch, "AnimalList")
-        if type(al) ~= "table" then return true, false end
-        local e = al[slot]
-        if e == nil then e = al[tonumber(slot) or -1] end
-        if e == nil then e = al[tostring(slot)] end
-        return e ~= nil, true
-    end
-
-    local function _prox()
-        return tonumber(_G.MeerkoStealProximity) or STEAL_PROXIMITY
-    end
-    local function _holdDur()
-        return tonumber(_G.MeerkoStealHoldDuration) or STEAL_HOLD_DURATION
-    end
-
-    -- after each attempt: did the brainrot actually leave that podium?
-    -- one in-range miss flips the method, so the next grab already uses the other one
-    local _cooldownUntil = 0
-    local function _verifyFire(pet, path, judge)
-        task.delay(tonumber(_G.MeerkoVerifyDelay) or 0.5, function()
-            if not (pet and pet.plot and pet.slot ~= nil) then return end
-            local listed, known = true, false
-            pcall(function() listed, known = _petListed(pet.plot, pet.slot) end)
-            if not known then return end
-            if not listed then
-                _G.MeerkoStealFails = 0
-                _cooldownUntil = 0
-                _G.MeerkoStealSay("steal landed (" .. tostring(path) .. ")")
-                return
-            end
-            if not judge then _cooldownUntil = 0 return end
-            if _G.MeerkoAutoSwapMethod ~= true then return end
-            _G.MeerkoStealFails = (_G.MeerkoStealFails or 0) + 1
-            if _G.MeerkoStealFails >= (tonumber(_G.MeerkoFailsBeforeSwap) or 1) then
-                _G.MeerkoStealFails = 0
-                if path == "remote" then
-                    _G.MeerkoRemoteStealOn = false
-                    _G.MeerkoStealSay("remote missed -> prompt mode")
-                else
-                    _G.MeerkoRemoteStealOn = true
-                    _G.MeerkoStealSay("prompt missed -> remote mode")
-                end
-            end
-        end)
-    end
-    local function _holdBusy()
-        if _stealHoldActive
-            and (tick() - _stealHoldStart) < (_holdDur() + (tonumber(_G.MeerkoStealRetryGap) or 0.15)) then
-            return true
-        end
-        return tick() < _cooldownUntil
-    end
-
-    local _armedPet, _armLostSince = nil, 0
-    local function _armLivePos(p)
-        if not (p and p.plot and p.slot ~= nil) then return nil end
-        local plots = workspace:FindFirstChild("Plots")
-        local plot = plots and plots:FindFirstChild(p.plot)
-        if not plot then return nil end
-        local ok, pos = pcall(getPetPosition, plot, p.slot)
-        if ok then return pos end
-        return nil
-    end
-    _G.MeerkoArmSteal = function(pet)
-        if type(pet) ~= "table" or type(pet.plot) ~= "string" or pet.slot == nil then return end
-        _armedPet = {
-            name = pet.name, index = pet.index, mps = pet.mps, _pri = pet._pri,
-            plot = pet.plot, slot = tostring(pet.slot), position = pet.position,
-        }
-        _armLostSince = 0
-        _stealTarget = _armedPet
-        _stealArmedAt = os.clock()
-        if type(pet.name) == "string" and pet.name ~= "" then _currentTargetName = pet.name end
-    end
-    _G.MeerkoDisarmSteal = function()
-        _armedPet, _armLostSince = nil, 0
-    end
-    _G.MeerkoArmedName = function() return _armedPet and _armedPet.name or nil end
-
-    local UIC = {
-        bg   = Color3.fromRGB(12, 12, 18),
-        bg2  = Color3.fromRGB(18, 18, 26),
-        card = Color3.fromRGB(24, 24, 36),
-        track = Color3.fromRGB(32, 32, 48),
-        line = Color3.fromRGB(60, 60, 80),
-        acc  = Color3.fromRGB(0, 180, 255),
-        acc2 = Color3.fromRGB(100, 210, 255),
-        txt  = Color3.fromRGB(255, 255, 255),
-        dim  = Color3.fromRGB(140, 140, 160),
-    }
-    local UIF, UIFB = Enum.Font.Gotham, Enum.Font.GothamBold
-
-    local function mk(class, parent, props)
-        local o = Instance.new(class)
-        for k, v in pairs(props or {}) do o[k] = v end
-        o.Parent = parent
-        return o
-    end
-    local function corner(o, r) mk("UICorner", o, { CornerRadius = UDim.new(0, r or 8) }) return o end
-    local function stroke(o, col) mk("UIStroke", o, { Color = col or UIC.line, Thickness = 1 }) return o end
-
-    pcall(function()
-        local _oldDbg = LP:FindFirstChild("PlayerGui")
-        _oldDbg = _oldDbg and _oldDbg:FindFirstChild("MeerkoStealDbg")
-        if _oldDbg then _oldDbg:Destroy() end
-    end)
-
-    -- This bar was the one piece of UI parented straight into PlayerGui under a
-    -- self-identifying name, so the game could both see it and name it. Prefer
-    -- the executor's hidden container; fall back to PlayerGui under a native-
-    -- looking name, and track it by reference rather than re-finding by name.
-    local stealBarSg, stealBarFill, stealBarTitle, stealBarPct, stealBarKey, stealBarCd
-    local function ensureStealBar()
-        if stealBarSg and stealBarSg.Parent then return end
-        local host = (gethui and gethui()) or PG
-        stealBarSg = mk("ScreenGui", host, {
-            Name = "hudProgressLayer", ResetOnSpawn = false,
-            IgnoreGuiInset = true, DisplayOrder = 120,
-        })
-        -- wider wrap to fit bar + two pill buttons on the right
-        local wrap = mk("Frame", stealBarSg, {
-            Name = "Wrap", AnchorPoint = Vector2.new(0.5, 1),
-            Position = UDim2.new(0.5, 0, 1, -120), Size = UDim2.fromOffset(340, 34),
-            BackgroundTransparency = 1,
-        })
-        stealBarTitle = mk("TextLabel", wrap, {
-            Size = UDim2.new(0, 200, 0, 12), Position = UDim2.fromOffset(0, 0),
-            BackgroundTransparency = 1, Font = UIFB, TextSize = 11,
-            TextColor3 = UIC.txt, TextXAlignment = Enum.TextXAlignment.Left,
-            TextTruncate = Enum.TextTruncate.AtEnd, Text = "STEAL",
-        })
-        mk("UIStroke", stealBarTitle, {
-            Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.55,
-        })
-        stealBarPct = mk("TextLabel", wrap, {
-            Size = UDim2.fromOffset(42, 12), Position = UDim2.new(0, 200, 0, 0),
-            BackgroundTransparency = 1, Font = UIFB, TextSize = 11,
-            TextColor3 = UIC.acc, TextXAlignment = Enum.TextXAlignment.Left, Text = "0%",
-        })
-        mk("UIStroke", stealBarPct, {
-            Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.55,
-        })
-        -- keybind pill (e.g. "C")
-        local keyPill = corner(mk("Frame", wrap, {
-            Size = UDim2.fromOffset(28, 18), Position = UDim2.new(0, 256, 1, -22),
-            BackgroundColor3 = Color3.fromRGB(30, 30, 38), BorderSizePixel = 0,
-        }), 4)
-        stroke(keyPill, UIC.line)
-        stealBarKey = mk("TextLabel", keyPill, {
-            Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
-            Font = UIFB, TextSize = 11, TextColor3 = UIC.txt, Text = "C",
-        })
-        -- cooldown pill (e.g. "2.6s")
-        local cdPill = corner(mk("Frame", wrap, {
-            Size = UDim2.fromOffset(46, 18), Position = UDim2.new(0, 290, 1, -22),
-            BackgroundColor3 = Color3.fromRGB(30, 30, 38), BorderSizePixel = 0,
-        }), 4)
-        stroke(cdPill, UIC.line)
-        stealBarCd = mk("TextLabel", cdPill, {
-            Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
-            Font = UIFB, TextSize = 11, TextColor3 = UIC.dim, Text = "--",
-        })
-        local track = corner(mk("Frame", wrap, {
-            Position = UDim2.new(0, 0, 1, -6), Size = UDim2.fromOffset(248, 6),
-            BackgroundColor3 = UIC.track, BackgroundTransparency = 0.25, BorderSizePixel = 0,
-        }), 3)
-        stroke(track, Color3.fromRGB(10, 8, 4))
-        stealBarFill = corner(mk("Frame", track, {
-            Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = UIC.acc, BorderSizePixel = 0,
-        }), 3)
-        mk("UIGradient", stealBarFill, {
-            Color = ColorSequence.new(UIC.acc, UIC.acc2),
-        })
-        -- update keybind label and cooldown countdown every frame
-        RunService.Heartbeat:Connect(function()
-            if not stealBarSg or not stealBarSg.Parent then return end
-            local key = tostring(_G.MeerkoNearestKey or "C")
-            if stealBarKey and stealBarKey.Parent then stealBarKey.Text = key end
-            if stealBarCd and stealBarCd.Parent then
-                local remaining = (_cooldownUntil or 0) - tick()
-                if remaining > 0.05 then
-                    stealBarCd.Text = string.format("%.1fs", remaining)
-                    stealBarCd.TextColor3 = UIC.acc
-                else
-                    stealBarCd.Text = "rdy"
-                    stealBarCd.TextColor3 = UIC.dim
-                end
-            end
-        end)
-        stealBarSg.Enabled = true
-    end
-    local function showStealBar(name, pct)
-        pcall(function()
-            ensureStealBar()
-            pct = math.clamp(tonumber(pct) or 0, 0, 1)
-            stealBarSg.Enabled = true
-            stealBarTitle.Text = name and ("STEAL  " .. tostring(name)) or "STEAL"
-            stealBarPct.Text = math.floor(pct * 100 + 0.5) .. "%"
-            stealBarFill.Size = UDim2.new(pct, 0, 1, 0)
-        end)
-    end
-    local function setStealBarPct(pct)
-        if not stealBarSg or not stealBarSg.Enabled then return end
-        pcall(function()
-            pct = math.clamp(tonumber(pct) or 0, 0, 1)
-            stealBarPct.Text = tostring(math.floor(pct * 100 + 0.5)) .. "%"
-            stealBarFill.Size = UDim2.new(pct, 0, 1, 0)
-        end)
-    end
-    local function hideStealBar()
-        pcall(function()
-            ensureStealBar()
-            stealBarSg.Enabled = true
-            stealBarTitle.Text = "STEAL"
-            stealBarPct.Text = "0%"
-            stealBarFill.Size = UDim2.new(0, 0, 1, 0)
-        end)
-    end
-    task.defer(hideStealBar)
-
-    local function buildStealCallbacks(prompt)
-        if InternalStealCache[prompt] then return end
-        if not prompt or not prompt.Parent then return end
-        local data = { holdCallbacks = {}, triggerCallbacks = {}, holdEndCallbacks = {}, ready = true }
-        local function grab(sig, into)
-            local ok, conns = pcall(getconnections, sig)
-            if ok and type(conns) == "table" then
-                for _, c in ipairs(conns) do
-                    if type(c.Function) == "function" then table.insert(into, c.Function) end
-                end
-            end
-        end
-        grab(prompt.PromptButtonHoldBegan, data.holdCallbacks)
-        grab(prompt.Triggered, data.triggerCallbacks)
-        grab(prompt.PromptButtonHoldEnded, data.holdEndCallbacks)
-        if #data.holdCallbacks > 0 or #data.triggerCallbacks > 0 or #data.holdEndCallbacks > 0 then
-            InternalStealCache[prompt] = data
-        end
-    end
-
-    local _rawFireServer = Instance.new("RemoteEvent").FireServer
-    local _reBegin, _reCommit = nil, nil
-    local _reState, _reRetryAt = {}, {}
-    local function _re(cache, hash)
-        if cache and cache.Parent then return cache end
-        local st = _reState[hash]
-        if typeof(st) == "Instance" then
-            if st.Parent then return st end
-            _reState[hash] = nil
-            st = nil
-        end
-        if st == "pending" then return nil end
-        if st == "failed" and os.clock() < (_reRetryAt[hash] or 0) then return nil end
-        _reState[hash] = "pending"
-        task.spawn(function()
-            local got
-            pcall(function()
-                if _G.MeerkoGetRemote then got = _G.MeerkoGetRemote("RemoteEvent", hash) end
-            end)
-            if typeof(got) == "Instance" then
-                _reState[hash] = got
-                _G.MeerkoStealSay("remote resolved " .. tostring(hash):sub(1, 8))
-            else
-                _reState[hash] = "failed"
-                _reRetryAt[hash] = os.clock() + (tonumber(_G.MeerkoRemoteRetry) or 5)
-                _G.MeerkoStealSay("remote resolve FAILED " .. tostring(hash):sub(1, 8))
-            end
-        end)
-        task.delay(tonumber(_G.MeerkoRemoteResolveWait) or 3, function()
-            if _reState[hash] == "pending" then
-                _reState[hash] = "failed"
-                _reRetryAt[hash] = os.clock() + (tonumber(_G.MeerkoRemoteRetry) or 5)
-                _G.MeerkoStealSay("remote resolve TIMEOUT " .. tostring(hash):sub(1, 8))
-            end
-        end)
-        return nil
-    end
-
-    local function _stealBegin()
-        _reBegin = _re(_reBegin, "f40f7d9e-2f0d-4167-b250-899273f46874")
-        if not _reBegin then return false end
-        local t = workspace:GetServerTimeNow() + 124
-        pcall(_rawFireServer, _reBegin, t, "68c86eb7-eb7e-4b4d-96ae-cf7cd847c5b0")
-        pcall(function() _rawFireServer(_reBegin, t, "07b9cc25-2a1f-4a26-a0ec-f2fab578d8bd") end)
-        return true
-    end
-
-    local function _stealCommit(plot, slot)
-        _reCommit = _re(_reCommit, "3ba148c9-7ed6-4675-93f8-9f7c356a2c54")
-        if not _reCommit then return false end
-        if type(plot) ~= "string" or slot == nil then return false end
-        local sl = tonumber(slot) or slot
-        local t = workspace:GetServerTimeNow() + 31
-        pcall(_rawFireServer, _reCommit, t, "cda5c764-d4e3-45c4-94e4-53a538347590", plot, sl)
-        pcall(function()
-            _rawFireServer(_reCommit, t, "8c852fbf-d542-4ef4-aa28-612e24db8d4a", plot, sl)
-        end)
-        return true
-    end
-    _G.MeerkoStealBegin, _G.MeerkoStealCommit = _stealBegin, _stealCommit
-
-    -- fire the same two remotes (4) does; have them resolved before the first grab
-    local _RE_BEGIN  = "f40f7d9e-2f0d-4167-b250-899273f46874"
-    local _RE_COMMIT = "3ba148c9-7ed6-4675-93f8-9f7c356a2c54"
-    local _reWarmT0 = os.clock()
-    local function _remotesReady()
-        return typeof(_reState[_RE_BEGIN]) == "Instance"
-            and typeof(_reState[_RE_COMMIT]) == "Instance"
-    end
-    task.spawn(function()
-        for _ = 1, 60 do
-            if _remotesReady() then _G.MeerkoStealSay("steal remotes ready") return end
-            _re(nil, _RE_BEGIN)
-            _re(nil, _RE_COMMIT)
-            task.wait(0.25)
-        end
-    end)
-
-    local function remoteStealAsync(pet, judge)
-        if not (pet and type(pet.plot) == "string" and pet.slot ~= nil) then return false end
-        if _holdBusy() then
-            return false
-        end
-        if not _stealBegin() then return false end
-        _stealHoldStart = tick()
-        _stealHoldActive = true
-        showStealBar(pet.name, 0)
-        task.spawn(function()
-            local hold = tonumber(_G.MeerkoStealHoldDuration) or STEAL_HOLD_DURATION
-            while true do
-                local el = tick() - _stealHoldStart
-                if el >= hold then break end
-                setStealBarPct(el / hold)
-                RunService.Heartbeat:Wait()
-            end
-            setStealBarPct(1)
-            _stealCommit(pet.plot, pet.slot)
-            _verifyFire(pet, "remote", judge)
-            _stealHoldActive = false
-            task.wait(0.2)
-            hideStealBar()
-        end)
-        task.delay(STEAL_HOLD_DURATION + 0.6, hideStealBar)
-        return true
-    end
-
-    local function executeStealAsync(prompt, petName, restoreMax)
-        if _holdBusy() then
-            return false
-        end
-        local data = InternalStealCache[prompt]
-        if not data or not data.ready then return false end
-        data.ready = false
-        _stealHoldStart = tick()
-        _stealHoldActive = true
-        pcall(function() prompt.MaxActivationDistance = math.huge end)
-        showStealBar(petName, 0)
-        task.spawn(function()
-            for _, fn in ipairs(data.holdCallbacks) do task.spawn(fn) end
-            local hold = tonumber(_G.MeerkoStealHoldDuration) or STEAL_HOLD_DURATION
-            pcall(function()
-                local hd = prompt.HoldDuration
-                if type(hd) == "number" and hd > 0 then
-                    hold = math.max(hold, hd + 0.05)
-                end
-            end)
-            while true do
-                local el = tick() - _stealHoldStart
-                if el >= hold then break end
-                setStealBarPct(el / hold)
-                RunService.Heartbeat:Wait()
-            end
-            setStealBarPct(1)
-            if prompt and prompt.Parent then
-                for _, fn in ipairs(data.triggerCallbacks) do task.spawn(fn) end
-            end
-            for _, fn in ipairs(data.holdEndCallbacks) do task.spawn(fn) end
-            _stealHoldActive = false
-            if restoreMax ~= nil then
-                pcall(function()
-                    if prompt and prompt.Parent then prompt.MaxActivationDistance = restoreMax end
-                end)
-            end
-            task.wait(0.05)
-            data.ready = true
-            task.wait(0.2)
-            hideStealBar()
-        end)
-        task.delay(STEAL_HOLD_DURATION + 0.6, hideStealBar)
-        return true
-    end
-
-    local function timeUntilCanSteal()
-        if LP:GetAttribute("Stealing") or LP:GetAttribute("IsTrading")
-            or LP:GetAttribute("IsDuelSelecting") or LP:GetAttribute("Web") then
-            return -1
-        end
-        local ragdoll = LP:GetAttribute("RagdollEndTime")
-        if ragdoll then
-            local r = ragdoll - workspace:GetServerTimeNow()
-            if r > 0 then return r end
-        end
-        return 0
-    end
-
-    local stealOn = (_G.MeerkoStealMode ~= nil)
-    local _emptyScans = 0
-    local function _fireSteal(pet)
-        if not pet then return false end
-        if _holdBusy() then _G.MeerkoStealSay("hold already running") return false end
-        local _fhrp = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
-        local _fd = (_fhrp and pet.position) and (pet.position - _fhrp.Position).Magnitude or nil
-        local _judge = (_fd ~= nil) and (_fd <= _prox() + 2) or false
-        local _cd = _holdDur() + (tonumber(_G.MeerkoVerifyDelay) or 0.5) + 0.15
-        _G.MeerkoStealSay("gates ok -> firing on " .. tostring(pet.name))
-        if _G.MeerkoRemoteStealOn ~= false then
-            if remoteStealAsync(pet, _judge) then
-                _G.MeerkoLastFire = os.clock()
-                _cooldownUntil = tick() + _cd
-                _G.MeerkoStealSay("FIRE remote -> " .. tostring(pet.name))
-                return true
-            end
-            _G.MeerkoStealSay("remote not ready -> prompt path")
-        end
-        local prompt = findStealPrompt(pet)
-        if not prompt or not prompt.Parent then
-            _G.MeerkoStealSay("no prompt at " .. tostring(pet.plot) .. "/" .. tostring(pet.slot))
-            return false
-        end
-        local oldMax
-        pcall(function() oldMax = prompt.MaxActivationDistance end)
-        pcall(function() prompt.MaxActivationDistance = math.huge end)
-        buildStealCallbacks(prompt)
-        if InternalStealCache[prompt] then
-            if executeStealAsync(prompt, pet.name, oldMax) then
-                _G.MeerkoLastFire = os.clock()
-                _cooldownUntil = tick() + _cd
-                _verifyFire(pet, "prompt", _judge)
-                _G.MeerkoStealSay("FIRE prompt-callback -> " .. tostring(pet.name))
-                return true
-            end
-            _G.MeerkoStealSay("prompt-callback not ready")
-            if oldMax ~= nil then pcall(function() prompt.MaxActivationDistance = oldMax end) end
-            return false
-        elseif fireproximityprompt then
-            pcall(function() prompt.MaxActivationDistance = math.huge end)
-            showStealBar(pet.name, 1)
-            pcall(function() fireproximityprompt(prompt) end)
-            _G.MeerkoLastFire = os.clock()
-            _cooldownUntil = tick() + (tonumber(_G.MeerkoVerifyDelay) or 0.5) + 0.5
-            _verifyFire(pet, "prompt", _judge)
-            _G.MeerkoStealSay("FIRE proximityprompt -> " .. tostring(pet.name))
-            task.delay(0.4, hideStealBar)
-            pcall(function() if oldMax ~= nil then prompt.MaxActivationDistance = oldMax end end)
-            return true
-        end
-        _G.MeerkoStealSay("no steal method available")
-        return false
-    end
-    _G.MeerkoFireSteal = _fireSteal
-    local function _stealTick()
-        _G.MeerkoTickN = (_G.MeerkoTickN or 0) + 1
-        stealOn = (_G.MeerkoStealMode ~= nil)
-        if not stealOn then _G.MeerkoStealSay("steal mode OFF") return end
-        local now = os.clock()
-        local _lockUid = _G.MeerkoStealTargetUID
-        local _lockChanged = (type(_lockUid) == "string" and _lockUid ~= "" and _lockUid ~= _lastPickUid)
-        local _needPick = (not _stealTarget) or _lockChanged or (now - _lastTargetPick) >= (tonumber(_G.MeerkoRepickGap) or 0.35)
-        if _armedPet then
-            local _lp = _armLivePos(_armedPet)
-            if _lp then
-                _armedPet.position = _lp
-                _armLostSince = 0
-            elseif _armLostSince == 0 then
-                _armLostSince = now
-            elseif now - _armLostSince > (tonumber(_G.MeerkoArmLostGrace) or 1.5) then
-                _armedPet, _armLostSince = nil, 0
-            end
-            if _armedPet and (now - _armCheckAt) >= (tonumber(_G.MeerkoArmCheckGap) or 0.5) then
-                _armCheckAt = now
-                local okL, listed = pcall(_petListed, _armedPet.plot, _armedPet.slot)
-                if okL and not listed then
-                    _G.MeerkoStealSay("armed pet gone -> repicking")
-                    _armedPet, _armLostSince = nil, 0
-                end
-            end
-            if _armedPet then
-                _stealTarget = _armedPet
-                if type(_armedPet.name) == "string" then _currentTargetName = _armedPet.name end
-                _needPick = false
-            end
-        end
-        local _scanGap = (_emptyScans >= 3) and (tonumber(_G.MeerkoStealIdleGap) or 0.3) or 0.01
-        if not LP:GetAttribute("Stealing") and _needPick and (now - _autoLastScan) >= _scanGap then
-            _autoLastScan = now
-            _lastTargetPick = now
-            local char = LP.Character
-            local hrp = char and char:FindFirstChild("HumanoidRootPart")
-            if hrp then
-                local pets = _scanCached(now, 0.05)
-                local ok = pets ~= nil
-                if ok and pets and #pets > 0 then _emptyScans = 0 else _emptyScans = _emptyScans + 1 end
-                if ok and pets and #pets > 0 then
-                    local best
-                    if type(_lockUid) == "string" and _lockUid ~= "" then
-                        for _, p in ipairs(pets) do
-                            if not p.conveyor and _petUid(p) == _lockUid then best = p break end
-                        end
-                    end
-                    if not best and _G.MeerkoStealMode == "nearest" then
-                        local myPos = hrp.Position
-                        local bestD = math.huge
-                        for _, p in ipairs(pets) do
-                            if not p.conveyor and p.position then
-                                local d = (p.position - myPos).Magnitude
-                                if d < bestD then bestD = d; best = p end
-                            end
-                        end
-                    elseif not best then
-                        for _, p in ipairs(pets) do if not p.conveyor then best = p; break end end
-                    end
-                    best = best or pets[1]
-                    if best then
-                        _stealTarget = best
-                        _stealArmedAt = now
-                        _lastPickUid = _lockUid
-                        if type(best.name) == "string" and best.name ~= "" then
-                            _currentTargetName = best.name
-                        end
-                    end
-                end
-            end
-        end
-        if _G.MeerkoStealInRangeFirst ~= false
-            and not (_armedPet and _G.MeerkoTPTargetWins ~= false)
-            and not (type(_lockUid) == "string" and _lockUid ~= "") then
-            local _c2 = LP.Character
-            local _h2 = _c2 and _c2:FindFirstChild("HumanoidRootPart")
-            if _h2 then
-                local _cur = _stealTarget
-                local _curD = (_cur and _cur.position) and (_cur.position - _h2.Position).Magnitude or math.huge
-                if _curD > _prox() and (now - _inRangeLast) >= (tonumber(_G.MeerkoInRangeGap) or 0.25) then
-                    _inRangeLast = now
-                    local _pets2 = _scanCached(now, 0.15)
-                    local _ok2 = _pets2 ~= nil
-                    if _ok2 and type(_pets2) == "table" then
-                        local _near, _nd = nil, math.huge
-                        local _mp = _h2.Position
-                        for _, p in ipairs(_pets2) do
-                            if not p.conveyor and p.position then
-                                local d = (p.position - _mp).Magnitude
-                                if d < _nd then _nd, _near = d, p end
-                            end
-                        end
-                        if _near and _nd <= _prox() then
-                            _stealTarget = _near
-                            _armedPet, _armLostSince = nil, 0
-                            _lastTargetPick = now
-                            if type(_near.name) == "string" then _currentTargetName = _near.name end
-                            _G.MeerkoStealSay(string.format("switch to in-range %s d=%.0f", tostring(_near.name), _nd))
-                        end
-                    end
-                end
-            end
-        end
-        local pet = _stealTarget
-        if not pet then _G.MeerkoStealSay("no target") return end
-
-        if now - _stealLastScan < 0.033 then _G.MeerkoThrN = (_G.MeerkoThrN or 0) + 1 return end
-        _stealLastScan = now
-        local t = timeUntilCanSteal()
-        if t == -1 then
-            if LP:GetAttribute("Stealing") then _stealTarget = nil; _armedPet, _armLostSince = nil, 0 end
-            _G.MeerkoStealSay("busy: stealing/trading/web")
-            return
-        end
-        if t > 0 and t > _holdDur() then _G.MeerkoStealSay(string.format("cooldown %.1fs", t)) return end
-        local char = LP.Character
-        local hrp = char and char:FindFirstChild("HumanoidRootPart")
-        if not hrp then _G.MeerkoStealSay("no character") return end
-
-        if pet.position then
-            local toPet = pet.position - hrp.Position
-            local dist = toPet.Magnitude
-            _G.MeerkoStealTgt = string.format("%s [%s/%s] d=%.0f", tostring(pet.name), tostring(pet.plot), tostring(pet.slot), dist)
-            local hold = tonumber(_G.MeerkoStealHoldDuration) or STEAL_HOLD_DURATION
-
-            local lead = tonumber(_G.MeerkoStealLead) or 0.27
-
-            local closing = dist > 0.001 and (hrp.AssemblyLinearVelocity:Dot(toPet) / dist) or 0
-
-            local _nearBase = false
-            do
-                local _bi = getClosestBaseIdx(pet.position)
-                local _b = _bi and BASES_LOW[_bi]
-                if _b then
-                    local _bx, _bz = hrp.Position.X - _b.X, hrp.Position.Z - _b.Z
-                    if math.sqrt(_bx * _bx + _bz * _bz) <= (tonumber(_G.MeerkoCloseBaseRange) or 100) then
-                        _nearBase = true
-                    end
-                end
-            end
-
-            if _nearBase then
-                if dist > (tonumber(_G.MeerkoNearBaseStealStart) or 55) then _G.MeerkoStealSay(string.format("nearbase far d=%.0f", dist)) return end
-            elseif closing > (tonumber(_G.MeerkoFastApproach) or 150) then
-
-                if dist > (tonumber(_G.MeerkoStealLeadMax) or 223) then _G.MeerkoStealSay(string.format("lead far d=%.0f", dist)) return end
-                if (dist / closing) > hold * lead then _G.MeerkoStealSay(string.format("lead wait d=%.0f c=%.0f", dist, closing)) return end
-            elseif closing > 5 then
-
-                if dist > (tonumber(_G.MeerkoCloseProximity) or 24) then _G.MeerkoStealSay(string.format("moving far d=%.0f c=%.0f", dist, closing)) return end
-            else
-                
-                if dist > _prox() then _G.MeerkoStealSay(string.format("far d=%.0f", dist)) return end
-            end
-        end
-        _fireSteal(pet)
-    end
-    RunService.Heartbeat:Connect(function()
-        local _ok, _err = pcall(_stealTick)
-        if not _ok then _G.MeerkoStealSay("ERROR " .. tostring(_err)) end
-    end)
-
-    task.spawn(function()
-        while true do
-            task.wait(tonumber(_G.MeerkoWatchdogTick) or 0.2)
-            if _G.MeerkoStealMode ~= nil and _G.MeerkoStealWatchdog ~= false
-                and not LP:GetAttribute("Stealing")
-                and not _holdBusy()
-                and (os.clock() - (_G.MeerkoLastFire or 0)) > (tonumber(_G.MeerkoWatchdogGap) or 1.5) then
-                local c = LP.Character
-                local h = c and c:FindFirstChild("HumanoidRootPart")
-                if h then
-                    local pets = _scanCached(os.clock(), 0.15)
-                    local ok = pets ~= nil
-                    if ok and type(pets) == "table" then
-                        local near, nd = nil, math.huge
-                        local mp = h.Position
-                        for _, p in ipairs(pets) do
-                            if not p.conveyor and p.position then
-                                local d = (p.position - mp).Magnitude
-                                if d < nd then nd, near = d, p end
-                            end
-                        end
-                        if near and nd <= _prox() then
-                            _G.MeerkoStealSay(string.format("WATCHDOG in range %s d=%.0f", tostring(near.name), nd))
-                            pcall(_fireSteal, near)
-                        end
-                    end
-                end
-            end
-        end
-    end)
-
-    do
-        local function applyUnwalkAlways(char)
-            if not char then return end
-            local hum = char:FindFirstChildOfClass("Humanoid")
-            local animator = hum and hum:FindFirstChildOfClass("Animator")
-            local animate = char:FindFirstChild("Animate")
-            if animate then animate.Disabled = true end
-            if animator then
-                local ok, tracks = pcall(function() return animator:GetPlayingAnimationTracks() end)
-                if ok and tracks then for _, t in ipairs(tracks) do pcall(function() t:Stop(0) end) end end
-            end
-        end
-        local function hook(char)
-            task.spawn(function()
-                char:WaitForChild("Humanoid", 10); task.wait(0.05)
-                for i = 1, 8 do
-                    if LP.Character ~= char then break end
-                    applyUnwalkAlways(char); task.wait(0.25)
-                end
-            end)
-        end
-        if LP.Character then hook(LP.Character) end
-        LP.CharacterAdded:Connect(hook)
-        local _unwalkLast = 0
-        RunService.Heartbeat:Connect(function()
-            local now = os.clock()
-            if now - _unwalkLast < 1.5 then return end
-            _unwalkLast = now
-            if LP.Character then applyUnwalkAlways(LP.Character) end
-        end)
-    end
-
-    local HS = game:GetService("HttpService")
-    local UIS = game:GetService("UserInputService")
-    local CFG_FILE = "SideTP.json"
-
-    local function loadCfgTable()
-        local t = {}
-        if readfile then
-            pcall(function()
-                local raw = readfile(CFG_FILE)
-                if type(raw) == "string" and #raw > 0 then
-                    local ok, d = pcall(HS.JSONDecode, HS, raw)
-                    if ok and type(d) == "table" then t = d end
-                end
-            end)
-        end
-        return t
-    end
-
-    local function saveTpSettings()
-        if not writefile then return end
-        local t = loadCfgTable()
-        t.tpVelocity = tonumber(_G.TPVelocity) or 400
-        t.climbSpeed = tonumber(_G.MeerkoClimb) or 160
-        t.goSpeed = tonumber(_G.MeerkoGoSpeed) or 200
-        t.cframeSpeed = tonumber(_G.MeerkoCFrameSpeed) or 450
-        t.walkSpeed = tonumber(_G.MeerkoWalkSpeed) or 27
-        t.landingDelay = tonumber(_G.LandingDelay) or 0.35
-        t.closeSpeed = tonumber(_G.MeerkoCloseSpeed) or 80
-        t.tpSafeMode = _G.MeerkoTPSafeMode ~= false
-        t.tpSafeSpeed = tonumber(_G.MeerkoTPSafeSpeed) or 300
-        t.tpSafeVerticalSpeed = tonumber(_G.MeerkoTPSafeVerticalSpeed) or 110
-        t.tpRetryCount = tonumber(_G.MeerkoTPRetryCount) or 2
-        t.autoTp = _G.MeerkoAutoTP ~= false
-        t.autoKickOnSteal = _G.MeerkoAutoKickOnSteal == true
-        t.kickToPS = _G.MeerkoKickToPS == true
-        t.psLink = tostring(_G.MeerkoPrivateServerLink or "")
-        t.priAlert = _G.MeerkoPriAlert == true
-        t.alertSound = tostring(_G.MeerkoAlertSound or "111786441593851")
-        t.alertMinGen = tonumber(_G.MeerkoAlertMinGen) or 80e6
-        t.walkSpeedOn = _G.MeerkoWalkSpeedOn ~= false
-        t.xray = _G.MeerkoXray ~= false
-        t.invisAuto = _G.MeerkoInvisAuto == true
-        t.invisDepth = tonumber(_G.MeerkoInvisDepth) or 4.2
-        t.invisAngle = tonumber(_G.MeerkoInvisAngle) or 180
-        t.autoSteal = stealOn
-        t.stealMode = _G.MeerkoStealMode
-        t.priorityList = _G.SHARED_PRIORITY_ITEMS
-        t.panelX = tonumber(_G._stp_panelX)
-        t.panelY = tonumber(_G._stp_panelY)
-        t.panelPos = _G._stp_pos
-        t.tgtX = tonumber(_G._meerko_tgtX)
-        t.tgtY = tonumber(_G._meerko_tgtY)
-        t.tgtW = tonumber(_G._meerko_tgtW)
-        t.tgtH = tonumber(_G._meerko_tgtH)
-        
-        if type(_G.MeerkoCloneKeyName)  == "string" then t.cloneKey  = _G.MeerkoCloneKeyName  else t.cloneKey  = nil end
-        if type(_G.MeerkoKickKeyName)   == "string" then t.kickKey   = _G.MeerkoKickKeyName   else t.kickKey   = nil end
-        if type(_G.MeerkoStopTPKeyName) == "string" then t.stopTpKey = _G.MeerkoStopTPKeyName else t.stopTpKey = nil end
-        if type(_G.MeerkoNearestKey)    == "string" then t.nearestKey= _G.MeerkoNearestKey    else t.nearestKey= nil end
-        if type(_G.MeerkoDropKeyName)   == "string" then t.dropKey   = _G.MeerkoDropKeyName   else t.dropKey   = nil end
-        if type(_G.MeerkoResetKeyName)  == "string" then t.resetKey  = _G.MeerkoResetKeyName  else t.resetKey  = nil end
-        t.antiFlash = _G.MeerkoAntiFlash ~= false
-        t.faceAway = _G.MeerkoFaceAway == true
-        t.faceAwayNearest = _G.MeerkoFaceAwayNearest == true
-        t.faceAwayDelay = tonumber(_G.MeerkoFaceAwayDelay) or 2
-        t.antiBee   = _G.MeerkoAntiBee ~= false
-        t.infJump   = _G.MeerkoInfJump ~= false
-        t.antiDie   = _G.AntiDieDisabled ~= true
-        t.carpetSpeedValue = tonumber(_G.MeerkoCarpetSpeedValue) or 140
-        t.autoBuy = _G.MeerkoAutoBuy == true
-        t.autoBuyRange = tonumber(_G.MeerkoAutoBuyRange) or 17
-        t.autoBuyHover = tonumber(_G.MeerkoAutoBuyHover) or 9
-        t.exX = tonumber(_G._meerko_exX); t.exY = tonumber(_G._meerko_exY)
-        t.fX  = tonumber(_G._meerko_fX);  t.fY  = tonumber(_G._meerko_fY)
-        t.kX  = tonumber(_G._meerko_kX);  t.kY  = tonumber(_G._meerko_kY)
-        pcall(function() writefile(CFG_FILE, HS:JSONEncode(t)) end)
-    end
-    _G.MeerkoSaveSettings = saveTpSettings  
-
-    if _G.TPVelocity == nil then _G.TPVelocity = 400 end
-    if _G.MeerkoClimb == nil then _G.MeerkoClimb = 160 end
-    if _G.MeerkoGoSpeed == nil then _G.MeerkoGoSpeed = 200 end
-    if _G.MeerkoCFrameSpeed == nil then _G.MeerkoCFrameSpeed = 450 end
-    if _G.MeerkoWalkSpeed == nil then _G.MeerkoWalkSpeed = 27 end
-    if _G.LandingDelay == nil then _G.LandingDelay = 0.35 end
-    if _G.MeerkoCloseSpeed == nil then _G.MeerkoCloseSpeed = 80 end
-    if _G.MeerkoInvisDepth == nil then _G.MeerkoInvisDepth = 4.2 end
-    if _G.MeerkoInvisAngle == nil then _G.MeerkoInvisAngle = 180 end
-
-    local TS = game:GetService("TweenService")
-    local EASE = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-    local function tween(o, props) TS:Create(o, EASE, props):Play() end
-
-    local guiParent = (gethui and gethui()) or game:GetService("CoreGui") or PG
-    for _, par in ipairs({ guiParent, PG }) do
-        pcall(function()
-            local old = par:FindFirstChild("uiMainLayer")
-            if old then old:Destroy() end
-        end)
-    end
-
-    local sg = mk("ScreenGui", nil, {
-        Name = "uiMainLayer", ResetOnSpawn = false, IgnoreGuiInset = true,
-        DisplayOrder = 999999, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-    })
-    pcall(function() sg.Parent = guiParent end)
-    if not sg.Parent then sg.Parent = PG end
-
-    sg.Enabled = false
-
-    UIS.InputBegan:Connect(function(input, gameProcessed)
-        if gameProcessed then return end
-        if input.KeyCode == Enum.KeyCode.LeftControl or input.KeyCode == Enum.KeyCode.RightControl then
-            sg.Enabled = not sg.Enabled
-        end
-    end)
-
-    do
-        local hudAlways = mk("ScreenGui", nil, {
-            Name = "uiHudAlways", ResetOnSpawn = false, IgnoreGuiInset = true,
-            DisplayOrder = 1000000, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-        })
-        pcall(function() hudAlways.Parent = guiParent end)
-        if not hudAlways.Parent then hudAlways.Parent = PG end
-
-        local hdr = corner(mk("Frame", hudAlways, {
-            Name = "Bar", AnchorPoint = Vector2.new(0.5, 0),
-            Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(340, 26),
-            BackgroundColor3 = UIC.bg, BorderSizePixel = 0, ZIndex = 50,
-        }), 8)
-        mk("UIGradient", hdr, { Rotation = 90, Color = ColorSequence.new(UIC.card, UIC.bg) })
-        local hrim = mk("UIStroke", hdr, { Thickness = 1, Transparency = 0.15 })
-        mk("UIGradient", hrim, { Rotation = 90, Color = ColorSequence.new(UIC.acc, UIC.line) })
-
-        local function seg(x, w, txt, col, font)
-            return mk("TextLabel", hdr, {
-                Size = UDim2.fromOffset(w, 26), Position = UDim2.fromOffset(x, 0),
-                BackgroundTransparency = 1, Text = txt, Font = font, TextSize = 11,
-                TextColor3 = col, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 51,
-            })
-        end
-        local function div(x)
-            mk("Frame", hdr, {
-                Size = UDim2.fromOffset(1, 12), Position = UDim2.fromOffset(x, 7),
-                BackgroundColor3 = UIC.line, BorderSizePixel = 0, ZIndex = 51,
-            })
-        end
-        seg(16, 96, "MEERKO TP", UIC.acc, UIFB)
-        div(120)
-        local fpsLbl = seg(132, 84, "FPS: --", UIC.txt, UIF)
-        div(224)
-        local pingLbl = seg(236, 88, "PING: --", UIC.txt, UIF)
-
-        local frames, since, pingItem = 0, 0, nil
-        RunService.RenderStepped:Connect(function(dt)
-            frames, since = frames + 1, since + dt
-            if since < 0.5 then return end
-            fpsLbl.Text = "FPS: " .. math.floor(frames / since + 0.5)
-            frames, since = 0, 0
-            if not pingItem then
-                pcall(function()
-                    pingItem = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]
-                end)
-            end
-            local ok, v = pcall(function() return pingItem:GetValue() end)
-            pingLbl.Text = "PING: " .. ((ok and math.floor(v + 0.5)) or "--") .. " ms"
-        end)
-    end
-
-    local W, H, RAIL, PAD = 460, 320, 130, 16
-
-    local root = mk("Frame", sg, {
-        Name = "Root", Active = true, BackgroundTransparency = 1,
-        Size = UDim2.fromOffset(W, H),
-        Position = UDim2.fromOffset(tonumber(_G._stp_panelX) or 40, tonumber(_G._stp_panelY) or 160),
-    })
-
-    local shadow = mk("Frame", root, {
-        Size = UDim2.new(1, 12, 1, 12), Position = UDim2.fromOffset(-6, -6),
-        BackgroundColor3 = Color3.fromRGB(0, 0, 0), BackgroundTransparency = 0.75,
-        ZIndex = -1, BorderSizePixel = 0,
-    })
-    corner(shadow, 20)
-
-    local card = corner(mk("Frame", root, {
-        BackgroundColor3 = UIC.bg, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 1,
-    }), 20)
-    mk("UIGradient", card, {
-        Rotation = 135,
-        Color = ColorSequence.new({ColorSequenceKeypoint.new(0, UIC.bg2), ColorSequenceKeypoint.new(1, UIC.bg)}),
-    })
-    local rim = mk("UIStroke", card, { Thickness = 1.5, Transparency = 0.25, Color = UIC.acc })
-    mk("UIGradient", rim, {
-        Rotation = 135,
-        Color = ColorSequence.new({ColorSequenceKeypoint.new(0, UIC.acc), ColorSequenceKeypoint.new(1, UIC.acc2)}),
-    })
-
-    local rail = mk("Frame", card, {
-        Size = UDim2.new(0, RAIL, 1, 0), BackgroundTransparency = 1, ZIndex = 2,
-    })
-    mk("TextLabel", rail, {
-        Size = UDim2.new(1, -PAD * 2, 0, 18), Position = UDim2.fromOffset(PAD, 20),
-        BackgroundTransparency = 1, Text = "MEERKO", Font = UIFB, TextSize = 14,
-        TextColor3 = UIC.txt, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2,
-    })
-    mk("TextLabel", rail, {
-        Size = UDim2.new(1, -PAD * 2, 0, 12), Position = UDim2.fromOffset(PAD, 40),
-        BackgroundTransparency = 1, Text = "TELEPORT", Font = UIF, TextSize = 9,
-        TextColor3 = UIC.acc, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2,
-    })
-    mk("Frame", rail, {
-        Position = UDim2.fromOffset(PAD, 58), Size = UDim2.new(1, -PAD * 2, 0, 2),
-        BackgroundColor3 = UIC.line, BorderSizePixel = 0,
-    })
-
-    local body = mk("Frame", card, {
-        Position = UDim2.fromOffset(RAIL, 0), Size = UDim2.new(1, -RAIL, 1, 0),
-        BackgroundTransparency = 1, ZIndex = 2,
-    })
-
-    local pages, tabs = {}, {}
-    local tabOpenHook = {}
-    local function selectTab(name)
-        local _h = tabOpenHook[name]
-        if _h then tabOpenHook[name] = nil; pcall(_h) end
-        for n, p in pairs(pages) do p.Visible = (n == name) end
-        for n, t in pairs(tabs) do
-            local on = (n == name)
-            tween(t.bg, { BackgroundTransparency = on and 0 or 1 })
-            tween(t.lbl, { TextColor3 = on and UIC.txt or UIC.dim })
-            tween(t.btn, { BackgroundTransparency = on and 0.2 or 0.5 })
-        end
-    end
-
-    local function tab(name, order)
-        local b = corner(mk("TextButton", rail, {
-            Size = UDim2.new(1, -PAD * 2, 0, 32), Position = UDim2.fromOffset(PAD, 72 + (order - 1) * 38),
-            BackgroundColor3 = UIC.card, BackgroundTransparency = 0.5, Text = "",
-            AutoButtonColor = false, Active = true, ZIndex = 2,
-        }), 12)
-        local bg = mk("Frame", b, {
-            Size = UDim2.fromScale(1, 1), BackgroundColor3 = UIC.acc,
-            BackgroundTransparency = 1, BorderSizePixel = 0,
-        })
-        corner(bg, 12)
-        local lbl = mk("TextLabel", b, {
-            Size = UDim2.new(1, 0, 1, 0), Position = UDim2.fromOffset(0, 0),
-            BackgroundTransparency = 1, Text = name, Font = UIFB, TextSize = 11,
-            TextColor3 = UIC.dim, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
-        })
-        mk("UIPadding", lbl, { PaddingLeft = UDim.new(0, 12) })
-        local page = mk("ScrollingFrame", body, {
-            Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0,
-            Visible = false, ScrollBarThickness = 0, ScrollBarImageColor3 = UIC.line,
-            CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 2,
-        })
-        mk("UIPadding", page, {
-            PaddingLeft = UDim.new(0, PAD), PaddingRight = UDim.new(0, PAD + 4),
-            PaddingTop = UDim.new(0, PAD + 4), PaddingBottom = UDim.new(0, PAD),
-        })
-        mk("UIListLayout", page, { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
-        tabs[name], pages[name] = { btn = b, bg = bg, lbl = lbl }, page
-        b.MouseButton1Click:Connect(function() selectTab(name) end)
-        b.MouseEnter:Connect(function()
-            if not pages[name].Visible then
-                tween(b, { BackgroundTransparency = 0.3 })
-            end
-        end)
-        b.MouseLeave:Connect(function()
-            if not pages[name].Visible then
-                tween(b, { BackgroundTransparency = 0.5 })
-            end
-        end)
-        return page
-    end
-
-    local function label(parent, txt, first)
-        local l = mk("TextLabel", parent, {
-            Size = UDim2.new(1, 0, 0, first and 14 or 26), BackgroundTransparency = 1,
-            Text = string.upper(txt), Font = UIFB, TextSize = 10, TextColor3 = UIC.dim,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            TextYAlignment = Enum.TextYAlignment.Bottom, ZIndex = 2,
-        })
-        return l
-    end
-
-    local function shell(parent, h)
-        local card = corner(mk("Frame", parent, {
-            Size = UDim2.new(1, 0, 0, h), BackgroundColor3 = UIC.card,
-            BorderSizePixel = 0, Active = true, ZIndex = 2,
-        }), 12)
-        local bg = mk("Frame", card, {
-            Size = UDim2.fromScale(1, 1), BackgroundColor3 = UIC.acc,
-            BackgroundTransparency = 1, BorderSizePixel = 0,
-        })
-        corner(bg, 12)
-        return card
-    end
-
-    local function action(parent, txt, fn)
-        local card2 = shell(parent, 36)
-        local b = mk("TextButton", card2, {
-            Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = txt,
-            Font = UIFB, TextSize = 12, TextColor3 = UIC.txt,
-            Active = true, AutoButtonColor = false, ZIndex = 3,
-        })
-        b.MouseEnter:Connect(function() 
-            tween(card2:FindFirstChildOfClass("Frame"), { BackgroundTransparency = 0.3 })
-        end)
-        b.MouseLeave:Connect(function() 
-            tween(card2:FindFirstChildOfClass("Frame"), { BackgroundTransparency = 1 })
-        end)
-        b.MouseButton1Click:Connect(fn)
-    end
-
-    local function toggle(parent, txt, get, fn)
-        local card2 = shell(parent, 36)
-        local hit = mk("TextButton", card2, {
-            Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "",
-            Active = true, AutoButtonColor = false, ZIndex = 4,
-        })
-        mk("TextLabel", card2, {
-            Size = UDim2.new(1, -70, 1, 0), Position = UDim2.fromOffset(14, 0),
-            BackgroundTransparency = 1, Text = txt, Font = UIFB, TextSize = 12,
-            TextColor3 = UIC.txt, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
-        })
-        local pill = corner(mk("Frame", card2, {
-            Size = UDim2.fromOffset(40, 20), Position = UDim2.new(1, -52, 0.5, -10),
-            BackgroundColor3 = UIC.track, BorderSizePixel = 0, ZIndex = 3,
-        }), 10)
-        local knob = corner(mk("Frame", pill, {
-            Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(2, 2),
-            BackgroundColor3 = UIC.dim, BorderSizePixel = 0, ZIndex = 4,
-        }), 8)
-        local function paint(instant)
-            local v = get()
-            local pc = v and UIC.acc or UIC.track
-            local kc = v and UIC.txt or UIC.dim
-            local kp = UDim2.fromOffset(v and 22 or 2, 2)
-            if instant then
-                pill.BackgroundColor3, knob.BackgroundColor3, knob.Position = pc, kc, kp
-            else
-                tween(pill, { BackgroundColor3 = pc })
-                tween(knob, { BackgroundColor3 = kc, Position = kp })
-            end
-        end
-        hit.MouseButton1Click:Connect(function() fn(); paint() end)
-        paint(true)
-        return paint
-    end
-
-    local function input(parent, txt, hint, get, set)
-        local card2 = shell(parent, 52)
-        mk("TextLabel", card2, {
-            Size = UDim2.new(1, -24, 0, 12), Position = UDim2.fromOffset(14, 8),
-            BackgroundTransparency = 1, Text = txt, Font = UIF, TextSize = 11,
-            TextColor3 = UIC.dim, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
-        })
-        local box = mk("TextBox", card2, {
-            Size = UDim2.new(1, -24, 0, 20), Position = UDim2.fromOffset(14, 24),
-            BackgroundTransparency = 1, Font = UIFB, TextSize = 12,
-            TextColor3 = UIC.txt, TextXAlignment = Enum.TextXAlignment.Left,
-            PlaceholderText = hint, PlaceholderColor3 = UIC.line,
-            ClearTextOnFocus = false, Text = tostring(get() or ""),
-            TextTruncate = Enum.TextTruncate.AtEnd, Active = true, ZIndex = 4,
-        })
-        box.FocusLost:Connect(function() set(box.Text) end)
-        return box
-    end
-
-    local function slider(parent, txt, min, max, get, set, step)
-        step = step or 1
-        local card2 = shell(parent, 50)
-        mk("TextLabel", card2, {
-            Size = UDim2.new(1, -76, 0, 14), Position = UDim2.fromOffset(14, 8),
-            BackgroundTransparency = 1, Text = txt, Font = UIF, TextSize = 11,
-            TextColor3 = UIC.dim, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
-        })
-        local val = mk("TextLabel", card2, {
-            Size = UDim2.fromOffset(52, 14), Position = UDim2.new(1, -64, 0, 8),
-            BackgroundTransparency = 1, Font = UIFB, TextSize = 12, TextColor3 = UIC.txt,
-            TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3,
-        })
-        local track = corner(mk("TextButton", card2, {
-            Size = UDim2.new(1, -24, 0, 6), Position = UDim2.fromOffset(14, 32),
-            BackgroundColor3 = UIC.track, Text = "", AutoButtonColor = false,
-            Active = true, BorderSizePixel = 0, ZIndex = 3,
-        }), 3)
-        local fill = corner(mk("Frame", track, {
-            Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = UIC.acc,
-            BorderSizePixel = 0, ZIndex = 4,
-        }), 3)
-        local knob = corner(mk("Frame", track, {
-            Size = UDim2.fromOffset(14, 14), AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.new(0, 0, 0.5, 0), BackgroundColor3 = UIC.txt,
-            BorderSizePixel = 0, ZIndex = 5,
-        }), 7)
-
-        local function refresh()
-            local v = math.clamp(tonumber(get()) or min, min, max)
-            local rel = (v - min) / math.max(max - min, 1e-6)
-            fill.Size = UDim2.new(rel, 0, 1, 0)
-            knob.Position = UDim2.new(rel, 0, 0.5, 0)
-            val.Text = step < 1 and string.format("%.2f", v) or tostring(math.floor(v + 0.5))
-        end
-        local function applyAt(x)
-            local rel = math.clamp((x - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
-            set(math.clamp(math.floor((min + (max - min) * rel) / step + 0.5) * step, min, max))
-            refresh()
-        end
-
-        local sliding = false
-        track.InputBegan:Connect(function(i)
-            if i.UserInputType == Enum.UserInputType.MouseButton1
-                or i.UserInputType == Enum.UserInputType.Touch then
-                sliding = true; tween(knob, { Size = UDim2.fromOffset(14, 14) }); applyAt(i.Position.X)
-            end
-        end)
-        UIS.InputChanged:Connect(function(i)
-            if sliding and (i.UserInputType == Enum.UserInputType.MouseMovement
-                or i.UserInputType == Enum.UserInputType.Touch) then applyAt(i.Position.X) end
-        end)
-        UIS.InputEnded:Connect(function(i)
-            if sliding and (i.UserInputType == Enum.UserInputType.MouseButton1
-                or i.UserInputType == Enum.UserInputType.Touch) then
-                sliding = false; tween(knob, { Size = UDim2.fromOffset(10, 10) }); saveTpSettings()
-            end
-        end)
-        refresh()
-    end
-
-    do
-        local dragging, dragStart, startPos, dragInput
-        card.Active = true
-        rail.Active, body.Active = true, true
-
-        local function begin(i)
-            if i.UserInputType ~= Enum.UserInputType.MouseButton1
-                and i.UserInputType ~= Enum.UserInputType.Touch then return end
-            dragging, dragStart, startPos = true, i.Position, root.Position
-            i.Changed:Connect(function()
-                if i.UserInputState == Enum.UserInputState.End and dragging then
-                    dragging = false
-                    _G._stp_panelX = root.Position.X.Offset
-                    _G._stp_panelY = root.Position.Y.Offset
-                    saveTpSettings()
-                end
-            end)
-        end
-        local function track(i)
-            if i.UserInputType == Enum.UserInputType.MouseMovement
-                or i.UserInputType == Enum.UserInputType.Touch then dragInput = i end
-        end
-        for _, o in ipairs({ card, rail, body }) do
-            o.InputBegan:Connect(begin)
-            o.InputChanged:Connect(track)
-        end
-        UIS.InputChanged:Connect(function(i)
-            if not dragging or i ~= dragInput then return end
-            local d = i.Position - dragStart
-            root.Position = UDim2.fromOffset(startPos.X.Offset + d.X, startPos.Y.Offset + d.Y)
-        end)
-    end
-
-    local home = tab("Home", 1)
-    local tune = tab("Tuning", 2)
-
-    label(home, "actions", true)
-    action(home, "MANUAL TP", function()
-        task.spawn(function()
-            if diag() == 0 then return end
-            if _G.MeerkoStartSideTP then pcall(_G.MeerkoStartSideTP)
-            else pcall(doVelocityTP, true) end
-        end)
-    end)
-
-    label(home, "general")
-    _G.MeerkoRepaintAutoTP = toggle(home, "AUTO TP",
-        function() return _G.MeerkoAutoTP ~= false end,
-        function() _G.MeerkoAutoTP = not (_G.MeerkoAutoTP ~= false); saveTpSettings() end)
-
-    label(tune, "movement", true)
-    _G.MeerkoRepaintTPSafe = toggle(tune, "TP SAFE MODE",
-        function() return _G.MeerkoTPSafeMode ~= false end,
-        function() _G.MeerkoTPSafeMode = not (_G.MeerkoTPSafeMode ~= false); saveTpSettings() end)
-    for _, s in ipairs({
-        { "TP Velocity",          200,  750, "TPVelocity",        5    },
-        { "Rise Speed",           100,  250, "MeerkoClimb",       5    },
-        { "Go To Brainrot Speed",  80,  600, "MeerkoGoSpeed",     5    },
-        { "Walk Speed",            16,   29, "MeerkoWalkSpeed",   1    },
-        { "Landing Delay",       0.05, 0.75, "LandingDelay",      0.05 },
-        { "100 Studs Base Speed",  20,  400, "MeerkoCloseSpeed",  5    },
-    }) do
-        slider(tune, s[1], s[2], s[3],
-            function() return _G[s[4]] end, function(v) _G[s[4]] = v end, s[5])
-    end
-
-    local pri = tab("Priority", 3)
-    local refreshPri
-
-    label(pri, "add animal", true)
-    do
-        local card2 = shell(pri, 36)
-        stroke(card2)
-        local box = mk("TextBox", card2, {
-            Size = UDim2.new(1, -74, 0, 24), Position = UDim2.fromOffset(10, 6),
-            BackgroundColor3 = UIC.track, BorderSizePixel = 0,
-            Font = UIF, TextSize = 12, TextColor3 = UIC.txt,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            PlaceholderText = "type a name, then Enter", PlaceholderColor3 = UIC.dim,
-            ClearTextOnFocus = false, Text = "", Active = true, ZIndex = 4,
-        })
-        corner(box, 10)
-        mk("UIPadding", box, { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) })
-        local addBtn = corner(mk("TextButton", card2, {
-            Size = UDim2.fromOffset(52, 24), Position = UDim2.new(1, -60, 0, 6),
-            BackgroundColor3 = UIC.acc, Text = "ADD", Font = UIFB, TextSize = 11,
-            TextColor3 = UIC.bg, AutoButtonColor = false, Active = true, ZIndex = 4,
-        }), 12)
-        local function doAdd()
-            local name = (box.Text or ""):match("^%s*(.-)%s*$")
-            if name and name ~= "" then
-                table.insert(_G.SHARED_PRIORITY_ITEMS, name)
-                _G.MeerkoPriVersion = (_G.MeerkoPriVersion or 0) + 1
-                pcall(saveTpSettings)
-                box.Text = ""
-                if refreshPri then refreshPri() end
-            end
-        end
-        addBtn.MouseButton1Click:Connect(doAdd)
-        addBtn.MouseEnter:Connect(function() tween(addBtn, { BackgroundColor3 = UIC.txt }) end)
-        addBtn.MouseLeave:Connect(function() tween(addBtn, { BackgroundColor3 = UIC.acc }) end)
-        box.FocusLost:Connect(function(enter) if enter then doAdd() end end)
-    end
-
-    label(pri, "priority  -  top = highest")
-    local rowsHost = mk("Frame", pri, {
-        Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1,
-        AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 2,
-    })
-    mk("UIListLayout", rowsHost, { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder })
-
-    refreshPri = function()
-        for _, c in ipairs(rowsHost:GetChildren()) do
-            if c:IsA("GuiObject") then c:Destroy() end
-        end
-        local L = _G.SHARED_PRIORITY_ITEMS
-        for i = 1, #L do
-            local nm = tostring(L[i])
-            local row = corner(mk("Frame", rowsHost, {
-                Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = UIC.card,
-                BorderSizePixel = 0, LayoutOrder = i, ZIndex = 2,
-            }), 12)
-            stroke(row)
-            mk("TextLabel", row, {
-                Size = UDim2.new(1, -104, 1, 0), Position = UDim2.fromOffset(12, 0),
-                BackgroundTransparency = 1, Text = i .. ".  " .. nm,
-                Font = UIF, TextSize = 12, TextColor3 = UIC.txt,
-                TextXAlignment = Enum.TextXAlignment.Left,
-                TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3,
-            })
-            local function commit()
-                _G.MeerkoPriVersion = (_G.MeerkoPriVersion or 0) + 1
-                pcall(saveTpSettings)
-                refreshPri()
-            end
-            local function mini(xoff, sym, act)
-                local b = corner(mk("TextButton", row, {
-                    Size = UDim2.fromOffset(26, 22), Position = UDim2.new(1, xoff, 0.5, -11),
-                    BackgroundColor3 = UIC.track, Text = sym, Font = UIFB, TextSize = 12,
-                    TextColor3 = UIC.txt, AutoButtonColor = false, Active = true, ZIndex = 3,
-                }), 11)
-                b.MouseEnter:Connect(function() tween(b, { BackgroundColor3 = UIC.line }) end)
-                b.MouseLeave:Connect(function() tween(b, { BackgroundColor3 = UIC.track }) end)
-                b.MouseButton1Click:Connect(act)
-                return b
-            end
-            mini(-98, "\u{25B2}", function() if i > 1 then L[i], L[i - 1] = L[i - 1], L[i]; commit() end end)
-            mini(-68, "\u{25BC}", function() if i < #L then L[i], L[i + 1] = L[i + 1], L[i]; commit() end end)
-            mini(-36, "\u{2715}", function() table.remove(L, i); commit() end)
-        end
-    end
-    tabOpenHook["Priority"] = refreshPri
-
-    selectTab("Home")
-    task.delay(1.5, diag)
-end
-
-do
-    local RunService = game:GetService("RunService")
-    local Lighting   = game:GetService("Lighting")
-    local RS         = game:GetService("ReplicatedStorage")
-    local LP         = game:GetService("Players").LocalPlayer
-
-    local RAG_STATES = {
-        [Enum.HumanoidStateType.Physics]     = true,
-        [Enum.HumanoidStateType.Ragdoll]     = true,
-        [Enum.HumanoidStateType.FallingDown] = true,
-        [Enum.HumanoidStateType.GettingUp]   = true,
-    }
-    local KILL = {
-        BallSocketConstraint = true, NoCollisionConstraint = true, HingeConstraint = true,
-        BodyVelocity = true, BodyPosition = true, BodyGyro = true,
-    }
-
-    local conns, char, hum, hrp, anim, lastVel = {}, nil, nil, nil, nil, Vector3.zero
-
-    local function ragdolled()
-        return hum ~= nil and RAG_STATES[hum:GetState()] == true
-    end
-
-    local function cleanup()
-        if not char then return end
-        pcall(function()
-            for _, o in ipairs(char:GetDescendants()) do
-                if KILL[o.ClassName] then o:Destroy()
-                elseif o:IsA("Motor6D") then o.Enabled = true
-                elseif o:IsA("Attachment") and (o.Name == "A" or o.Name == "B") then o:Destroy() end
-            end
-        end)
-        if anim then
-            for _, t in pairs(anim:GetPlayingAnimationTracks()) do
-                local n = t.Animation and t.Animation.Name:lower() or ""
-                if n:find("rag") or n:find("fall") or n:find("hurt") or n:find("down") then t:Stop(0) end
-            end
-        end
-    end
-
-    local function recover()
-        hum:ChangeState(Enum.HumanoidStateType.Running)
-        cleanup()
-        pcall(function() workspace.CurrentCamera.CameraSubject = hum end)
-        pcall(function()
-            require(LP:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 10)):GetControls():Enable()
-        end)
-    end
-
-    local function bind(c)
-        for _, v in pairs(conns) do pcall(function() v:Disconnect() end) end
-        conns = {}
-        char = c
-        hum  = c:WaitForChild("Humanoid", 10)
-        hrp  = c:WaitForChild("HumanoidRootPart", 10)
-        anim = hum and hum:WaitForChild("Animator", 10)
-        lastVel = Vector3.zero
-        if not hum then return end
-
-        conns[#conns + 1] = hum.StateChanged:Connect(function()
-            if ragdolled() then recover() end
-        end)
-        conns[#conns + 1] = c.DescendantAdded:Connect(function()
-            if ragdolled() then cleanup() end
-        end)
-        local f = 0
-        conns[#conns + 1] = RunService.Heartbeat:Connect(function()
-            f = f + 1
-            if f < 6 then return end
-            f = 0
-            if not (ragdolled() and hrp) then return end
-            cleanup()
-            local v = hrp.AssemblyLinearVelocity
-            if (v - lastVel).Magnitude > 40 and v.Magnitude > 25 then
-                hrp.AssemblyLinearVelocity = v.Unit * math.min(v.Magnitude, 15)
-            end
-            lastVel = v
-        end)
-    end
-
-    LP.CharacterAdded:Connect(function(c) pcall(bind, c) end)
-    if LP.Character then pcall(bind, LP.Character) end
-
-    local BAD = { Blue = true, DiscoEffect = true, BeeBlur = true, ColorCorrection = true }
-    local function nuke(o) if o and o.Parent and BAD[o.Name] then pcall(function() o:Destroy() end) end end
-
-    local buzz
-    local function muteBuzz()
-        pcall(function()
-            if not (buzz and buzz.Parent) then
-                local ctl = RS:FindFirstChild("Controllers")
-                local item = ctl and ctl:FindFirstChild("ItemController")
-                local bee = item and item:FindFirstChild("BeeLauncherController")
-                local s = bee and bee:FindFirstChild("Buzzing")
-                if s and s:IsA("Sound") then buzz = s end
-            end
-            if buzz then
-                buzz.Volume = 0
-                if buzz.IsPlaying then buzz:Stop() end
-            end
-        end)
-    end
-
-    task.spawn(function()
-        LP:WaitForChild("PlayerScripts", 8)
-        _G.MeerkoBootWait()
-        Lighting.DescendantAdded:Connect(nuke)
-        do local n = 0
-            for _, o in ipairs(Lighting:GetDescendants()) do
-                n = n + 1; if n % 150 == 0 then task.wait() end
-                nuke(o)
-            end
-        end
-        muteBuzz()
-        local acc = 0
-        RunService.Heartbeat:Connect(function(dt)
-            local cam = workspace.CurrentCamera
-            if cam and math.abs(cam.FieldOfView - 20) < 0.01 then
-                cam.FieldOfView = tonumber(_G.MeerkoFOV) or 70
-            end
-            acc = acc + dt
-            if acc >= 0.5 then acc = 0; muteBuzz() end
-        end)
-    end)
-end
-
-;(function()
-    local C = {
-        bg   = Color3.fromRGB(7, 8, 10),
-        bg2  = Color3.fromRGB(12, 13, 16),
-        row  = Color3.fromRGB(16, 17, 20),
-        rowH = Color3.fromRGB(24, 26, 29),
-        line = Color3.fromRGB(38, 40, 44),
-        acc  = Color3.fromRGB(0, 180, 255),
-        acc2 = Color3.fromRGB(100, 210, 255),
-        txt  = Color3.fromRGB(245, 247, 250),
-        dim  = Color3.fromRGB(145, 148, 155),
-    }
-    local FB, FR = Enum.Font.GothamBold, Enum.Font.Gotham
-    local TS = game:GetService("TweenService")
-    local EASE = TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-    local function tw(o, p) TS:Create(o, EASE, p):Play() end
-
-    local function mk(cls, parent, props)
-        local o = Instance.new(cls)
-        for k, v in pairs(props or {}) do o[k] = v end
-        o.Parent = parent
-        return o
-    end
-    local function round(o, r) mk("UICorner", o, { CornerRadius = UDim.new(0, r or 8) }) return o end
-
-    local host = (gethui and gethui()) or game:GetService("CoreGui")
-        or LP:WaitForChild("PlayerGui")
-    pcall(function()
-        local old = host:FindFirstChild("uiListLayer")
-        if old then old:Destroy() end
-    end)
-
-    local sg = mk("ScreenGui", nil, {
-        Name = "uiListLayer", ResetOnSpawn = false,
-        IgnoreGuiInset = true, DisplayOrder = 999998,
-        ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-    })
-    pcall(function() sg.Parent = host end)
-    if not sg.Parent then sg.Parent = LP:WaitForChild("PlayerGui") end
-
-    -- Compact target panel: flat black, no outer rim or shadow.
-    local root = mk("Frame", sg, {
-        Name = "Root", Active = true, BackgroundColor3 = C.bg, BorderSizePixel = 0,
-        -- Wide / tall target panel to match the reference layout.
-        Size = UDim2.fromOffset(
-            tonumber(_G._meerko_tgtW) or 245,
-            tonumber(_G._meerko_tgtH) or 300
-        ),
-        Position = UDim2.fromOffset(tonumber(_G._meerko_tgtX) or 0,
-            tonumber(_G._meerko_tgtY) or 184),
-    })
-
-    mk("UICorner", root, { CornerRadius = UDim.new(0, 12) })
-
-    local head = mk("TextLabel", root, {
-        Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -46, 0, 24),
-        BackgroundTransparency = 1, Text = "TARGETS", Font = FB, TextSize = 14,
-        TextColor3 = C.txt, TextXAlignment = Enum.TextXAlignment.Left,
-    })
-    local count = mk("TextLabel", root, {
-        AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 7),
-        Size = UDim2.fromOffset(24, 18), BackgroundTransparency = 1,
-        Text = "0", Font = FB, TextSize = 11, TextColor3 = C.acc,
-        TextXAlignment = Enum.TextXAlignment.Right,
-    })
-    local modeContainer = mk("Frame", root, {
-        Position = UDim2.fromOffset(10, 43), Size = UDim2.new(1, -20, 0, 29),
-        BackgroundTransparency = 1,
-    })
-    mk("UIListLayout", modeContainer, {
-        Padding = UDim.new(0, 14), FillDirection = Enum.FillDirection.Horizontal,
-        HorizontalAlignment = Enum.HorizontalAlignment.Left,
-    })
-    
-    local modeButtons = {}
-    local lastModeState = nil
-    local function updateAllModes()
-        local currentState = _G.MeerkoStealMode
-        if currentState == lastModeState then return end
-        lastModeState = currentState
-        for _, btnData in ipairs(modeButtons) do
-            local on = currentState == btnData.mode
-            tw(btnData.bg, { BackgroundTransparency = on and 0 or 1 })
-            tw(btnData.btn, { TextColor3 = on and C.txt or C.dim })
-        end
-    end
-    
-    local function modeBtn(txt, mode)
-        local btnBg = mk("Frame", modeContainer, {
-            Size = UDim2.fromOffset(96, 28), BackgroundColor3 = C.row,
-            BorderSizePixel = 0, ZIndex = 1,
-        })
-        mk("UICorner", btnBg, { CornerRadius = UDim.new(0, 12) })
-        local bg = mk("Frame", btnBg, {
-            Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.acc,
-            BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2,
-        })
-        mk("UICorner", bg, { CornerRadius = UDim.new(0, 12) })
-        local btn = mk("TextButton", btnBg, {
-            Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
-            Text = txt, Font = FB, TextSize = 10, TextColor3 = C.dim,
-            AutoButtonColor = false, Active = true, ZIndex = 3,
-        })
-        btn.MouseButton1Click:Connect(function()
-            if _G.MeerkoStealMode == mode then
-                _G.MeerkoStealMode = nil
-            else
-                _G.MeerkoStealMode = mode
-            end
-            stealOn = _G.MeerkoStealMode ~= nil
-            saveTpSettings()
-            updateAllModes()
-        end)
-        btn.MouseEnter:Connect(function()
-            if _G.MeerkoStealMode ~= mode then
-                tw(btnBg, { BackgroundColor3 = C.rowH })
-            end
-        end)
-        btn.MouseLeave:Connect(function()
-            if _G.MeerkoStealMode ~= mode then
-                tw(btnBg, { BackgroundColor3 = C.row })
-            end
-        end)
-        table.insert(modeButtons, { btn = btn, bg = bg, mode = mode })
-        return btn
-    end
-    modeBtn("PRIORITY", "priority")
-    modeBtn("NEAREST", "nearest")
-
-    task.spawn(function()
-        while sg.Parent do
-            updateAllModes()
-            task.wait(0.2)
-        end
-    end)
-
-    local list = mk("ScrollingFrame", root, {
-        Position = UDim2.fromOffset(7, 82), Size = UDim2.new(1, -14, 1, -88),
-        BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0,
-        CanvasSize = UDim2.new(),
-        AutomaticCanvasSize = Enum.AutomaticSize.Y,
-    })
-    mk("UIListLayout", list, { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder })
-
-    do
-        local on, from, base, tracked
-        head.InputBegan:Connect(function(i)
-            if i.UserInputType ~= Enum.UserInputType.MouseButton1
-                and i.UserInputType ~= Enum.UserInputType.Touch then return end
-            on, from, base = true, i.Position, root.Position
-            i.Changed:Connect(function()
-                if i.UserInputState == Enum.UserInputState.End then
-                    on = false
-                    _G._meerko_tgtX = root.Position.X.Offset
-                    _G._meerko_tgtY = root.Position.Y.Offset
-                    pcall(saveTpSettings)
-                end
-            end)
-        end)
-        head.InputChanged:Connect(function(i)
-            if i.UserInputType == Enum.UserInputType.MouseMovement
-                or i.UserInputType == Enum.UserInputType.Touch then tracked = i end
-        end)
-        UIS.InputChanged:Connect(function(i)
-            if not on or i ~= tracked then return end
-            local d = i.Position - from
-            root.Position = UDim2.fromOffset(base.X.Offset + d.X, base.Y.Offset + d.Y)
-        end)
-    end
-
-    -- Bottom-right resize handle: drag to change the TARGETS panel size.
-    -- Size is kept inside safe bounds and saved in globals for this session.
-    local resize = mk("TextButton", root, {
-        Name = "ResizeHandle", AnchorPoint = Vector2.new(1, 1),
-        Position = UDim2.new(1, -3, 1, -3), Size = UDim2.fromOffset(18, 18),
-        BackgroundTransparency = 1, BorderSizePixel = 0, Text = "",
-        AutoButtonColor = false, Active = true, ZIndex = 20,
-    })
-    local resizeMark = mk("Frame", resize, {
-        AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0),
-        Size = UDim2.fromOffset(10, 2), Rotation = -45,
-        BackgroundColor3 = C.dim, BorderSizePixel = 0, ZIndex = 21,
-    })
-
-    do
-        local resizing, from, baseSize
-        resize.InputBegan:Connect(function(i)
-            if i.UserInputType ~= Enum.UserInputType.MouseButton1
-                and i.UserInputType ~= Enum.UserInputType.Touch then return end
-            resizing = true
-            from = i.Position
-            baseSize = root.AbsoluteSize
-            i.Changed:Connect(function()
-                if i.UserInputState == Enum.UserInputState.End then
-                    resizing = false
-                    _G._meerko_tgtW = root.AbsoluteSize.X
-                    _G._meerko_tgtH = root.AbsoluteSize.Y
-                    pcall(saveTpSettings)
-                end
-            end)
-        end)
-        resize.InputChanged:Connect(function(i)
-            if i.UserInputType == Enum.UserInputType.MouseMovement
-                or i.UserInputType == Enum.UserInputType.Touch then
-                tracked = i
-            end
-        end)
-        UIS.InputChanged:Connect(function(i)
-            if not resizing or i ~= tracked then return end
-            local d = i.Position - from
-            local w = math.clamp(baseSize.X + d.X, 205, 520)
-            local h = math.clamp(baseSize.Y + d.Y, 205, 700)
-            root.Size = UDim2.fromOffset(math.floor(w), math.floor(h))
-        end)
-    end
-
-    local function short(n)
-        n = tonumber(n) or 0
-        if n >= 1e9 then return string.format("%.1fB", n / 1e9) end
-        if n >= 1e6 then return string.format("%.1fM", n / 1e6) end
-        if n >= 1e3 then return string.format("%.1fK", n / 1e3) end
-        return string.format("%d", n)
-    end
-
-    local _CTP_TOL_X, _CTP_TOL_Z = 62, 58
-    local function _ctpFloorFromY(y)
-        if y >= -6.9 and y <= 8.9 then return 1 end
-        if y >= 11 and y <= 23.15 then return 2 end
-        if y > 23.15 then return 3 end
-        return nil
-    end
-    local function _ctpFloorFromSlot(slot, py)
-        local s = tonumber(slot)
-        if s then
-            if s >= 19 then return 3 end
-            if s >= 11 then return 2 end
-            if s >= 1 then return 1 end
-        end
-        if py then return _ctpFloorFromY(py) end
-        return nil
-    end
-    local function _ctpSameBase(petPos, myPos)
-        local pIdx = getClosestBaseIdx(petPos)
-        local mIdx = getClosestBaseIdx(myPos)
-        if pIdx ~= mIdx then return false end
-        local b = BASES_LOW[mIdx]
-        if not b then return false end
-        return math.abs(myPos.X - b.X) <= _CTP_TOL_X
-           and math.abs(myPos.Z - b.Z) <= _CTP_TOL_Z
-    end
-    local function _ctpAllowed(pet)
-        if not pet or not pet.position then return false end
-        local char = LP.Character
-        local hrp = char and char:FindFirstChild("HumanoidRootPart")
-        if not hrp then return false end
-        local myPos = hrp.Position
-        if not _ctpSameBase(pet.position, myPos) then return false end
-        local myFloor = _ctpFloorFromY(myPos.Y)
-        if not myFloor then return false end
-        local tgtFloor = _ctpFloorFromSlot(pet.slot, pet.position.Y)
-        if not tgtFloor then return false end
-        local diff = tgtFloor - myFloor
-        local up = tonumber(_G.MeerkoClickTPMaxUp) or 3
-        local down = tonumber(_G.MeerkoClickTPMaxDown) or 3
-        return diff <= up and diff >= -down
-    end
-
-    local rows = {}
-
-    -- Resolve icon IDs from the game's Mutation/Trait data.
-    local _iconDataCache = {}
-    local function _iconId(v)
-        if v == nil then return nil end
-        if type(v) == "number" then
-            return "rbxassetid://" .. tostring(math.floor(v))
-        end
-        if type(v) == "string" and v ~= "" then
-            if v:match("^rbxassetid://") or v:match("^rbxasset://") or v:match("^https?://") then
-                return v
-            end
-            local n = tonumber(v)
-            if n then return "rbxassetid://" .. tostring(math.floor(n)) end
-        end
-        return nil
-    end
-
-    local function _dataModule(name)
-        if _iconDataCache[name] ~= nil then
-            return _iconDataCache[name] or nil
-        end
-        local ok, result = pcall(function()
-            local d = RS:FindFirstChild("Datas")
-            local m = d and d:FindFirstChild(name)
-            return m and require(m)
-        end)
-        if ok and type(result) == "table" then
-            _iconDataCache[name] = result
-            return result
-        end
-        _iconDataCache[name] = false
-        return nil
-    end
-
-    local function _findIcon(data)
-        if type(data) ~= "table" then return nil end
-        for _, key in ipairs({
-            "Icon", "IconId", "IconID", "Image", "ImageId", "ImageID",
-            "Texture", "TextureId", "TextureID", "Thumbnail", "ThumbnailId",
-        }) do
-            local id = _iconId(data[key])
-            if id then return id end
-        end
-        return nil
-    end
-
-    local function _mutationIcon(name)
-        if not name or name == "" or name == "None" then return nil end
-        local md = _dataModule("Mutations")
-        return md and _findIcon(md[name]) or nil
-    end
-
-    local function _traitIcon(name)
-        if not name or name == "" then return nil end
-        local td = _dataModule("Traits")
-        return td and _findIcon(td[name]) or nil
-    end
-
-    local function _clearIcons(holder)
-        for _, child in ipairs(holder:GetChildren()) do
-            if child:IsA("ImageLabel") then child:Destroy() end
-        end
-    end
-
-    local function _addIcon(holder, image, order)
-        if not image then return end
-        mk("ImageLabel", holder, {
-            Size = UDim2.fromOffset(13, 13),
-            BackgroundTransparency = 1,
-            BorderSizePixel = 0,
-            Image = image,
-            ScaleType = Enum.ScaleType.Fit,
-            LayoutOrder = order or 1,
-        })
-    end
-
-    local function rowFor(uid)
-        local r = rows[uid]
-        if r and r.card.Parent then return r end
-
-        local card = mk("Frame", list, {
-            Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = C.row,
-            BorderSizePixel = 0, Active = true,
-        })
-        mk("UICorner", card, { CornerRadius = UDim.new(0, 4) })
-
-        local idx = mk("TextLabel", card, {
-            Position = UDim2.fromOffset(7, 0), Size = UDim2.fromOffset(14, 38),
-            BackgroundTransparency = 1, Text = "1", Font = FR, TextSize = 9,
-            TextColor3 = C.dim, TextXAlignment = Enum.TextXAlignment.Center,
-            TextYAlignment = Enum.TextYAlignment.Center, ZIndex = 2,
-        })
-
-        local bg = mk("Frame", card, {
-            Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.acc,
-            BackgroundTransparency = 1, BorderSizePixel = 0,
-        })
-        
-
-        local bar = nil
-
-        local nm = mk("TextLabel", card, {
-            Position = UDim2.fromOffset(28, 4), Size = UDim2.new(1, -100, 0, 15),
-            BackgroundTransparency = 1, Font = FB, TextSize = 11, TextColor3 = C.txt,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            TextTruncate = Enum.TextTruncate.AtEnd, Text = "", ZIndex = 2,
-        })
-
-        local iconHolder = mk("Frame", card, {
-            Position = UDim2.fromOffset(28, 20), Size = UDim2.new(1, -100, 0, 14),
-            BackgroundTransparency = 1, ZIndex = 2,
-        })
-        mk("UIListLayout", iconHolder, {
-            FillDirection = Enum.FillDirection.Horizontal,
-            HorizontalAlignment = Enum.HorizontalAlignment.Left,
-            VerticalAlignment = Enum.VerticalAlignment.Center,
-            Padding = UDim.new(0, 2),
-            SortOrder = Enum.SortOrder.LayoutOrder,
-        })
-
-        local sub = mk("TextLabel", card, {
-            AnchorPoint = Vector2.new(1, 0.5),
-            Position = UDim2.new(1, -9, 0, 19),
-            Size = UDim2.fromOffset(72, 16),
-            BackgroundTransparency = 1, Font = FB, TextSize = 10, TextColor3 = C.acc,
-            TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = 2,
-        })
-
-        local hit = mk("TextButton", card, {
-            Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "",
-            AutoButtonColor = false, Active = true, ZIndex = 3,
-        })
-
-        r = {
-            card = card, bg = bg, bar = bar, idx = idx, name = nm, sub = sub,
-            icons = iconHolder, hit = hit, lastLocked = false,
-        }
-        rows[uid] = r
-        return r
-    end
-
-    task.spawn(function()
-        local _pd = tonumber(_G.MeerkoPanelStartDelay) or 0
-        if _pd > 0 then task.wait(_pd) end
-        local _filled = false
-        local _panelT0 = os.clock()
-        while sg.Parent do
-            local _pw = os.clock()
-            while _filled
-                and (_G.MeerkoStealHold or (_G.MeerkoIsTeleporting and _G.MeerkoIsTeleporting()))
-                and os.clock() - _pw < (tonumber(_G.MeerkoPanelPauseMax) or 3) do
-                task.wait(0.2)
-            end
-            local ok, pets = pcall(scanAllPets)
-            if ok and type(pets) == "table" then
-                local seen = {}
-                for i, p in ipairs(pets) do
-                    if not p.conveyor then
-                        local uid = _petUid(p)
-                        seen[uid] = true
-                        local r = rowFor(uid)
-                        r.pet = p
-                        r.card.LayoutOrder = i
-                        if r.idx then r.idx.Text = tostring(i) end
-                        r.name.Text = tostring(p.name or "?")
-                        r.sub.Text = "$" .. short(p.mps or 0) .. "/s"
-
-                        -- Mutation + Traits: icons only, shown below the brainrot name.
-                        _clearIcons(r.icons)
-                        local _io = 0
-                        local _mi = _mutationIcon(p.mutation)
-                        if _mi then
-                            _io = _io + 1
-                            _addIcon(r.icons, _mi, _io)
-                        end
-                        if type(p.traits) == "table" then
-                            for _, tr in ipairs(p.traits) do
-                                local _ti = _traitIcon(tr)
-                                if _ti then
-                                    _io = _io + 1
-                                    _addIcon(r.icons, _ti, _io)
-                                end
-                            end
-                        end
-                        local locked = (_G.MeerkoStealTargetUID == uid)
-                        if locked ~= r.lastLocked then
-                            r.lastLocked = locked
-                            tw(r.bg, { BackgroundTransparency = 1 })
-                            -- No left accent bar.
-                            tw(r.card, { BackgroundColor3 = C.row })
-                        end
-                        if not r.wired then
-                            r.wired = true
-                            local myUid = uid
-                            local _crow = r
-                            r.hit.MouseButton1Click:Connect(function()
-                                if _G.MeerkoStealTargetUID == myUid then
-                                    _G.MeerkoStealTargetUID = nil
-                                    _G.MeerkoStealTarget = nil
-                                else
-                                    _G.MeerkoStealTargetUID = myUid
-                                    local pet = _crow.pet
-                                    do
-                                        local okS, fresh = pcall(scanAllPets)
-                                        if okS and type(fresh) == "table" then
-                                            for _, fp in ipairs(fresh) do
-                                                if _petUid(fp) == myUid then pet = fp break end
-                                            end
-                                        end
-                                    end
-                                    if pet and pet.position and not isTeleporting
-                                        and not _G.MeerkoClickTPBusy
-                                        and _ctpAllowed(pet) then
-                                        _G.MeerkoClickTPBusy = true
-                                        isTeleporting = true
-                                        if _G.MeerkoArmSteal then pcall(_G.MeerkoArmSteal, pet) end
-                                        task.spawn(function()
-                                            pcall(function()
-                                                goToBrainrot(pet.position, pet.slot)
-                                            end)
-                                            isTeleporting = false
-                                            _G.MeerkoClickTPBusy = false
-                                        end)
-                                    end
-                                end
-                            end)
-                            r.hit.MouseEnter:Connect(function()
-                                if _G.MeerkoStealTargetUID ~= myUid then
-                                    tw(r.card, { BackgroundColor3 = C.rowH })
-                                end
-                            end)
-                            r.hit.MouseLeave:Connect(function()
-                                if _G.MeerkoStealTargetUID ~= myUid then
-                                    tw(r.card, { BackgroundColor3 = C.row })
-                                end
-                            end)
-                        end
-                    end
-                end
-                local n = 0
-                for uid, r in pairs(rows) do
-                    if seen[uid] then n = n + 1
-                    else r.card:Destroy() rows[uid] = nil end
-                end
-                count.Text = tostring(n)
-                if n > 0 then _filled = true end
-            end
-            if not _filled and (os.clock() - _panelT0) < (tonumber(_G.MeerkoPanelRush) or 10) then
-                task.wait(tonumber(_G.MeerkoPanelRushGap) or 0.05)
-            else
-                task.wait(tonumber(_G.MeerkoPanelScanGap) or 0.4)
-            end
-        end
-    end)
-
-    _G.MeerkoToggleTargets = function() sg.Enabled = not sg.Enabled end
-end)()
-script_key = "MICRO-FZ7Q-YV45-LKCT-76M6"
-loadstring(game:HttpGet("https://protect.blackair.dev/api/v1/load/afc68b37-f597-48d6-99ab-c6abc0058256"))()
-task.wait(3)
-
-local Players         = game:GetService("Players")
-local RunService      = game:GetService("RunService")
-local UIS             = game:GetService("UserInputService")
-local RS              = game:GetService("ReplicatedStorage")
-local Lighting        = game:GetService("Lighting")
-local TeleportService = game:GetService("TeleportService")
-local LP              = Players.LocalPlayer
-
-do
-    local t0 = os.clock()
-    while type(_G.MeerkoBootWait) ~= "function" and os.clock() - t0 < 20 do task.wait(0.1) end
-end
-if type(_G.MeerkoBootWait)      ~= "function" then _G.MeerkoBootWait = function() end end
-if type(_G.MeerkoCarpetEngaging) ~= "function" then _G.MeerkoCarpetEngaging = function() return false end end
-if type(_G.MeerkoSaveSettings)   ~= "function" then _G.MeerkoSaveSettings = function() end end
-
-local function equipCarpet() if _G.MeerkoEquipCarpet then return _G.MeerkoEquipCarpet() end end
-local function scanAllPets() if _G.MeerkoScanAllPets then return _G.MeerkoScanAllPets() end return {} end
-
-if _G.MeerkoAntiFlash        == nil then _G.MeerkoAntiFlash        = true end
-if _G.MeerkoAntiBee          == nil then _G.MeerkoAntiBee          = true end
-if _G.MeerkoInfJump          == nil then _G.MeerkoInfJump          = true end
-if _G.MeerkoInvisDepth       == nil then _G.MeerkoInvisDepth       = 4.2  end
-if _G.MeerkoInvisAngle       == nil then _G.MeerkoInvisAngle       = 180  end
-if _G.MeerkoAlertMinGen      == nil then _G.MeerkoAlertMinGen      = 80e6 end
-if _G.MeerkoCarpetSpeedValue == nil then _G.MeerkoCarpetSpeedValue = 140  end
-if _G.MeerkoFOVEnabled       == nil then _G.MeerkoFOVEnabled       = false end
-
--- FOV enforcement: fully independent of every other feature toggle (it was
--- previously piggybacking on the Anti Bee heartbeat loop, so if that was
--- off, the custom FOV never applied at all and the camera just sat at the
--- game's own default -- which happened to be 70, giving the impression it
--- was "resetting" when really it just never got set in the first place).
-task.spawn(function()
-    while true do
-        if _G.MeerkoFOVEnabled then
-            local cam = workspace.CurrentCamera
-            local target = tonumber(_G.MeerkoFOV) or 70
-            if cam and math.abs(cam.FieldOfView - target) > 0.1 then
-                cam.FieldOfView = target
-            end
-        end
-        task.wait(0.2)
-    end
-end)
-
-;(function()
-    local FX = { ParticleEmitter = true, Beam = true, Trail = true, Fire = true,
-        Smoke = true, Sparkles = true, Explosion = true, PointLight = true,
-        SpotLight = true, SurfaceLight = true }
-
-    local function kill(item)
-        if pcall(function() item:Destroy() end) then return end
-        pcall(function()
-            for _, d in ipairs(item:GetDescendants()) do
-                if d:IsA("BasePart") then
-                    d.Transparency = 1
-                    d.CanCollide = false
-                    d.CanQuery = false
-                    d.CastShadow = false
-                    d.LocalTransparencyModifier = 1
-                elseif FX[d.ClassName] then
-                    d.Enabled = false
-                elseif d:IsA("Sound") then
-                    d.Volume = 0
-                    d:Stop()
-                end
-            end
-        end)
-    end
-
-    local function strip(char)
-        if not char or _G.MeerkoAntiFlash == false then return end
-        for _, item in ipairs(char:GetChildren()) do
-            if item:IsA("Accessory") then kill(item) end
-        end
+    local TRANSP = { Decal=true, Texture=true }
+
+    local function mine(o)
+        local c = lp.Character
+        return c ~= nil and o:IsDescendantOf(c)
     end
 
     local hooked = setmetatable({}, { __mode = "k" })
-    local function hookChar(char)
-        if not char or hooked[char] then return end
-        hooked[char] = true
-        strip(char)
-        char.ChildAdded:Connect(function(c)
-            if c:IsA("Accessory") and _G.MeerkoAntiFlash ~= false then
-                task.defer(kill, c)
-            end
+    local function anim(a)
+        if hooked[a] then return end
+        hooked[a] = true
+        if not mine(a) then
+            pcall(function()
+                for _, tr in ipairs(a:GetPlayingAnimationTracks()) do tr:Stop(0) end
+            end)
+        end
+        a.AnimationPlayed:Connect(function(tr)
+            if not mine(a) then pcall(function() tr:Stop(0) end) end
         end)
     end
-    local function hookPlayer(p)
-        if p.Character then task.spawn(hookChar, p.Character) end
-        p.CharacterAdded:Connect(hookChar)
+
+    local function offProp(o, prop, val)
+        pcall(function() o[prop] = val end)
+        pcall(function()
+            o:GetPropertyChangedSignal(prop):Connect(function()
+                if o[prop] ~= val then o[prop] = val end
+            end)
+        end)
     end
-    for _, p in ipairs(Players:GetPlayers()) do pcall(hookPlayer, p) end
-    Players.PlayerAdded:Connect(hookPlayer)
 
-    workspace.DescendantAdded:Connect(function(d)
-        if _G.MeerkoAntiFlash == false then return end
-        if d.ClassName == "Accessory" then
-            local par = d.Parent
-            if par and par:FindFirstChildOfClass("Humanoid") then task.defer(kill, d) end
+    local function fx(o)
+        local cn = o.ClassName
+        if FX_ENABLED[cn] then
+            offProp(o, "Enabled", false)
+        elseif TRANSP[cn] then
+            offProp(o, "Transparency", 1)
+        elseif cn == "Explosion" then
+            offProp(o, "Visible", false)
+        elseif cn == "Sound" then
+            if not mine(o) then offProp(o, "Volume", 0) end
+        elseif cn == "Animator" then
+            anim(o)
         end
-    end)
-
-    task.spawn(function()
-        while true do
-            if _G.MeerkoAntiFlash ~= false then
-                for _, p in ipairs(Players:GetPlayers()) do
-                    if p.Character then strip(p.Character) end
-                end
-                for _, m in ipairs(workspace:GetChildren()) do
-                    if m:IsA("Model") and m:FindFirstChildOfClass("Humanoid") then strip(m) end
-                end
-            end
-            task.wait(6) 
-        end
-    end)
-end)()
-
-;(function()
-    local TeleportService = game:GetService("TeleportService")
-    if _G.MeerkoCleanErrStop then pcall(_G.MeerkoCleanErrStop) end
-
-    local _ref = cloneref or function(x) return x end
-    local GS = _ref(game:GetService("GuiService"))
-    local running, conns = true, {}
-
-    task.spawn(function()
-        while running do
-            pcall(function() GS:ClearError() end)
-            task.wait(0.1)
-        end
-    end)
-
-    conns[#conns + 1] = TeleportService.TeleportInitFailed:Connect(function(plr, result, message, placeId)
-        if plr ~= LP then return end
-        local name = "Unknown"
-        pcall(function() name = result and result.Name or tostring(result) end)
-        _G.MeerkoCleanErrLast = {
-            result = name, message = tostring(message or ""),
-            placeId = placeId, at = os.clock(),
-        }
-    end)
-
-    _G.MeerkoCleanErrStop = function()
-        running = false
-        for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
-        conns = {}
-        _G.MeerkoCleanErrStop = nil
     end
-end)()
 
-;(function()
-    local held = false
-    local function hop()
-        local c = LP.Character
-        local hrp = c and c:FindFirstChild("HumanoidRootPart")
-        local hum = c and c:FindFirstChildOfClass("Humanoid")
-        if not hrp or not hum or hum.Health <= 0 then return end
-        hrp.Velocity = Vector3.new(hrp.Velocity.X, hum.JumpPower or 50, hrp.Velocity.Z)
+    local function hookTree(root, deep)
+        if not root then return end
+        root.DescendantAdded:Connect(fx)
+        local list = deep and root:GetDescendants() or root:GetChildren()
+        for i, o in ipairs(list) do
+            fx(o)
+            if i % 4000 == 0 then RS.Heartbeat:Wait() end
+        end
     end
-    local function on() return _G.MeerkoInfJump ~= false end
-    UIS.JumpRequest:Connect(function() if on() then hop() end end)
-    UIS.InputBegan:Connect(function(i, g)
-        if not g and i.KeyCode == Enum.KeyCode.Space then held = true end
-    end)
-    UIS.InputEnded:Connect(function(i)
-        if i.KeyCode == Enum.KeyCode.Space then held = false end
-    end)
-    RunService.Heartbeat:Connect(function() if held and on() then hop() end end)
-end)()
 
+    pcall(hookTree, game:GetService("Lighting"), true)
+    pcall(function() hookTree(workspace.CurrentCamera, true) end)
+    pcall(hookTree, workspace, true)
+    pcall(hookTree, game:GetService("SoundService"), true)
 
+    print("[meerko-turbo] phase 2 (FX/anim/light/decal/sound disable) complete")
+end)
 
+print("[meerko-turbo] phase 0+1 armed (engine flags + nag UI kill)")
 
-if _G.AntiDieDisabled == nil then _G.AntiDieDisabled = false end
+-- ================================================================
+-- original df.luau content below
+-- ================================================================
+-- ================================================================
+-- Andrey's TP companions, lifted verbatim from ANDYPANDY (each wrapped so it can't block startup)
+-- (his AeAntiVoid floor is not repeated here: your hub already has it)
+-- ================================================================
+-- [meerko] Andrey's mount code only knows the Witch's Broom; your flyer is the Waverider. First tool you own wins, broom stays first.
+-- Set here (before the hub body runs) because his prologue pre-warm reads it at character spawn; BroomFirstMax is only a ceiling, the loop exits the moment you are mounted.
+if type(_G.AE_CarpetNames)~="table" then _G.AE_CarpetNames={"Witch's Broom","Waverider","Flying Carpet","Flying Bee","Santa's Sleigh","Cupid's Wings","Skeleton Dragon"} end
+if _G.AE_BroomFirstMax==nil then _G.AE_BroomFirstMax=0.5 end
+-- [andrey #11] AE_LiveGameIds: the game's CURRENT grab remotes / stamp offsets / tokens, read from its own client code
+do local G_=getgenv and getgenv()or _G if not G_.AE_LiveGameIds then
+G_.AE_LiveGameIds=function()
+if G_.__AE_LiveIds then return G_.__AE_LiveIds end local __gt0=os.clock()
+local gsc=getscriptclosure or(getgenv and getgenv().getscriptclosure)
+local gk=(debug and debug.getconstants)or getconstants local gp=(debug and debug.getprotos)or getprotos
+if type(gsc)~="function"or type(gk)~="function"or type(gp)~="function"then return nil,"executor has no getscriptclosure/getconstants/getprotos",false end
+local RS=game:GetService("ReplicatedStorage")local cls=RS:FindFirstChild("Classes")local pc=cls and cls:FindFirstChild("PlotClient")
+if not pc then for _,d in ipairs(RS:GetDescendants())do if d.Name=="PlotClient"and d:IsA("ModuleScript")then pc=d break end end end
+if not pc then return nil,"PlotClient not found yet",true end
+local ap=pc:FindFirstChild("AnimalPrompt")
+local GP='^%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x$'
+local function isG(v)return type(v)=="string"and string.match(v,GP)~=nil end
+local function list(f)local ok,k=pcall(gk,f)local o={}if ok and type(k)=="table"then local ks={}for i in pairs(k)do if type(i)=="number"then ks[#ks+1]=i end end table.sort(ks)for _,i in ipairs(ks)do o[#o+1]=k[i]end end return o end
+local function all(f,acc,dp)acc=acc or{}dp=dp or 0 if dp>14 then return acc end acc[#acc+1]=f local ok,ps=pcall(gp,f)if ok and type(ps)=="table"then for _,q in pairs(ps)do if type(q)=="function"then all(q,acc,dp+1)end end end return acc end
+local function has(k,str)for _,v in ipairs(k)do if v==str then return true end end return false end
+local function guidsOf(k)local g={}for _,v in ipairs(k)do if isG(v)then g[#g+1]=v end end return g end
+local function timed(fns,need)for _,f in ipairs(fns)do local k=list(f)if has(k,"GetServerTimeNow")and(not need or has(k,need))and not has(k,"RemoteEvent")then local off,last,toks,seen=nil,nil,{},{}for _,v in ipairs(k)do if type(v)=="number"and v==math.floor(v)and v>=1 and v<=1000000 then last=v elseif isG(v)and not seen[v]then if#toks==0 then off=last end seen[v]=true toks[#toks+1]=v end end if off and#toks>=1 then return off,toks,f end end end return nil end
+local gu=(debug and debug.getupvalues)or getupvalues
+local function remOf0(f)if type(gu)~="function"or type(f)~="function"then return nil end local ok,ups=pcall(gu,f)if not ok or type(ups)~="table"then return nil end for _,v in pairs(ups)do if typeof(v)=="Instance"and v:IsA("RemoteEvent")then return v end end return nil end
+local ggc=getgc or(getgenv and getgenv().getgc)local isl=islclosure or(getgenv and getgenv().islclosure)
+local function remByTok(tok)if type(ggc)~="function"or not tok then return nil end local ok,objs=pcall(ggc)if not ok or type(objs)~="table"then return nil end for _,f in ipairs(objs)do if type(f)=="function"and(type(isl)~="function"or isl(f))then local okk,k=pcall(gk,f)if okk and type(k)=="table"then local hit=false for _,v in pairs(k)do if v==tok then hit=true break end end if hit then local rm=remOf0(f)if rm then return rm end end end end end return nil end
+local function remOf(f,tok)local r=remOf0(f)if r then return r end local _t=os.clock()r=remByTok(tok)local _ms=math.floor((os.clock()-_t)*1000+0.5)if _ms>=20 then local mk=G_.AE_Mark or _G.AE_Mark if mk then pcall(mk,("grab remote scan in game memory (getgc): %d ms"):format(_ms))end end return r end
+local function reg(tok,rm)if tok and rm then G_.__AE_R=G_.__AE_R or{}G_.__AE_R[tok]=rm end end
+local R={}
+if ap then local okA,ca=pcall(gsc,ap)if okA and type(ca)=="function"then local fns=all(ca)local mg=guidsOf(list(ca))local off,toks,hf=timed(fns,nil)if off then local rm=remOf(hf,toks[1])local id=(rm and rm.Name)or(#mg==1 and mg[1])or nil if id then R.hold={id=id,off=off,tok=toks}reg(toks[1],rm)end end end end
+local okP,cp=pcall(gsc,pc)if okP and type(cp)=="function"then local fns=all(cp)local mg=guidsOf(list(cp))R.plotRemotes=mg local off,toks,tf=timed(fns,"PlotModel")
+local delTok,cnt={},0 for _,f in ipairs(fns)do if f~=cp then local k=list(f)if not has(k,"RemoteEvent")and not has(k,"GetServerTimeNow")then local g=guidsOf(k)if#g==1 and not delTok[g[1]]then delTok[g[1]]=true cnt+=1 end end end end
+if off then local rm=remOf(tf,toks[1])if rm then R.trig={id=rm.Name,off=off,tok=toks}reg(toks[1],rm)end end if cnt==1 then local tk for k2 in pairs(delTok)do tk=k2 end local delId if tk then for _,f2 in ipairs(fns)do if f2~=cp then local k2=list(f2)if has(k2,"RemoteEvent")and has(k2,tk)then local g2=guidsOf(k2)for _,gid in ipairs(g2)do if gid~=tk then delId=gid break end end if not delId and#g2>0 then delId=g2[1]end break end end end end if not delId and#mg>=7 then delId=mg[7]end if delId then R.del={id=delId,tok=tk}end local rmD=tk and remByTok(tk)if rmD then R.del={id=rmD.Name,tok=tk}reg(tk,rmD)end  end pcall(print,("[AE] PlotClient GUIDs: %d  trig=%s  del=%s"):format(#mg,tostring(R.trig and R.trig.id),tostring(R.del and R.del.id)))end
+if not(R.hold or R.trig or R.del)then return nil,("could not read grab remotes (PlotClient has %d remotes)"):format(R.plotRemotes and#R.plotRemotes or-1),false end
+G_.__AE_LiveIds=R do local mk=G_.AE_Mark or _G.AE_Mark if mk then pcall(mk,("grab remotes read from game code in %d ms"):format(math.floor((os.clock()-__gt0)*1000+0.5)))end end
+local function sh(x)return x and string.sub(x,1,8)or"-"end
+pcall(print,("[AE] grab remotes of this server: hold=%s (+%s, %d tokens)  trig=%s (+%s, %d tokens)  deliver=%s (token %s)"):format(sh(R.hold and R.hold.id),tostring(R.hold and R.hold.off),R.hold and#R.hold.tok or 0,sh(R.trig and R.trig.id),tostring(R.trig and R.trig.off),R.trig and#R.trig.tok or 0,sh(R.del and R.del.id),sh(R.del and R.del.tok)))
+return R end
+G_.AE_WaitLiveIds=function()local f=G_.AE_LiveGameIds local why for _=1,60 do local ok,r,w,again=pcall(f)if ok and r then return r end why=ok and w or r if ok and again==false then break end task.wait(0.25)end pcall(warn,"[AE] using built-in grab remotes: "..tostring(why))return nil end
+end _G.AE_LiveGameIds=G_.AE_LiveGameIds _G.AE_WaitLiveIds=G_.AE_WaitLiveIds end
+
+-- start the live read right away so the first grab never waits for it (result is cached in __AE_LiveIds)
 task.spawn(function()
-local __P = game:GetService("Players")
-while not __P.LocalPlayer do task.wait() end
-local okAD, errAD = pcall(function()
-    local Players    = game:GetService("Players")
-    local RunService = game:GetService("RunService")
-    local LP         = Players.LocalPlayer
-
-    local _conn, _diedConn, _hbConn
-    local function _harden(hum)
-        pcall(function() hum.BreakJointsOnDeath = false end)
-        pcall(function() hum.RequiresNeck = false end)
-        pcall(function() hum:SetStateEnabled(Enum.HumanoidStateType.Dead, false) end)
-        pcall(function() hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false) end)
-        pcall(function() hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false) end)
-        pcall(function() hum:SetStateEnabled(Enum.HumanoidStateType.Physics, false) end)
+    local W = _G.AE_WaitLiveIds
+    if type(W) ~= "function" then return end
+    local ok, r = pcall(W)
+    if not (ok and r) and type(_G.AE_Mark) == "function" then
+        pcall(_G.AE_Mark, "grab remotes: could not read them from the game code, using the built-in ones")
     end
-    local function _revive(hum)
-        pcall(function() hum.Health = hum.MaxHealth end)
-        pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
-    end
-    local function _bind()
-        local char = LP.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        if not hum then return end
-        _harden(hum)
-        if _conn then pcall(function() _conn:Disconnect() end) end
-        if _diedConn then pcall(function() _diedConn:Disconnect() end) end
-        if _hbConn then pcall(function() _hbConn:Disconnect() end) end
-        _conn = hum:GetPropertyChangedSignal("Health"):Connect(function()
-            if _G.AntiDieDisabled then return end
-            if hum.Health <= 0 then _revive(hum) end
-        end)
-        _diedConn = hum.Died:Connect(function()
-            if _G.AntiDieDisabled then return end
-            _revive(hum)
-        end)
-        local _lastHarden = 0
-        _hbConn = RunService.Heartbeat:Connect(function()
-            if _G.AntiDieDisabled or not hum or not hum.Parent then return end
-            local now = os.clock()
-            if now - _lastHarden >= 0.5 then _lastHarden = now; _harden(hum) end
-            if hum.Health <= 0 then _revive(hum) end
-            
-            if _G.MeerkoStealHold and hum.Health < hum.MaxHealth then
-                pcall(function() hum.Health = hum.MaxHealth end)
-            end
-            local char = hum.Parent
-            local hrp = char and char:FindFirstChild("HumanoidRootPart")
-            if char and hrp then
-                local state = hum:GetState()
-                local _rag = (state == Enum.HumanoidStateType.Physics
-                    or state == Enum.HumanoidStateType.Ragdoll
-                    or state == Enum.HumanoidStateType.FallingDown)
-                if not _rag then
-                    local _et = tonumber(LP:GetAttribute("RagdollEndTime"))
-                    if _et and (_et - workspace:GetServerTimeNow()) > 0 then _rag = true end
-                end
-                if _rag then
-                    pcall(function() LP:SetAttribute("RagdollEndTime", workspace:GetServerTimeNow()) end)
-                    pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
-                    if not _G.__meerkoResetBusy and LP:GetAttribute("Stealing") ~= true then
-                        pcall(function() hrp.AssemblyLinearVelocity = Vector3.zero end)
-                    end
-                    local cam = workspace.CurrentCamera
-                    if cam and cam.CameraSubject ~= hum then
-                        pcall(function() cam.CameraSubject = hum end)
-                    end
-                    for _, obj in ipairs(char:GetDescendants()) do
-                        if obj:IsA("BallSocketConstraint") or (obj.Name and obj.Name:find("RagdollAttachment")) then
-                            pcall(function() obj:Destroy() end)
-                        end
-                    end
-                end
-            end
-            if hum:GetState() == Enum.HumanoidStateType.Dead then
-                pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
-            end
-        end)
-    end
-    _bind()
-    LP.CharacterAdded:Connect(function(char)
-        local hum = char:WaitForChild("Humanoid", 5)
-        if hum then _harden(hum) end
-        task.wait(0.1)
-        _bind()
-    end)
-end)
-if not okAD then warn("[ANTI-DIE] BLOC EN ERREUR: " .. tostring(errAD)) end
 end)
 
-;(function()
-    local Lighting = game:GetService("Lighting")
-    local BAD = { Blue = true, DiscoEffect = true, BeeBlur = true,
-        Flashbang = true, ColorCorrection = true }
-    local function on() return _G.MeerkoAntiBee ~= false end
-
-    local function nuke(o)
-        if on() and o and o.Parent and BAD[o.Name] then pcall(function() o:Destroy() end) end
-    end
-
-    local buzz
-    local function muteBuzz()
-        if not on() then return end
-        pcall(function()
-            if not (buzz and buzz.Parent) then
-                local ctl = RS:FindFirstChild("Controllers")
-                local item = ctl and ctl:FindFirstChild("ItemController")
-                local bee = item and item:FindFirstChild("BeeLauncherController")
-                local s = bee and bee:FindFirstChild("Buzzing")
-                if s and s:IsA("Sound") then buzz = s end
-            end
-            if buzz then
-                buzz.Volume = 0
-                if buzz.IsPlaying then buzz:Stop() end
-            end
-        end)
-    end
-
-    local guarded = {}
-    local function guard(Controls, original)
-        if not Controls or guarded[Controls] then return end
-        local base = original or Controls.moveFunction
-        if not base then return end
-        local function safeMove(self, mv, rtc) return base(self, mv, rtc) end
-        guarded[Controls] = safeMove
-        Controls.moveFunction = safeMove
-        RunService.Heartbeat:Connect(function()
-            if not on() then return end
-            if Controls.moveFunction ~= safeMove then Controls.moveFunction = safeMove end
-        end)
-    end
-    local function protect()
-        pcall(function()
-            local cc = RS:FindFirstChild("Controllers")
-            local mod = cc and cc:FindFirstChild("CharacterController")
-            local m = mod and require(mod)
-            if type(m) == "table" then guard(m.Controls, m.originalMoveFunction) end
-        end)
-        pcall(function()
-            local ps = LP:WaitForChild("PlayerScripts", 5)
-            local pm = ps and ps:FindFirstChild("PlayerModule")
-            if pm then guard(require(pm):GetControls()) end
-        end)
-    end
-
-    task.spawn(function()
-        LP:WaitForChild("PlayerScripts", 8)
-        _G.MeerkoBootWait()
-        Lighting.DescendantAdded:Connect(nuke)
-        do local n = 0
-            for _, o in ipairs(Lighting:GetDescendants()) do
-                n = n + 1; if n % 150 == 0 then task.wait() end
-                nuke(o)
-            end
-        end
-        protect()
-        local acc = 1
-        RunService.Heartbeat:Connect(function(dt)
-            if not on() then return end
-            local cam = workspace.CurrentCamera
-            if cam and math.abs(cam.FieldOfView - 20) < 0.01 then
-                cam.FieldOfView = tonumber(_G.MeerkoFOV) or 70
-            end
-            acc = acc + dt
-            if acc < 0.5 then return end
-            acc = 0
-            muteBuzz()
-            
-        end)
-    end)
-    LP.CharacterAdded:Connect(function() task.delay(1, protect) end)
-end)()
-
-;(function()
-    local active, conns = false, {}
-    local realHRP, cloneHRP, track, hip, origT
-    local stuck, restarting = false, false
-    local start, stop
-
-    local function depth()
-        return 0.01 + (math.clamp(tonumber(_G.MeerkoInvisDepth) or 4.2, 0, 10) / 10) * 0.19
-    end
-    local function angle()
-        return math.clamp(tonumber(_G.MeerkoInvisAngle) or 0, 0, 360)
-    end
-    local function add(c) conns[#conns + 1] = c end
-    local function rewire(char, from, to)
-        for _, v in ipairs(char:GetDescendants()) do
-            if v:IsA("Weld") or v:IsA("Motor6D") then
-                if v.Part0 == from then v.Part0 = to end
-                if v.Part1 == from then v.Part1 = to end
-            end
-        end
-    end
-
-    stop = function()
-        active, stuck = false, false
-        for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
-        conns = {}
-        if origT then
-            for p, v in pairs(origT) do
-                if p and p.Parent then pcall(function() p.LocalTransparencyModifier = v end) end
-            end
-            origT = nil
-        end
-        if track then
-            pcall(function() track:AdjustSpeed(1) track:Stop(0) track:Destroy() end)
-            track = nil
-        end
-        local char = LP.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        if realHRP and realHRP:IsDescendantOf(game) and hum then
-            local tmp = Instance.new("Model")
-            tmp.Parent = game
-            char.Parent = tmp
-            realHRP.Parent = char
-            char.PrimaryPart = realHRP
-            char.Parent = workspace
-            realHRP.CanCollide = true
-            rewire(char, cloneHRP, realHRP)
-            if cloneHRP then
-                local at = cloneHRP.CFrame
-                cloneHRP:Destroy()
-                cloneHRP = nil
-                realHRP.CFrame = at
-            end
-            hum.HipHeight = hip or 0
-            tmp:Destroy()
-        end
-        realHRP, cloneHRP = nil, nil
-        _G.MeerkoInvisActive = false
-    end
-
-    local function animTrick(char, hum)
-        if not (char and hum and hum.Health > 0) then return end
-        local a = Instance.new("Animation")
-        a.AnimationId = "http://www.roblox.com/asset/?id=18537363391"
-        local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator", hum)
-        track = animator:LoadAnimation(a)
-        track.Priority = Enum.AnimationPriority.Action4
-        track.Looped = true
-        track:Play(0, 1, 0)
-        a:Destroy()
-        add(track.Stopped:Connect(function()
-            if active then animTrick(char, hum) end
-        end))
-        task.defer(function()
-            if not track then return end
-            track.TimePosition = 0.7
-            task.delay(0.1, function() if track then track:AdjustSpeed(math.huge) end end)
-        end)
-    end
-
-    start = function()
-        local char = LP.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        if not hum or active then return false end
-
-        local folder = workspace:FindFirstChild(LP.Name)
-        if folder then
-            for _, n in ipairs({ "DoubleRig", "Constraints" }) do
-                local x = folder:FindFirstChild(n)
-                if x then x:Destroy() end
-            end
-            add(folder.ChildAdded:Connect(function(c)
-                if c.Name == "DoubleRig" or c.Name == "Constraints" then c:Destroy() end
-            end))
-        end
-        for _, s in ipairs({ "Dead", "FallingDown", "Ragdoll" }) do
-            hum:SetStateEnabled(Enum.HumanoidStateType[s], false)
-        end
-
-        hip = hum.HipHeight
-        realHRP = char:FindFirstChild("HumanoidRootPart")
-        if not (realHRP and realHRP.Parent) then return false end
-
-        local tmp = Instance.new("Model")
-        tmp.Parent = game
-        char.Parent = tmp
-        cloneHRP = realHRP:Clone()
-        cloneHRP.Parent = char
-        realHRP.Parent = workspace.CurrentCamera
-        cloneHRP.CFrame = realHRP.CFrame
-        char.PrimaryPart = cloneHRP
-        char.Parent = workspace
-        rewire(char, realHRP, cloneHRP)
-        tmp:Destroy()
-
-        active = true
-        animTrick(char, hum)
-
-        origT = {}
-        for _, p in ipairs(char:GetDescendants()) do
-            if p:IsA("BasePart") then
-                origT[p] = p.LocalTransparencyModifier
-                p.LocalTransparencyModifier = 1
-            end
-        end
-        add(char.DescendantAdded:Connect(function(d)
-            if not (active and d:IsA("BasePart")) then return end
-            if origT and origT[d] == nil then origT[d] = d.LocalTransparencyModifier end
-            pcall(function() d.LocalTransparencyModifier = 1 end)
-        end))
-
-        add(RunService.Heartbeat:Connect(function()
-            if not active or not hum.Parent then return end
-            hum.Health = hum.MaxHealth
-            hum:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
-            local st = hum:GetState()
-            if st == Enum.HumanoidStateType.Dead or st == Enum.HumanoidStateType.FallingDown
-                or st == Enum.HumanoidStateType.Ragdoll then
-                hum:ChangeState(Enum.HumanoidStateType.Running)
-            end
-        end))
-
-        -- Keep the hidden root perfectly aligned with the visible character.
-        -- Do not rotate it upside-down or apply a vertical offset: those were
-        -- the main causes of the "head hitting the ground" / abnormal movement.
-        add(RunService.PreSimulation:Connect(function()
-            if not (active and realHRP and realHRP.Parent and hum.Parent and hum.Health > 0) then
-                return
-            end
-
-            local base = char.PrimaryPart or char:FindFirstChild("HumanoidRootPart")
-            if not (base and base:IsA("BasePart")) then return end
-
-            -- Keep the real/hidden root slightly below the visible body,
-            -- matching the original pet-on-ground placement, but do NOT
-            -- rotate the character upside-down.
-            local groundOffset = hum.HipHeight + (base.Size.Y / 2) - 1 + depth()
-            local cf = base.CFrame - Vector3.new(0, groundOffset, 0)
-            realHRP.CFrame = cf * CFrame.Angles(math.rad(angle()), 0, 0)
-            realHRP.AssemblyLinearVelocity = base.AssemblyLinearVelocity
-            realHRP.AssemblyAngularVelocity = base.AssemblyAngularVelocity
-            realHRP.CanCollide = false
-
-            if realHRP.Parent ~= workspace.CurrentCamera then
-                realHRP.Parent = workspace.CurrentCamera
-            end
-        end))
-
-        add(LP.CharacterAdded:Connect(function() if active then stop() end end))
-        _G.MeerkoInvisActive = true
-        return true
-    end
-
-    _G.MeerkoInvisStart, _G.MeerkoInvisStop = start, stop
-    _G.MeerkoInvisToggle = function()
-        if active then stop() else start() end
-    end
-
-    local armed, autoOn = false, false
-    local function syncAuto()
-        local want = (_G.MeerkoInvisAuto == true) and (LP:GetAttribute("Stealing") == true)
-        if not want then
-            armed = false
-            if active and autoOn then autoOn = false pcall(stop) end
-            return
-        end
-        if active or armed then return end
-        armed = true
-        task.delay(tonumber(_G.MeerkoInvisAutoDelay) or 1.5, function()
-            armed = false
-            if _G.MeerkoInvisAuto == true and not active
-                and LP:GetAttribute("Stealing") == true then
-                autoOn = true
-                pcall(start)
-            end
-        end)
-    end
-    _G.MeerkoInvisSync = syncAuto
-    LP:GetAttributeChangedSignal("Stealing"):Connect(syncAuto)
-end)()
-
-;(function()
-    local function strip()
-        local c = LP.Character
-        local h = c and c:FindFirstChild("HumanoidRootPart")
-        if not h or not getconnections or not getinfo then return end
-        for _, s in ipairs({ "CFrame", "Position" }) do
-            pcall(function()
-                for _, cn in ipairs(getconnections(h:GetPropertyChangedSignal(s))) do
-                    if cn.Function and cn.Enabled then
-                        local ok, info = pcall(getinfo, cn.Function)
-                        if ok and info and tostring(info.source) == "=ReplicatedFirst.test" then
-                            pcall(function() cn:Disable() end)
-                        end
-                    end
-                end
-            end)
-        end
-    end
-    _G.MeerkoStripAC = strip
-    task.spawn(function() _G.MeerkoBootWait() while true do pcall(strip) task.wait(3) end end) 
-    LP.CharacterAdded:Connect(function() task.wait(0.3) pcall(strip) end)
-end)()
-
-;(function()
-    local wsConn
-
-    _G.MeerkoSetWalkSpeed = function(enabled)
-        _G.MeerkoWalkSpeedOn = enabled == true
-        if wsConn then pcall(function() wsConn:Disconnect() end) wsConn = nil end
-        if not _G.MeerkoWalkSpeedOn then return end
-
-        wsConn = RunService.Heartbeat:Connect(function(dt)
-            if not _G.MeerkoWalkSpeedOn then return end
-            pcall(function()
-                if LP:GetAttribute("Stealing") ~= true then return end
-
-                local char = LP.Character
-                local hum = char and char:FindFirstChildOfClass("Humanoid")
-                if not char or not hum or hum.Health <= 0 then return end
-
-                -- Invisible creates a visible clone as Character.PrimaryPart while
-                -- the real HumanoidRootPart is temporarily moved to the camera.
-                -- Always move the active body root, never a stale HRP reference.
-                local root = char.PrimaryPart or char:FindFirstChild("HumanoidRootPart")
-                if not root or not root:IsA("BasePart") or not root.Parent then return end
-
-                local move = hum.MoveDirection
-                if move.Magnitude <= 0.001 then return end
-
-                local speed = math.clamp(tonumber(_G.MeerkoWalkSpeed) or 29, 5, 32)
-                local current = math.max(tonumber(hum.WalkSpeed) or 0, 0)
-                local extra = math.max(speed - current, 0)
-                if extra <= 0 then return end
-
-                local step = math.min(tonumber(dt) or 0.016, 0.05)
-                local delta = move.Unit * extra * step
-                root.CFrame = root.CFrame + delta
-
-                -- Keep the real root at the same position during Invisible so
-                -- carried pets/items do not remain at the old position.
-                if _G.MeerkoInvisActive == true then
-                    local real = char:FindFirstChild("HumanoidRootPart")
-                    if real and real ~= root and real:IsA("BasePart") and real.Parent then
-                        real.CFrame = root.CFrame
-                        real.AssemblyLinearVelocity = root.AssemblyLinearVelocity
-                    end
-                end
-            end)
-        end)
-    end
-
-    if _G.MeerkoWalkSpeedOn == nil then _G.MeerkoWalkSpeedOn = true end
-    if _G.MeerkoWalkSpeedOn == true then
-        task.defer(function() pcall(_G.MeerkoSetWalkSpeed, true) end)
-    end
-end)()
-
-;(function()
-    local conn
-    _G.MeerkoSetCarpetSpeed = function(enabled)
-        _G.MeerkoCarpetSpeed = enabled and true or false
-        if conn then conn:Disconnect() conn = nil end
-        if not _G.MeerkoCarpetSpeed then return end
-        task.spawn(function() pcall(equipCarpet) end)
-        conn = RunService.Heartbeat:Connect(function()
-            if LP:GetAttribute("Stealing") == true then
-                _G.MeerkoSetCarpetSpeed(false)
-                return
-            end
-            local c = LP.Character
-            local hum = c and c:FindFirstChildOfClass("Humanoid")
-            local part = c and (c:FindFirstChild("UpperTorso")
-                or c:FindFirstChild("Torso")
-                or c:FindFirstChild("HumanoidRootPart"))
-            if not hum or not part then return end
-            if not _G.MeerkoCarpetEngaging() then pcall(equipCarpet) end
-            local spd = math.clamp(tonumber(_G.MeerkoCarpetSpeedValue) or 140, 20, 400)
-            local md, keepY = hum.MoveDirection, part.Velocity.Y
-            if md.Magnitude > 0 then
-                part.Velocity = Vector3.new(md.X * spd, keepY, md.Z * spd)
-            else
-                part.Velocity = Vector3.new(0, keepY, 0)
-            end
-        end)
-    end
-
-    UIS.InputBegan:Connect(function(i, g)
-        if g or i.UserInputType ~= Enum.UserInputType.Keyboard then return end
-        if i.KeyCode.Name ~= (_G.MeerkoCarpetSpeedKeyName or "Q") then return end
-        if LP:GetAttribute("Stealing") == true then return end
-        local on = not (_G.MeerkoCarpetSpeed == true)
-        _G.MeerkoSetCarpetSpeed(on)
-        if on then task.spawn(function() pcall(equipCarpet) end) end
-    end)
-end)()
-
-;(function()
-    local FOLDERS = { "Base", "PlotSign", "FriendPanel", "Cash", "Laser",
-        "Decorations", "Skin", "Unlock", "Purchases" }
-    local orig = setmetatable({}, { __mode = "k" })
-    local conns, gen = {}, 0
-
-    local function paint(o, a)
-        if not o:IsA("BasePart") then return end
-        if orig[o] == nil then orig[o] = (o.Transparency == a) and 0 or o.Transparency end
-        local base = orig[o]
-        if base >= 1 then return end
-        local want = base + (1 - base) * a
-        if math.abs(o.Transparency - want) > 0.01 then o.Transparency = want end
-    end
-
-    local function calm()
-        while _G.MeerkoStealHold do task.wait(0.15) end
-    end
-
-    local function track(root, a, id)
-        if not root or id ~= gen then return end
-        paint(root, a)
-        local n = 0
-        for _, d in ipairs(root:GetDescendants()) do
-            if id ~= gen then return end
-            paint(d, a)
-            n = n + 1
-            if n % 250 == 0 then task.wait() end
-        end
-        conns[#conns + 1] = root.DescendantAdded:Connect(function(d)
-            if id == gen then paint(d, a) end
-        end)
-    end
-
-    local function doPlot(plot, a, id)
-        if not plot or id ~= gen then return end
-        for _, fname in ipairs(FOLDERS) do
-            if id ~= gen then return end
-            track(plot:FindFirstChild(fname), a, id)
-        end
-        if id ~= gen then return end
-        conns[#conns + 1] = plot.ChildAdded:Connect(function(c)
-            if id ~= gen then return end
-            for _, fname in ipairs(FOLDERS) do
-                if c.Name == fname then track(c, a, id) break end
-            end
-        end)
-        local pods = plot:FindFirstChild("AnimalPodiums")
-        if not pods then return end
-        local function pod(pd)
-            for _, c in ipairs(pd:GetChildren()) do
-                if c.Name == "Claim" then track(c, a, id)
-                elseif c.Name == "Base" then track(c:FindFirstChild("Decorations"), a, id) end
-            end
-        end
-        for _, pd in ipairs(pods:GetChildren()) do pod(pd) end
-        conns[#conns + 1] = pods.ChildAdded:Connect(function(pd)
-            if id ~= gen then return end
-            task.wait(0.1)
-            if id == gen then pod(pd) end
-        end)
-    end
-
-    local function stop()
-        for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
-        conns, gen = {}, gen + 1
-    end
-
-    _G.MeerkoEnableXray = function()
-        stop()
-        local id = gen
-        local a = math.clamp(tonumber(_G.MeerkoXrayAlpha) or 0.9, 0, 1)
-        task.spawn(function()
-            while id == gen and not workspace:FindFirstChild("Plots") do task.wait(0.5) end
-            local plots = workspace:FindFirstChild("Plots")
-            if id ~= gen or not plots then return end
-            calm()
-            for _, p in ipairs(plots:GetChildren()) do
-                if id ~= gen then return end
-                pcall(doPlot, p, a, id)
-                task.wait()
-                calm()
-            end
-            conns[#conns + 1] = plots.ChildAdded:Connect(function(p)
-                if id ~= gen then return end
-                task.wait(0.2)
-                pcall(doPlot, p, a, id)
-            end)
-        end)
-    end
-
-    _G.MeerkoDisableXray = function()
-        stop()
-        local snap = orig
-        orig = setmetatable({}, { __mode = "k" })
-        for o, t in pairs(snap) do
-            pcall(function() if o:IsA("BasePart") then o.Transparency = t end end)
-        end
-    end
-
-    _G.MeerkoToggleXray = function()
-        _G.MeerkoXray = not (_G.MeerkoXray ~= false)
-        if _G.MeerkoXray then _G.MeerkoEnableXray() else _G.MeerkoDisableXray() end
-        return _G.MeerkoXray
-    end
-
-    task.spawn(function()
-        _G.MeerkoBootWait()
-        task.wait(tonumber(_G.MeerkoXrayDelay) or 1)
-        if _G.MeerkoXray ~= false then _G.MeerkoEnableXray() end
-    end)
-end)()
-
-;(function()
-    local function psCode(link)
-        link = tostring(link or ""):match("^%s*(.-)%s*$")
-        if link == "" then return nil end
-        if not link:find("://", 1, true) then return link end
-        return link:match("[?&]privateServerLinkCode=([^&]+)")
-            or link:match("[?&]linkCode=([^&]+)")
-            or link:match("[?&]code=([^&]+)")
-    end
-
-    local function kickOut()
-        if _G.MeerkoKickToPS == true then
-            local code = psCode(_G.MeerkoPrivateServerLink)
-            if code and code ~= "" then
-                local ok = pcall(function()
-                    game:GetService("ExperienceService"):LaunchExperience({
-                        placeId = tonumber(_G.MeerkoPrivateServerPlaceId) or game.PlaceId,
-                        linkCode = code,
-                    })
-                end)
-                if ok then return end
-            end
-        end
-        if pcall(function() game:Shutdown() end) then return end
-        pcall(function() LP:Kick("") end)
-    end
-    _G.MeerkoKickOut = kickOut
-
-    task.spawn(function()
-        local PG2 = LP:FindFirstChildOfClass("PlayerGui") or LP:WaitForChild("PlayerGui", 10)
-        if not PG2 then return end
-        local hooked = setmetatable({}, { __mode = "k" })
-        local function hit(t)
-            return type(t) == "string" and t:lower():find("you stole", 1, true) ~= nil
-        end
-        local function isText(o)
-            return o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox")
-        end
-        local function watch(o)
-            if hooked[o] then return end
-            hooked[o] = true
-            if _G.MeerkoAutoKickOnSteal == true and hit(o.Text) then kickOut() return end
-            o:GetPropertyChangedSignal("Text"):Connect(function()
-                if _G.MeerkoAutoKickOnSteal == true and hit(o.Text) then kickOut() end
-            end)
-        end
-        local function root(g)
-            g.DescendantAdded:Connect(function(d) if isText(d) then watch(d) end end)
-            local n = 0
-            for _, d in ipairs(g:GetDescendants()) do
-                n = n + 1
-                if n % 200 == 0 then task.wait() end
-                if isText(d) then watch(d) end
-            end
-        end
-
-        while _G.MeerkoAutoKickOnSteal ~= true do task.wait(1) end
-        PG2.ChildAdded:Connect(root)
-        for _, g in ipairs(PG2:GetChildren()) do root(g) end
-    end)
-end)()
-
-;(function()
-    local seen, snd, lastAt = {}, nil, 0
-
-    _G.MeerkoAlertCheck = function(pets)
-        if _G.MeerkoPriAlert ~= true then
-            if next(seen) then seen = {} end
-            return
-        end
-        local minGen = tonumber(_G.MeerkoAlertMinGen) or 80e6
-        local live, fresh = {}, false
-        for _, p in ipairs(pets) do
-            if p._pri or (tonumber(p.mps) or 0) >= minGen then
-                local k = tostring(p.plot) .. "_" .. tostring(p.slot)
-                live[k] = true
-                if not seen[k] then fresh = true end
-            end
-        end
-        seen = live
-        if not fresh or os.clock() - lastAt < 3 then return end
-        lastAt = os.clock()
-        pcall(function()
-            local id = tostring(_G.MeerkoAlertSound or "111786441593851"):match("%d+")
-            if not id then return end
-            if not (snd and snd.Parent) then
-                snd = Instance.new("Sound")
-                snd.Name = "MeerkoAlert"
-                snd.Parent = game:GetService("SoundService")
-            end
-            snd.SoundId = "rbxassetid://" .. id
-            snd.Volume = math.clamp(tonumber(_G.MeerkoAlertVolume) or 1, 0, 10)
-            snd:Play()
-        end)
-    end
-
-    task.spawn(function()
-        while true do
-            task.wait(0.5)
-            if _G.MeerkoPriAlert == true then
-                local ok, pets = pcall(scanAllPets)
-                if ok and type(pets) == "table" then pcall(_G.MeerkoAlertCheck, pets) end
-            end
-        end
-    end)
-end)()
-
-
-
-pcall(function() game:GetService("Players").RespawnTime = 0 end)  
-
-do
-    local RunService = game:GetService("RunService")
-    local Players    = game:GetService("Players")
-    local Workspace  = game:GetService("Workspace")
-    local _wfConns, _wfActive = {}, false
-    local function stopWalkFling()
-        _wfActive = false
-        for _, c in ipairs(_wfConns) do
-            if typeof(c) == "RBXScriptConnection" then pcall(function() c:Disconnect() end) end
-        end
-        _wfConns = {}
-    end
-    local function startWalkFling()
-        _wfActive = true
-        local ch = LP.Character
-        if not ch then return end
-        local rr = ch:FindFirstChild("HumanoidRootPart")
-        for _, o in pairs(Workspace.CurrentCamera:GetChildren()) do
-            if o.Name == "HumanoidRootPart" then rr = o break end
-        end
-        if not rr then return end
-        table.insert(_wfConns, RunService.Stepped:Connect(function()
-            if not _wfActive then return end
-            for _, p in ipairs(Players:GetPlayers()) do
-                if p ~= LP and p.Character then
-                    for _, pt in ipairs(p.Character:GetChildren()) do
-                        if pt:IsA("BasePart") then pt.CanCollide = false end
-                    end
-                end
-            end
-        end))
-        local co = coroutine.create(function()
-            if _G.invisibleStealEnabled then rr.CFrame = rr.CFrame * CFrame.new(0, 3, 0) end
-            while _wfActive do
-                RunService.Heartbeat:Wait()
-                if not rr or not rr.Parent then break end
-                local v = rr.Velocity
-                rr.Velocity = v * 10000 + Vector3.new(0, 10000, 0)
-                RunService.RenderStepped:Wait()
-                if rr then rr.Velocity = v end
-                RunService.Stepped:Wait()
-                if rr then rr.Velocity = v + Vector3.new(0, 0.1, 0) end
-            end
-        end)
-        coroutine.resume(co)
-        table.insert(_wfConns, co)
-    end
-    _G.DropBrainrot = function()
-        if _wfActive then return end
-        startWalkFling()
-        task.delay(0.4, stopWalkFling)
-    end
-    _G.stopWalkFling = stopWalkFling
-end
-
-
-local CARPET_NAMES = { "Flying Carpet", "Waverider", "Santa's Sleigh", "Witch's Broom", "Cupid's Wings" }
-_G.__meerkoResetBusy = false
-_G.MeerkoResetCooldown = tonumber(_G.MeerkoResetCooldown) or 2.5
-_G.MeerkoResetFlingTime = tonumber(_G.MeerkoResetFlingTime) or 5
-_G.MeerkoInstaReset = function()
-    local _now = os.clock()
-    if _G.__meerkoResetBusy
-        and (_now - (tonumber(_G.__meerkoResetAt) or 0)) < (tonumber(_G.MeerkoResetCooldown) or 2.5) then
-        return
-    end
-    _G.__meerkoResetBusy = true
-    _G.__meerkoResetAt = _now
-    task.spawn(function()
-        local RunService = game:GetService("RunService")
-        local _prevAntiDie = _G.AntiDieDisabled
-        _G.AntiDieDisabled = true
-        _G.MeerkoStealHold = false
-        local _restored, _holding = false, true
-        local function _restore()
-            if _restored then return end
-            _restored = true
-            _holding = false
-            _G.AntiDieDisabled = _prevAntiDie
-            _G.__meerkoResetBusy = false
-        end
-        local _conn
-        _conn = LP.CharacterAdded:Connect(function(newChar)
-            if _conn then _conn:Disconnect(); _conn = nil end
-            task.defer(function()
-                pcall(function() newChar:WaitForChild("Humanoid", 12) end)
-                RunService.Heartbeat:Wait()
-                _restore()
-            end)
-        end)
-        task.delay(8, function() if _conn then _conn:Disconnect(); _conn = nil end _restore() end)
-
-        pcall(function()
-            local char = LP.Character
-            if not char then return end
-            local _isCarpet = {}
-            for _, n in ipairs(CARPET_NAMES) do _isCarpet[n] = true end
-            pcall(equipCarpet)
-            local _origChar = char
-            task.spawn(function()
-                local RS2 = game:GetService("RunService")
-                while _holding and LP.Character == _origChar do
-                    pcall(equipCarpet)
-                    RS2.Heartbeat:Wait()
-                end
-            end)
-            local bp = LP:FindFirstChild("Backpack")
-            if bp then
-                for _, ch in ipairs(char:GetChildren()) do
-                    if ch:IsA("Tool") and not _isCarpet[ch.Name] then pcall(function() ch.Parent = bp end) end
-                end
-            end
-            local function _flingPart()
-                local c = LP.Character
-                if not c then return nil end
-                return c:FindFirstChild("UpperTorso") or c:FindFirstChild("Torso")
-                    or c:FindFirstChild("HumanoidRootPart")
-            end
-            local _t0 = os.clock()
-            while os.clock() - _t0 < (tonumber(_G.MeerkoResetFlingTime) or 5) do
-                if LP.Character ~= _origChar then break end
-                local _h = _origChar:FindFirstChildOfClass("Humanoid")
-                if not _h or _h.Health <= 0 or _h:GetState() == Enum.HumanoidStateType.Dead then break end
-                local part = _flingPart()
-                if not part then break end
-                pcall(function()
-                    for _, o in ipairs(part:GetChildren()) do
-                        if o:IsA("BodyPosition") or o:IsA("BodyVelocity") or o:IsA("BodyGyro")
-                            or o:IsA("AlignPosition") or o:IsA("LinearVelocity") then
-                            o:Destroy()
-                        end
-                    end
-                end)
-                pcall(function() part.Velocity = Vector3.new(0, 9999999, 0) end)
-                RunService.Heartbeat:Wait()
-            end
-        end)
-    end)
-end
-
+-- [andrey #8] AE_Mark (load/TP timeline logger -> SXE_LoadLog.txt)
 task.spawn(function()
-    local _fired = false
-    while true do
-        if _G.MeerkoAutoClone == true then
-            if not _fired
-                and LP:GetAttribute("Stealing") ~= true
-                and not (_G.MeerkoIsTeleporting and _G.MeerkoIsTeleporting()) then
-                _fired = true
-                if _G.MeerkoDoClone then pcall(_G.MeerkoDoClone) end
-                if _G.MeerkoAutoCloneOneShot ~= false then
-                    _G.MeerkoAutoClone = false
-                    if _G.MeerkoRepaintAutoClone then pcall(_G.MeerkoRepaintAutoClone) end
-                end
-            end
-        else
-            _fired = false
-        end
-        task.wait(0.15)
-    end
+do local G_=getgenv and getgenv()or _G if not G_.AE_Mark then local t0=os.clock()local seen,lines,old,wq={},{},"",false
+pcall(function()if isfile and isfile("SXE_LoadLog.txt")then old=readfile("SXE_LoadLog.txt")if#old>30000 then old=string.sub(old,-30000)end end end)
+lines[1]=("=== join %s | game version %s | server %s ==="):format(os.date("%d.%m %H:%M:%S"),tostring(game.PlaceVersion),string.sub(tostring(game.JobId),1,8))
+task.spawn(function()pcall(function()if not game:IsLoaded()then game.Loaded:Wait()end task.wait(0.3)local P=game:GetService("Players")local m=G_.AE_Mark if m then local function at(o)local t={}pcall(function()for k,v in pairs(o:GetAttributes())do table.insert(t,tostring(k).."="..tostring(v))end end)table.sort(t)return#t>0 and table.concat(t,", ")or"none"end local _st=tonumber(workspace:GetAttribute("ServerStartTime"))local _up=_st and("%.0f min"):format((workspace:GetServerTimeNow()-_st)/60)or"?"m(string.sub(("server: %d players, up %s | workspace attributes: %s | ReplicatedStorage attributes: %s"):format(#P:GetPlayers(),_up,at(workspace),at(game:GetService("ReplicatedStorage"))),1,500))end end)end)
+local function flush()wq=false pcall(function()writefile("SXE_LoadLog.txt",(old~=""and old.."\n\n"or"")..table.concat(lines,"\n"))end)end
+G_.AE_Mark=function(name)name=tostring(name)if seen[name]then return end seen[name]=true local line=("%6.2fs after hub start | %6.2fs after join | %s"):format(os.clock()-t0,time(),name)lines[#lines+1]=line pcall(print,"[AE load] "..line)if not wq then wq=true task.delay(0.3,flush)end end
+_G.AE_Mark=G_.AE_Mark G_.AE_Mark("hub start (Pro hub, TP from my_Hub23 14.12)")
+task.spawn(function()if not game:IsLoaded()then game.Loaded:Wait()end G_.AE_Mark("game loaded")local P=game:GetService("Players")local lp=P.LocalPlayer while not lp do task.wait()lp=P.LocalPlayer end local ch=lp.Character or lp.CharacterAdded:Wait()G_.AE_Mark("character spawned")local t=os.clock()while os.clock()-t<30 do local bp=lp:FindFirstChildOfClass("Backpack")if bp and#bp:GetChildren()>0 then G_.AE_Mark("backpack tools in ("..#bp:GetChildren()..")")break end task.wait(0.05)end end)
+end end
+end)
+-- [andrey #2] AE_NoCollideOthers (other players/clones stop colliding with you)
+task.spawn(function()
+if _G.AE_NoCollideOthers~=false then task.spawn(function()if not game:IsLoaded()then game.Loaded:Wait()end local Pl=game:GetService("Players")local RS=game:GetService("RunService")local lp=Pl.LocalPlayer or Pl.PlayerAdded:Wait()local parts={}local function addPart(o)if o:IsA("BasePart")then parts[o]=true end end local function track(m)if not m then return end for _,d in ipairs(m:GetDescendants())do addPart(d)end m.DescendantAdded:Connect(addPart)end local myClone=tostring(lp.UserId).."_Clone"local function isClone(o)return o:IsA("Model")and o.Name~=myClone and string.match(o.Name,"^%d+_Clone$")~=nil end local function onPlayer(pl)if pl==lp then return end if pl.Character then track(pl.Character)end pl.CharacterAdded:Connect(track)end for _,pl in ipairs(Pl:GetPlayers())do onPlayer(pl)end Pl.PlayerAdded:Connect(onPlayer)for _,o in ipairs(workspace:GetChildren())do if isClone(o)then track(o)end end workspace.ChildAdded:Connect(function(o)if isClone(o)then track(o)end end)RS.Stepped:Connect(function()if _G.AE_NoCollideOthers==false then return end for pt in pairs(parts)do if pt.Parent==nil then parts[pt]=nil elseif pt.CanCollide then pt.CanCollide=false end end end)end)end
+end)
+-- [andrey #40] TPSpy (per-TP event log -> SXE_TPSpy.txt)
+task.spawn(function()
+do if _G.__AE_Spy and _G.__AE_Spy.kill then pcall(_G.__AE_Spy.kill)end local me={conns={}}_G.__AE_Spy=me
+local Pl=game:GetService("Players")local RS=game:GetService("RunService")local LP=Pl.LocalPlayer while not LP do task.wait()LP=Pl.LocalPlayer end
+local FILE="SXE_TPSpy.txt"local cur=nil local nTP=0 local stats={ok=0,fail=0}
+local function ping()local ok,p=pcall(LP.GetNetworkPing,LP)return math.floor(((ok and tonumber(p))or 0)*1000+0.5)end
+local function v3(p)return p and string.format("(%.0f,%.0f,%.0f)",p.X,p.Y,p.Z)or"?"end
+local function hrpOf()local c=LP.Character return c and c:FindFirstChild("HumanoidRootPart"),c end
+local function broomState()local hrp,c=hrpOf()if not c then return"no character"end local names=_G.AE_CarpetNames or{"Witch's Broom"}local bp=LP:FindFirstChild("Backpack")local where="NONE"for _,n in ipairs(names)do if c:FindFirstChild(n)then where="in hand"break elseif bp and bp:FindFirstChild(n)then where="in backpack"end end local mv=nil if hrp then for _,n in ipairs({"FlightHold","FlightPower","FlightSpin"})do if hrp:FindFirstChild(n)then mv=n break end end end local hum=c:FindFirstChildOfClass("Humanoid")local ps=hum and hum.PlatformStand return("broom %s, riding=%s%s, SpeedAllowance=%s, prewarm=%s"):format(where,mv and"YES("..mv..")"or"no",ps and" (PlatformStand)"or"",tostring(c:GetAttribute("SpeedAllowance")),tostring(_G.__AE_PrewarmStage))end
+local function write(txt)pcall(function()if not writefile then return end local old=""if isfile and isfile(FILE)then old=readfile(FILE)end if #old>250000 then pcall(writefile,"SXE_TPSpy_old.txt",old)old=""end if appendfile and old~=""then appendfile(FILE,txt)else writefile(FILE,old..txt)end end)end
+local function ev(kind,msg)if not cur then return end local t=os.clock()-cur.t0 cur.ev[#cur.ev+1]=("%s+%5.2f  %s"):format(kind=="!"and"!! "or"   ",t,msg)if kind=="!"then cur.bad=cur.bad or msg end end
+local function finish(result,okFlag)if not cur then return end local s=cur cur=nil if okFlag then stats.ok+=1 else stats.fail+=1 end local tot=os.clock()-s.t0 if _G.AE_StatEnd then task.spawn(pcall,_G.AE_StatEnd,s,result,okFlag,tot)end local L={}L[#L+1]=("\n=== TP #%d  %s  ping %dms->%dms  %s  %.2fs  [%s]"):format(s.n,s.date,s.ping0,ping(),okFlag and"OK"or"FAIL",tot,result)L[#L+1]="   start: "..s.broom L[#L+1]=("   from %s  target %s"):format(s.from,tostring(s.target))for _,e in ipairs(s.ev)do L[#L+1]=e end if not okFlag then L[#L+1]="   VERDICT: "..(s.bad or result)elseif s.bad then L[#L+1]="   note: worked but had problem: "..s.bad end L[#L+1]=("   session totals: %d ok / %d fail"):format(stats.ok,stats.fail)write(table.concat(L,"\n").."\n")_G.AE_SpyLast=table.concat(L,"\n")end
+local function begin(why)if cur then finish("new TP started before end",false)end nTP+=1 local hrp=hrpOf()local tg=_G.AE_TargetPet and _G.AE_TargetPet()cur={n=nTP,t0=os.clock(),date=os.date("%d.%m %H:%M:%S"),ping0=ping(),broom=broomState(),from=v3(hrp and hrp.Position),target=tg and(tostring(tg.name).." "..tostring(tg.plot)..":"..tostring(tg.slot))or"?",ev={},buf={},last=os.clock(),phase="tp"}ev(" ",why)if _G.AE_StatBegin then pcall(_G.AE_StatBegin,cur)end end
+local FAIL={"clone failed","TP retry","TP error","gave up","walk to brainrot failed","grab not done","gtb stopped","grab stopped","not mounted","no speed allowance","pulled back","missed, flying","error"}
+local lastMsg,lastAt="",-1 local function onMark(s)s=tostring(s or"")if s==lastMsg and os.clock()-lastAt<0.05 then return end lastMsg,lastAt=s,os.clock()do local jf=_G.__AE_JoinFire if type(jf)~="table"or jf.job~=game.JobId then jf={job=game.JobId}_G.__AE_JoinFire=jf end if jf.first==nil then if string.find(s,"speed allowance came",1,true)then jf.first="ok"elseif string.find(s,"speed allowance NOT came",1,true)then jf.first="no"end end if jf.first=="no"and not jf.warned and string.find(s,"TP retry",1,true)and string.find(s,"grapple got no speed allowance",1,true)then jf.warned=true task.defer(function()if _G.AE_Mark then _G.AE_Mark("strict server: first grapple got no speed allowance and every refire failed too, hop servers")end if _G.AE_Banner then _G.AE_Banner("STRICT SERVER  -  HOP","grapple gives no speed allowance on this server","red",5)end end)end if jf.first=="no"and not jf.warned then local pb=tonumber(string.match(s,"pulled back (%d+) studs")or string.match(s,"clone put you (%d+) studs"))if pb and pb>=50 then jf.warned=true task.defer(function()if _G.AE_Mark then _G.AE_Mark(("strict server: first grapple got no speed allowance and the TP was pulled back %d studs, hop servers"):format(pb))end if _G.AE_Banner then _G.AE_Banner("STRICT SERVER  -  HOP","first grapple got no speed allowance and the TP was pulled back","red",5)end end)end end end if string.find(s,"TP start",1,true)then begin("TP start")return end if not cur and(string.find(s,"gtb from Steal Target",1,true)or string.find(s,"redo at brainrot",1,true)or string.find(s,"gtb start",1,true))then begin("GTB only: "..s)end if not cur then return end cur.last=os.clock()local bad=false for _,k in ipairs(FAIL)do if string.find(s,k,1,true)then bad=true break end end if string.find(s,"clone",1,true)then cur.phase="clone"elseif string.find(s,"gtb",1,true)then cur.phase="gtb"elseif string.find(s,"grab",1,true)then cur.phase="grab"elseif string.find(s,"flying",1,true)or string.find(s,"hop TP",1,true)or string.find(s,"velocity",1,true)then cur.phase="flying"end local hrp=hrpOf()ev(bad and"!"or" ",s..(hrp and("   @"..v3(hrp.Position))or""))if string.find(s,"STOLEN (carrying",1,true)then finish("STOLEN",true)elseif string.find(s,"gave up",1,true)or string.find(s,"TP retry",1,true)then finish(s,false)elseif string.find(s,"grab not done",1,true)then cur.grabFailAt=os.clock()end end
+local wrapped local function wrap()local f=_G.AE_Mark if f and f~=wrapped then local orig=f wrapped=function(s,...)pcall(onMark,s)return orig(s,...)end _G.AE_Mark=wrapped end end wrap()
+me.conns[#me.conns+1]=LP:GetAttributeChangedSignal("Stealing"):Connect(function()if cur and LP:GetAttribute("Stealing")==true then ev(" ","Stealing attribute ON")finish("STOLEN",true)end end)
+local watched=nil local function watchChar(c)if not c or watched==c then return end watched=c me.conns[#me.conns+1]=c:GetAttributeChangedSignal("SpeedAllowance"):Connect(function()ev(" ","SpeedAllowance -> "..tostring(c:GetAttribute("SpeedAllowance")))end)local hum=c:FindFirstChildOfClass("Humanoid")or c:WaitForChild("Humanoid",5)if hum then me.conns[#me.conns+1]=hum.StateChanged:Connect(function(_,new)if new==Enum.HumanoidStateType.Ragdoll or new==Enum.HumanoidStateType.FallingDown or new==Enum.HumanoidStateType.Dead then ev("!","humanoid state "..new.Name.." (hit / knocked?)")end end)end local hrp=c:FindFirstChild("HumanoidRootPart")or c:WaitForChild("HumanoidRootPart",5)if hrp then me.conns[#me.conns+1]=hrp.ChildAdded:Connect(function(o)if o.Name=="FlightHold"or o.Name=="FlightPower"then ev(" ","broom riding ON ("..o.Name..")")end end)me.conns[#me.conns+1]=hrp.ChildRemoved:Connect(function(o)if o.Name=="FlightHold"or o.Name=="FlightPower"then ev(" ","broom riding OFF ("..o.Name..") during "..(cur and cur.phase or"?"))end end)end end
+me.conns[#me.conns+1]=LP.CharacterAdded:Connect(function(c)if cur then ev("!","character respawned / died")finish("character died",false)end task.defer(watchChar,c)end)if LP.Character then task.spawn(watchChar,LP.Character)end
+local prev,prevT=nil,0 local stillSince=nil
+me.conns[#me.conns+1]=RS.Heartbeat:Connect(function()local hrp=hrpOf()if not cur or not hrp then prev=nil return end local now=os.clock()local p=hrp.Position if prev then local d=(p-prev).Magnitude if d>8 then local back=nil for i=#cur.buf,1,-1 do local b=cur.buf[i]if now-b.t>0.08 and(b.p-p).Magnitude<4 then back=b break end end if back and cur.lagAt and now-cur.lagAt<0.6 and d<25 then back=nil end if back then cur.lagAt=now _G.__AE_LagAt=now ev("!",("LAG BACK during %s: pulled %.1f studs back to where you were %.2fs ago %s -> %s"):format(cur.phase,d,now-back.t,v3(prev),v3(p)))cur.lag=(cur.lag or 0)+1 if d>=50 then pcall(function()local jf=_G.__AE_JoinFire if type(jf)=="table"and jf.job==game.JobId and jf.first=="no"and not jf.warned then jf.warned=true if _G.AE_Mark then _G.AE_Mark(("strict server: first grapple got no speed allowance and the TP was pulled back %.0f studs, hop servers"):format(d))end if _G.AE_Banner then _G.AE_Banner("STRICT SERVER  -  HOP","first grapple got no speed allowance and the TP was pulled back","red",5)end end end)end else ev(" ",("jump %.1f studs %s -> %s"):format(d,v3(prev),v3(p)))end end end if _G.__AE_VelFlying and cur.phase~="grab"then local v=hrp.AssemblyLinearVelocity.Magnitude if v<3 then stillSince=stillSince or now if now-stillSince>0.6 and not cur.stuckMarked then cur.stuckMarked=true ev("!","STUCK while flying (speed < 3 for 0.6s) during "..cur.phase)end else stillSince=nil end else stillSince=nil end cur.buf[#cur.buf+1]={t=now,p=p}while #cur.buf>0 and now-cur.buf[1].t>1.5 do table.remove(cur.buf,1)end prev,prevT=p,now if cur.grabFailAt and now-cur.grabFailAt>4 then finish("grab not done (no STOLEN after 4s more)",false)elseif now-cur.t0>20 then finish("timeout 20s (no STOLEN, no end mark)",false)elseif not _G.__AE_TPStarted and not _G.__AE_Holding and not _G.__AE_VelFlying and now-cur.last>4 then finish("TP ended without STOLEN",false)end end)
+task.spawn(function()while not me.stop do wrap()task.wait(0.5)end end)
+_G.AE_SpyFile=FILE
+me.kill=function()me.stop=true for _,c in ipairs(me.conns)do pcall(function()c:Disconnect()end)end end end
+end)
+-- [andrey #43] TPStats (per-TP stats -> AE_TPStats.jsonl)
+task.spawn(function()
+task.spawn(function()
+local Pl=game:GetService("Players")local RS=game:GetService("RunService")local HS=game:GetService("HttpService")
+local LP=Pl.LocalPlayer while not LP do task.wait()LP=Pl.LocalPlayer end
+local FILE="AE_TPStats.jsonl"
+local function pingMs()local ok,p=pcall(LP.GetNetworkPing,LP)return math.floor(((ok and tonumber(p))or 0)*1000+0.5)end
+local function r2(x)return x and math.floor(x*100+0.5)/100 or nil end
+local function append(line)pcall(function()if not writefile then return end local old=""if isfile and isfile(FILE)then old=readfile(FILE)end if #old>800000 then pcall(writefile,"AE_TPStats_old.jsonl",old)old=""end if appendfile and old~=""then appendfile(FILE,line.."\n")else writefile(FILE,old..line.."\n")end end)end
+local function enc(t)local ok,s=pcall(HS.JSONEncode,HS,t)return ok and s or nil end
+local job=string.sub(game.JobId,1,8)
+task.delay(3,function()local up=tonumber(workspace:GetAttribute("ServerStartTime"))local j=enc({type="join",date=os.date("%d.%m %H:%M:%S"),job=job,pv=game.PlaceVersion,players=#Pl:GetPlayers(),ping=pingMs(),upMin=up and math.floor((os.time()-up)/60)or nil,fps=r2(1/math.max(1e-3,RS.Heartbeat:Wait()))})if j then append(j)end end)
+local st=nil
+_G.AE_StatBegin=function(cur)
+st={cur=cur,t0=cur.t0,frames=0,dropN=0,dropWorst=0,drops={},pingMin=pingMs(),pingMax=pingMs(),lastPing=0,ph={},hist={},trace={},lastTr=-1,cmdMin=nil,cmdMax=nil,slowT=0,slowN=0,inSlow=false}
+end
+local function phOf(name)local p=st.ph[name]if not p then p={n=0,vSum=0,vMax=0,winMax=0,t=0}st.ph[name]=p end return p end
+RS.Heartbeat:Connect(function(dt)
+if not st then return end
+local ok=pcall(function()
+local now=os.clock()local t=now-st.t0
+st.frames+=1
+local phase=(st.cur and st.cur.phase)or"tp"
+if dt>0.05 then st.dropN+=1 local ms=math.floor(dt*1000+0.5)if ms>st.dropWorst then st.dropWorst=ms end if#st.drops<12 then st.drops[#st.drops+1]={t=r2(t),ms=ms,phase=phase}end end
+if now-st.lastPing>0.25 then st.lastPing=now local p=pingMs()if p<st.pingMin then st.pingMin=p end if p>st.pingMax then st.pingMax=p end end
+local c=LP.Character local hrp=c and c:FindFirstChild("HumanoidRootPart")if not hrp then return end
+local pos=hrp.Position local v=hrp.AssemblyLinearVelocity local hv=Vector3.new(v.X,0,v.Z).Magnitude
+local p=phOf(phase)p.n+=1 p.vSum+=hv if hv>p.vMax then p.vMax=hv end p.t+=dt
+local h=st.hist h[#h+1]={t=now,p=pos}while#h>1 and now-h[1].t>0.11 do table.remove(h,1)end
+if#h>1 then local w=(pos-h[1].p).Magnitude if w>p.winMax then p.winMax=w end end
+local flying=_G.__AE_VelFlying==true
+local cmd=flying and tonumber(_G.AE_TPSpeed)or nil
+if cmd then if not st.cmdMin or cmd<st.cmdMin then st.cmdMin=cmd end if not st.cmdMax or cmd>st.cmdMax then st.cmdMax=cmd end
+ if hv<cmd*0.5 then st.slowT+=dt if not st.inSlow then st.inSlow=true st.slowN+=1 end else st.inSlow=false end
+else st.inSlow=false end
+if t-st.lastTr>=0.1 and#st.trace<60 then st.lastTr=t st.trace[#st.trace+1]={r2(t),math.floor(pos.X+0.5),math.floor(pos.Y+0.5),math.floor(pos.Z+0.5),math.floor(hv+0.5),cmd and math.floor(cmd)or 0,string.sub(phase,1,2)}end
+end)
+if not ok then st=nil end
+end)
+local function num(x)return tonumber(x)end
+_G.AE_StatEnd=function(s,result,okFlag,tot)
+local S=st st=nil
+local rec={type="tp",n=s.n,date=s.date,job=job,pv=game.PlaceVersion,ok=okFlag==true,result=tostring(result),dur=r2(tot),ping0=s.ping0,ping1=pingMs(),from=s.from,target=s.target,bad=s.bad,holdBack=tonumber(_G.AE_GrabHoldBack)or tonumber(_G.__AE_HoldBackNow)or 0.9,
+ speeds={},lagbacks={},pulls={},reholds=0,kind="fly"}
+for _,line in ipairs(s.ev or{})do
+ local tS,msg=string.match(line,"^...%+%s*([%d%.]+)%s+(.*)$")local t=num(tS)
+ if t and msg then
+  local function at(k)if rec[k]==nil then rec[k]=t end end
+  if string.find(msg,"grapple fired",1,true)then at("grappleAt")end
+  if string.find(msg,"SpeedAllowance -> nil",1,true)then rec.saEnd=t elseif string.find(msg,"SpeedAllowance -> ",1,true)then at("saAt")end
+  local rk,rsp=string.match(msg,"route (%S+): TP speed (%d+)")if rk then rec.route=rk rec.routeSpeed=num(rsp)end
+  local sp=string.match(msg,"^TP speed (%d+)")if sp then rec.speeds[#rec.speeds+1]=num(sp)end
+  local b,f=string.match(msg,"target base (%d+) %(floor (%d)%)")if b then rec.base=num(b)rec.floor=num(f)end
+  local k=string.match(msg,"hop TP %(([^),]+)")if k then rec.kind=k end
+  if string.find(msg,"far base",1,true)then rec.kind="fly (far, no hop)"end
+  local hj,hs,hh,hr=string.match(msg,"hop TP: (%d+) CFrame jumps, (%d+) studs, holds (%d+) ms, (%a+)")if hj then rec.hop={jumps=num(hj),studs=num(hs),holdMs=num(hh),res=hr}end
+  local cd=string.match(msg,"clone delay ([%d%.]+)s")if cd then rec.cloneDelay=num(cd)end
+  local ca=string.match(msg,"clone appeared (%d+) ms after use")if ca then rec.useAt=r2(t-num(ca)/1000)rec.appearAt=t end
+  if string.find(msg,"item used: Quantum Cloner",1,true)then at("useAt")end
+  if string.find(msg,"clone swap done",1,true)then at("swapAt")end
+  if string.find(msg,"gtb start",1,true)then at("gtbAt")end
+  local gs=string.match(msg,"gtb cframe: (%d+) studs")if gs then rec.gtbStuds=num(gs)end
+  if string.find(msg,"safe way",1,true)or string.find(msg,"walk",1,true)and string.find(msg,"gtb",1,true)then rec.gtbWalk=true end
+  if string.find(msg,"grab hold start",1,true)then at("arriveAt")end
+  if string.find(msg,"grab try start",1,true)then at("holdAt")end
+  if string.find(msg,"hold again",1,true)then rec.reholds+=1 end
+  if string.find(msg,"Stealing attribute ON",1,true)then at("stolenAt")end
+  if string.find(msg,"not stealable",1,true)or string.find(msg,"someone has it",1,true)then rec.notStealable=true end
+  if string.find(msg,"pressed a move key",1,true)then rec.userKeys=true end
+  local lp,ls,la=string.match(msg,"LAG BACK during (%a+): pulled ([%d%.]+) studs back to where you were ([%d%.]+)s ago")
+  if lp then rec.lagbacks[#rec.lagbacks+1]={t=t,phase=lp,studs=num(ls),ago=num(la)}end
+  local pb=string.match(msg,"pulled back (%d+) studs")or string.match(msg,"clone put you (%d+) studs")
+  if pb then rec.pulls[#rec.pulls+1]={t=t,studs=num(pb),what=string.sub(msg,1,60)}end
+ end
+end
+if rec.saAt and rec.useAt then rec.saToUse=r2(rec.useAt-rec.saAt)end
+if rec.useAt and rec.swapAt then rec.useToSwap=r2(rec.swapAt-rec.useAt)end
+if rec.holdAt and rec.stolenAt then rec.holdToStolen=r2(rec.stolenAt-rec.holdAt)end
+if rec.saEnd and rec.swapAt then rec.saLeftAtSwap=r2(rec.saEnd-rec.swapAt)end
+if S then
+ rec.fps=r2(S.frames/math.max(0.05,tot))rec.frameDrops=S.dropN rec.worstFrameMs=S.dropWorst rec.drops=S.drops
+ rec.pingMin=S.pingMin rec.pingMax=S.pingMax rec.askSpeedMin=S.cmdMin rec.askSpeedMax=S.cmdMax rec.slowdowns=S.slowN rec.slowSec=r2(S.slowT)
+ rec.phases={}for name,p in pairs(S.ph)do rec.phases[name]={sec=r2(p.t),vAvg=p.n>0 and math.floor(p.vSum/p.n+0.5)or 0,vMax=math.floor(p.vMax+0.5),studsPerCheckMax=math.floor(p.winMax+0.5)}end
+ rec.trace=S.trace
+end
+local j=enc(rec)if j then append(j)end
+end
+end)
 end)
 
-_G.MeerkoAutoTPKeyName = _G.MeerkoAutoTPKeyName or "T"
-_G.MeerkoAutoBuyKeyName = _G.MeerkoAutoBuyKeyName or "Y"
 
-local function _kb(input, name)
-    return type(name) == "string" and name ~= "" and input.KeyCode.Name == name
-end
-UIS.InputBegan:Connect(function(input, gameProcessed)
-    if gameProcessed then return end
-    if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
-    if _G.MeerkoBindListening then return end   
-
-    if _kb(input, _G.MeerkoCloneKeyName) then
-        _G.MeerkoAutoClone = not (_G.MeerkoAutoClone == true)
-    end
-    
-    if _kb(input, _G.MeerkoKickKeyName) then
-        task.spawn(function()
-            _G.MeerkoKickToPS = true
-            if _G.MeerkoKickOut then pcall(_G.MeerkoKickOut) end
-        end)
-    end
-    
-    if _kb(input, _G.MeerkoStopTPKeyName) then
-        _G.MeerkoTPStop = true
-        _G.MeerkoAutoTP = false
-        if _G.MeerkoRepaintAutoTP then pcall(_G.MeerkoRepaintAutoTP) end
-        local ch = LP.Character
-        local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
-        if hrp then pcall(function() hrp.AssemblyLinearVelocity = Vector3.zero end) end
-    end
-    
-    if _kb(input, _G.MeerkoNearestKey) then
-        _G.MeerkoStealMode = (_G.MeerkoStealMode == "nearest") and "priority" or "nearest"
-    end
-    
-    if _kb(input, _G.MeerkoDropKeyName) then
-        task.spawn(function() if _G.DropBrainrot then pcall(_G.DropBrainrot) end end)
-    end
-    
-    if _kb(input, _G.MeerkoResetKeyName) then
-        task.spawn(function()
-            if _G.MeerkoInstaReset then
-                pcall(_G.MeerkoInstaReset)
-            end
-        end)
-    end
-
-    -- AUTO TELEPORT keybind
-    if _kb(input, _G.MeerkoAutoTPKeyName) then
-        _G.MeerkoAutoTP = not (_G.MeerkoAutoTP == true)
-        if _G.MeerkoRepaintAutoTP then pcall(_G.MeerkoRepaintAutoTP) end
-        pcall(_G.MeerkoSaveSettings)
-    end
-
-    -- AUTO BUY keybind
-    if _kb(input, _G.MeerkoAutoBuyKeyName) then
-        _G.MeerkoAutoBuy = not (_G.MeerkoAutoBuy == true)
-        if _G.MeerkoRepaintAutoBuy then pcall(_G.MeerkoRepaintAutoBuy) end
-        pcall(_G.MeerkoSaveSettings)
-    end
-end)
-
-
-if _G.MeerkoAutoBuy == nil then _G.MeerkoAutoBuy = false end
-if _G.MeerkoAutoBuyRange == nil then _G.MeerkoAutoBuyRange = 17 end
-if _G.MeerkoAutoBuyHover == nil then _G.MeerkoAutoBuyHover = 9 end
-_G.MeerkoRepaintAutoBuy = _G.MeerkoRepaintAutoBuy or function() end
-
-
+if string.sub([=[
+return true
+]=],1,2)=="@@"then warn("vantage: this is the unbuilt source (ui2\\main.luau). Run the built file instead.")return end do local Players=game:GetService("Players")local ST={}_G.AE_ST=ST local genv=(getgenv and getgenv())or _G local lines,ests,n={},{},0 local cur,watch=nil,nil local function lp()return Players.LocalPlayer end local function ping()local p=lp()local ok,v=pcall(
+function()return p:GetNetworkPing()end)return(ok and type(v)=="number")and v or 0 end local function dist(prompt)local ok,d=pcall(function()local hrp=lp().Character.HumanoidRootPart local par=prompt.Parent local pos=par:IsA("Attachment")and par.WorldPosition or par.Position return(pos-hrp.Position).Magnitude end)return ok and d or-1 end local function write()pcall(writefile,"aeterna_steal_timing.txt"
+,table.concat(lines,"\n"))end local function median(t)if#t==0 then return 0 end local s=table.clone(t)table.sort(s)return s[math.ceil(#s/2)]end lines[1]="est = Stealing seen - ping (~ when the accepted trigger left you). cutoff ~= lowest est"pcall(function()if isfile and readfile and isfile("aeterna_steal_timing.txt")then local old=string.split(readfile("aeterna_steal_timing.txt"),"\n")for i=1,#old
+do if old[i]~=""and old[i]~=lines[1]then lines[#lines+1]=old[i]end end while#lines>250 do table.remove(lines,2)end end end)local exInfo="?"pcall(function()local genv=(getgenv and getgenv())or{}local function has(n)return type(rawget(genv,n)or getfenv()[n])=="function"end local nm=identifyexecutor and select(1,identifyexecutor())or(getexecutorname and getexecutorname())or"?"local miss={}for _,n in ipairs(
+{"getconnections","getgc","getscriptclosure","firesignal"})do if not has(n)then miss[#miss+1]=n end end if not((debug and debug.getupvalues)or has("getupvalues"))then miss[#miss+1]="getupvalues"end if not(debug and debug.getmemorycategory and debug.setmemorycategory)then miss[#miss+1]="memorycategory"end exInfo=tostring(nm)..(#miss>0 and(" | MISSING "..table.concat(miss,","))or" | all steal functions there"
+)end)lines[#lines+1]=os.date("%H:%M:%S").."  --- run | PlaceVersion "..tostring(game.PlaceVersion).." | "..exInfo write()task.spawn(function()while not lp()do task.wait()end lp():GetAttributeChangedSignal("Stealing"):Connect(function()if watch and not watch.stealAt and lp():GetAttribute("Stealing")then watch.stealAt=os.clock()-watch.t0 watch.dEnd=dist(watch.prompt)end end)end)function ST.spamFrom(def
+)local v=rawget(genv,"AE_SpamFrom")return type(v)=="number"and v or def end local function holdCtx()local s={}local now=os.clock()if _G.__AE_HoldWhy~=nil then s[#s+1]=tostring(_G.__AE_HoldWhy)end local sw=_G.__AE_SwapAt if type(sw)=="number"and now-sw<30 then s[#s+1]=string.format("swap +%.2f",now-sw)end local ar=_G.__AE_ArrAt if type(ar)=="number"and tick()-ar<30 then s[#s+1]=string.format("arrived +%.2f"
+,tick()-ar)end local h=_G.__AE_HopInfo if type(h)=="table"and type(h.at)=="number"and now-h.at<30 then s[#s+1]=string.format("hop %.0f studs in %.2fs at %s",tonumber(h.len)or-1,tonumber(h.dur)or-1,tostring(h.speed))end local ok,v=pcall(function()return lp().Character.HumanoidRootPart.AssemblyLinearVelocity.Magnitude end)if ok and type(v)=="number"then s[#s+1]=string.format("moving %.1f",v)end return
+#s>0 and(" | at hold: "..table.concat(s,", "))or""end function ST.hold(prompt,spamFrom,bd,way)cur={ctx=holdCtx(),way=way or"plain",t0=os.clock(),prompt=prompt,d0=dist(prompt),ping=ping(),trigs=0,first=nil,last=nil,spam=spamFrom or ST.spamFrom(0.8),bd=bd or 0,}watch=cur end function ST.trig()local c=cur if not c then return end local e=os.clock()-c.t0 c.trigs+=1 c.first=c.first or e c.last=e end function
+ST.done()local c=cur cur=nil if not c then return end task.spawn(function()local t=os.clock()while not c.stealAt and os.clock()-t<0.8 do task.wait()end n+=1 if c.stealAt then local est=c.stealAt-c.ping ests[#ests+1]=est local lo=math.huge for _,v in ests do lo=math.min(lo,v)end lines[#lines+1]=string.format("#%d OK   Stealing@%.3fs ping %.3f est %.3f | trig first %.3f last %.3f x%d | spamFrom %.2f way %s bd %.2f | dist hold %.1f end %.1f | med %.3f min %.3f (n=%d)"
+,n,c.stealAt,c.ping,est,c.first or-1,c.last or-1,c.trigs,c.spam,c.way,c.bd,c.d0,c.dEnd or-1,median(ests),lo,#ests)..c.ctx else lines[#lines+1]=string.format("#%d FAIL no Stealing | ping %.3f | trig first %.3f last %.3f x%d | spamFrom %.2f way %s bd %.2f | dist hold %.1f now %.1f",n,c.ping,c.first or-1,c.last or-1,c.trigs,c.spam,c.way,c.bd,c.d0,dist(c.prompt))..c.ctx end if#lines>300 then table.remove(
+lines,3)end write()end)end end do local function isErr(o)local n=string.lower(o.Name)return n:find("error",1,true)~=nil or n:find("popup",1,true)~=nil end local function hide(o)if not isErr(o)then return end pcall(function()if o:IsA("GuiObject")then o.Visible=false elseif o:IsA("LayerCollector")then o.Enabled=false end end)end local function watch(root)if not root then return end for _,d in ipairs(
+root:GetDescendants())do hide(d)end root.DescendantAdded:Connect(function(d)task.defer(hide,d)end)end task.spawn(function()pcall(function()local LP=game:GetService("Players").LocalPlayer or game:GetService("Players").PlayerAdded:Wait()watch(LP:FindFirstChildOfClass("PlayerGui")or LP:WaitForChild("PlayerGui",10))end)end)task.spawn(function()pcall(function()watch(game:GetService("CoreGui"):WaitForChild(
+"RobloxPromptGui",30))end)end)end local __aeLoaderOk=(function()local a={cache={}}do do local function b()return function(a)local b=game:FindFirstChildOfClass(a)while not b do task.wait()b=game:FindFirstChildOfClass(a)end return b end end function a.a()local c=a.cache.a if not c then c={c=b()}a.cache.a=c end return c.c end end do local function b()local a={AMPVerifiedTelemetryHundredthsPercentage="0"
+,AdIntegrationEventsThrottlePointsHundredthsPercent="0",AdIntegrationImpressionEventThrottleEventIngestHundredthsPercent="0",AdIntegrationViewableTimeEventThrottleEventIngestHundredthsPercent="0",AdditionalPrePauseStatsHundredthsPercentage="0",AnalyticsCDNProbeInfluxPermyriad="0",AnalyticsForXBoxCrash_JoinInfluxHundredthsPercentage="0",AnalyticsNS1CDNProbeChancePercent="0",AppConfigurationTelemetryNewEventsThrottleHundredthsPercent
+="0",AppConfigurationTelemetryThrottleHundredthsPercent="0",AssetRequestPointsHundredthsPercent="0",AssetRequestStatsHundredthsPercent="0",AssetResolutionWorkflowStatsHundredthsPercent="0",AssetResolutionWorkflowTelemetryFailureEventThrottleHundredthsPercent="0",AssetServiceComposeDecalAsyncLoggingHundredthsPercentage="0",AssetWorkflowTelemetryEventThrottleDeferredAssetsPerMillionth="0",AssetWorkflowTelemetryEventThrottlePerMillionth
+="0",AtlasOverflowReportHundredthsPercent2="0",AvatarChatSubsessionStatsEventThrottleHundrethsPercentV2="0",AvatarFacechatLODCameraDisableTelemetryThrottleHundrethsPercent="0",AvatarFacechatPipelinePerformanceTelemetryThrottleHundrethsPercent="0",AvatarFacechatReplicationOverRCCTelemetryThrottleHundrethsPercent="0",BadgesApiUsageTelemetryHundredthsPercent="0",BatchAssetAPIWorkflowStatsHundredthsPercent
+="0",BatchLogMessageIngestHundredthsPercent="0",BgUpdateRedirectsHttpErrInfluxHundredthsPercentage="0",BrandProjectDecisionTelemetryThrottleHundredths="0",BrowserTrackerIdTelemetryThrottleHundredthsPercent="0",CEVLowMemoryWarningIgnoredTelemetryThrottleHundredthsPercent="0",CEVLowMemoryWarningTelemetryThrottleHundredthsPercent="0",CLI179323ReportHundredthsPercent="0",CLI193954AddCsgDictionaryServiceTelemetrySessionEventHundredths
+="0",CLI202494ReportThrottleHundredthsPercent="0",CLI46794SendInputTelemetryHundredthsPercentage="0",CLI52064InfluxHundredthsPercentage="0",CLI61964InfluxThresholdHundredths="0",CaaTelemetryThrottleHundredthsPercent="0",CafTelemetryIntegrationAppLaunchTelemetryThrottleHundredthsPercent="0",CanvasGroupRenderPath_ReportHundredthsPercent="0",CapabilityErrorDetailedEventIngestHundredthsPercentage="0",CapabilityErrorDetailedPointsHundredthsPercentage
+="0",CapabilityRegularUseEventIngestHundredthsPercentage="0",CapabilityRegularUsePointsHundredthsPercentage="0",CapabilityTelemetryThrottleHundredthsPercent="0",CapabilityUnassignedUseEventIngestHundredthsPercentage="0",CapabilityUnassignedUsePointsHundredthsPercentage="0",CharacterLoadingEventConnectionTelemetryThrottleHundredthsPercent="0",ClientConnectionAttemptResultPointsThrottleHundredthsPercent
+="0",ClientLightingTechnologyChangedTelemetryHundredthsPercent="0",ClientNetworkInfluxHundredthsPercentage="0",ClientReplicatorStatsEventsThrottleHP="0",ClientReportInitExpJobStatsHundredthPercent="0",ClientReportLuaConnectionSignalsInfluxHundrethsPercentage="0",ClientSideUserHashingTelemetryThrottleHundredthsPercent="0",ClientStatsWithFacsBWPerHundPercent="0",CollectAnalyticsForSystemMenu="false",
+CollectSessionBatteryTelemetry="false",CollectionServicePerformanceTelemetryThrottleHP="0",CollectionsQueryUsageTelemetryEnabled="false",ComponentManagerTelemetryThrottleHundrethsPercent="0",ComponentMapLiveStatsThrottleHundredthsPercent="0",ConfigModuleRequireAttemptReportHundredthsPercentage="0",ConnectionClosedPointsThrottleHundredthsPercent="0",ContentProviderPreloadHangTelemetryHundredthsPercentage
+="0",CookieProtocolAnalyticsHundredthsPercentage="0",CookieProtocolAnalyticsPriorityHundredthsPercentage="0",CoreGuiRenderOverflowKicksReportHundredthsPercent="0",CoreScriptTelemetryDownSamplingThousandthsPercent="0",CoreScriptsAnalyticsHundredthsPercentage="0",CrashUploadForceFullPercentagePlaceId="0",CrashUploadToBacktracePercentage="0",CrashUploadToSentryWindowsPercentage="0",CsgOperationMetricsHundredthsPercentage
+="0",DPJProgressHaltReportThrottleHP="0",DataModelPatcherErrorInfluxHundredthsPercentage="0",DataModelPatcherFunnelInfluxHundredthsPercentage="0",DataPingTracerFpsInfoThrottleHundredthsPercent="0",DataStoreInfluxReportNonParsableDataPerMyriad="0",DataStoreInfluxReportNonParsableDataPerMyriadWithKey="0",DestroyedModuleRequireReportHundredthsPercentage="0",DetailedBandwidthStatsInfluxHundrethsPercentage
+="0",DisconnectReasonDiagThrottlePercent="0",DownloadBandwidthNetworkIdFailInfluxHundredthsPercentage="0",DragDetectorDragAnalyticsThrottleHundredthsPercent="0",DynamicReloaderFailureInfluxHundrethsPercentage="0",DynamicReloaderFileFailureInfluxHundrethsPercentage="0",DynamicTextureManagerReportingHundredthsPercent="0",EditableImageEventStreamReportPercent="0",EditableImageInitLoggingHundredthsPercentage
+="0",EditableMemoryTelemetryHundredthsPercentage="0",EditableMeshAPIUsageLoggingHundredthsPercentage="0",EditableMeshInitLoggingHundredthsPercentage="0",EditableMeshRuntimeErrorLoggingHundredthsPercentage="0",EditableMeshSessionLoggingHundredthsPercentage="0",EditableMeshUnpublishLoggingHundredthsPercentage="0",EditableSessionTelemetryHundredthsPercentage="0",EmitFSSizeTelemetry="false",EmitFSUploadTelemetry
+="false",EmitOpTypeInRCCTelemetry="false",EmitSSSnapSizeTelemetry="false",EnableAdRewardNotificationTelemetry="false",EnableAnimatorApiTelemetryToGrafana="false",EnableAudioPlayerTelemetry2="false",EnableAvatarChangeTelemetryJoinDelay="false",EnableAvatarFacechatReplOverRCCTelemetry="false",EnableCCLAbilityUsageTelemetry="false",EnableCCLCustomAbilityPointsSampling="false",EnableCCLLibraryLoadTelemetry
+="false",EnableCanvasGroupRenderPathTelemetry2="false",EnableCppSoundTelemetry7="false",EnableCrossExperienceVoiceIgnoreLowMemoryWarningTelemetry="false",EnableDLICAdoptionTelemetry="false",EnableDeprecatedPerformPurchaseTelemetry="false",EnableDesktopWebViewTelemetry="false",EnableDesktopWebViewTelemetryUrlField="false",EnableForceOTAAnalytics="false",EnableInExperienceAvatarChangeTelemetry="false"
+,EnableLogCullingTelemetryForControl="false",EnableModifiedAudioTelemetry="false",EnablePartyVoiceMemoryPhaseTelemetry="false",EnablePaymentsProtocolPerformSubscriptionPurchaseTelemetry="false",EnablePerfDataGatherTelemetry2="false",EnablePerfStatsAPI="false",EnablePlayersGetFriendsAsyncTelemetry="false",EnablePreloadingTelemetry="false",EnableRobloxSubscriptionPurchaseEngineTelemetry="false",EnableUploadTelemetry
+="false",EnableWebGameJoinBtidTelemetry="false",EnableWebLoginTokenTelemetry="false",EngineStabilityRandomDeferReportingPercentage="0",EngineStabilityReportThrottleHundredthsPercent="0",EphemeralStatsInfluxReportingPriorityHundredthsPercent="0",EphemeralStatsInfluxReportingThrottleHundredthsPercent="0",EventIngestInstrumentThrottleHundrethsPercent="0",ExtractPackageDefinition_DehydrationGameRccPointsHundredthsPercent
+="0",ExtractPackageDefinition_DehydrationTelemetryHundredthsPercent="0",ExtractPackageDefinition_HydrationGameRccPointsHundredthsPercent="0",ExtractPackageDefinition_HydrationTelemetryHundredthsPercent="0",FrustumPerfTelemetryThrottleHP="0",GamePassPurchaseAnalyticsThrottleHundredthsPercent="0",GamePhysicsMetricsReportingHundredthsPercentage="0",GetDiskUsageSamplingPercent="0",GpuHDRSupportReportThrottleHundredthsPercent
+="0",GraphicsVulkanAnalyticsHundredthPercent="0",GroupsApiUsageTelemetryHundredthsPercent="0",GuiClassUsageAnalytics_ReportHundredthsPercent="0",GuiServiceChromeSignalAPIAnalytics_ReportHundredthsPercent="0",GuiServiceMenuConnectionTelemetry_ReportHundredthsPercent="0",GuiServiceSetMenuOpenTelemetry_ReportHundredthsPercent="0",HSRMismatchTelemetryHundredthsPercentage="0",Http2StatsHundredthsPercent
+="0",HttpBatchApiShutdownInfluxHundrethsPercentage="0",HttpCacheCleanupMetricsHundredthsPercent="0",HttpConnTrackPointsHundredthsPercent="0",HttpConnXferPointsHundredthsPercent="0",HttpDownloadBandwidthInfluxHundredthsPercentage="0",HttpDownloadBandwidthInfluxHundredthsPercentageV2="0",HttpGAFailureReportPercent="0",HttpInfluxHundredthsPercentage="0",HttpInfluxReportsPerMillion="0",HttpReportCLI111800HundredthsPercent
+="0",HttpServiceAggregateBandwidthReportThrottleHundredthsPercentage="0",HttpServiceBandwidthReportThrottleHundredthsPercentage="0",HttpServiceEventReportThrottleHundredthPercent="0",HttpServiceOpenCloudReportUrlHundredthsPercentage="0",HttpServicePluginRequestReportThrottleHundredthPercent="0",HttpServiceRequestTimeReportThrottleHundredthsPercentage="0",HttpServiceTlsProbeInfluxHundrethsPercentage
+="0",HttpServiceTransportFailureInfluxHundrethsPercentage="0",HttpStatsDnsErrorInfluxReportsPerMillion="0",HttpStatsErrorInfluxReportsPerMillion="0",HttpWrapperTelemetryHundredthsPercent="0",HumanoidAssetSwapperOnApplyNewMakeupAssetsLoggingHundredthsPercentage="0",HumanoidSimWorldReportPercentageHundredths="0",HumanoidStateChangeEventIngestThrottleHundrethsPercent="0",IASReportPlaceStatUsageHundrethsPercent
+="0",ISRInputPingStatsTelemetryThrottleHundredthsPercent="0",IdempotentDevProductPurchaseAnalyticsThrottleHundredthsPercent="0",IkControlTelemetryEventsThrottleHundrethsPercent="0",ImmersiveAdImpressionEventPointsThrottleHundrethsPercent="0",ImmersiveAdLoadPointsThrottleHundredthsPercent="0",ImmersiveAdPerfDataPointsThrottleHundredthsPercent="0",ImmersiveAdProgressPointsThrottleHundredthsPercent="0"
+,ImmersiveAdTeleportEventPointsThrottleHundrethsPercent="0",ImmersiveAdUnloadPointsThrottleHundredthsPercent="0",ImmersiveAdVideoCompletionEventPointsThrottleHundrethsPercent="0",ImmersiveAdViewableImpressionPointsThrottleHundredthsPercent="0",InferredCrashReportToBacktraceThrottleHundredthsPercentage="0",InfluxReportRCCStatsHundredthsPercentage="0",InfluxReportingPackageAnalyticsHundrethsPercent="0"
+,IntegrityCheckedProcessorReportHttpFailureMessageHundredthsPercentage="0",IntegrityCheckedProcessorReportPlayerIntegrityAnalyticsHundredthsPercent="0",InvalidNumPropertyAssignReportHundredthsPercentage="0",InvalidStringAtomReportHundredthsPercentage="0",InvalidTelemetryInputEventThrottleHundredthsPercentage="0",JoinAllInfluxHundredthsPercentage="0",JoinGameFailureInfluxHundredthsPercentage="0",JoinInfluxHundredthsPercentage
+="0",JoinInfoLengthReportHundredthsPercentage="0",KeyboardLayoutUsage_ReportHundredthsPercent="0",LDLPGSStatsRatePercent="0",LargePropertiesAnalyticsHundredthsPercentage="0",LcDeformerPropertySetEventHundredthsPercentageSentEventIngest="0",LegacyStyleUsed_ReportPercentHundredths="0",LegacyTelemetryStatsActionThrottleHundredthsPercent="0",LibMpTelemetrySamplePermyriad="0",LinkingProtocolInfluxEventIngestsHundredthsPercentage
+="0",LinkingProtocolInfluxHundredthsPercentage="0",LinkingProtocolInfluxPointsHundredthsPercentage="0",LinkingProtocolInfluxPriorityHundredthsPercentage="0",LmsDisableReportingHundredthPercent="0",LmsInfluxDbHundredthsPercentage="0",LoadAssetAsyncTelemetryThrottleHundredthsPercent="0",LoadAssetTelemetryThrottleHundredthsPercent="0",LoadAssetVersionTelemetryThrottleHundredthsPercent="0",LoadStreamAnimationFailureTelemetryHundredthsPercentage
+="0",LocServicePerformanceAnalyticsHundredthsPercentage="0",LocalizationAnalyticsSamplesPerMillion="0",LocalizationTableAnalyticsSenderClientToServerSampleRateHundrethsPercent="0",LocalizationTableAnalyticsSenderServerToHttpSampleRateHundrethsPercent="0",LogLineReportingHundredthsPercent="0",LogReportingStatsHundredthsPercent="0",LongAvatarAssetTelemetryThrottleHundredthsPercent="0",LuaGcStatsCycleEphemeralHundrethsPercentage
+="0",LuaGcStatsEphemeralHundrethsPercentage="0",LuaGcStatsInfluxHundrethsPercentage="0",LuaGcStatsNonDefaultInfluxHundrethsPercentage="0",LuauCodegenAggregateStatsEventHundredthsPercent="0",LuauCodegenStatsEventHundredthsPercent="0",LuauHeapProfilerTelemetryHundredthsPercentage="0",LuauRefinementTelemetryInfluxPriorityHundredthsPercentage="0",LuobuDevPublishAnalyticsHundredthsPercentage="0",MarketplaceApiUsageTelemetryHundredthsPercent
+="0",MemoryPageFaultsTelemetryEnabledHundredthPercent="0",MeshCompressionSampleRateHundredthsPercent="0",MeshSimplificationLoggingHundredthPercentage="0",MissingDataPingReportThrottleHundredthsPercent="0",NavigationServiceInfluxDbPercentStatsReported="0",NetPermEventReportPerMyriadEventIngest="0",NetworkDataSenderHaltReportThrottleHP="0",NetworkEmulationConfigPointsThrottleHundredthsPercent="0",NetworkFilterReportSizingRemovalCharacterHundrethsPercentage
+="0",NetworkObjectsStatsHundredthsPercentage="0",NetworkPhysicsSenderHaltReportThrottleHP="0",NetworkReportJDIProcessingKibanaPerHunPercent="0",NewCSGAPISessionStatsHundredthsPercentage="0",NewSettingsEndpointExceptionInfluxPermyriad="0",OpenTelemetrySampleRateHundredthPercent="0",PPJProgressHaltReportThrottleHP="0",PackageAnalyticsHundredthsPercentage="0",PacketErrorInfluxHundredthsPercentage="0",
+ParallelLuaStatsEventHundredthsPercent="0",ParallelLuaStatsInfluxHundrethsPercentage="0",PathfindingHFBHighMemoryThrottleHundrethsPercentPoints="0",PathfindingHighComputeImplTimeReportThrottleHundrethsPercentPoints="0",PathfindingLargeTileThrottleHundrethsPercentPoints="0",PathfindingPartPositionExceedTileCapacityThrottleHundrethsPercentPoints="0",PathfindingRaycastLoopCapThrottleHundrethsPercentPoints
+="0",PathfindingStatsPerRequestThrottleHundrethsPercentEIPerRequest="0",PathfindingStatsPerRequestThrottleHundrethsPercentEIPerSession="0",PathfindingStatsPerRequestThrottleHundrethsPercentPoints="0",PerPauseStatsInfluxHundredthsPercentage="0",PercentApiRequestsRecordGoogleAnalytics="0",PercentReportingLeaveGameAnalytics="0",PercentileTelemetryHundredPercent="0",PerfDataAdaptiveTelemetryV2ThrottleHundredthsPercent
+="0",PerfDataOnTelemetryV2ThrottleHundredthsPercent="0",PerformanceControlComputeTelemetryHundredthPercentageSentEventIngest="0",PerformanceControlComputeTelemetryHundredthPercentageSentPoint="0",PerformanceControlEventIngestHundredthPercentageSent="0",PerformanceControlPointsHundredthPercentageSent="0",PerformanceControlTelemetryHundredthPercentageSentEventIngest="0",PerformanceControlTelemetryHundredthPercentageSentPoint
+="0",PerformanceTelemetryGlobalThrottleHundredthsPercent="0",PhysicsMemoryTelemetryHundredthsPercentage="0",PlayerApiUsageTelemetryHundredthsPercent="0",PlayerHumanoidTypeAnalyticsReportPercent="0",PlayersApiUsageTelemetryHundredthsPercent="0",PostJoinSetsStatsHundredths="0",PredictedSpawnPrewarmStatsThrottleHP="0",ProductInfoCacheInvalidatedTelemetryHundredthsPercent="0",PurchasePayloadOutcomeTelemetryThrottleHundredthsPercent
+="0",RCCPhysicsSimulationLoadStatsReportingThresholdPercentHundredths="0",RCCSimulatingInterpolationCorrectionDistanceReportingThresholdPercentHundredths="0",RCCThumbnailReportHundredthsPercent="0",RM3T0CadenceExperimentTelemetryHundredthsPercent="0",RUCalculation_ReportHundredthsPercent="0",RUDryRunTelemetryHundredthsPercent="0",RakNetDecryptionFailureReportHundredthsPercent="0",RakNetMissingPingPongReportThrottleHundredthsPercent
+="0",RakNetPingTracePointsEventThrottlePerMillion="0",RakNetStoppedProductionReportHundredthsPercentage="0",RaknetBandwidthInfluxHundredthsPercentageV2="0",RaknetDownloadBandwidthInfluxHundredthsPercentage="0",RbxStorageCategoryStatsThrottleHP="0",RbxStorageRollingStatsHundredthsPercent="0",RbxTelemetryForTelemetryBindingsEventThrottleHundredthsPercentage="0",RbxTransportDummyClientPingStatsThrottleHP
+="0",RbxmFileManagerOperationalEventLoggingThrottleHundredthsPercent="0",RccTemporaryAutosaveLoggingPercentage="0",RealtimeMediaRtcStatsThrottleHundredthsPercent="0",ReceiptHandlingTelemetryEventHundredthsPercent="0",RenderReportShadowMapUpdateTimeHundredthPercent="0",RenderShaderLoadAnalyticsHundredthPercent="0",ReplicatorDataPingReportHundredthPercentage="0",ReplicatorJdiReportThrottlePercent="0"
+,ReplicatorJoinDataItemStatsInfluxHundrethsPercentage="0",ReplicatorJoinDataItemV2StatsInfluxHundrethsPercentage="0",ReplicatorJoinSnapInfluxHundrethsPercentage="0",ReplicatorVariantSpeedReportPerHundredthPercentage="0",ReportAUMPAnalyticsPercentageHundredths="0",ReportAnimationReplicationTelemetry="false",ReportBadGlyphProviderIdHundredthsPercent="0",ReportBaseNetworkMetricsStatsHundredths="0",ReportBasePlayerGuiClassUsageTelemetryHundredthsPercent
+="0",ReportBatchedRaycastTelemetry="false",ReportCharHashDescriptionLCEventsThrottleHundrethsPercent="0",ReportClientJoinRxStatsHundrethsPercentage="0",ReportClientProcessPacketMetricsStatsHundredths="0",ReportContextActionServiceBindEventsHundrethsPercent2="0",ReportControllerManagerPercent="0",ReportDeadKickCodeUsageDetailedHundredthsPercentage="0",ReportDeadKickCodeUsageHundredthsPercentage="0",
+ReportDebugCallstackThrottleHundredthPercent="0",ReportDropPktStatsToInflux_HundredthsPercentage="0",ReportGamepadUsageEventThrottleHundrethsPercent="0",ReportHangStatusThrottleHundredthPercent="0",ReportHumanoidRigPercentageHundredths="0",ReportInteractivitySelectionModeSummaryEventThrottleHundrethsPercent="0",ReportJoinDataItemCacheEfficiencyHundrethsPercentage2="0",ReportJoinDataItemV2CacheEfficiencyHundrethsPercentage2
+="0",ReportJoinInstaceStatsToEventIngestHundredthsPercent="0",ReportLatencyStatsHundredthsPercentage="0",ReportLightTypeTelemetry="false",ReportLodDataStatsHundredthsPercentage="0",ReportManifestParseLoadingErrorHundrethsPercentage="0",ReportMeshLodTelemetry="false",ReportMeshManagerUsedUnusedTelemetry="false",ReportMeshManagerVersionTelemetry="false",ReportMeshStreamingTelemetry3="false",ReportNetworkSyncMemoryUsage2HundredthsPercentage
+="0",ReportOutputDeviceInfoEventRateHundredthsPercentage="0",ReportOutputDeviceInfoRateHundredthsPercentage="0",ReportParameterContentHundredthsPercent="0",ReportPath2DAnalyticsEnabled_Perf="false",ReportPath2DInstanceAPICallsHundrethsPercent="0",ReportPath2DRecomputeTimeHundrethsPercent="0",ReportPhysicsFPSStatsForInfluxHundredthsPercentage="0",ReportRTLSupportValueThrottleHundrethsPercent="0",ReportRaknetDeferredTimeMsHundredthsPercentage
+="0",ReportRbxTransportTimeDifferenceTelemetry="false",ReportRbxTransportTimeInitializationTelemetry="false",ReportRecordingDeviceInfoEventRateHundredthsPercentage="0",ReportRecordingDeviceInfoRateHundredthsPercentage="0",ReportReplicateDestroySettingInfluxHundredthsPercentage="0",ReportReplicatorSessionSummaryStatsToInfluxHundredthsPercent="0",ReportReplicatorStatsToInfluxHundredthsPercent="0",ReportRigDescriptionCountTelemetry
+="false",ReportSimulationToFBLatencyInfluxHundredthsPercentage="0",ReportTextScraperHttpFailureMessageHundredthsPercentage="0",ReportTextureStreamingTelemetry7="false",ReportTimeBetweenTTClientHundredthsPercentage="0",ReportTimeBetweenTTServerHundredthsPercentage="0",ReportTopReplicationContainerAndAvatarStatsHundredths="0",ReportUserInputServiceGestureEventsHundrethsPercent="0",ReportVREnabledEventThrottleHundrethsPercent3
+="0",ReportVRRefreshRateChangeBelowLowerBoundThrottleHundrethsPercent="0",ReportVirtualCursorEventThrottleHundrethsPercent3="0",ReportollectionServiceEventThrottleHundrethsPercent="0",RestrictedReadStatsHundredthsPercent="0",RobloxTelemetryAvatarEditorServiceItemDetailsBatchingAnalyticsThrottleHundredthsPercent="0",RobloxTelemetryAvatarMetricsTrackSingularAssetRequestThrottleHundredthsPercent="0",RobloxTelemetryClientDisconnectEventsThrottleHundredthsPercent
+="0",RobloxTelemetryClientDisconnectPointsThrottleHundredthsPercent="0",RobloxTelemetryDeveloperSubscriptionProductInfoAnalyticsThrottleHundredthsPercent="0",RobloxTelemetryGamePassOwnershipBatchingAnalyticsThrottleHundredthsPercent="0",RobloxTelemetryGamePassesProductInfoBatchingAnalyticsThrottleHundredthsPercent="0",RobloxTelemetryGetBundleDetailsBatchingAnalyticsThrottleHundredthsPercent="0",RobloxTelemetryLoadTestEndThrottleHundredthsPercent
+="0",RobloxTelemetryLoadTestEndV2ThrottleHundredthsPercent="0",RobloxTelemetryLoadTestStartThrottleHundredthsPercent="0",RobloxTelemetryLogDeleteFailureEventThrottleHundredthsPercent="0",RobloxTelemetryMarketplaceDeprecatedSubscriptionFuncUseThrottleHundredthsPercent="0",RobloxTelemetryPacketMissFrameWindowMetricsThrottleHundredthsPercent="0",RobloxTelemetryProductInfoBatchingAnalyticsThrottleHundredthsPercent
+="0",RobloxTelemetryProductInfoBatchingValidationAnalyticsThrottleHundredthsPercent="0",RobloxTelemetryRankProductsBatchingAnalyticsThrottleHundredthsPercent="0",RobloxTelemetryRccDisconnectEventsThrottleHundredthsPercent="0",RobloxTelemetryRccDisconnectPointsThrottleHundredthsPercent="0",RobloxTelemetryRealtimeConnectionEventsThrottleHundredthsPercent="0",RobloxTelemetryRealtimeEventsThrottleHundredthsPercent
+="0",RobloxTelemetrySharedStringReplicationPointsThrottleHundredthsPercent="0",RobloxTelemetryStatThresholdHundredthsPercent="0",RobloxTelemetryTopRecommendedProductsBatchingAnalyticsThrottleHundredthsPercent="0",RuntimeContentTelemetryHundredthsPercentage="0",RuntimeInjectorTelemetryThrottleHundredthsPercent="0",RuppDeserializationErrorReportHundredthsPercent="0",ScreenGuiSafeAreaPropertiesAnalyticsEventIngest_ReportHundredthsPercent
+="0",ScreenGuiTopbarSafeInsetsAnalyticsEventIngest_ReportHundredthsPercent="0",ScreenTimeStatReporterToInfluxHundredthsPercentage="0",ScriptContextTelemetryThrottleHundredthsPercent="0",SendJoinTimeDeltasToDiagLuobu_HundredthsPercentage="0",SendJoinTimeDeltasToDiag_HundredthsPercentage="0",SendLegacyChatTelemetry="false",SendLowMemoryTelemetry2="false",SendRenderFidelityTelemetry2="false",SendScreenOrientationToEventIngestHundredthsPercentage
+="0",ServerReportRakNetBandwidthTelemetryHundredthsPercentage="0",ServerStatsReportingPerHundPercent="0",SessionPauseStatsInfluxHundredthsPercentage="0",SessionReportAppSuccessEventIngestThrottleHundredthsPercent="0",SessionReportAppSuccessPointsThrottleHundredthsPercent="0",SessionReportCrashErrorEventIngestThrottleHundredthsPercent="0",SessionReportCrashErrorPointsThrottleHundredthsPercent="0",SessionReportSuccessEventIngestThrottleHundredthsPercent
+="0",SessionReportSuccessPointsThrottleHundredthsPercent="0",SessionStreamTotalStatsThrottleHP="0",SimAeroDedupCollisionTelemetryHundredthsPercentage="0",SimFluidSaveOrPublishStatsHundredthsPercentage="0",SimFluidSessionStatsHundredthsPercentage="0",SimPhysicsSteppingMethodStatsHundredthsPercentage="0",SimReportAveWorldstepTimeEventIngestPercent="0",SimReportAveWorldstepTimePercent="0",SlimControllerACRRequestEventEventIngestThrottleHundredthsPercent
+="0",SlimControllerACRRequestEventPointsThrottleHundredthsPercent="0",StrictStringConvertReportHundredthsPercentage="0",StyleQueryUsageAnalytics_ReportHundredthsPercent="0",StylingAnalyticsHundredthsPercentage="0",StylingAnalyticsPostGameSessionEventHundredthsPercentage="0",SurfaceControllerErrorTelemetryThrottleHundredthsPercent="0",TaskLibExclusiveReportHundredthsPercentage="0",TaskLibReportBadDesynchronizeCallHundrethsPercentage
+="0",TaskLibReportBadSynchronizeCallHundrethsPercentage="0",TcClientReplicatorStatsEventsThrottleHP="0",TcServerReplicatorStatsEventsThrottleHP="0",TeamCreateSaveCompressionFailureTelemetryThrottleHundredthsPercent="0",TelemetryContextInfoMismatchThrottleHundredthPercent="0",TelemetryProfilerHundredthsPercentage="0",TelemetryStressTestPerMyriad="0",TelemetryStressTestPerMyriad2="0",TeleportClientNetworkErrorInfluxHundredthsPercentage
+="0",TeleportErrorDebugInfluxHundredthsPercentage="0",TeleportExceptionInfluxHundredthsPercentage="0",TeleportV2InvocationsAnalyticsInfluxHundredthsPercentage="0",TeleportV2InvocationsInfluxHundredthsPercentage="0",TeleportV2TeleportSuccessInfluxHundredthsPercentage="0",TeleportValidationErrorInfluxHundredthsPercentage="0",TextChatServiceRoundtripLatencySampleRateHundrethsPercent="0",TextChatTelemetrySendAsyncFailureThrottlePermyriad
+="0",TextSafetyAnalyticsSenderClientToServerSampleRateHundrethsPercent="0",TextScraperReportMatchedExpiredSourceHundredthsPercent="0",TextUsageData_ReportHundredthsPercent="0",TouchQueueMetricsInfluxHundredthsPercentage2="0",TraceRouteTelemetryRealThrottleHundredthsPercent="0",TraceRouteTelemetryThrottleHundredthsPercent="0",TrackingGcStatsHundredths="0",UICornerStats_ReportHundredthsPercent="0",UIDragDetectorDragAnalyticsThrottleHundredthsPercent
+="0",UIListLayoutStats_ReportHundredthsPercent2="0",UIPerfSplitCoreDev_ReportHundredthsPercent2="0",UISYS1483_ReportRatePercentHundredths="0",UIScrollingTime_ReportHundredthsPercent2="0",UIShadowStats_ReportHundredthsPercent="0",UIStylingUpdateTime_ReportHundredthsPercent="0",UITimeOnGameLoaded_ReportHundredthsPercent="0",Vector3CurveTelemetryEventsThrottleHundrethsPercent="0",VideoFrameErrorMetricsReportHundredthsPercent
+="0",VideoMetricsABRReportPlaySessionHundredthsPercent="0",VideoMetricsClientHundredthsPercent="0",VideoMetricsClientHundredthsPercentMomentsOverride="0",VideoMetricsServiceHundredthsPercent="0",VideoOldEncryptedVideoFormatMetricsReportHundredthsPercent="0",VideoRCCMetricsReportHundredthsPercent="0",VideoSamplerCreatedHundredthsPercent="0",VideoSamplerGetSamplesAtTimesAsyncHundredthsPercent="0",VideoServiceMetricsEventstreamReportHundredthsPercent
+="0",VideoStatsInfluxReportHundredthsPercent="0",VideoStatsInfluxReportHundredthsPercentMomentsOverride="0",VideoTTFFMetricsReportHundredthsPercent="0",VideoTTFFMetricsReportHundredthsPercentMomentsOverride="0",VideoThumbnailMetricsReportHundredthsPercent="0",VoiceChatCallEndTelemetryHundredthsPercentage="0",VoiceChatNoIceCandidatesTelemetryHundredthsPercentage="0",VoiceChatPeerConnectionFailedTelemetryThrottleHundredthsPercent
+="0",VoiceRtcStatsEventIngestThrottleHundredthsPercent="0",VoiceRtcStatsSplitEventIngestThrottleHundredthsPercent="0",VoiceVolumeControlsChangePerUserEventIngestThrottleHundredthsPercent="0",VoiceVolumeControlsJoinEventIngestThrottleHundredthsPercent="0",VoiceVolumeControlsLeaveEventIngestThrottleHundredthsPercent="0",VoiceVolumeControlsPointsThrottleHundredthsPercent="0",WHAM1707UploadFailureTelemetryPercent
+="0",WeakExpiredRequireReportHundredthsPercent="0",WebSocketConnectResultPointsHundredthsPercent="0",WebSocketDisconnectPointsHundredthsPercent="0",WebStreamClientEventReportThrottleHundredthPercent="0",WinLinkingProtocolInfluxHundredthsPercentage="0",WinLinkingProtocolInfluxPriorityHundredthsPercentage="0",WindowsNewWebBrowserTelemetryThrottleHundredthsPercent="0",WindowsWebViewTelemetryThrottleHundredthsPercent
+="0",WiringApiEventIngestHundredthsPercent="0",WiringApiReportingHundredthsPercent="0",WrapDeformerCreationLoggingHundredthsPercentage="0",kAssetsUploadApiFlowTelemetryEventLoggingPerMyriad="0",WrapLayeredDeformerTextureTransferLoggingHundredthsPercentage="0",WrapTextureTransferOnPerformTransferLoggingHundredthsPercentage="0",}return a end function a.b()local c=a.cache.b if not c then c={c=b()}a.cache
+.b=c end return c.c end end do local function b()local a=pcall local b=error local c=rawget local d=getfenv local e=setfenv local f=table.pack local g=table.unpack local h=task.spawn local i=coroutine.running local j=coroutine.yield local k=debug local l=k.getmemorycategory local k=k.setmemorycategory local m={}local _type,_pcall=type,pcall local n="PlotController"local o={"cloneref","getrenv","getupvalues"
+,"getnamecallmethod","superflow_bytecode"}local p={RemoteEvent=true,RemoteFunction=true,UnreliableRemoteEvent=true,Connect=true,ConnectUnreliable=true,Invoke=true,}local q local function r()local b,e=a(b,"bahah")if b or e~="bahah"then return"error"end local b=_type(l)=="function"and l()or nil if b==""or b=="--"then return"category"end for b=1,64 do local a,b=a(d,b)if not a then if b=="attempt to call a nil value"
+then return"nilcall"end break end if b.script and b._G and b.shared and not c(b,"_G")and not c(b,"shared")then return"proxy"end for a,a in o do if b[a]then return a end end end return nil end local function b(b,c,...)a(e,0,m)if _type(k)=="function"then a(k,n)end local d=r()if d then b.Result=f(false,"unsafe stack: "..d)else local d=b.Net b.Result=f(a(d[c],d,...))end b.Done=true if b.Waiting then h(
+b.Caller)end end local function a(a)_pcall(e,0,m)if _type(k)=="function"then _pcall(k,n)end a.Reason=r()end e(r,m)e(b,m)e(a,m)local function c()if q then return q end local a=game:GetService("ReplicatedStorage"):FindFirstChild("Packages")local a=a and a:FindFirstChild("Net")if not(a and a:IsA("ModuleScript"))then return nil,"no net module"end local a,b=pcall(require,a)if not a or type(b)~="table"then
+return nil,"net require failed: "..tostring(b)end q=b return b end local function d(a,...)if not p[a]then return false,"unknown net method: "..a end local c,d=c()if not c then return false,d end local c={Net=c,Waiting=false,Done=false,Caller=i()}h(b,c,a,...)if not c.Done then c.Waiting=true j()end local a=c.Result return g(a,1,a.n)end local function b()local b={}h(a,b)return b.Reason end return{Call
+=d,Check=b,Warm=c}end function a.d()local c=a.cache.d if not c then c={c=b()}a.cache.d=c end return c.c end end do local function b()local a=a.d()local NL,NLn,NLt0={},0,os.clock()local function nlog(s)NLn+=1 if NLn>400 then return end NL[#NL+1]=string.format("%7.2f  %s",os.clock()-NLt0,s)if _G.AE_LazyWrite then _G.AE_LazyWrite("aeterna_net.txt",function()return table.concat(NL,"\n")end)else pcall(writefile
+,"aeterna_net.txt",table.concat(NL,"\n"))end end nlog("resolver up | PlaceId "..tostring(game.PlaceId).." PlaceVersion "..tostring(game.PlaceVersion).." JobId "..string.sub(game.JobId,1,8))local b=os.clock local c=task.wait local d=task.spawn local e=string.match local f=math.min local g={UseItem="abfffb74-e316-4f97-825b-a21feb9ab19a",["Tools/Flash/Activate"]="e831f8a1-91b2-464b-af53-c9a396401bfb",
+["Tools/Waverider/Boost"]="8ca0373b-2da1-4bd5-9c71-e2b22bebdc08",["Tools/SantasSleigh/DropPresent"]="0c378d9d-5527-4051-9fdd-a65e67bc1998",["Tools/CupidsWings/Invisibility"]="5d4143b9-40a9-4e58-9bb1-e5909a3227d1",["Tools/FlyingBee/Attack"]="2563ea0f-b7e6-4f4f-845c-7aa4197cd793",}local h={["RE/"]="RemoteEvent",["RF/"]="RemoteFunction"}local i=false local j=false local k={}local l={}local m={}local function
+n()local a=game:FindFirstChildOfClass("ReplicatedStorage")local a=a and a:FindFirstChild("Packages")return a and a:FindFirstChild("Net")end local hashFind,hashNote,hashScan,hashOnly,hashStuck local BOOT={on=false,ok=false}do local genv=getgenv and getgenv()or{}function hashOnly()return rawget(genv,"AE_ResolverOnly")==true and rawget(genv,"AE_NetFallback")~=true end local K={1116352408,1899447441,3049323471
+,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921
+,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298,}local W=buffer.create(256)local function cont(state,data,consumed)local length=buffer.len(data)local plen=length+1+(-(length+9)%64)+8 local p=buffer.create(
+plen)buffer.copy(p,0,data)buffer.writeu8(p,length,128)local bits=(length+consumed)*8 buffer.writeu32(p,plen-8,bit32.byteswap(bits//4294967296))buffer.writeu32(p,plen-4,bit32.byteswap(bits%4294967296))local h1,h2,h3,h4,h5,h6,h7,h8=table.unpack(state)for off=0,plen-1,64 do for i=0,60,4 do buffer.writeu32(W,i,bit32.byteswap(buffer.readu32(p,off+i)))end for i=64,252,4 do local x=buffer.readu32(W,i-60)local
+y=buffer.readu32(W,i-8)local s0=bit32.bxor(bit32.rrotate(x,7),bit32.rrotate(x,18),bit32.rshift(x,3))local s1=bit32.bxor(bit32.rrotate(y,17),bit32.rrotate(y,19),bit32.rshift(y,10))buffer.writeu32(W,i,bit32.bor(buffer.readu32(W,i-64)+s0+buffer.readu32(W,i-28)+s1,0))end local a,b_,c_,d_,e_,f_,g_,h_=h1,h2,h3,h4,h5,h6,h7,h8 for i=0,252,4 do local s1=bit32.bxor(bit32.rrotate(e_,6),bit32.rrotate(e_,11),bit32
+.rrotate(e_,25))local ch=bit32.bxor(bit32.band(e_,f_),bit32.band(bit32.bnot(e_),g_))local t1=h_+s1+ch+K[i//4+1]+buffer.readu32(W,i)local s0=bit32.bxor(bit32.rrotate(a,2),bit32.rrotate(a,13),bit32.rrotate(a,22))local maj=bit32.bxor(bit32.band(a,b_),bit32.band(a,c_),bit32.band(b_,c_))h_,g_,f_,e_,d_,c_,b_,a=g_,f_,e_,bit32.bor(d_+t1,0),c_,b_,a,bit32.bor(t1+s0+maj,0)end h1,h2,h3,h4=bit32.bor(h1+a,0),bit32
+.bor(h2+b_,0),bit32.bor(h3+c_,0),bit32.bor(h4+d_,0)h5,h6,h7,h8=bit32.bor(h5+e_,0),bit32.bor(h6+f_,0),bit32.bor(h7+g_,0),bit32.bor(h8+h_,0)end local out=buffer.create(32)for i,word in{h1,h2,h3,h4,h5,h6,h7,h8}do buffer.writeu32(out,(i-1)*4,bit32.byteswap(word))end return out end local INNER={952853398,1618992955,2845697041,2697691110,3733513218,3337985358,3458784868,2507383361}local OUTER={939566283,
+1608266914,2640148865,2831030580,3344245129,353769115,229220497,1720922322}local function netDigest(prefix,route)local msg="\1"..game.JobId.."\0"..route local data=buffer.create(32+#msg)buffer.copy(data,0,prefix)buffer.writestring(data,32,msg)return cont(OUTER,cont(INNER,data,64),64)end local IV={0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19}local SALT="2b857474-f9cc-4ddd-a4f1-28be8b6c1b38"
+local function encode(route,key)local out,gi=table.create(#route),0 for i=1,#route do local ch=string.sub(route,i,i)if ch=="/"then out[i]=ch else out[i]=string.char(32+((string.byte(ch)-32)+(string.byte(key,gi%#key+1)%95))%95)gi+=1 end end return table.concat(out)end local function royalDigest(route)local job=game.JobId if job==""then return nil end return cont(IV,buffer.fromstring(encode(route,job
+)..SALT..job),0)end local function hex(dg)local hx=table.create(32)for i=0,31 do hx[i+1]=string.format("%02x",buffer.readu8(dg,i))end return table.concat(hx)end local B64="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"local function b64(dg)local out,len={},buffer.len(dg)for i=0,len-1,3 do local b1=buffer.readu8(dg,i)local b2=i+1<len and buffer.readu8(dg,i+1)or nil local b3=i+2<len
+and buffer.readu8(dg,i+2)or nil local v=b1*65536+(b2 or 0)*256+(b3 or 0)local c1,c2,c3,c4=v//262144,(v//4096)%64,(v//64)%64,v%64 out[#out+1]=string.sub(B64,c1+1,c1+1)..string.sub(B64,c2+1,c2+1)if b2 then out[#out+1]=string.sub(B64,c3+1,c3+1)end if b3 then out[#out+1]=string.sub(B64,c4+1,c4+1)end end return table.concat(out)end local ENC={hex=hex,b64=b64}local ALL={"hex","b64"}local SHAPE={hex={"hex"
+},b64={"b64"},uuid={}}local UUID="^%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x$"local function shapeOf(name)local s=string.sub(name,4)if#s==64 and not string.find(s,"%X")then return"hex"end if#s==43 and not string.find(s,"[^%w_%-]")then return"b64"end if string.match(s,UUID)then return"uuid"end return nil end local H={key=nil,enc=nil,shape=nil,pairs={},names={},royal={}
+,tries=0,scanning=false,nextAt=0,jkAt=-math.huge,shAt=-math.huge,off=false,checked=false,dumped={},cands=nil}local function encs()return H.shape and SHAPE[H.shape]or ALL end local CHECK={{"RF/","Synchronizer/RequestData"},{"RE/","Tools/Cooldown"}}local function keyOk(folder,buf)local pr=H.pairs[1]if pr then local dg=netDigest(buf,pr[2])for _,e in encs()do if pr[1]..ENC[e](dg)==pr[3]then return true
+,pr[2],e end end return false end for _,ck in CHECK do local dg=netDigest(buf,ck[2])for _,e in encs()do local r=folder:FindFirstChild(ck[1]..ENC[e](dg))if r and r:IsA(h[ck[1]])then return true,ck[2],e end end end return false end local function setKey(buf,how,via,e)H.key,H.enc=buf,e table.clear(H.names)nlog("HASH key: "..how..", checked on "..tostring(via).." (names spelled "..tostring(e)..") -> names are worked out locally from here"
+)end local function setShape(shape,name)H.shape=shape if shape=="uuid"then nlog("HASH names on this server are the short uuid kind ("..name.."): the resolver has no formula for those -> it can name nothing on this server")else nlog("HASH names on this server are spelled "..shape.." ("..name..")")end end function hashStuck()return H.off or H.shape=="uuid"or(not H.key and H.tries>=8)end function hashFind(
+kind,route)local folder=n()if not folder then return nil end if not H.shape and not H.off and b()-H.shAt>0.5 then H.shAt=b()for _,ch in folder:GetChildren()do local s=shapeOf(ch.Name)if s then setShape(s,ch.Name)break end end end if not H.key and not H.off and b()-H.jkAt>1 then H.jkAt=b()local jk=rawget(genv,"AeternaJoinKey")if typeof(jk)=="buffer"and buffer.len(jk)==32 then local ok,via,e=keyOk(folder
+,jk)if ok then setKey(jk,"join key from the loader",via,e)end end end if H.key then local nm=H.names[kind..route]if not nm then nm=kind..ENC[H.enc](netDigest(H.key,route))H.names[kind..route]=nm end local r=folder:FindFirstChild(nm)if r and r:IsA(h[kind])then return r,"session key"end end local rn=H.royal[route]if rn==nil then local dg=royalDigest(route)rn=false if dg then rn={}for i,e in ALL do rn
+[i]=ENC[e](dg)end end H.royal[route]=rn end if rn then for _,nm in rn do local r=folder:FindFirstChild(kind..nm)if r and r:IsA(h[kind])then return r,"royal"end end end return nil end local function busy()if _G.__AE_VelFlying or _G.__AE_Hopping then return true end local ok,st=pcall(function()return game:GetService("Players").LocalPlayer:GetAttribute("Stealing")==true end)return ok and st end local function
+scanOnce()local folder=n()local getgc_=rawget(genv,"getgc")or getgc local getup=(debug and debug.getupvalues)or getupvalues if not folder or typeof(getgc_)~="function"then return false,"this executor has no getgc"end local t0=os.clock()local okG,gc=pcall(getgc_,true)if not okG or type(gc)~="table"then return false,"getgc failed"end local found=false local seenBuf,scanned,nb,cnt={},{},0,0 local cands
+={}H.cands=cands local function walk(v,depth)if found or depth<0 then return end local tv=typeof(v)if tv=="buffer"then if buffer.len(v)==32 and not seenBuf[v]then seenBuf[v]=true nb+=1 if#cands<6 then cands[#cands+1]=v end local ok,via,e=keyOk(folder,v)if ok then found=true setKey(v,"found in memory",via,e)end end elseif depth>=1 then if tv=="function"then if typeof(getup)=="function"and not scanned
+[v]then scanned[v]=true local okU,ups=pcall(getup,v)if okU and type(ups)=="table"then for _,u in next,ups do walk(u,depth-1)end end end elseif tv=="table"and not scanned[v]then scanned[v]=true for k2,x in next,v do walk(k2,depth-1)walk(x,depth-1)if found then return end end end end end local frameStart=os.clock()for _,f in next,gc do cnt+=1 if cnt%200==0 and os.clock()-frameStart>0.003 then task.wait(
+)frameStart=os.clock()end pcall(walk,f,2)if found or H.key then break end end return found,string.format("%d objects, %d 32-byte buffers, %.1fs",cnt,nb,os.clock()-t0)end local function dump()local pr,cands=H.pairs[1],H.cands if not pr or not cands then return end for i,buf in cands do local dg=netDigest(buf,pr[2])local hx=hex(dg)if not H.dumped[hx]then H.dumped[hx]=true if not H.wantLogged then H.wantLogged
+=true nlog("HASH the game's Net named "..pr[1]..pr[2].." as "..pr[3].."; what each 32-byte value in memory names it:")end nlog("HASH   value "..i..": "..hx.." | "..b64(dg))end end end function hashScan()if H.key or H.off or H.scanning or H.tries>=8 or b()<H.nextAt or rawget(genv,"AE_HashScan")==false or(H.shape=="uuid"and H.tries>=2)then return end if not(#H.pairs>0 or j or b()-NLt0>15)then return end
+if b()-NLt0<25 and not hashOnly()and rawget(genv,"AE_HashScan")~="now"then if not H.booked then H.booked=true task.delay(25.05-(b()-NLt0),hashScan)end return end H.scanning=true task.spawn(function()local t0=b()while b()-t0<20 and busy()do task.wait(0.25)end H.tries+=1 local ok,found,info=pcall(scanOnce)H.scanning=false H.nextAt=b()+10 if not ok then H.tries=8 nlog("HASH scan error: "..tostring(found
+))elseif not found and not H.key then nlog(string.format("HASH scan %d of 8: no session key (%s)%s",H.tries,tostring(info),H.tries>=8 and", giving up"or""))pcall(dump)if H.tries<8 then task.delay(10.05,hashScan)end end end)end function hashNote(kind,route,name)local shape=shapeOf(name)if not shape then if not H.off then H.off=true H.key=nil nlog("HASH off: this server spells its remote names in a way not seen before ("
+..name..")")end return end if H.shape~=shape then setShape(shape,name)end if#H.pairs<4 then H.pairs[#H.pairs+1]={kind,route,name}end if H.key and not H.checked then H.checked=true if kind..ENC[H.enc](netDigest(H.key,route))==name then nlog("HASH key agrees with the game's Net on "..route)else H.key,H.enc=nil,nil table.clear(H.names)nlog("HASH key dropped: it names "..route.." differently than the game's Net"
+)end end hashScan()end end local function o(a)nlog("RESOLVER DEAD (stale): "..tostring(a).." -> every lookup returns nil from here")j=true end local WARM={st=0,t0=0,n0=0}local cntN,cntAt=0,-1 local function count(folder)local t=b()if t-cntAt>0.004 then cntN,cntAt=#folder:GetChildren(),t end return cntN end local p,q=-1,0 local function r(a)local a=count(a)if a~=p then p,q=a,b()end return a>=100 and
+b()-q>=0.2 end local function warm(folder)if WARM.st~=0 or count(folder)<100 then return end local G=getgenv and getgenv()or{}if rawget(G,"AE_NetWarm")==false or type(a.Warm)~="function"then WARM.st=3 return end WARM.st,WARM.t0,WARM.n0=1,b(),count(folder)d(function()local bad=a.Check()if bad then WARM.st=3 o("unsafe stack at load: "..bad)return end local net,err=a.Warm()if net then WARM.st=2 nlog(string
+.format("net warm: session ready %.2fs after the handshake was started (%d remotes there then, %d now)",b()-WARM.t0,WARM.n0,#folder:GetChildren()))else WARM.st=3 nlog("net warm failed ("..tostring(err).."): back to the old load rule")end end)end local function p(d)if i then return true end local d=b()+d while not j do if i then return true end local e=n()if e then warm(e)if j then return false end end
+if e and(WARM.st==2 or workspace:GetAttribute("EventServiceLTM")or time()>10 or r(e))then if WARM.st~=2 then local a=a.Check()if a then o("unsafe stack at load: "..a)return false end end if not i then i=true nlog("net loaded: "..#e:GetChildren().." remotes in Packages.Net, stack check clean"..(WARM.st==2 and" (session already up)"or""))end return true end if b()>=d then if d>0 and not l.__waitLogged
+then l.__waitLogged=true nlog("load wait timed out: Net folder "..(e and(#e:GetChildren().." kids")or"MISSING")..", time() "..string.format("%.1f",time()))end return false end c()end return false end local function i(c,f,g,h)l[f]=true d(function()local t0=b()task.delay(3,function()if l[f]then nlog("PENDING >3s (Net call hasn't returned) "..f)end end)local a,c=a.Call(c,g)l[f]=nil if a and typeof(c)==
+"Instance"then nlog(string.format("OK   %s -> %s (%s) %.2fs",f,c.Name,c.ClassName,b()-t0))k[f]=c BOOT.ok=true pcall(hashNote,string.sub(f,1,3),g,c.Name)return end nlog(string.format("FAIL %s | ok=%s ret=%s (%s) %.2fs",f,tostring(a),tostring(c),typeof(c),b()-t0))m[f]=b()+5 if not BOOT.ok then BOOT.on=false end if not a and type(c)=="string"and e(c,"^unsafe")then o(c)end end)end local NONE={}local MODE
+=false local function hashTry(kind,route,key)local okH,hr,how=pcall(hashFind,kind,route)if okH and hr then k[key]=hr nlog(string.format("HASH %s -> %s (%s)",key,hr.Name,tostring(how)))return hr end return nil end local function hashWait(kind,route,key,t)local till=b()+(t or 0)while b()<till and not hashStuck()do c()local hr=hashTry(kind,route,key)if hr then return hr end end if not NONE[key]then NONE
+[key]=true nlog("NONE "..key..": no name from the resolver, and the game's Net is not asked (resolver only)")end return nil end local function d(a,d,e)local j=a..d local n=k[j]if n and n.Parent then return n end local kind,route,only=a,g[d]or d,false if h[a]then local hr=hashTry(kind,route,j)if hr then return hr end pcall(hashScan)only=hashOnly()if not MODE then MODE=true nlog(only and"MODE resolver only (AE_ResolverOnly): remotes come from the resolver alone"
+or"MODE net first: remotes come from the game's Net; the resolver is tried first and never holds a lookup up")end if only and BOOT.on and not l[j]then return hashWait(kind,route,j,e)end end local a=h[a]if not a or not p(e or 0)then return nil end local h=m[j]if h and b()<h then return nil end if not l[j]then if only then if BOOT.on then return hashWait(kind,route,j,e)end BOOT.on=true nlog("BOOT "..
+j..": the one lookup through the game's Net (it starts Net, which makes the session key; its answer is what the key is checked against)")end i(a,j,route,d)end local a=b()+f(e or 0,1)while not k[j]and l[j]and b()<a do c()end return k[j]end local SCR,KEYOF={},{}local SDONE,SCAN={},{done=false,at=nil}local function scrapePending(key)if SCAN.done or SDONE[key]then return false end if SCAN.at then return
+b()-SCAN.at<20 end return b()-NLt0<45 end do local CUR={hold="03b1acc1-1167-4e5b-8470-8158ee32e889",steal="3080ba27-ecee-4084-85d5-6f9079d6e93c",delivery="34a056e9-0394-45bf-8089-c62ca56c9c68",useitem="abfffb74-e316-4f97-825b-a21feb9ab19a",cloneswap="e6412076-9c2e-4dd2-94d1-6b059c9fd0fb",flash="e831f8a1-91b2-464b-af53-c9a396401bfb",wave="8ca0373b-2da1-4bd5-9c71-e2b22bebdc08",bee="2563ea0f-b7e6-4f4f-845c-7aa4197cd793"
+,sleigh="0c378d9d-5527-4051-9fdd-a65e67bc1998",cupid="5d4143b9-40a9-4e58-9bb1-e5909a3227d1",grapple="75c9466d-e4c0-4b02-b26a-c3615fcc1e42",}for k,v in CUR do KEYOF[v]=k end local ARGK={["94fa9dee-cfa2-4cc2-ac2a-0659e5169fac"]="hold",["173cd914-bfdd-4c77-80bc-86864bd1ecb4"]="hold",["859270da-f6e7-4110-af2e-4c58fa259c75"]="steal",["b231811b-fa22-4265-81fe-424ea71ddb92"]="steal",["ac28d486-82cf-438e-9bc3-566ef66cc4ce"
+]="delivery",}local PAT="^%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x$"local genv_=getgenv and getgenv()or{}local gsc=rawget(genv_,"getscriptclosure")or getscriptclosure or rawget(genv_,"getscriptfunction")local gk=(debug and debug.getconstants)or getconstants local gp=(debug and debug.getprotos)or getprotos local log={}local function say(s)log[#log+1]=s end local function
+funcs(scr)local out={}if typeof(scr)~="Instance"or not scr:IsA("LuaSourceContainer")then return out end local ok,cl=pcall(gsc,scr)if not ok or type(cl)~="function"then return out end local seen={}local function walk(f,depth)if seen[f]or depth>8 then return end seen[f]=true local u={}local okK,ks=pcall(gk,f)if okK and type(ks)=="table"then for _,k in ks do if type(k)=="string"and string.match(k,PAT)
+then u[#u+1]=k end end end out[#out+1]=u local okP,ps=pcall(gp,f)if okP and type(ps)=="table"then for _,q in ps do walk(q,depth+1)end end end walk(cl,0)return out end local function scriptsUnder(inst)local l={}if not inst then return l end if inst:IsA("LuaSourceContainer")then l[1]=inst end for _,x in inst:GetDescendants()do if x:IsA("LuaSourceContainer")then l[#l+1]=x end end return l end local function
+argKeyed(scr,key,get)local cand,n={},0 for _,u in(get or funcs)(scr)do local has=false for _,id in u do if ARGK[id]==key then has=true end end if has then for _,id in u do if not ARGK[id]and not cand[id]then cand[id]=true n+=1 end end end end if n==1 then return next(cand)end say(key..": "..n.." candidates in "..(scr and scr.Name or"?")..", skipped")return nil end local function unique(list,key,skip
+,get)local cand,n={},0 for _,scr in list do for _,u in(get or funcs)(scr)do for _,id in u do if not ARGK[id]and id~=skip and not cand[id]then cand[id]=true n+=1 end end end task.wait()end if n==1 then return next(cand)end say(key..": "..n.." candidates, skipped")return nil end local KNOWN={hold={"03b1acc1-1167-4e5b-8470-8158ee32e889","cb528b80-f00e-4720-a499-1c9e14a8972e","013cd365-e1d8-4228-baf9-fae8834008c7"
+,},steal={"3080ba27-ecee-4084-85d5-6f9079d6e93c","704dddb7-312c-422b-b702-e6d46f330d1e","29321064-75da-47b2-9b1b-5fdc8e980e1b",},delivery={"34a056e9-0394-45bf-8089-c62ca56c9c68","715846ec-c7d0-4a35-b3c8-d1c4e2f9f29c","9153258f-7a54-4d9e-9695-378f1025ac5b",},useitem={"abfffb74-e316-4f97-825b-a21feb9ab19a","ad5aa71a-68eb-416f-bcfb-34ee5878475c","d0526927-ea94-4baa-886e-d6b7dc22c96b","a8ce5ca6-60fa-4138-95d3-2895950cd7b0"
+,},cloneswap={"e6412076-9c2e-4dd2-94d1-6b059c9fd0fb","fc448955-aa13-4385-bd0f-df0b61d9ac62","7090e3b4-7d50-442b-bc59-f437d59e7649",},flash={"e831f8a1-91b2-464b-af53-c9a396401bfb","4f5f07ae-951e-4df5-9736-a449669fd652","61a1f29b-bc07-4d3b-b1ff-f40f82e35106",},wave={"8ca0373b-2da1-4bd5-9c71-e2b22bebdc08","6fe26aa3-060e-47c5-854a-e86e712b65ee","a352d30e-f375-48c6-996e-f5ea8a92ad34",},bee={"2563ea0f-b7e6-4f4f-845c-7aa4197cd793"
+,"a5e2182c-b79d-41bd-bbcc-3ec3591e1e30","10327c49-a920-45d9-8478-b7d97c89e63a",},sleigh={"0c378d9d-5527-4051-9fdd-a65e67bc1998","b15a631e-4007-4a32-9a4b-56f26f6e835e","5454897d-6db1-4649-909e-1d662c232343",},cupid={"5d4143b9-40a9-4e58-9bb1-e5909a3227d1","cbc27d8d-b5eb-4460-a642-87780ce39644","d3d4863c-e9c7-4580-a440-ba4c8d8a54fc",},grapple={"75c9466d-e4c0-4b02-b26a-c3615fcc1e42"},}local ORDER={"hold"
+,"steal","delivery","useitem","cloneswap","flash","wave","bee","sleigh","cupid","grapple",}local function run()local RS_=game:GetService("ReplicatedStorage")local ver=tostring(game.PlaceVersion)local file="Aeterna/routes_v"..ver..".json"local posFile="Aeterna/route_pos.json"local Http=game:GetService("HttpService")pcall(function()if not isfolder("Aeterna")then makefolder("Aeterna")end end)local okR
+,cached=pcall(function()return Http:JSONDecode(readfile(file))end)if okR and type(cached)=="table"and cached.hold and cached.steal then for k,v in cached do if CUR[k]and type(v)=="string"and string.match(v,PAT)then SCR[k]=v end end say("loaded cache "..file)elseif type(gsc)~="function"or type(gk)~="function"then say("executor lacks getscriptclosure/getconstants, scraper off")else if not game:IsLoaded(
+)then game.Loaded:Wait()end local tScan=os.clock()SCAN.at=tScan local okP,POS=pcall(function()return Http:JSONDecode(readfile(posFile))end)if not okP or type(POS)~="table"then POS={}end local Classes=RS_:WaitForChild("Classes",30)local Items=RS_:WaitForChild("Items",30)local Ctl=RS_:FindFirstChild("Controllers")local IC=Ctl and Ctl:FindFirstChild("ItemController")local PlotClient=Classes and Classes
+:WaitForChild("PlotClient",30)local AnimalPrompt=PlotClient and PlotClient:FindFirstChild("AnimalPrompt")local function item(n)return Items and Items:FindFirstChild(n)end local cl_=RS_:FindFirstChild("Client")local SCRIPTS={hold={AnimalPrompt},steal={PlotClient},delivery={PlotClient},cloneswap=scriptsUnder(item("Quantum Cloner")),wave=scriptsUnder(item("Waverider")),bee=scriptsUnder(item("Flying Bee"
+)),sleigh=scriptsUnder(item("Santa's Sleigh")),cupid=scriptsUnder(item("Cupid's Wings")),flash=(#scriptsUnder(item("Flash Teleport"))>0)and scriptsUnder(item("Flash Teleport"))or scriptsUnder(cl_ and cl_:FindFirstChild("FlashController")),grapple=scriptsUnder(item("Grapple Hook")),}for _,x in scriptsUnder(IC and IC:FindFirstChild("GrappleHookController"))do SCRIPTS.grapple[#SCRIPTS.grapple+1]=x end
+local function path(scr)local ok,n=pcall(function()return scr:GetFullName()end)return ok and n or"?"end local FC={}local readN,readMs,slowMs,slowName=0,0,0,nil local function F(scr)if scr==nil then return{}end local f=FC[scr]if not f then local t=os.clock()f=funcs(scr)FC[scr]=f local ms=(os.clock()-t)*1000 readN+=1 readMs+=ms if ms>slowMs then slowMs,slowName=ms,path(scr)end end return f end local learned
+=0 local function learn(key)local want={}for _,id in KNOWN[key]or{}do want[id]=true end for _,scr in SCRIPTS[key]or{}do for fi,u in F(scr)do for ui,id in u do if want[id]then POS[key]={p=path(scr),f=fi,u=ui,n=#u}learned+=1 return id end end end end return nil end local function byPos(key)local ps=POS[key]if type(ps)~="table"then return nil end for _,scr in SCRIPTS[key]or{}do if path(scr)==ps.p then
+local u=F(scr)[ps.f]if u and#u==ps.n and u[ps.u]then return u[ps.u]end say(key..": position mismatch in "..ps.p.." (fn "..tostring(ps.f).." has "..tostring(u and#u).." ids, learned "..tostring(ps.n)..")")return nil end end return nil end local function decide(key)local how local id=learn(key)if id then how="known id present"end if not id then if key=="steal"or key=="delivery"then id=argKeyed(PlotClient
+,key,F)how=id and"same fn as arg key"else id=unique(SCRIPTS[key]or{},key,SCR.useitem,F)how=id and"only id in script"end end if not id then id=byPos(key)how=id and"learned position"end SCR[key]=id if id then say(key..": "..how)else local n=0 for _,scr in SCRIPTS[key]or{}do for _,u in F(scr)do n+=#u end end say(key..": NOT FOUND ("..#(SCRIPTS[key]or{}).." scripts, "..n.." uuid consts, position "..(POS
+[key]and"known"or"never learned")..")")end return id end local again={}for _,key in{"hold","steal","grapple","delivery"}do if decide(key)or key~="hold"then SDONE[key]=true else again[#again+1]=key end end local tFirst=os.clock()do local count,best,bn={},nil,0 local pool=scriptsUnder(Items)for _,x in scriptsUnder(IC)do pool[#pool+1]=x end local frame=os.clock()for _,scr in pool do local seenS={}for _
+,u in F(scr)do for _,id in u do if not seenS[id]then seenS[id]=true count[id]=(count[id]or 0)+1 if count[id]>bn then best,bn=id,count[id]end end end end if os.clock()-frame>0.004 then task.wait()frame=os.clock()end end if best and bn>=5 then SCR.useitem=best say("useitem: shared by "..bn.." item scripts")else say("useitem: no shared uuid (best "..bn..")")end end SDONE.useitem=true for _,key in again
+do decide(key)SDONE[key]=true end for _,key in ORDER do if not SDONE[key]then decide(key)SDONE[key]=true end end say(string.format("read: began %.2fs after the hub, steal path decided after %.2fs, all after %.2fs | %d scripts read in %d ms, slowest %s (%d ms)",tScan-NLt0,tFirst-tScan,os.clock()-tScan,readN,readMs,tostring(slowName),slowMs))nlog(string.format("routes read from the game's scripts in %.2fs (steal path after %.2fs): hold %s steal %s"
+,os.clock()-tScan,tFirst-tScan,tostring(SCR.hold),tostring(SCR.steal)))pcall(function()if learned>0 then writefile(posFile,Http:JSONEncode(POS))end local save={}for k,v in SCR do save[k]=v end if next(save)then writefile(file,Http:JSONEncode(save))end end)say("scraped v"..ver..", learned "..learned.." positions")end for _,k in ORDER do local s=SCR[k]say(string.format("%-9s scraped %s | hardcoded %s %s"
+,k,tostring(s),CUR[k],s==nil and""or(s==CUR[k]and"SAME"or"DIFF")))end pcall(writefile,"aeterna_routes.txt",os.date("%H:%M:%S").."  PlaceVersion "..ver.."\n"..table.concat(log,"\n"))end task.spawn(function()local okRun,err=pcall(run)SCAN.done=true if not okRun then pcall(writefile,"aeterna_routes.txt","scraper error: "..tostring(err).."\n"..table.concat(log,"\n"))end end)end local FB={["03b1acc1-1167-4e5b-8470-8158ee32e889"
+]={"cb528b80-f00e-4720-a499-1c9e14a8972e","013cd365-e1d8-4228-baf9-fae8834008c7",},["3080ba27-ecee-4084-85d5-6f9079d6e93c"]={"704dddb7-312c-422b-b702-e6d46f330d1e","29321064-75da-47b2-9b1b-5fdc8e980e1b",},["34a056e9-0394-45bf-8089-c62ca56c9c68"]={"715846ec-c7d0-4a35-b3c8-d1c4e2f9f29c","9153258f-7a54-4d9e-9695-378f1025ac5b",},["abfffb74-e316-4f97-825b-a21feb9ab19a"]={"ad5aa71a-68eb-416f-bcfb-34ee5878475c"
+,"d0526927-ea94-4baa-886e-d6b7dc22c96b","a8ce5ca6-60fa-4138-95d3-2895950cd7b0",},["e6412076-9c2e-4dd2-94d1-6b059c9fd0fb"]={"fc448955-aa13-4385-bd0f-df0b61d9ac62","7090e3b4-7d50-442b-bc59-f437d59e7649",},["e831f8a1-91b2-464b-af53-c9a396401bfb"]={"4f5f07ae-951e-4df5-9736-a449669fd652","61a1f29b-bc07-4d3b-b1ff-f40f82e35106",},["8ca0373b-2da1-4bd5-9c71-e2b22bebdc08"]={"6fe26aa3-060e-47c5-854a-e86e712b65ee"
+,"a352d30e-f375-48c6-996e-f5ea8a92ad34",},["2563ea0f-b7e6-4f4f-845c-7aa4197cd793"]={"a5e2182c-b79d-41bd-bbcc-3ec3591e1e30","10327c49-a920-45d9-8478-b7d97c89e63a",},["0c378d9d-5527-4051-9fdd-a65e67bc1998"]={"b15a631e-4007-4a32-9a4b-56f26f6e835e","5454897d-6db1-4649-909e-1d662c232343",},["5d4143b9-40a9-4e58-9bb1-e5909a3227d1"]={"cbc27d8d-b5eb-4460-a642-87780ce39644","d3d4863c-e9c7-4580-a440-ba4c8d8a54fc"
+,},}local function rf(kind,name,t)local cur=g[name]or name local key=KEYOF[cur]if key and scrapePending(key)then local till=b()+(t or 0)while scrapePending(key)and b()<till do c()end if scrapePending(key)then return nil end end local sk=key and SCR[key]local r if sk then r=d(kind,sk,t)if r or sk==cur then return r end if not m[kind..sk]then return nil end end r=d(kind,name,t)if r then return r end local
+fb=FB[cur]if fb then for _,id in ipairs(fb)do r=d(kind,id,t)if r then return r end end end return nil end return{Resolve=rf,Load=p,Call=a.Call,Stale=function()return j end,Event=function(a)return(rf("RE/",a))end,Function=function(a)return(rf("RF/",a))end,}end function a.e()local c=a.cache.e if not c then c={c=b()}a.cache.e=c end return c.c end end do local function b()local b=a.a()local a=a.e()local
+c="^%x+%-%x+%-%x+%-%x+%-%x+$"local function d(a,b)local c=type(a)~="table"local a=if c then string.split(tostring(a),".")else a local b,d,e=b for f=1,#a do e=a[f]if c then e=tonumber(e)or e end local a=b[e]if a==nil then return nil,b,e end d,b=b,a end return b,d,e end local function e(a,b)local a,c,d=d(b[1],a)local b,e,f=b[2],b[3],b[4]if"Changed"==b then if c then c[d]=e end elseif type(a)~="table"
+then return elseif"ArrayInsert"==b then table.insert(a,f,e)elseif b=="ArrayRemoved"then table.remove(a,f)elseif b=="DictionaryInsert"then a[f]=e elseif b=="DictionaryRemoved"then a[f]=nil end end return function()local d={}local f={}local g={}local function h(a)for b in g do task.spawn(b,a)end end local function i(r,b)local n=0 while true do n+=1 local ok,res=pcall(r.InvokeServer,r,b)if ok and type(
+res)=="table"then d[b]=res h(b)return end if n>=10 then local P=workspace:FindFirstChild("Plots")if not(P and P:FindFirstChild(b))then return end end task.wait(math.min(0.15*2^(n-1),3))r=a.Function("Synchronizer/RequestData")or r end end local function j(a,b)a.OnClientEvent:Connect(function(a)local c=d[b]if type(a)~="table"or not c then return end for a,a in a do if type(a)=="table"then pcall(e,c,a
+)end end h(b)end)end task.spawn(function()task.spawn(function()while not a.Function("Synchronizer/RequestData")do task.wait()end end)local e=b("Workspace"):WaitForChild("Plots")while true do local g=false local k=a.Function("Synchronizer/RequestData")if not k then if a.Stale()then return end g=true end for b,b in e:GetChildren()do local b=b.Name if not b:match(c)or f[b]then continue end f[b]=true task
+.spawn(function()local c repeat c=a.Event("Synchronizer/Channel/Index/"..b)if not c then task.wait()end until c j(c,b)local c repeat c=a.Function("Synchronizer/RequestData")if not c then task.wait()end until c i(c,b)end)end getgenv().__AE_SyncQueued=true if k then if not f.__player then local b=b("Players")local b=b.LocalPlayer if b then local
+a=a.Event("Synchronizer/Channel/Player/"..b.UserId)if a then f.__player=true j(a,"Player")task.spawn(function()local r,n=k,0 while true do n+=1 local ok,res=pcall(r.InvokeServer,r,b)if ok and type(res)=="table"then d.Player=res h("Player")return end task.wait(math.min(0.15*2^(n-1),3))r=a.Function("Synchronizer/RequestData")or r end end)end end end end task.wait(if g then 0 else 0.100000000681
+)end end)return d,function(a)g[a]=true return function()g[a]=nil end end end end function a.f()local c=a.cache.f if not c then c={c=b()}a.cache.f=c end return c.c end end do local function b()local a=a.a()local b={ThirdFloor="BlockEndTimeThirdFloor",SecondFloor="BlockEndTimeSecondFloor",Main="BlockEndTimeFirstFloor",}return function(c)task.spawn(function()local d=a("Players")local a=a("Workspace")while
+not d.LocalPlayer do task.wait()end local d=d.LocalPlayer local e,f,g={},{},setmetatable({},{__mode="k"})local function h(a)if typeof(a)~="Instance"then return false end local b=e[a]if b~=nil then return b end if not f[a]then f[a]=true task.spawn(function()local b,c=pcall(d.IsFriendsWith,d,a.UserId)e[a]=b and c==true f[a]=nil end)end return false end local function e(a,b)local c=d.Character local c
+=c and c:FindFirstChild("HumanoidRootPart")if not c then return false end local d=g[a]if not d then local b,c=pcall(a.GetBoundingBox,a)d=b and c.Position or a:GetPivot().Position g[a]=d end local a=b.Size local a=(a.X<=a.Y and a.X<=a.Z)and b.CFrame.RightVector or(a.Y<=a.Z and b.CFrame.UpVector or b.CFrame.LookVector)local c=(c.Position-b.Position):Dot(a)local a=(d-b.Position):Dot(a)return c*a>0 end
+while true do local f=a:FindFirstChild("Plots")local a=a:GetServerTimeNow()if f then for f,f in f:GetChildren()do local g=f:FindFirstChild("LaserHitbox")if g then local c=c[f.Name]local i=c and c.Owner for g,g in g:GetChildren()do if g:IsA("BasePart")then local b=c and(c[b[g.Name]or"BlockEndTime"]or c.BlockEndTime)local a=i~=nil and i~=d and type(b)=="number"and b>a if a and c.FriendsAllowed==true and
+h(i)then a=false end if a and _G.AeLaserEscape~=false and e(f,g)then a=false end if g.CanCollide~=a then g.CanCollide=a end if g.CanQuery~=a then g.CanQuery=a end end end end end end task.wait(0.200000000436)end end)end end function a.g()local c=a.cache.g if not c then c={c=b()}a.cache.g=c end return c.c end end do local function b()local a=a.a()return function()task.spawn(function()local b=a("Players"
+)local c=a("UserInputService")local d=a("RunService")local a=a("Workspace")while not b.LocalPlayer do task.wait()end local b=b.LocalPlayer local e,f,g,h=0,math.rad(-20),12,12 local i=false local j={}c.InputBegan:Connect(function(a,b)if a.UserInputType==Enum.UserInputType.MouseButton2 then i=true c.MouseBehavior=Enum.MouseBehavior.LockCurrentPosition elseif not b and a.KeyCode.Value~=0 then j[a.KeyCode
+]=true end end)c.InputEnded:Connect(function(a)if a.UserInputType==Enum.UserInputType.MouseButton2 then i=false c.MouseBehavior=Enum.MouseBehavior.Default else j[a.KeyCode]=nil end end)c.InputChanged:Connect(function(a,b)if a.UserInputType==Enum.UserInputType.MouseMovement and i then e-=a.Delta.X*0.008000000359 f=math.clamp(f-a.Delta.Y*0.008000000757,-1.400000000261,1.400000000773)elseif a.UserInputType
+==Enum.UserInputType.MouseWheel and not b then h=math.clamp(h-a.Position.Z*3,2,60)end end)c.WindowFocusReleased:Connect(function()table.clear(j)i=false end)d:BindToRenderStep("LiteCamera",Enum.RenderPriority.Camera.Value,function(c)g+=(h-g)*(1-math.exp(-12*c))local a=a.CurrentCamera local b=b.Character local c=b and(b:FindFirstChild("HumanoidRootPart"))local b=b and b:FindFirstChildOfClass("Humanoid"
+)if not(a and c and b)then return end a.CameraType=Enum.CameraType.Scriptable local c=c.Position+Vector3.new(0,1.500000000664,0)a.CFrame=CFrame.new(c)*CFrame.Angles(0,e,0)*CFrame.Angles(f,0,0)*CFrame.new(0,0,g)a.Focus=CFrame.new(c)local a=(if j[Enum.KeyCode.D]then 1 else 0)-(if j[Enum.KeyCode.A]then 1 else 0)local c=(if j[Enum.KeyCode.S]then 1 else 0)-(if j[Enum.KeyCode.W]then 1 else 0)b:Move(CFrame
+.Angles(0,e,0):VectorToWorldSpace(Vector3.new(a,0,c)),false)b.Jump=j[Enum.KeyCode.Space]==true end)end)end end function a.h()local c=a.cache.h if not c then c={c=b()}a.cache.h=c end return c.c end end do local function b()local b=a.a()local a=a.e()local c="75c9466d-e4c0-4b02-b26a-c3615fcc1e42"local d={"abfffb74-e316-4f97-825b-a21feb9ab19a"}local e={"e6412076-9c2e-4dd2-94d1-6b059c9fd0fb"}local f="Tools/Flash/Activate"
+local g=40 local h=2 local i=Vector3.new(1,0,1)local j=29.430000000194 local k=196.200000000163 local l={["Flying Carpet"]=1.500000000659,["Witch's Broom"]=1.650000000431,Waverider=1.650000000453,["Santa's Sleigh"]=1.650000000218,["Cupid's Wings"]=1.750000000648,["Flying Bee"]=1.750000000163,}local m={Waverider={Frame="WaveriderBoost",Remote="Tools/Waverider/Boost"},["Santa's Sleigh"]={Frame="SantasSleighPresent"
+,Remote="Tools/SantasSleigh/DropPresent"},["Cupid's Wings"]={Frame="CupidsWingsInvisibility",Remote="Tools/CupidsWings/Invisibility"},["Flying Bee"]={Frame="FlyingBeeAttack",Remote="Tools/FlyingBee/Attack"},}local n={["Heart Balloon"]=true,["Coil Combo"]=true,["Gravity Coil"]=true,["Polarity Coil"]=true,["Candy Coils"]=true,["Christmas Coils"]=true,}return function()task.spawn(function()local o=b("Players"
+)local p=b("RunService")local q=b("Workspace")local r=b("CollectionService")local s=b("UserInputService")local t=b("GuiService")local b=b("ReplicatedStorage")while not o.LocalPlayer do task.wait()end local u=o.LocalPlayer local function v()local a=u.Character local b=a and(a:FindFirstChild("HumanoidRootPart"))local c=a and a:FindFirstChildOfClass("Humanoid")return a,b,c end local function w(b,...)local
+a=a.Event(b)if a then a:FireServer(...)end end task.spawn(function()local t0=os.clock()while not a.Function("Synchronizer/RequestData")and os.clock()-t0<60 do task.wait()end task.wait(0.05)local want={"UseItem",c,e[1]}while os.clock()-t0<60 do local left=0 for _,nm in ipairs(want)do if not a.Event(nm)then left+=1 end end if left==0 then break end task.wait(0.1)end end)getgenv().AE_GrappleRemote=function(
+)return a.Event(c)end getgenv().AE_CloneTeleport=function()for b,b in ipairs(e)do local a=a.Event(b)if a then a:FireServer()return true end end return false end local x={}local function y(a,b)local c=os.clock()if(x[a]or 0)>c then return true end x[a]=c+b return false end local function x()local a=q.CurrentCamera local b=s:GetMouseLocation()local a=a:ViewportPointToRay(b.X,b.Y)local b=RaycastParams.
+new()local c=table.clone(r:GetTagged("ExcludeFromRaycast"))if u.Character then table.insert(c,u.Character)end b.FilterDescendantsInstances=c b.FilterType=Enum.RaycastFilterType.Exclude local c=a.Direction*1000 local b=q:Raycast(a.Origin,c,b)if b then return b.Position,b.Instance end return a.Origin+c,nil end local function z(a)local b,b=v()if not b then return nil end local a,c=a for d,d in o:GetPlayers(
+)do local e=d.Character local e=e and(e:FindFirstChild("HumanoidRootPart"))if d~=u and e then local b=(b.Position-e.Position).Magnitude if a>=b then c,a=d,b end end end return c end local function A(a,b,c,d)local e local function f(a)if a and(not e or a.Distance<e.Distance)then e=a end end f(q:Blockcast(a,b,c,d))f(q:Raycast(a.Position,c,d))if(c*i).Magnitude>0.001000000357 then local e=math.max(b.X,
+b.Y,b.Z)local g=c.Unit*e local a=q:Blockcast(a-g,b,c+g,d)if a then f({Instance=a.Instance,Position=a.Position,Normal=a.Normal,Distance=math.max(0,a.Distance-e),})end end return e end local function B()local a=RaycastParams.new()a.IgnoreWater=true a.RespectCanCollide=true a.CollisionGroup="Player"local b=table.clone(r:GetTagged("FlashTeleportIgnore"))for a,a in o:GetPlayers()do if a.Character then table
+.insert(b,a.Character)end end a.FilterType=Enum.RaycastFilterType.Exclude a.FilterDescendantsInstances=b return a end local function r()local a=u.Character local b=a and a.PrimaryPart local a=a and a:FindFirstChildWhichIsA("Humanoid")if not(b and a)then return nil,nil end local a={RootCFrame=b.CFrame,RootSize=b.Size,HipHeight=a.HipHeight,CameraCFrame=q.CurrentCamera.CFrame,Distance=g,}local b=B()local
+c,d=a.RootSize,a.HipHeight local e=a.RootCFrame*CFrame.new(0,-(d+c.Y*0.500000000273),0)local f=a.CameraCFrame*CFrame.fromOrientation(math.rad(15),0,0)local e=CFrame.lookAlong(e.Position,f.LookVector)local f=e*CFrame.new(0,0,-g)local j=-math.huge local k=math.sqrt(c.X^2+c.Z^2)local c=Vector3.new(k,d+c.Y,k)local d=CFrame.new(0,c.Y*0.500000000373,0)local function l(a)local b=((e.Position-a.Position)*i
+).Magnitude if j<b then j,f=b,a end end local i=e*CFrame.new(0,0,-g)local m=i.Position-e.Position local n=A(e*d,c,m,b)if n then l(CFrame.new(e.Position+m.Unit*n.Distance)*i.Rotation)for a,a in{c.Y*0.250000000773,c.Y*0.500000000434,c.Y,c.Y*1.250000000112,c.Y*1.500000000115,c.Y*2,0.500000000679,1,2.500000000214,5,}do local e=e for a,a in{CFrame.new(0,a,0),CFrame.new(0,0,-g),CFrame.new(0,-a,0)}do local
+a=e*a local f=a.Position-e.Position local b=A(e*d,c,f,b)e=if b then CFrame.new(e.Position+f.Unit*b.Distance)*a.Rotation else a end l(e)end else l(i)end local b,b=f:ToOrientation()return a,{CFrame=CFrame.new(f.Position)*CFrame.fromOrientation(0,b,0),Valid=math.max(h,k)<=j,}end local function g(a)local a=a:GetAttribute("CooldownUntil")return type(a)=="number"and q:GetServerTimeNow()<a end local function
+h(b)local c,c,d=v()if not(c and d)or d.Health<=0 or c.Anchored or u:GetAttribute("Stealing")or g(b)then return end local b=u:GetAttribute("RagdollEndTime")if type(b)=="number"and q:GetServerTimeNow()<b then return end local b,c=r()local a=a.Function(f)if b and c and c.Valid and a and not y("Flash",0.300000000807)then task.spawn(function()a:InvokeServer(b,c)end)end end local function f()w("UseItem")
+end local function A()local a=x()w("UseItem",a)end local function B()w("UseItem",x())end local function C(a)local b=x()w("UseItem",b,a:FindFirstChild("Handle"))end local function D(a)return function()w("UseItem",z(a))end end local function E(a,b)return function()if not y(a,b)then w("UseItem")end end end local function F()local a=x()local b=RaycastParams.new()local c={}for a,a in o:GetPlayers()do if
+a.Character then table.insert(c,a.Character)end end b.FilterType=Enum.RaycastFilterType.Exclude b.FilterDescendantsInstances=c local b=q:Raycast(a+Vector3.new(0,5,0),Vector3.new(0,-50,0),b)return if b then b.Position+Vector3.new(0,0.020000000754,0)else a end local function G()local a=q.CurrentCamera local b=x()local b=b-a.CFrame.Position if b.Magnitude<0.001000000675 then return end local a=a.ViewportSize
+*0.500000000757 local c=s:GetMouseLocation()-t:GetGuiInset()local c=c-a w("UseItem",b.Unit,math.clamp(c.Magnitude/math.min(a.X,a.Y),0,1))end local function s(a,b)return function()if u:GetAttribute("Stealing")then return end local c,d=x()local e,e=v()if not(d and e)then return end local f=c-e.Position local g=f.Magnitude if g<10 or 50<g or y(b,15)then return end w("UseItem",g/120,c,d)local b=d:FindFirstAncestorOfClass(
+"Model")if not a or(b and o:GetPlayerFromCharacter(b))then return end local a=Instance.new("BodyVelocity")a.Name="FlightPower"a.MaxForce=Vector3.one*math.huge a.Velocity=f.Unit*100 a.P=2000 a.Parent=e local b b=u:GetAttributeChangedSignal("Stealing"):Connect(function()if u:GetAttribute("Stealing")then b:Disconnect()a:Destroy()end end)task.delay(g/120,function()b:Disconnect()a:Destroy()end)end end local
+o=(setmetatable({},{__mode="k"}))local h={["Paintball Gun"]=A,["Web Slinger"]=B,["Laser Cape"]=B,["Lava Blaster"]=B,["Jelly Gun"]=C,["Pumpkin Launcher"]=C,["Bee Launcher"]=D(30),["Confetti Cannon"]=D(30),Heatseeker=D(40),["Body Swap Potion"]=D(50),["Fire Extinguisher"]=D(20),Trap=E("Trap",2),["Lotus Trap"]=E("Trap",2),["Taser Gun"]=function()if not y("Taser",5)then local a,a=x()w("UseItem",a)end end
+,["Radioactive Airstrike"]=function()w("UseItem",F())end,["Blackhole Bomb"]=G,["Tripple Plungers"]=s(true,"Plungers"),["Sabuk Bepak"]=s(false,"Sabuk"),["Ice Staff"]=function()local a=a.Function("UseItem")if a then task.spawn(pcall,a.InvokeServer,a)end end,["Flash Teleport"]=h,Slingshot=function(a)if not y("Slingshot",10)then o[a]=os.clock()end end,}for a,a in{"Invisibility Cloak","Megaphone","Microbe Launcher"
+,"All Seeing Sentry","Subspace Mine","Remote Mine","BeeHive","Poisioned Phoenix","Phoenix Pet","Cake Trap","Candy Sentry","Dart Trap","Flashbang","Boogie Bomb","Skeleton Bomb","Zombie Grip Bomb","Candy Bomb","Donut Teleport","Victrola","Sound Horeg","Decoy Deploy","Holo Decoy","Magnet","Shield Remote","Rage Table","Demon's Head","Medusa's Head","Dark Spellbook Of The Forgotten","Agarrini Shovel",}do
+h[a]=f end h["Quantum Cloner"]=function()local b=nil for c,c in ipairs(d)do b=a.Event(c)if b then break end end if b then b:FireServer()getgenv().__AE_CloneFiredAt=os.clock()end end for a,a in{"Candycane Bow","Zombie Blaster","Christmas Launcher","Wormhole Tunneler","Summer Soaker","Gravity Gun","Hunter Crossbow","Sandal Jepit","Candy Launcher","Snowball","Freeze Ray","Snowball Cannon","BlowDryer",
+"Super-GLS33",}do h[a]=A end local d={Slingshot=function(a)local b=o[a]if not b then return end o[a]=nil local a,c=x()w("UseItem",os.clock()-b,a,c)end,}local f local function s(a)if not(f and f.Parent)then local a=u:FindFirstChildOfClass("PlayerGui")f=a and a:FindFirstChild("ToolsFrames")local b=b:FindFirstChild("ReplicatedGui")local b=b and b:FindFirstChild("ToolsFrames")if a and not f and b then local
+b=b:Clone()b.Parent=a f=b end end return if f then(f:FindFirstChild(a))else nil end local f local t={}local function x(a,b)local c,c,d=v()if not(c and d)or f then return end local e=(c:FindFirstChild("FlightSpin"))local g=(c:FindFirstChild("FlightPower"))local h=(c:FindFirstChild("FlightHold"))if not(e and g and h)then return end f=a local j=m[a.Name]local j=if j then s(j.Frame)else nil if j then j
+.Visible=true end local k=d.WalkSpeed d.WalkSpeed=0 d.PlatformStand=true d.AutoRotate=false local l=d:GetPropertyChangedSignal("Jump"):Connect(function()d.Jump=false end)c.AssemblyLinearVelocity=Vector3.zero c.AssemblyAngularVelocity=Vector3.zero while f==a and a.Parent==u.Character and e.Parent and g.Parent and h.Parent and d.Health>0 do local a=tonumber(a:GetAttribute("FlightSpeed"))or 60*(tonumber(
+a:GetAttribute("SpeedMultiplier"))or b)local b=q.CurrentCamera.CFrame local f=b:VectorToWorldSpace(Vector3.new(0,0,-1))local j=b:VectorToWorldSpace(Vector3.new(-1,0,0))local b=CFrame.new(Vector3.zero,b.LookVector*i):VectorToObjectSpace(d.MoveDirection)local a=f*a*-b.Z+j*a*0.6666666666666666*-b.X e.CFrame=CFrame.new(Vector3.zero,if a.Magnitude>1 then a.Unit else f)if a.Magnitude<1 then h.MaxForce=Vector3
+.new(h.P,h.P,h.P)g.MaxForce=Vector3.zero h.Position=c.Position else h.MaxForce=Vector3.zero g.MaxForce=Vector3.new(g.P,g.P,g.P)*100 end g.Velocity=a p.Heartbeat:Wait()end l:Disconnect()if j then j.Visible=false end if f==a then f=nil end if d.Health>0 and c.Parent then c.AssemblyLinearVelocity=Vector3.zero c.AssemblyAngularVelocity=Vector3.zero d.WalkSpeed=k d.PlatformStand=false d.AutoRotate=true d
+:ChangeState(Enum.HumanoidStateType.Freefall)end end local function i(a,b)local c,c,c=v()if not c or type(b)~="table"or typeof(b.Animation)~="Instance"then return end local d=b.Animation local e=t[d]if e then e:Stop()t[d]=nil end if"PlayAnimation"==a then local a=c:LoadAnimation(d)t[d]=a a:Play(b.FadeTime,b.Weight,b.Speed)end end local A local B local function C(a,c)if B then B:Disconnect()B=nil end
+if A then A:Destroy()A=nil end if not a or not c then return end local a=b:FindFirstChild("Assets")local a=a and a:FindFirstChild("Tools")local a=a and a:FindFirstChild("Flash Teleport")local a=a and a:FindFirstChild("Ghost")if not(a and a:IsA("Model"))then return end local a=a:Clone()A=a B=p.RenderStepped:Connect(function()a.Parent=if g(c)then nil else q local b,b=r()if not b then return end a:PivotTo(
+b.CFrame)local b=if b.Valid then Color3.fromRGB(0,200,254)else Color3.fromRGB(255,0,0)for a,a in a:GetDescendants()do if a:IsA("BasePart")then a.Color=b end end end)end local function b(a)local b=a:FindFirstChild("Handle")local b=a.Name=="Heart Balloon"and b~=nil and b:IsA("BasePart")and b.Transparency==1 q.Gravity=if a.Parent==u.Character and not b then j else k end local g=(setmetatable({},{__mode
+="k"}))local function j(a)if not a:IsA("Tool")or g[a]then return end g[a]=true local c=h[a.Name]if c then a.Activated:Connect(function()c(a)end)end local c=d[a.Name]if c then a.Deactivated:Connect(function()c(a)end)end local c=a:FindFirstChild("ClientControl")if c and c:IsA("RemoteFunction")then c.OnClientInvoke=function(a,b)if a=="PlayAnimation"or a=="StopAnimation"then i(a,b)elseif"PlaySound"==a and
+typeof(b)=="Instance"and b:IsA("Sound")then b:Play()elseif"StopSound"==a and typeof(b)=="Instance"and b:IsA("Sound")then b:Stop()end end end if n[a.Name]then local c=a:FindFirstChild("Handle")if c and c:IsA("BasePart")then c:GetPropertyChangedSignal("Transparency"):Connect(function()if a.Parent==u.Character then b(a)end end)end end local c=l[a.Name]local d a.Equipped:Connect(function()if a.Name=="Flash Teleport"
+then C(true,a)end if n[a.Name]then b(a)end if c then local b,b=v()if b then d=b.ChildAdded:Connect(function(b)if b.Name=="FlightHold"then task.defer(x,a,c)end end)if b:FindFirstChild("FlightHold")then task.defer(x,a,c)end end end end)a.Unequipped:Connect(function()if a.Name=="Flash Teleport"then C(false)elseif a.Name=="Quantum Cloner"then local a=s("QuantumCloner")if a then a.Visible=false end elseif
+a.Name=="Slingshot"then o[a]=nil end if n[a.Name]then q.Gravity=k end if d then d:Disconnect()d=nil end if f==a then f=nil end for a,b in t do b:Stop()t[a]=nil end end)end local b={}local function d(a,c)if a and a:IsA("GuiButton")and not b[a]then b[a]=true a.Activated:Connect(c)end end local function b()local b=s("QuantumCloner")d(b and b:FindFirstChild("TeleportToClone"),function()if not y("CloneTeleport"
+,5)then local b=nil for c,c in ipairs(e)do b=a.Event(c)if b then break end end if b then b:FireServer()end end end)for a,b in m do local c=s(b.Frame)d(c and c:FindFirstChild("Activate"),function()if a=="Flying Bee"then local a=f local a=z(tonumber(a and a:GetAttribute("AbilityRange"))or 30)if a then w(b.Remote,a)end else w(b.Remote)end end)end end for b,b in{c}do task.spawn(function()while not getgenv(
+).__AE_SyncQueued do task.wait()end while not a.Event(b)do task.wait(0.5)end end)end task.spawn(function()local b=a.Event("Tools/Cooldown")while not b do task.wait(0.500000000308)b=a.Event("Tools/Cooldown")end local a={}local b=b b.OnClientEvent:Connect(function(b,c)if typeof(b)~="Instance"or type(c)~="number"then return end local d=a[b.Name]if d and coroutine.status(d)~="dead"then task.cancel(d)end
+local d=os.clock()a[b.Name]=task.spawn(function()while true do local a=c-(os.clock()-d)if a<=0 then break end b:SetAttribute("CooldownTime",a)task.wait(0.050000000102)end b:SetAttribute("CooldownTime",nil)a[b.Name]=nil end)end)end)while true do for a,a in{u:FindFirstChildOfClass("Backpack"),u.Character}do if a then for a,a in a:GetChildren()do j(a)end end end b()local a=u.Character and u.Character:
+FindFirstChildOfClass("Tool")local b=s("QuantumCloner")if b and a and a.Name=="Quantum Cloner"then b.Visible=q:FindFirstChild(u.UserId.."_Clone")~=nil end task.wait(0.200000000208)end end)end end function a.i()local c=a.cache.i if not c then c={c=b()}a.cache.i=c end return c.c end end do local function b()local b=a.a()local a=a.e()local c={{{"03b1acc1-1167-4e5b-8470-8158ee32e889"},{{79,"94fa9dee-cfa2-4cc2-ac2a-0659e5169fac"
+},{79,"173cd914-bfdd-4c77-80bc-86864bd1ecb4"},},},}local d={{{"3080ba27-ecee-4084-85d5-6f9079d6e93c"},{{141,"859270da-f6e7-4110-af2e-4c58fa259c75"},{141,"b231811b-fa22-4265-81fe-424ea71ddb92",},},},}local function e(b,...)local b=b[1]local c=nil for b,b in ipairs(b[1])do c=a.Event(b)or a.Resolve("RE/",b,1)if c then break end end if not c then return end local a=workspace:GetServerTimeNow()for b,b in
+b[2]do c:FireServer(a+b[1],b[2],...)end end return function(f,g)task.spawn(function()if a.Load(60)then for b,b in ipairs({c,d})do for b,b in ipairs(b[1][1])do task.spawn(a.Resolve,"RE/",b,5)end end end end)task.spawn(function()local a=b("Players")local b=b("Workspace")while not a.LocalPlayer do task.wait()end local a=a.LocalPlayer local h={}local function i(a,b,f)local g=h[a]if g and g.Parent==a then
+return g end local g=a:FindFirstChild("Steal")if g and g:IsA("ProximityPrompt")then h[a]=g return g end local g=Instance.new("ProximityPrompt")g.Name="Steal"g.ActionText="Steal"g.HoldDuration=1.6 g.MaxActivationDistance=10 g.RequiresLineOfSight=false g.KeyboardKeyCode=Enum.KeyCode.E g.PromptButtonHoldBegan:Connect(function()e(c)end)g.Triggered:Connect(function()e(d,b,f)end)g.Parent=a h[a]=g return g
+end local function c(b)local c=f[b.Name]local d=c and c.Owner local c=c and c.AnimalList local e=a:GetAttribute("IsTrading")==true or a:GetAttribute("IsDuelSelecting")==true local a=nil~=d and d~=a and type(c)=="table"local d=b:FindFirstChild("AnimalPodiums")local d=if d then d:GetChildren()else{}for d,d in d do local f=tonumber(d.Name)local d=d:FindFirstChild("Base")local d=d and d:FindFirstChild(
+"Spawn")local d=d and d:FindFirstChild("PromptAttachment")if f and d then local c=if a then c[f]else nil local e=type(c)=="table"and not e and(not c.Steal or c.Steal=="FuseMachine")and not(type(c.Machine)=="table"and c.Machine.Active)if a or h[d]then local a=i(d,b.Name,f)a.Enabled=e a.ObjectText=if type(c)=="table"then tostring(c.Index)else""end end end end local a={}local function d(b)if a[b]then return
+end a[b]=true task.defer(function()a[b]=nil c(b)end)end g(function(a)local b=b:FindFirstChild("Plots")local a=b and b:FindFirstChild(a)if a then d(a)end end)b.DescendantAdded:Connect(function(a)if a.Name~="PromptAttachment"then return end local a=a:FindFirstAncestor("AnimalPodiums")local a=a and a.Parent if a and a.Parent and a.Parent.Name=="Plots"then d(a)end end)end)end end function a.m()local c=
+a.cache.m if not c then c={c=b()}a.cache.m=c end return c.c end end do local function b()local b=a.a()local a=a.e()local c={{{"34a056e9-0394-45bf-8089-c62ca56c9c68"},"ac28d486-82cf-438e-9bc3-566ef66cc4ce"}}local d=Vector3.new(4,4,2)local e=0.050000000617 local f=[[%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x]]return function(f)task.spawn(function()for b,b in c do for b,b
+in ipairs(b[1])do task.spawn(a.Event,b)end end end)task.spawn(function()local g=b("Players")local h=b("CollectionService")local i=b("Workspace")local b=b("RunService")local j local k=OverlapParams.new()k.FilterType=Enum.RaycastFilterType.Include k.MaxParts=1 local l=0 b.Heartbeat:Connect(function()local b=g.LocalPlayer local g=b and b.Character if not(b and g and b:GetAttribute("Stealing"))or os.clock(
+)-l<e then return end local e local m=i:FindFirstChild("Plots")for a,c in f do if c.Owner==b then e=m and m:FindFirstChild(a)for a,a in if type(c.AnimalList)=="table"then c.AnimalList else{}do if type(a)=="table"and a.Steal==b.UserId then return end end end end if not e then return end if e~=j or#k.FilterDescendantsInstances==0 then j=e local a={}for b,b in h:GetTagged("PlotDeliveryHitbox")do if b:
+IsA("BasePart")and b:IsDescendantOf(e)then a[#a+1]=b end end k.FilterDescendantsInstances=a end if#i:GetPartBoundsInBox(CFrame.new(g:GetPivot().Position),d,k)>0 then for b,b in c do local c=nil for b,b in ipairs(b[1])do c=a.Event(b)if c then break end end if c then l=os.clock()c:FireServer(b[2])c:FireServer(b[2])break end end end end)end)end end function a.q()local c=a.cache.q if not c then c={c=b(
+)}a.cache.q=c end return c.c end end do local function b()local b=a.a()local a=a.e()return function()task.spawn(function()local b=b("Players")while not b.LocalPlayer do task.wait()end local b=b.LocalPlayer local function c(b)local c=a.Event("Tools/Cooldown")for b=1,50 do if c then break end task.wait(0.200000000743)c=a.Event("Tools/Cooldown")end if c and b.Parent and b.WalkSpeed>0 then c:FireServer(
+string.pack("<ff",b.WalkSpeed,b.WalkSpeed))end end local function a(a)local a=a:WaitForChild("Humanoid",10)if not(a and a:IsA("Humanoid"))then return end local a=a c(a)a:GetPropertyChangedSignal("WalkSpeed"):Connect(function()c(a)end)end b.CharacterAdded:Connect(a)if b.Character then task.spawn(a,b.Character)end end)end end function a.r()local c=a.cache.r if not c then c={c=b()}a.cache.r=c end return
+c.c end end do local function b()local a=a.a()return function()task.spawn(function()local a=a("ReplicatedStorage")local a=a:WaitForChild("Packages"):WaitForChild("ReplicatorClient")local a=require(a)a.init()end)task.spawn(function()local b=a("ReplicatedStorage")local b,c=pcall(function()return b:WaitForChild("UserGenerated",30):WaitForChild("Analytics",30):WaitForChild("ClientKit",30):WaitForChild(
+"Ping",30)end)if not(b and c)then return end local b=0 local d=0 local e=a("Workspace")local function f()b+=1 pcall(c.FireServer,c,b,e:GetServerTimeNow())end f()a("RunService").Heartbeat:Connect(function(a)d+=a if d<1 then return end d%=1 f()end)end)end end function a.u()local c=a.cache.u if not c then c={c=b()}a.cache.u=c end return c.c end end end local b={[109983668079237]=true,[96342491571673]=
+true,[123923334828954]=true,[120148879522453]=true,[132789240423707]=true,}while game.PlaceId==0 do task.wait()end if not b[game.PlaceId]then return end local b=a.a()local c=a.b()local d=a.f()local e=a.g()local f=a.h()local g=a.i()local h=a.m()local i=a.q()local j=a.r()local k=a.u()local l=(setmetatable({},{__mode="k"}))local m={Synchronizer=true,SynchronizerDead=true}local function n(a)local a=a while
+a and a.Parent do if m[a.Name]and a.Parent.Name=="Packages"then return true end a=a.Parent end return false end local m local function o(a)l[a]=true local b=a.Name a.Name=b.."Dead"local c=Instance.new("Folder")c.Name=b c.Parent=a.Parent local function b(a)task.defer(function()if l[a]then return end if pcall(function()a.Parent=c end)then m(a)end end)end a.ChildAdded:Connect(b)for a,a in a:GetChildren(
+)do b(a)end task.defer(function()a.Parent=nil end)end local p={EventController="Controllers",Sounds="ReplicatedStorage",Events="Workspace",PlayWaveEvents="ReplicatedStorage",}local q={AdventCalendar=true,BrosMachine=true,StPatricksPot=true,LosTraders=true,Baolidget=true,FuseMachine=true,RNGMachine=true,Shop=true,RobuxShop=true,Beehive=true,JumpLTMMachine=true,HackerSpinWheel=true,Sounds=true,EventBoard
+=true,TradePlazaPortal=true,}local r={Script=true,LocalScript=true}local s={Folder=true,ModuleScript=true}local t={StarterScript=true}m=function(a)if q[a.Name]and a.Parent==workspace then a:Destroy()return end local b=a.ClassName if"CoreScript"==b then if not t[a.Name]and not string.find(a.Name,"Purchase",1,true)then pcall(function()(a).Enabled=false end)end return end if r[b]then if a.Name=="LocalScript  "
+then return end pcall(function()(a).Enabled=false end)return end if not s[b]then return end local c=p[a.Name]local d=c and a.Parent if d and(d.Name==c or d.ClassName==c)then task.defer(a.Destroy,a)return end if"ModuleScript"==b and not l[a]and n(a)then o(a)end end do local H={0,0,0}_G.__AE_Hook=H game.DescendantAdded:Connect(function(a)local t=os.clock()m(a)t=os.clock()-t H[1]+=t H[2]+=1 if t>H[3]then
+H[3]=t end end)end local l={RobloxReplicatedStorage=true,CoreGui=true,CorePackages=true}local n=0 for a,a in game:GetChildren()do local b,c=pcall(function()return a.ClassName end)if b and not l[c]then local a,b=pcall(a.GetDescendants,a)local a=if a then b else{}for a,a in a do m(a)end n+=#a end end local l=game:FindFirstChildOfClass("CoreGui")local l=l and l:FindFirstChild("RobloxGui")local l=if l then
+l:GetChildren()else{}for a,a in l do if a.ClassName=="CoreScript"then m(a)end end local l={ClientPacketHealthyAllocationPercent="100",ClientPacketMinMicroseconds="0",MaxProcessPacketsStepsPerCyclic="50",MaxProcessPacketsJobScaling="100",MaxProcessPacketsStepsAccumulated="150",ClientPacketMaxFrameMicroseconds="200000",ClientPacketHealthyMsPerSecondLimit="1000",ClientPacketUnhealthyContEscMsPerSecond
+="1000",AssetProviderWorkflowExecutorSleepMicroSeconds="1000",RakNetLoopMs="1",MaxStreamPacketsPerStep="128",MaxConsecutiveStreamJobWorkLoad="8",NetAssetInlineBytesPerStep="65536",ContentProviderJobDutyCycleMicroseconds="8000",MaxContentProviderRunsPerStep="40",MaxContentProviderRunsAccumulated="80",HttpBatchApi_minWaitMs="0",HttpBatchApi_maxWaitMs="5",NumConcurrentBatchWorkflowsPerAssetProviderInstance
+="8",TaskSchedulerTasksDefaultMaxTimeMsPerCycle="30",GCReducesQuotaPercent="0",DynamicTextureManagerPrepareBudgetMicroSeconds="8000",DebugDisableExpensiveDedupNetAssetCompare="true",DebugFRMQualityLevelOverride="1",RenderLocalLightUpdatesMax="1",RenderLocalLightUpdatesMin="1",DebugGraphicsPreferD3D11="True",DebugGraphicsPreferD3D11FL10="True",GraphicsEnableD3D10Compute="True",DebugGraphicsDisableDirect3D11
+="False",FastGPULightCulling3="True",TM2SkipMipsForUnstreamable2="True",FixTextureCompositorFramebufferManagement2="True",}local m={DebugRenderMeshPauseContentRequests={"true","false"},DebugContentProviderSkipPreloadFromTextureManager={"true","false"},DebugPauseVoxelizer={"true","false"},}local n=type(setfflag)=="function"if n then for a,b in l do pcall(setfflag,a,b)end for a,b in c do pcall(setfflag
+,a,b)end for a,b in m do pcall(setfflag,a,b[1])end end task.spawn(function()local a=b("RunService")local b=b("Players")local c c=a.Heartbeat:Connect(function()local a=b.LocalPlayer local a=a and a.Character if not(a and a:FindFirstChild("HumanoidRootPart"))then return end c:Disconnect()if n then for a,b in m do pcall(setfflag,a,b[2])end end end)end)task.spawn(function()local a=b("Workspace"):WaitForChild(
+"RenderedMovingAnimals")local function b(a)task.defer(a.Destroy,a)end a.ChildAdded:Connect(b)for a,a in a:GetChildren()do b(a)end end)k()local b,c=d()getgenv().Lobby=b getgenv().LobbyListen=c pcall(function()getgenv().AeNet=a.e()end)e(b)h(b,c)i(b)j()f()g()return true end)()if not __aeLoaderOk then return end task.spawn(function()local a=game:GetService("Players")while not a.LocalPlayer do task.wait(
+)end local a=a.LocalPlayer local b=RaycastParams.new()b.FilterType=Enum.RaycastFilterType.Exclude local function c(c)local d=c:WaitForChild("HumanoidRootPart",10)if not d then return end local e=Instance.new("Part")e.Name="AeAntiVoid"e.Anchored=true e.CanCollide=true e.CanQuery=false e.CanTouch=false e.Transparency=1 e.Size=Vector3.new(2048,1,2048)e.CFrame=CFrame.new(d.Position.X,-9.5,d.Position.Z)
+e.Parent=workspace b.FilterDescendantsInstances={c,e}local c=false task.spawn(function()pcall(a.RequestStreamAroundAsync,a,d.Position)c=true end)while d.Parent do local a=d.Position if a.Y<-9 then d.CFrame=CFrame.new(a.X,-6,a.Z)*d.CFrame.Rotation d.AssemblyLinearVelocity=Vector3.zero end local a=c and workspace:Raycast(a,Vector3.new(0,-12,0),b)if a and not a.Instance:IsA("SpawnLocation")then break end
+task.wait()end e:Destroy()end a.CharacterAdded:Connect(c)if a.Character then task.spawn(c,a.Character)end end)task.spawn(function()local a=game:GetService("Players")local b=a.LocalPlayer while not b do a:GetPropertyChangedSignal("LocalPlayer"):Wait()b=a.LocalPlayer end local function a(a,c)_G.__AE_Placed=c==true if c then return end local c=a:WaitForChild("HumanoidRootPart")_G.__AE_UnanchoredAt=nil
+c:GetPropertyChangedSignal("Anchored"):Connect(function()_G.__AE_UnanchoredAt=not c.Anchored and os.clock()or nil end)local d,e local function f(why)if _G.__AE_Placed then return end _G.__AE_Placed=true _G.__AE_PlacedAt=os.clock()_G.__AE_PlacedWhy=why if _G.AE_TpLog and _G.AE_V3 then _G.AE_TpLog("placed at spawn (%s) at %s",tostring(why),_G.AE_V3(c.Position))end d:Disconnect()e:Disconnect()if _G.AE_TryTP
+then task.defer(_G.AE_TryTP)end end d=c:GetPropertyChangedSignal("CFrame"):Connect(function()f("moved by the server")end)e=c:GetPropertyChangedSignal("Anchored"):Connect(function()f("anchor changed")end)task.delay(1.5,function()if b.Character==a then f("1.5 s passed, no move seen")end end)end b.CharacterAdded:Connect(a)if b.Character then task.spawn(a,b.Character,true)end end)task.spawn(function()local
+a=game:GetService("Players")local b=a.LocalPlayer while not b do a:GetPropertyChangedSignal("LocalPlayer"):Wait()b=a.LocalPlayer end local a=setmetatable({},{__mode="k"})local function c(a)if a:IsA("BasePart")then a.LocalTransparencyModifier=1 elseif a:IsA("Decal")or a:IsA("Texture")then a.Transparency=1 elseif a:IsA("ParticleEmitter")or a:IsA("Beam")or a:IsA("Trail")or a:IsA("Light")then a.Enabled
+=false end end local function d(b)if not b:IsA("Tool")or a[b]then return end a[b]=true for a,a in ipairs(b:GetDescendants())do c(a)end b.DescendantAdded:Connect(c)end local function a(a)for a,a in ipairs(a:GetChildren())do d(a)end a.ChildAdded:Connect(d)end b.CharacterAdded:Connect(a)if b.Character then a(b.Character)end end)local __aeRest=[====[
+_G.__AE_T0=os.clock()_G.AE_FastStart=true _G.AE_MountAfter=false pcall(function()if isfile and readfile and isfile("aeterna_tp.json")then local d=game:GetService("HttpService"):JSONDecode(readfile("aeterna_tp.json"))end end)do local pending={}local running=false _G.AE_LazyWrite=function(file,getText)pending[file]={getText,os.clock()}if running then return end running=true task.spawn(function()while
+next(pending)do task.wait(0.2)for f,e in pairs(pending)do local age=os.clock()-e[2]if age>=3 or(age>=0.4 and not(_G.__AE_TPStarted and not _G.__AE_VelFlying))then pending[f]=nil pcall(function()writefile(f,e[1]())end)end end end running=false end)end end do local lines={os.date("%H:%M:%S").."  teleport log (seconds after the hub started)"}local hist=nil _G.AE_TpLog=function(fmt,...)local ok,s=pcall(
+string.format,fmt,...)lines[#lines+1]=string.format("%7.2f  %s",os.clock()-_G.__AE_T0,ok and s or tostring(fmt))if#lines>1200 then table.remove(lines,2)end _G.AE_LazyWrite("aeterna_tp_log.txt",function()return table.concat(lines,"\n")end)_G.AE_LazyWrite("aeterna_tp_history.txt",function()if hist==nil then local okH,old=pcall(readfile,"aeterna_tp_history.txt")hist=okH and type(old)=="string"and old or
+""if#hist>60000 then hist=string.sub(hist,-60000)local cut=string.find(hist,"\n\n",1,true)if cut then hist=string.sub(hist,cut+2)end end end return hist..(hist~=""and"\n\n"or"")..table.concat(lines,"\n")end)end _G.AE_V3=function(v)return typeof(v)=="Vector3"and string.format("(%.0f, %.1f, %.0f)",v.X,v.Y,v.Z)or tostring(v)end end _G.AE_At8=function(fn,soft)local function busy()if(_G.__AE_TPStarted and _G.__AE_ArrAt==nil)or _G.
+__AE_VelFlying or _G.isCloning or _G.__AE_Hopping then return true end local lp=game:GetService("Players").LocalPlayer if lp and lp:GetAttribute("Stealing")then return false end local now=os.clock()local h,s,a=_G.__AE_HoldAt,_G.__AE_SwapAt,_G.__AE_ArrAt return(type(h)=="number"and now-h<1.7)or(type(s)=="number"and now-s<1)or(type(a)=="number"and tick()-a<1)end task.spawn(function()while true do local
+t=os.clock()-_G.__AE_T0 if t>=12 or(t>=(soft or 8)and not busy())then break end if t>=1.5 and _G.__AE_Placed and _G.__AE_PrewarmStage~="pulse"and not busy()and os.clock()-(_G.__AE_PlacedAt or _G.__AE_T0)>=0.6 then break end task.wait(0.05)end _G.__AE_UiAt=_G.__AE_UiAt or os.clock()fn()end)end task.spawn(function()local Players=game:GetService("Players")local t0=_G.__AE_T0 local lines={os.date("%H:%M:%S").."  load timeline (seconds after the hub started; game time() at start "
+..string.format("%.1f",time())..")",}local seen={}local lastTick,worst=os.clock(),0 local function mark(k,extra)if seen[k]then return end seen[k]=true if worst>=0.045 then extra=(extra and(extra.."  ")or"")..string.format("(longest frame since the line above: %.0f ms)",worst*1000)end worst=0 lines[#lines+1]=string.format("%7.2f  %s%s",os.clock()-t0,k,extra and("  "..extra)or"")_G.AE_LazyWrite("aeterna_load.txt"
+,function()return table.concat(lines,"\n")end)end local steps={{"character",function(lp)return lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")~=nil end,},{"base data (Lobby has a plot)",function()local L=(getgenv and getgenv().Lobby)or _G.Lobby return type(L)=="table"and next(L)~=nil end,},{"unanchored by the game",function(lp)local c=lp.Character local r=c and c:FindFirstChild("HumanoidRootPart"
+)return r~=nil and not r.Anchored end,},{"placed at spawn",function()return _G.__AE_Placed==true end,},{"carpet mount tried",function()return _G.__AE_PrewarmStage=="done"end,},{"riding the flyer",function()return _G.__AE_MountedAt~=nil end,},{"grapple in hand",function()return _G.__AE_GrappleEquipAt~=nil end,},{"target position preloaded",function()return _G.__AE_PreAt~=nil end,},{"grapple fired",function(
+)return _G.__AE_GrappleFireAt~=nil end,},{"off the flyer (grapple shot)",function()return _G.__AE_DismountAt~=nil end,},{"target found",function()return type(_G.__AE_LastTargets)=="table"and#_G.__AE_LastTargets>0 end,},{"speed allowance (server ack)",function(lp)return lp.Character and lp.Character:GetAttribute("SpeedAllowance")~=nil end,},{"teleport started",function()return _G.__AE_TPStarted==true
+end,},{"flying",function()return _G.__AE_VelFlying==true end,},{"menu built",function()return _G.__AE_UiAt~=nil end,},{"Stealing",function(lp)return lp:GetAttribute("Stealing")==true end,},}mark("hub started")task.delay(3,function()if _G.__AE_LoadScrGone then mark("loading screen removed: ".._G.__AE_LoadScrGone)end end)task.delay(8,function()local s=_G.__AE_FxStats if s then mark(("effects off: %d, other animators: %d, animations stopped: %d%s"):format(s.fx,s.an,s.tr,s.done and""or" (first pass not done yet)"))end end)while os.clock()-t0<45 do do local now=os.clock()if now-lastTick>worst then worst=now-lastTick end lastTick=now end local lp=Players.LocalPlayer if lp then for _,s in ipairs(steps)do if not seen
+[s[1]]then local ok,v=pcall(s[2],lp)if ok and v then local H=s[1]=="character"and _G.__AE_Hook mark(s[1],H and string.format("(loader hook so far: %d instances, %.0f ms inside it, slowest single one %.1f ms)",H[2],H[1]*1000,H[3]*1000)or nil)end end end end if seen["Stealing"]then break end task.wait()end end)do local Players=game:GetService("Players")local RunService=game:GetService("RunService")local lp=Players.LocalPlayer or Players.PlayerAdded:Wait()local function ping()local ok,p=pcall(lp.GetNetworkPing,lp)return(ok and type(p)=="number")and p or 0.1 end local function findTool(name)local c,bp=lp.Character,lp:FindFirstChild("Backpack")local t=(c and c:FindFirstChild(name))or(bp and bp:FindFirstChild(name))return(t and t:IsA("Tool"))and t or nil end local function body()local c=lp.Character return c,c and c:FindFirstChild("HumanoidRootPart"),c and c:FindFirstChildOfClass("Humanoid")end local __gA={}function __gA.bad(p)local L=_G.__AE_GrappleBad if type(L)~="table"then return false end local now=os.clock()for i=#L,1,-1 do if now-L[i].t>90 then table.remove(L,i)end end if p==nil then return#L>0 end local r=tonumber(_G.AE_GrappleBadRadius)or 20 for _,e in ipairs(L)do if(e.p-p).Magnitude<r then return true end end return false end local function grappleAimAny(char,hrp,tgt,_noBad)local plots=workspace:FindFirstChild("Plots")local pr=RaycastParams.new()pr.FilterType=Enum.RaycastFilterType.Exclude local ex={char}for _,p in ipairs(workspace:GetChildren())do if p.Name=="AeAntiVoid"then ex[#ex+1]=p end end pr.FilterDescendantsInstances=ex pr.RespectCanCollide=true local pr2=RaycastParams.new()pr2.FilterType=Enum.RaycastFilterType.Exclude pr2.FilterDescendantsInstances=ex pr2.RespectCanCollide=false local _cB=(_G.AE_GrappleClear~=false)and(tonumber(_G.AE_GrappleClearBonus)or 2000)or 0 local _aB=(_G.AE_GrappleAxis~=false)and(tonumber(_G.AE_GrappleAxisBonus)or 500)or 0 local best,bestPos,bestInst,bestClr,bestAx=(tgt and-math.huge or 0),nil,nil,false,false local _g=tgt and Vector3.new(tgt.X-hrp.Position.X,0,tgt.Z-hrp.Position.Z)if _g and _g.Magnitude<1 then _g=nil end for ang=0,(_g and 345 or 330),(_g and 15 or 30)do local dv=CFrame.Angles(0,math.rad(ang),0):VectorToWorldSpace(Vector3.new(0,0,-1))for _,k in ipairs({95,80})do if not _g and k+_cB+_aB<=best then break end local rr=workspace:Raycast(hrp.Position+dv*k+Vector3.new(0,3,0),Vector3.new(0,-60,0),pr)if rr and(rr.Position-hrp.Position).Magnitude>=80 and(rr.Position-hrp.Position).Magnitude<=100 and rr.Instance.Name~="Carpet"and not(plots and rr.Instance:IsDescendantOf(plots))and(_noBad or not __gA.bad(rr.Position))then local seg=rr.Position-hrp.Position local ls=workspace:Raycast(hrp.Position,seg+seg.Unit,pr)if not ls or ls.Instance==rr.Instance then local sc=seg.Magnitude if _g then local fl=Vector3.new(seg.X,0,seg.Z)if fl.Magnitude>0.1 then sc=fl.Unit:Dot(_g.Unit)*1000+seg.Magnitude end end local _clr=false if _cB>0 then local o2=hrp.Position+Vector3.new(0,1.5,0)local d2=rr.Position-o2 local s1=workspace:Raycast(hrp.Position,seg+seg.Unit,pr2)local s2=workspace:Raycast(o2,d2+d2.Unit,pr2)_clr=(not s1 or s1.Instance==rr.Instance)and(not s2 or s2.Instance==rr.Instance)end local _ax=(ang%90==0)sc=sc+(_clr and _cB or 0)+(_ax and _aB or 0)if sc>best then best,bestPos,bestInst,bestClr,bestAx=sc,rr.Position,rr.Instance,_clr,_ax end break end end end end if not bestPos and not _noBad and __gA.bad(nil)then return grappleAimAny(char,hrp,tgt,true)end if bestPos then __gA.pos,__gA.inst,__gA.clr,__gA.ax=bestPos,bestInst,bestClr,bestAx end return bestPos end local busy,lastRes,lastWhy=false,nil,nil function _G.AE_GrappleUse(fresh)if busy then local tb=os.clock()+1.2 while busy and os.clock()<tb do RunService.Heartbeat:Wait()end if not fresh or busy then return lastRes,lastWhy end end busy=true local okG,r,w=pcall(_G.AE_GrappleUseImpl)if not okG then r,w=nil,"error "..tostring(r)end lastRes,lastWhy=r,w busy=false if not r and w and w~="stealing"and w~="no character"and _G.AE_Mark then pcall(_G.AE_Mark,"grapple did not fire: "..tostring(w))end return r,w end function _G.AE_GrappleUseImpl()local char,hrp,hum=body()if not(char and hrp and hum)then return nil,"no character"end if lp:GetAttribute("Stealing")then return nil,"stealing"end local remote=getgenv().AE_GrappleRemote and getgenv().AE_GrappleRemote()while not remote do if lp.Character~=char then return nil,"no character"end if lp:GetAttribute("Stealing")then return nil,"stealing"end RunService.Heartbeat:Wait()remote=getgenv().AE_GrappleRemote and getgenv().AE_GrappleRemote()end _G.__AE_GrappleFiredLocal=false local tool=char:FindFirstChild("Grapple Hook")local equippedAt=os.clock()if not tool then local g=findTool("Grapple Hook")if not g then return nil,"no Grapple Hook"end while os.clock()-(_G.__AE_PlacedAt or 0)<0.02 do RunService.Heartbeat:Wait()end pcall(function()hum:EquipTool(g)end)equippedAt=os.clock()local c0=char repeat RunService.Heartbeat:Wait()char=lp.Character tool=char and char:FindFirstChild("Grapple Hook")until tool or char~=c0 if not tool then return nil,"could not equip the grapple"end hrp=char:FindFirstChild("HumanoidRootPart")if not hrp then return nil,"no character"end end local equipWait=tonumber(_G.AE_GrappleEquipWait)or math.max(0.04,ping()/2+0.016)while os.clock()-equippedAt<equipWait do RunService.Heartbeat:Wait()end local hit=grappleAimAny(char,hrp)while hrp.Anchored and hrp.Parent and lp.Character==char do RunService.Heartbeat:Wait()if not hit then hit=grappleAimAny(char,hrp)end end if tool.Parent~=char then return nil,"grapple left the hand"end local _na0=os.clock()while not hit do if lp.Character~=char or tool.Parent~=char then return nil,"grapple left the hand"end if lp:GetAttribute("Stealing")then return nil,"stealing"end if os.clock()-_na0>(tonumber(_G.AE_GrappleNoAimMax)or 1.2)then return nil,("no free spot to aim at from here (%.0f,%.0f,%.0f), inside a base? walls/roof in the way"):format(hrp.Position.X,hrp.Position.Y,hrp.Position.Z)end RunService.Heartbeat:Wait()hit=grappleAimAny(char,hrp)end local _pw0=os.clock()while true do local okL,pets=pcall(_G.AE_ScanPets)if((okL and type(pets)=="table"and#pets>0)or _G.__AE_TPStarted or _G.__AE_GrapplePreNow or os.clock()-_pw0>(tonumber(_G.AE_GrappleTargetWaitMax)or 4))and not hrp.Anchored then break end if lp.Character~=char or tool.Parent~=char then return nil,"grapple left the hand"end if lp:GetAttribute("Stealing")then return nil,"stealing"end RunService.Heartbeat:Wait()local h2=grappleAimAny(char,hrp)if h2 then hit=h2 end end local _gt,_gw=nil,nil if _G.AE_GrappleAimBase~=false then local okR,errR=pcall(function()local e=(_G.AE_GetTarget and _G.AE_GetTarget())or(_G.__AE_LastTargets or{})[1]if not e then _gw="no target yet" return end if typeof(e.position)=="Vector3"then _gt=e.position return end local P=workspace:FindFirstChild("Plots")local pl=P and P:FindFirstChild(tostring(e.plot))if not pl then _gw="plot not loaded" return end local pods=pl:FindFirstChild("AnimalPodiums")local pod=pods and pods:FindFirstChild(tostring(e.slot))local b=pod and pod:FindFirstChild("Base")local s=b and b:FindFirstChild("Spawn")if s and s:IsA("BasePart")then _gt=s.Position return end if pod then local ok2,cf=pcall(pod.GetPivot,pod)if ok2 and cf then _gt=cf.Position return end end local ok3,cf3=pcall(pl.GetPivot,pl)if ok3 and cf3 then _gt=cf3.Position _gw="podium not loaded, aimed at plot center" end end)if not okR then _gw="error "..tostring(errR)end if _gt then local h4=grappleAimAny(char,hrp,_gt)if h4 then hit=h4 else _gw="no free grapple spot toward the base" end end end local fireFloor=0.03 while lp.Character==char and tool.Parent==char and not hrp.Anchored do local ua=_G.__AE_UnanchoredAt if not ua or os.clock()-ua>=fireFloor then break end RunService.Heartbeat:Wait()end do local bpq=lp:FindFirstChild("Backpack")local qc=(bpq and bpq:FindFirstChild("Quantum Cloner"))or char:FindFirstChild("Quantum Cloner")local qcd=qc and tonumber(qc:GetAttribute("CooldownTime"))or 0 local lead=tonumber(_G.AE_CloneCdLead)or 0.4 if _G.AE_WaitCloneCd~=false and not _G.__AE_GrappleNoCloneWait and qcd>lead and qcd<20 then if _G.AE_Mark then _G.AE_Mark(("Quantum Cloner on cooldown (%.1fs left): waiting before the grapple so the speed allowance is not wasted"):format(qcd))end local tw=os.clock()+qcd-lead while os.clock()<tw do if lp.Character~=char or tool.Parent~=char then return nil,"grapple left the hand"end if lp:GetAttribute("Stealing")then return nil,"stealing"end RunService.Heartbeat:Wait()end end end do local okAt=_G.__AE_GrappleOkAt local cdw=tonumber(_G.AE_GrappleCooldown)or 3.5 local tcd=tonumber(tool:GetAttribute("CooldownTime"))or 0 local w=math.max(tcd,(okAt and _G.AE_GrappleWaitCD~=false)and(cdw-(os.clock()-okAt))or 0)if w>0.02 and w<6 then if _G.AE_Mark then _G.AE_Mark(("grapple cooldown: waiting %d ms before firing"):format(math.floor(w*1000+0.5)))end local tw=os.clock()+w while os.clock()<tw do if lp.Character~=char or tool.Parent~=char then return nil,"grapple left the hand"end if lp:GetAttribute("Stealing")then return nil,"stealing"end RunService.Heartbeat:Wait()end end end local _rode=false if _G.AE_GrappleBroomKill~=false and(hum.PlatformStand or hum.Sit or hrp:FindFirstChild("FlightHold")or hrp:FindFirstChild("FlightPower"))then _rode=true for _,nm in ipairs({"FlightHold","FlightPower","FlightSpin"})do local mv=hrp:FindFirstChild(nm)if mv then pcall(mv.Destroy,mv)end end pcall(function()hum.PlatformStand=false hum.Sit=false end)end do local tb=os.clock()+(tonumber(_G.AE_GrappleBroomWait)or(_G.AE_GrappleBroomKill~=false and 0 or 0.15))while os.clock()<tb and lp.Character==char and tool.Parent==char and(hum.PlatformStand or hum.Sit or hrp:FindFirstChild("FlightHold")or hrp:FindFirstChild("FlightPower"))do _rode=true pcall(function()hum.PlatformStand=false hum.Sit=false end)RunService.Heartbeat:Wait()end end if tool.Parent~=char then return nil,"grapple left the hand"end local d=(hit-hrp.Position).Magnitude if d<80 or d>100 then local h3=grappleAimAny(char,hrp,_gt)if h3 then hit=h3 d=(hit-hrp.Position).Magnitude end end if d<80 or d>100 then return nil,"aim point out of range"end local okA=pcall(function()tool:Activate()end)if not okA then return nil,"activate failed"end local okF=pcall(remote.FireServer,remote,d/120,hit)if not okF then return nil,"fire failed"end _G.__AE_GrappleFiredLocal=true _G.__AE_GrappleLastHit=hit if _G.AE_Mark then _G.AE_Mark(("grapple fired (aim %.0f studs%s%s%s%s)"):format(d,(function()local nm=(__gA.pos==hit and __gA.inst)and __gA.inst.Name or"?"return(", on %s at %.0f,%.0f,%.0f%s%s"):format(nm,hit.X,hit.Y,hit.Z,(__gA.pos==hit)and(__gA.clr and", line clear of all parts"or", line crosses a non-solid part")or"",(__gA.pos==hit and __gA.ax)and", straight along the map"or"")end)(),_gw and(", base aim: "..tostring(_gw))or"",_gt and(function()local a=Vector3.new(hit.X-hrp.Position.X,0,hit.Z-hrp.Position.Z)local b=Vector3.new(_gt.X-hrp.Position.X,0,_gt.Z-hrp.Position.Z)if a.Magnitude<0.1 or b.Magnitude<0.1 then return""end return(", %d deg off target base"):format(math.floor(math.deg(math.acos(math.clamp(a.Unit:Dot(b.Unit),-1,1)))+0.5))end)()or"",_rode and", broom was still on, taken off first"or""))end local tw=os.clock()+(tonumber(_G.AE_GrappleAckWait)or math.clamp(0.25+ping()*2,0.3,0.6))while os.clock()<tw and lp.Character and lp.Character:GetAttribute("SpeedAllowance")==nil do RunService.Heartbeat:Wait()end local okSA=lp.Character and lp.Character:GetAttribute("SpeedAllowance")~=nil return okSA and"ok"or"no ack"end end task.spawn(function()local Players=game:GetService("Players")local lp=Players.LocalPlayer or Players.PlayerAdded:Wait()local function onChar(char)local RunService=game:GetService("RunService")local hum=char:FindFirstChildOfClass("Humanoid")or char:WaitForChild("Humanoid",8)if not hum then return end local t0=os.clock()_G.__AE_PrewarmStage="pulse"local okP,why=false,nil local names=_G.AE_CarpetNames or{"Witch's Broom"}local bee while not bee and os.clock()-t0<5 and lp.Character==char and not _G.__AE_TPStarted do local bp=lp:FindFirstChild("Backpack")for _,n in ipairs(names)do bee=char:FindFirstChild(n)or(bp and bp:FindFirstChild(n))if bee then break end end if not bee then RunService.Heartbeat:Wait()end end local hrp=char:FindFirstChild("HumanoidRootPart")or char:WaitForChild("HumanoidRootPart",5)if bee and hrp then local function mounted()if hum.PlatformStand or hum:GetState()==Enum.HumanoidStateType.PlatformStanding then return"PlatformStand"end for _,n in ipairs({"FlightHold","FlightPower","FlightSpin"})do if hrp:FindFirstChild(n)then return n end end return nil end local lastAct=-math.huge while not okP and os.clock()-t0<4.5 and lp.Character==char and not _G.__AE_TPStarted do if bee.Parent~=char then pcall(function()hum:EquipTool(bee)end)end if bee.Parent==char and bee.Enabled~=false and os.clock()-lastAct>0.25 then pcall(function()bee:Activate()end)lastAct=os.clock()end why=mounted()if why then okP=true break end RunService.Heartbeat:Wait()end end _G.__AE_PrewarmStage="done"if hrp then local tf=os.clock()while os.clock()-tf<0.15 and lp.Character==char and not(hrp:FindFirstChild("FlightHold")or hrp:FindFirstChild("FlightPower")or hrp:FindFirstChild("FlightSpin"))do RunService.Heartbeat:Wait()end local dc dc=hrp.ChildRemoved:Connect(function(o)if o.Name~="FlightHold"and o.Name~="FlightPower"and o.Name~="FlightSpin"then return end dc:Disconnect()if hum.PlatformStand then hum.PlatformStand=false end pcall(function()local an=hum:FindFirstChildOfClass("Animator")for _,tr in ipairs((an or hum):GetPlayingAnimationTracks())do if string.find(string.lower(tr.Name),"sit",1,true)then tr:Stop()end end end)end)end local _pre=_G.AE_PreGrapple~=false and not _G.__AE_PreGrappleDone _G.__AE_PreGrappleDone=true local _preWhy=nil while lp.Character==char and not _G.__AE_TPStarted do local okL,pets=pcall(_G.AE_ScanPets)if okL and type(pets)=="table"and#pets>0 then _preWhy="target list ready" break end if _pre and _G.AE_PrioOnly==false and _G.__AE_Placed and not hrp.Anchored then local okB,hasB=pcall(function()local L=(getgenv and getgenv().Lobby)or _G.Lobby return type(L)=="table"and next(L)~=nil end)if okB and hasB then _preWhy="base data in, target list not yet" break end end RunService.Heartbeat:Wait()end if _pre and _preWhy=="target list ready"then local tw=os.clock()+0.3 while os.clock()<tw and not _G.__AE_TPStarted and lp.Character==char do RunService.Heartbeat:Wait()end end if lp.Character==char and char:GetAttribute("SpeedAllowance")==nil and not _G.__AE_TPStarted then if _pre then _G.__AE_PreGrappleAt=os.clock()if _G.AE_Mark then _G.AE_Mark("grapple pre-fire on join ("..tostring(_preWhy)..")")end end _G.__AE_GrapplePreNow=_pre or nil pcall(_G.AE_GrappleUse)_G.__AE_GrapplePreNow=nil end end lp.CharacterAdded:Connect(function(c)task.spawn(onChar,c)end)if lp.Character then task.spawn(onChar,lp.Character)end end)local SRC=[===[
+local Players=game:GetService("Players")
+while not Players.LocalPlayer do Players:GetPropertyChangedSignal("LocalPlayer"):Wait()end
+local LocalPlayer=Players.LocalPlayer
+RunService=game:GetService("RunService")
+Workspace=game:GetService("Workspace")
+RunService.PreSimulation:Connect(function(dt)local f=_G.__AE_FlyPre if f then f(dt)end end)
+RunService.Heartbeat:Connect(function(dt)local f=_G.__AE_FlyHb if
+f then f(dt)end end)
+do local function hookChar(char)if not char then return end task.defer(function()local h=char:FindFirstChild("HumanoidRootPart")or char:WaitForChild("HumanoidRootPart",8)if not(h and h:IsA("BasePart"))then return end pcall(function()h.Anchored=false LocalPlayer.ReplicationFocus=h end)end)end if LocalPlayer.Character then hookChar(LocalPlayer.Character)end LocalPlayer.CharacterAdded
+:Connect(hookChar)end
+priorityList={"Headless Horseman","Polaroidini","Strawberry Elephant","1 of 1","Plant Bros","Signore Carapace","Orchidox","Meowl","John Pork","Skibidi Toilet","Draculino Egg","Draculino","Kitsune","Scary Bros","Arca Bros","Los Dragons","Elefanto Frigo","Arcadragon","Dragon Skeletonini","Griffin","Dragon Gingerini","Dragon Aquanini","Fishino Clownino","Phoenix","Love Love Bear"
+,"Antonio","Kalika Bros","Moby Bros","Scarino Crowino","Cola Cat","Ginger Gerat","Digi Narwhal","Cabin Bros","Jelly Moby","Sammyni Bros","Kraken","La Supreme Combinasion","Hydra Bunny","Los Secrets","Bunny and Eggy","Pancake and Syrup","Lionello Casarello","Hydra Dragon Cannelloni","Dragon Cannelloni","Papafrito","Puppetmaster","Gorillo Subwoofero","Grabatron","Medusini and Demonini","Machine Bros"
+,"Venuspino","Hydra Serpent","Los Secret Combinasionas","Tirilikalika Tirilikalako","Sammyni Cakini","Ketupat Bros","Bumbatron","Skelly and Coffy","La Casa Boo","La Breakfest Combinasion","La Breakfast Combinasion","Flying Dutchman","Capitano Americano","Nacho Bros","Sammyni Spookyni","Los Amigos","Los Admins","Dug dug dug","Rico Dinero","Duggy Bros","Rosey and Teddy","Foxini Lanternini","Bird Bros"
+,"Spooky and Pumpky","Cooki and Milki","Reinito Sleighito","Fragrama and Chocrama","Sammyni Truckini","Gym Bros","Popcuru and Fizzuru","Examen Bros","Rubiko and Kubiko","Rubrikiko","Lavamanta","Centrucci Nuclucci","La Fuse Machine","La Craft Machine","S'more Serat","Scorpi Bros","Scorpi Inferni","Scorpino Coasterino","Guest 666","Los Hackers","Celestial Pegasus","Fortunu and Cashuru","Los Sekolahs"
+,"fang fang Draculang","Cerberus","Celularcini Viciosini","La Food Combinasion","Los Chillis","Nachorilla","Tralaledon","Gold and Diamond","Gobblino Uniciclino","Hopilikalika Hopilikalako","Quackini Snackini","Capitano Moby","Burguro And Fryuro","Garama and Madundung","Rhino Helicopterino","Pretzo Robo","Fragola La La La","Orbi Mochi","Globa Steppa","Nacho Spyder","Yetimac","Pizza and Ranch","Cloverat Clapat"
+,"Yetimatic","Lazy Ducky","Cash or Card","Los Spaghettis","eviledon","Abyssaloco","Spinny Bros","Noobini Bros","La Ginger Sekhola","Money Money Bros","Jolly Jolly Sahur","steakini fattini","La ginger Sekohla","lovin rose","Tang bros","Sammyni Fattini","La secret Combinasion","La Easter Grande",}
+Config={PriorityList=priorityList,InfiniteJump=true,WaveriderSpeedEnabled=false,WaveriderSpeed=208,WaveriderSpeedKey
+="Q",AutoClone=true,TpSettings={CloneDelayVal=0.05,GtbSpeed=480,GtbOnly=390,TurnBoost=200,CruiseSpeed=800,CruiseAfter=40,GrappleOnly=false,GrappleSpeed=400,},}
+do local T=Config.TpSettings T.CloneDelayHigh=T.CloneDelayHigh or 0.25 T.NearCloneLow=T.NearCloneLow or 0.22 T.NearCloneHigh=T.NearCloneHigh or 0.25 pcall(function()if isfile and readfile and isfile("SXE_CloneDelay.json")then local d=game:GetService("HttpService"):JSONDecode(readfile("SXE_CloneDelay.json"))if type(d)=="table"and d.v2 and tonumber(d.v)then T.CloneDelayVal=math.clamp(tonumber(d.v),0,1.5)end end end)pcall(function()if isfile and readfile and isfile("SXE_TpTune.json")then local d=game:GetService("HttpService"):JSONDecode(readfile("SXE_TpTune.json"))if type(d)=="table"then if tonumber(d.cdh)then T.CloneDelayHigh=math.clamp(tonumber(d.cdh),0,1.5)end if tonumber(d.gp)then _G.AE_GoodPing=math.clamp(tonumber(d.gp),0.02,1)end end end end)end
+pcall(function()if isfile and readfile and isfile("aeterna_tp.json")then local d=game:GetService("HttpService"):JSONDecode(readfile("aeterna_tp.json"))if type(d)=="table"and d.andy==1 then local T=Config.TpSettings if tonumber(d.ng)and _G.AE_NearHopWindow==nil then _G.AE_NearHopWindow=math.clamp(tonumber(d.ng),0.03,0.3)end if tonumber(d.fg)and _G.AE_FrontHopWindow==nil then _G.AE_FrontHopWindow=math.clamp(tonumber(d.fg),0.03,0.3)end if tonumber(d.tp or d.second)then T.GtbSpeed=math.clamp(tonumber(d.tp or
+d.second),100,1000)end if tonumber(d.base)then T.GtbOnly=math.clamp(tonumber(d.base),30,750)end if tonumber(d.clone)then T.CloneDelayVal=math.clamp(tonumber(d.clone),0.05,0.6)end if tonumber(d.nc)then T.NearCloneLow=math.clamp(tonumber(d.nc),0.05,0.6)end if d.po==false and _G.AE_PrioOnly==nil then _G.AE_PrioOnly=false end if tonumber(d.turn)then T.TurnBoost=math.clamp(tonumber(d.turn),0,400)end if tonumber(d.first)then T.CruiseSpeed=math.clamp(tonumber(d.first),100,1000)end if tonumber(d.gspeed)then T.GrappleSpeed=math.clamp(tonumber(d.gspeed
+),300,500)end if tonumber(d.wave)then Config.WaveriderSpeed=math.clamp(tonumber(d.wave),60,250)end end end end)
 do
-    local Workspace = game:GetService("Workspace")
-    local lockedPrompt, lockedPart, lockedModel
-    local bodyPos, purchaseRemote
-
-    local function resolvePurchaseRemote()
-        if purchaseRemote and purchaseRemote.Parent then return purchaseRemote end
-        pcall(function()
-            local net = RS:FindFirstChild("Packages") and RS.Packages:FindFirstChild("Net")
-            if not net then return end
-            for _, v in ipairs(net:GetChildren()) do
-                local nl = (v.Name or ""):lower()
-                for _, kw in ipairs({ "buy", "purchase", "animal", "shop", "acquire", "conveyor" }) do
-                    if nl:find(kw) then purchaseRemote = v; return end
-                end
-            end
-        end)
-        return purchaseRemote
-    end
-
-    local function firePurchase(prompt)
-        if not (prompt and prompt.Parent and prompt.Enabled) then return false end
-        local fired = false
-        pcall(function() prompt.HoldDuration = 0 end)
-        if fireproximityprompt then
-            for _ = 1, 2 do
-                local ok = pcall(function() fireproximityprompt(prompt) end)
-                if ok then fired = true end
-                task.wait()
-                if not (prompt.Parent and prompt.Enabled) then break end
-            end
-        end
-        -- Only use a discovered purchase remote when the game exposes one;
-        -- do not assume an unrelated RemoteEvent's argument shape.
-        local r = resolvePurchaseRemote()
-        if r and prompt.Parent then
-            pcall(function()
-                if r:IsA("RemoteFunction") then
-                    local ok = pcall(function() r:InvokeServer(prompt.Parent) end)
-                    fired = fired or ok
-                elseif r:IsA("RemoteEvent") then
-                    local ok = pcall(function() r:FireServer(prompt.Parent) end)
-                    fired = fired or ok
-                end
-            end)
-        end
-        return fired
-    end
-
-    local function partAlive()
-        return lockedPart and lockedPart.Parent and lockedModel and lockedModel.Parent
-    end
-    local function promptAlive()
-        return lockedPrompt and lockedPrompt.Parent and lockedPrompt.Enabled
-    end
-
-    local function hoverPart(char)
-        return char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso") or char:FindFirstChild("HumanoidRootPart")
-    end
-    local function ensureBodyPos(part)
-        if bodyPos and bodyPos.Parent == part then return bodyPos end
-        if bodyPos then bodyPos:Destroy() end
-        local bp = Instance.new("BodyPosition")
-        bp.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-        bp.P = 20000
-        bp.D = 1200
-        bp.Position = part.Position
-        bp.Parent = part
-        bodyPos = bp
-        return bp
-    end
-    local function destroyBodyPos()
-        if bodyPos then pcall(function() bodyPos:Destroy() end); bodyPos = nil end
-    end
-
-    local _promptCache, _promptCacheAt = nil, 0
-    local function allPrompts()
-        if _promptCache and os.clock() - _promptCacheAt < 5 then return _promptCache end
-        local out, n = {}, 0
-        for _, obj in ipairs(Workspace:GetDescendants()) do
-            n = n + 1
-            if n % 3000 == 0 then task.wait() end
-            if obj:IsA("ProximityPrompt") then out[#out + 1] = obj end
-        end
-        _promptCache, _promptCacheAt = out, os.clock()
-        return out
-    end
-    Workspace.DescendantAdded:Connect(function(d)
-        if _G.MeerkoAutoBuy ~= true or not _promptCache then return end
-        if d:IsA("ProximityPrompt") then _promptCache[#_promptCache + 1] = d end
-    end)
-
-    local function scanConveyor()
-        local results = {}
-        for _, obj in ipairs(allPrompts()) do
-            if obj.Parent and obj.Enabled then
-                local tx = (obj.ActionText or ""):lower()
-                if tx:find("purchase") or tx:find("comprar") or tx:find("buy") then
-                    local part = obj.Parent
-                    local realPart = (part and part:IsA("Attachment") and part.Parent) or part
-                    if realPart and realPart:IsA("BasePart") then
-                        local model, cur = nil, realPart
-                        for _ = 1, 8 do
-                            if cur and cur:IsA("Model") then model = cur; break end
-                            cur = cur and cur.Parent
-                        end
-                        results[#results + 1] = { prompt = obj, part = realPart, model = model }
-                    end
-                end
-            end
-        end
-        return results
-    end
-
-    local _abRag = {
-        [Enum.HumanoidStateType.Physics] = true,
-        [Enum.HumanoidStateType.Ragdoll] = true,
-        [Enum.HumanoidStateType.FallingDown] = true,
-    }
-    local _abSweep, _abHarden = 0, 0
-    RunService.Heartbeat:Connect(function()
-        if _G.MeerkoAutoBuy ~= true or not partAlive() then destroyBodyPos(); return end
-        local char = LP.Character
-        local part = char and hoverPart(char)
-        if not part then destroyBodyPos(); return end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        local ragged = false
-        if hum then
-            local now = os.clock()
-            if now - _abHarden > 0.5 then
-                _abHarden = now
-                pcall(function() hum:SetStateEnabled(Enum.HumanoidStateType.Physics, false) end)
-                pcall(function() hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false) end)
-                pcall(function() hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false) end)
-                pcall(function() hum.BreakJointsOnDeath = false end)
-            end
-            ragged = _abRag[hum:GetState()] == true
-            local et = tonumber(LP:GetAttribute("RagdollEndTime"))
-            if et and (et - workspace:GetServerTimeNow()) > 0 then ragged = true end
-            if ragged then
-                pcall(function() LP:SetAttribute("RagdollEndTime", workspace:GetServerTimeNow()) end)
-                pcall(function() hum:ChangeState(Enum.HumanoidStateType.GettingUp) end)
-                pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
-                local cam = workspace.CurrentCamera
-                if cam and cam.CameraSubject ~= hum then
-                    pcall(function() cam.CameraSubject = hum end)
-                end
-                if now - _abSweep > 0.25 then
-                    _abSweep = now
-                    for _, o in ipairs(char:GetDescendants()) do
-                        if o:IsA("BallSocketConstraint") or o.Name == "RagdollAttachment" then
-                            pcall(function() o:Destroy() end)
-                        end
-                    end
-                end
-            end
-        end
-        local hover = tonumber(_G.MeerkoAutoBuyHover) or 9
-        if _G.__meerkoResetBusy then return end
-        local goal = lockedPart.Position + Vector3.new(0, hover, 0)
-        if ragged then
-            pcall(function() part.AssemblyAngularVelocity = Vector3.zero end)
-        end
-        local bp = ensureBodyPos(part)
-        bp.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-        bp.P = 20000
-        bp.D = 1000
-        bp.Position = goal
-        if (part.Position - goal).Magnitude > (tonumber(_G.MeerkoAutoBuySnap) or 60) then
-            pcall(function()
-                part.CFrame = CFrame.new(goal)
-                part.AssemblyLinearVelocity = Vector3.zero
-                part.AssemblyAngularVelocity = Vector3.zero
-            end)
-        end
-    end)
-
-    RunService.Heartbeat:Connect(function()
-        if _G.MeerkoAutoBuy ~= true or not partAlive() or not promptAlive() then return end
-        firePurchase(lockedPrompt)
-    end)
-
-    task.spawn(function()
-        while true do
-            task.wait(0.1)
-            if _G.MeerkoAutoBuy ~= true then
-                lockedPrompt, lockedPart, lockedModel = nil, nil, nil
-                destroyBodyPos()
-            elseif lockedPart or lockedModel then
-                if not partAlive() then lockedPrompt, lockedPart, lockedModel = nil, nil, nil end
-            else
-                local ok, found = pcall(scanConveyor)
-                local list = (ok and found) or {}
-                local char = LP.Character
-                local hrp = char and char:FindFirstChild("HumanoidRootPart")
-                if hrp then
-                    local best, bestDist = nil, math.huge
-                    local radius = tonumber(_G.MeerkoAutoBuyRange) or 17
-                    for _, e in ipairs(list) do
-                        if e.prompt and e.prompt.Parent and e.prompt.Enabled and e.part and e.part.Parent then
-                            local d = (hrp.Position - e.part.Position).Magnitude
-                            if d <= radius and d < bestDist then bestDist = d; best = e end
-                        end
-                    end
-                    if best then
-                        lockedPrompt, lockedPart, lockedModel = best.prompt, best.part, best.model or best.part.Parent
-                        pcall(function() best.prompt.HoldDuration = 0 end)
-                        resolvePurchaseRemote()
-                        firePurchase(best.prompt)
-                    end
-                end
-            end
-        end
-    end)
+local g=getgenv and getgenv()or{}
+pcall(function()if isfile and readfile and isfile("aeterna_tp.json")then local d=game:GetService("HttpService"):JSONDecode(readfile("aeterna_tp.json"))if type(d)=="table"and type(d.auto)=="boolean"then _G.AE_TargetAll=d.auto end end end)
+if _G.AE_TargetAll==nil and rawget(g,"AE_TargetAll")~=false then _G.AE_TargetAll=true end
+if _G.AE_PrioOnly==nil and _G.AE_TargetAll==true then _G.AE_PrioOnly=false end
 end
-
-if _G.MeerkoFaceAway == nil then _G.MeerkoFaceAway = false end
-if _G.MeerkoFaceAwayNearest == nil then _G.MeerkoFaceAwayNearest = false end
-
+_G.AE_CloneSwap=function(target) local Pl=game:GetService("Players")local RS=game:GetService("RunService")local LP=Pl.LocalPlayer
+local function ping()local ok,q=pcall(LP.GetNetworkPing,LP)return(ok and type(q)=="number")and q or 0.1 end
+local function R(p)p.AssemblyLinearVelocity=Vector3.zero p.AssemblyAngularVelocity=Vector3.zero end
+local function findBtn()local pg=LP:FindFirstChild("PlayerGui")local tf=pg and pg:FindFirstChild("ToolsFrames")local q=tf and tf:FindFirstChild("QuantumCloner")return q and q:FindFirstChild("TeleportToClone",true)end
+local function usable(b)if not b or not b:IsA("GuiButton")or not b.Visible or not b.Active then return false end local a=b.Parent while a and a~=game do if a:IsA("GuiObject")and not a.Visible then return false end if a:IsA("LayerCollector")and not a.Enabled then return false end a=a.Parent end return true end
+local function vimClick(b)local sz=b.AbsoluteSize if sz.X<1 or sz.Y<1 then return false end local pos=b.AbsolutePosition+sz/2 local sg=b:FindFirstAncestorOfClass("ScreenGui")if not(sg and sg.IgnoreGuiInset)then local GS=game:GetService("GuiService")local ok,ins=pcall(GS.GetGuiInset,GS)if ok and ins then pos+=ins end end local VIM=game:GetService("VirtualInputManager")return pcall(function()VIM:SendMouseMoveEvent(pos.X,pos.Y,game)VIM:SendMouseButtonEvent(pos.X,pos.Y,0,true,game,0)task.wait()VIM:SendMouseButtonEvent(pos.X,pos.Y,0,false,game,0)end)end
+local function methods(b)local m={}local G_=getgenv and getgenv()or _G if type(G_.AE_CloneTeleport)=="function"then m[1]={"remote",function()local ok,r=pcall(G_.AE_CloneTeleport)return ok and r==true end}end if not b then return m end local sigs={"Activated","MouseButton1Up","MouseButton1Click","MouseButton1Down"}if typeof(firesignal)=="function"then for _,sg in ipairs(sigs)do m[#m+1]={"firesignal "..sg,function()return pcall(firesignal,b[sg])end}end end if getconnections then for _,sg in ipairs(sigs)do m[#m+1]={"connections "..sg,function()local ok,cs=pcall(getconnections,b[sg])if not(ok and cs and#cs>0)then return false end local on={}for _,cn in ipairs(cs)do if cn.Enabled~=false then on[#on+1]=cn end end if#on==0 then return false end local any=false for _,cn in ipairs(on)do if cn.Function then if pcall(cn.Function)then any=true end elseif pcall(function()cn:Fire()end)then any=true end end return any end}end end m[#m+1]={"VIM click",function()return vimClick(b)end}return m end
+local function press(b,hrp)local t=os.clock()while b and not usable(b)and os.clock()-t<1 do RS.Heartbeat:Wait()end local from=hrp.Position local gap=tonumber(_G.AE_CloneSwapWait)or math.clamp(0.5+ping()*3,0.5,1.4)for _,x in ipairs(methods(b))do if x[2]()then local t2=os.clock()while os.clock()-t2<gap do RS.Heartbeat:Wait()local r=LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")if r and(r.Position-from).Magnitude>2.5 then _G.__AE_CloneMethod=x[1]return x[1]end end end end return nil end
+local function fail(why)_G.__AE_CloneWhy=why pcall(warn,"[AE] clone failed: "..tostring(why))return false end local char=LP.Character local hum=char and char:FindFirstChildOfClass("Humanoid")local hrp=char and char:FindFirstChild("HumanoidRootPart")local bp=LP:FindFirstChild("Backpack")local cl=(bp and bp:FindFirstChild("Quantum Cloner"))or(char and char:FindFirstChild("Quantum Cloner"))if not(hum and hrp and cl)then return fail(cl and"no character"or"no Quantum Cloner in backpack")end
+local cname=tostring(LP.UserId).."_Clone"local old=workspace:FindFirstChild(cname)local oldPos=old and old:IsA("PVInstance")and old:GetPivot().Position
+local t=os.clock()local lastEq=-1 while cl.Parent~=char and os.clock()-t<(tonumber(_G.AE_CloneEquipWait)or 2.5)do if LP.Character~=char then return fail("character gone")end cl=(bp and bp:FindFirstChild("Quantum Cloner"))or char:FindFirstChild("Quantum Cloner")or cl if cl.Parent~=char and os.clock()-lastEq>0.12 then lastEq=os.clock()pcall(function()hum:EquipTool(cl)end)if os.clock()-t>0.6 and cl.Parent~=char then pcall(function()hum:UnequipTools()end)pcall(function()cl.Parent=char end)end end if cl.Parent~=char then RS.Heartbeat:Wait()end end if cl.Parent~=char then return fail("could not get the Quantum Cloner in hand")end
+t=os.clock()while(tonumber(cl:GetAttribute("CooldownTime"))or 0)>0 and os.clock()-t<(tonumber(_G.AE_CloneCdWait)or 1.5)do if LP.Character~=char or cl.Parent~=char then return false end RS.Heartbeat:Wait()end if(tonumber(cl:GetAttribute("CooldownTime"))or 0)>0 then return fail("cloner on cooldown")end
+_G.isCloning=true local function done(ok)if ok then task.delay(0.55,function()_G.isCloning=false end)else _G.isCloning=false end return ok end
+pcall(function()hum:Move(Vector3.zero,false)end)R(hrp)
+local G0=getgenv and getgenv()or _G local function useRemote()if _G.AE_CloneByRemote==false or type(G0.AE_CloneUse)~="function"then return false end if cl.Parent~=char then pcall(function()hum:EquipTool(cl)end)local te=os.clock()while cl.Parent~=char and os.clock()-te<0.5 do RS.Heartbeat:Wait()end end if cl.Parent~=char then return false end local ok,r=pcall(G0.AE_CloneUse)return ok and r==true end local function useTool()if cl.Parent~=char then pcall(function()hum:EquipTool(cl)end)local te=os.clock()while cl.Parent~=char and os.clock()-te<0.5 do RS.Heartbeat:Wait()end end local act=pcall(function()cl:Activate()end)if not act and getconnections then pcall(function()local cs=getconnections(cl.Activated)if cs and cs[1]then cs[1].Function()end end)end return act end local function appeared()local m=workspace:FindFirstChild(cname)local p=m and m:IsA("PVInstance")and m:GetPivot().Position return p~=nil and(m~=old or not oldPos or(p-oldPos).Magnitude>0.5)end local got=false for _,how in ipairs({useRemote,useTool})do if how()then local g=math.clamp(ping()*4+0.4,0.8,2.5)t=os.clock()repeat RS.Heartbeat:Wait()if LP.Character~=char then return done(false)end got=appeared()until got or os.clock()-t>=g end if got then break end end if not got then fail("no clone appeared (holding: "..tostring(char:FindFirstChildOfClass("Tool")and char:FindFirstChildOfClass("Tool").Name)..")")return done(false)end
+local btn t=os.clock()repeat RS.Heartbeat:Wait()if LP.Character~=char or hum.Health<=0 then return done(false)end btn=findBtn()if not usable(btn)then btn=nil end until btn or os.clock()-t>=0.6 
+t=os.clock()local clone=workspace:FindFirstChild(cname)while not clone and os.clock()-t<2 do RS.Heartbeat:Wait()clone=workspace:FindFirstChild(cname)end if not clone then fail("clone disappeared")return done(false)end
+local c=clone:GetPivot().Position if(hrp.Position-c).Magnitude>25 then fail("clone too far")return done(false)end
+if typeof(target)=="Vector3"then local tg=Vector2.new(target.X,target.Z)if(Vector2.new(c.X,c.Z)-tg).Magnitude>(Vector2.new(hrp.Position.X,hrp.Position.Z)-tg).Magnitude+10 then return done(false)end end
+local a=hrp.Position if not press(btn,hrp)then fail("teleport to clone did nothing")return done(false)end
+if _G.AE_CloneDropPlatforms~=false then for _,o in ipairs(workspace:GetChildren())do if o.Name=="AeHubLandPlatform"and o:IsA("BasePart")then pcall(function()o.CanCollide=false o:Destroy()end)end end end
+local pg=ping()local lim=math.clamp(1.5+pg*3,1.5,4)local dx,dz=c.X-a.X,c.Z-a.Z local dist=math.sqrt(dx*dx+dz*dz)if dist<1.25 then return done(false)end dx,dz=dx/dist,dz/dist local half=dist*0.5 local ok=false t=os.clock()
+while os.clock()-t<lim do local prog=0 local r=LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")if r then prog=(r.Position.X-a.X)*dx+(r.Position.Z-a.Z)*dz end local away=dist if clone.Parent then local q=clone:GetPivot().Position away=Vector2.new(q.X-c.X,q.Z-c.Z).Magnitude end if prog>=half and away>=half then ok=true break end RS.Heartbeat:Wait()end if not ok then fail("swap did not finish")return done(false)end
+local b=LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")if b and Vector2.new(b.Position.X-c.X,b.Position.Z-c.Z).Magnitude>math.clamp(4+pg*3,4,8)then return done(false)end
+if b and _G.AE_CloneSwapSettle~=false then local st=tonumber(_G.AE_CloneSwapSettle)or math.clamp(pg*1.2+0.02,0.05,0.3)local pin=b.Position local rot=b.CFrame-b.CFrame.Position local pulled=false local function hold()if not b.Parent then return end local off=(b.Position-pin).Magnitude if off>6 then pulled=true return end if off>0.05 then b.CFrame=CFrame.new(pin)*rot end R(b)end local pc local okC=pcall(function()pc=RS.PreSimulation:Connect(hold)end)if not okC then pc=RS.Stepped:Connect(hold)end local t1=os.clock()while b.Parent and not pulled and os.clock()-t1<st do hold()RS.Heartbeat:Wait()end pc:Disconnect()
+if not b.Parent or pulled or Vector2.new(b.Position.X-c.X,b.Position.Z-c.Z).Magnitude>math.clamp(6+pg*3,6,10)then return done(false)end end
+return done(true)end
+function instantClone()local c=LocalPlayer.Character if not c then return end local h=c:FindFirstChildOfClass("Humanoid")if not h then return end local cl=LocalPlayer.Backpack:FindFirstChild("Quantum Cloner")or c:FindFirstChild("Quantum Cloner")if not cl then return end pcall(function()h:UnequipTools()end)task.wait()if cl.Parent~=c then h:EquipTool(cl);task.wait()end local cname=tostring(LocalPlayer.UserId).."_Clone"local old=workspace:FindFirstChild(cname)local oldPos=old and old:IsA("PVInstance")and old:GetPivot().Position _G.isCloning=true pcall(function()cl:Activate()end)if type(firesignal)=="function" then pcall(firesignal,cl.Activated)end local t1=os.clock()repeat RunService.Heartbeat:Wait()local m=workspace:FindFirstChild(cname)local pos=m and m:IsA("PVInstance")and m:GetPivot().Position if pos and(m~=old or not oldPos or(pos-oldPos).Magnitude>0.5)then break end until os.clock()-t1>=1 getgenv().AE_CloneTeleport()task.delay(0.55,function()_G.isCloning=false end)end
+_G.AE_CarpetNames=_G.AE_CarpetNames or{"Witch's Broom","Waverider","Flying Carpet","Flying Bee","Santa's Sleigh","Cupid's Wings","Skeleton Dragon"}
+do local LP=game:GetService("Players").LocalPlayer local function textHasMe(s)if type(s)~="string"
+or s==""then return false end s=string.lower(s)return s:find(string.lower(LP.DisplayName),1,true)~=nil or s:find(string.lower(LP.Name),1,true)~=nil end local mineCache=setmetatable({},{__mode="k"})local function isMine(plot)local c=mineCache[plot]if c and os.clock()-c.t<5 then return c.v end local v=false local sign=plot:FindFirstChild("PlotSign")if sign then local yb=sign:FindFirstChild("YourBase"
+,true)if yb and(yb:IsA("BillboardGui")or yb:IsA("SurfaceGui"))and yb.Enabled then v=true end if not v then for _,d in ipairs(sign:GetDescendants())do if d:IsA("TextLabel")and textHasMe(d.Text)then v=true break end end end end mineCache[plot]={v=v,t=os.clock()}return v end local STRUCT={Base=true,Floor=true,Wall=true,Roof=true,SecondFloor=true,ThirdFloor=true,MainRoot=true,Spawn=true,AnimalPodiums=true
+,["structure base home"]=true,Skin=true,}local boxes=setmetatable({},{__mode="k"})local function plotBox(plot)local b=boxes[plot]if b and os.clock()-b.t<15 then return b end local ref=plot:GetPivot()local mn,mx=Vector3.new(math.huge,math.huge,math.huge),Vector3.new(-math.huge,-math.huge,-math.huge)local n=0 local function addPart(p)local cf,s=ref:ToObjectSpace(p.CFrame),p.Size/2 for _,sx in ipairs(
+{-1,1})do for _,sy in ipairs({-1,1})do for _,sz in ipairs({-1,1})do local v=cf*Vector3.new(s.X*sx,s.Y*sy,s.Z*sz)mn=Vector3.new(math.min(mn.X,v.X),math.min(mn.Y,v.Y),math.min(mn.Z,v.Z))mx=Vector3.new(math.max(mx.X,v.X),math.max(mx.Y,v.Y),math.max(mx.Z,v.Z))end end end n=n+1 end for _,ch in ipairs(plot:GetChildren())do if STRUCT[ch.Name]then if ch:IsA("BasePart")then addPart(ch)end for _,d in ipairs(
+ch:GetDescendants())do if n>600 then break end if d:IsA("BasePart")then addPart(d)end end end end if n==0 then local ok,cf,size=pcall(function()return plot:GetBoundingBox()end)if not ok then return nil end ref,mn,mx=cf,-size/2,size/2 end b={ref=ref,mn=mn,mx=mx,t=os.clock()}boxes[plot]=b return b end local function inPlot(plot,pos,pad)local b=plotBox(plot)if not b then return false end local lp=b.ref
+:PointToObjectSpace(pos)return lp.X>=b.mn.X-pad and lp.X<=b.mx.X+pad and lp.Z>=b.mn.Z-pad and lp.Z<=b.mx.Z+pad and lp.Y>=b.mn.Y-8 and lp.Y<=b.mx.Y+15 end local victimPlot=nil local function plotAt(pos,pad)local plots=workspace:FindFirstChild("Plots")if not plots then return nil end for _,p in ipairs(plots:GetChildren())do if p:IsA("Model")or p:IsA("Folder")then if not isMine(p)and inPlot(p,pos,pad)
+then return p end end end return nil end _G.AE_PlotAt=function(pos,pad)return plotAt(pos,pad or 0)end end
+do local RunService=game:GetService("RunService")local LP=Players.LocalPlayer do pcall(function()settings().Physics.AllowSleep=false settings().Physics.PhysicsEnvironmentalThrottle=Enum.EnviromentalPhysicsThrottle.Disabled settings().Physics.ThrottleAdjustTime=0 end)pcall(function()game:GetService("NetworkClient"):SetOutgoingKBPSLimit(100000)end)end local function getPlotChannel(plotName)local channel pcall(function()channel=_G.AeSyncGet(plotName)end)return channel end local function channelGet(channel,key)return _G.sProp(channel,key)end local _myPlotYes=setmetatable({},{__mode="k"})local function isMyPlot(channel)if not channel then return false end if _myPlotYes[channel]then return true end local owner=channelGet(channel,"Owner")if not owner then return false end local result=false pcall(function()if typeof(owner)=="Instance"and owner:IsA("Player")then result=owner.UserId==LP.UserId elseif type(owner)=="table"and owner.UserId then result=owner.UserId==LP.UserId elseif typeof(owner)=="Instance"then result=owner==LP end end)if result then _myPlotYes[channel]=true end return result end _G.AE_PlotLock=function(name)local ok,o,a,b,c=pcall(function()local ch=getPlotChannel(name)if not ch then return nil end return channelGet(ch,"Owner"),channelGet(ch,"BlockEndTimeFirstFloor"),channelGet(ch,"BlockEndTimeSecondFloor"),channelGet(ch,"BlockEndTimeThirdFloor")end)if not ok then return nil end return o,a,b,c end local function isPlotUnlocked(plotName)local ok,res=pcall(function()local channel=getPlotChannel(plotName)if not channel then return false end return channelGet(channel,"BlockEndTimeFirstFloor")==nil end)return ok and(res==true)end local _podiumPos=setmetatable({},{__mode="k"})local _slotStr={}local function _slotKey(slot)local s=_slotStr[slot]if s==nil then s=tostring(slot);_slotStr[slot]=s end return s end local function _cheapPos(inst)if not inst then return nil end if inst:IsA("BasePart")then return inst.Position end local pp=inst.PrimaryPart if pp then return pp.Position end local p=inst:FindFirstChildWhichIsA("BasePart")return p and p.Position or nil end local function _plotWorldPos(plot)local p=_cheapPos(plot)if p then return p end for _,n in ipairs({"PlotSign","MainRoot","Base","Floor","Spawn"})do p=_cheapPos(plot:FindFirstChild(n))if p then return p end end return nil end local function getPetPosition(plot,slot)if not plot then return nil end slot=_slotKey(slot)local sub=_podiumPos[plot]if sub==nil then sub={};_podiumPos[plot]=sub end local hit=sub[slot]if hit then return hit end local podiums=plot:FindFirstChild("AnimalPodiums")if not podiums then return nil end local podium=podiums:FindFirstChild(slot)if not podium then for _,ch in ipairs(podiums:GetChildren())do if tostring(ch.Name)==slot then podium=ch;break end end end if not podium then return nil end local base=podium:FindFirstChild("Base")local spawn=base and base:FindFirstChild("Spawn")local pos=_cheapPos(spawn)or _cheapPos(base)or _cheapPos(podium)if pos then sub[slot]=pos;return pos end return nil end local function _findPlot(plotName)local Plots=workspace:FindFirstChild("Plots")if not Plots or plotName==nil then return nil end local name=tostring(plotName)local plot=Plots:FindFirstChild(name)if plot then return plot end for _,pl in ipairs(Plots:GetChildren())do if pl.Name==name or tostring(pl.Name)==name then return pl end end return nil end local function _ensurePetPos(p)if not p then return nil end if p.position then return p.position end local plot=_findPlot(p.plot)if not plot then return nil end local pos=getPetPosition(plot,p.slot)if pos then p.position=pos;return pos end local hint=_plotWorldPos(plot)if hint then p.plotHint=hint end return nil end local _BLOCKING_MACHINE_TYPES={Fuse=true,Duel=true,Trade=true,Crafting=true}local function _aeIsFusing(animalData)if type(animalData)~="table"then return false end local m=animalData.Machine if type(m)~="table"then return false end return _BLOCKING_MACHINE_TYPES[m.Type]==true and m.Active==true end local _prioRank={}local _GEN_RANK,_GEN_MIN=nil,nil local
+PRIO_FILE="Aeterna_prio.json"local PRIO_VER=3 local function _prioRebuild()table.clear(_prioRank)_GEN_RANK,_GEN_MIN=nil,nil local list=type(Config.PriorityList)=="table"and Config.PriorityList or{}for i,n in ipairs(list)do if type(n)=="string"then _prioRank[string.lower(n)]=_prioRank[string.lower(n)]or i end end local mn=tonumber(Config.PrioMin)if mn and mn>0 then _GEN_RANK,_GEN_MIN=1.5,mn end end do
+local HS=game:GetService("HttpService")local function defaults()local l,mn={},0 for _,n in ipairs(priorityList)do local gt=string.lower(n):match("^over%s*([%d%.]+)%s*b/s$")if gt then mn=tonumber(gt)*1e9 else l[#l+1]=n end end return l,mn end local function save()pcall(function()if writefile then writefile(PRIO_FILE,HS:JSONEncode({ver=PRIO_VER,list=Config.PriorityList,min=Config.PrioMin or 0}))end end
+)end local loaded=false pcall(function()if isfile and readfile and isfile(PRIO_FILE)then local d=HS:JSONDecode(readfile(PRIO_FILE))if type(d)=="table"and d.ver==PRIO_VER and type(d.list)=="table"then local l={}for _,n in ipairs(d.list)do if type(n)=="string"and n~=""then l[#l+1]=n end end Config.PriorityList=l Config.PrioMin=tonumber(d.min)or 0 loaded=true end end end)if not loaded then Config.PriorityList
+,Config.PrioMin=defaults()save()end _prioRebuild()_G.AE_PrioSet=function(list,_,mn)if type(list)=="table"then Config.PriorityList=list end if tonumber(mn)then Config.PrioMin=math.max(0,tonumber(mn))end _prioRebuild()save()if _G.AE_ScanPets then task.spawn(pcall,_G.AE_ScanPets)end end _G.AE_PrioGet=function()return Config.PriorityList,{},Config.PrioMin or 0 end _G.AE_PrioReset=function()Config.PriorityList
+,Config.PrioMin=defaults()_prioRebuild()save()if _G.AE_ScanPets then task.spawn(pcall,_G.AE_ScanPets)end end _G.AE_GetPrio=function()return Config.PriorityList end _G.AE_SetPrio=function(list)_G.AE_PrioSet(list)end end local _MUT_RANK={hacker=1,eclipse=2,crystal=3,phantom=4,cyber=5,bloodrot=6,yinyang=7,yingyang=7,candy=8,lava=9,cursed=10,radioactive=11,galaxy=12,divine=13,divin=13,rainbow=14,diamond
+=15,gold=16,base=17,[""]=17,}local function _adMut(ad)if type(ad)~="table"then return""end local m=ad.Mutation or ad.mutation or ad.Mut if type(m)=="table"then m=m.Name or m.Index or m.Type or m[1]end if type(m)~="string"then return""end return m end local function _mutRank(m)local k=tostring(m or""):lower():gsub("[%s%-_]","")return _MUT_RANK[k]or 99 end local function _rankOf(ad)if type(ad)~="table"
+or type(ad.Index)~="string"then return nil end local r=_prioRank[string.lower(ad.Index)]if _GEN_RANK and(not r or r>_GEN_RANK)and _G.AE_GenOf then local ok,g=pcall(_G.AE_GenOf,{index=ad.Index,mutation=_adMut(ad),traits=ad.Traits or ad.traits or ad.TraitList or ad.traitList})if ok and tonumber(g)and g>=_GEN_MIN then r=_GEN_RANK end end if not r and _G.AE_PrioOnly==false then r=999 end return r end _G.AE_RankOfAd=_rankOf local function
+_bestPrioOnBase(plotName,animalList)local best,bestRank,bestMut=nil,math.huge,99 if type(animalList)~="table"then return nil end for slot,animalData in pairs(animalList)do if type(animalData)~="table"then continue end local animalName=animalData.Index if not animalName then continue end local rank=_rankOf(animalData)if not rank then continue end if _aeIsFusing(animalData)then continue end local mut
+=_adMut(animalData)local mutRank=_mutRank(mut)local same=best and string.lower(animalName)==string.lower(best.index)local take=false if not best then take=true elseif rank<bestRank then take=true elseif same and mutRank<bestMut then take=true end if take then bestRank=rank bestMut=mutRank best={name=animalName,index=animalName,position=nil,plotHint=nil,mutation=mut,plot=tostring(plotName),slot=tostring(
+slot),}end end return best end local function scanAllPets()local pets,all={},{}local isKey=_G.AE_IsPlotChanKey local best,bestPlot local reg=_G.AeSyncAll and _G.AeSyncAll()if type(reg)=="table"then for name,ch in next,reg do if not(isKey and isKey(name))then continue end if not ch then continue end if isMyPlot(ch)then _G.__AE_MyPlot=tostring(name)continue end local list=channelGet(ch,"AnimalList")if
+not best then local cand=_bestPrioOnBase(name,list)if cand then best,bestPlot=cand,tostring(name)end end if type(list)=="table"then for slot,ad in pairs(list)do if type(ad)=="table"and type(ad.Index)=="string"and not _aeIsFusing(ad)then local rank=_rankOf(ad)if not rank and _G.AE_ShowAllTargets~=false then rank=999 end if rank then local mut=_adMut(ad)local e={name=ad.Index,index=ad.Index,mutation=mut,traits=ad.Traits or ad.traits or ad.TraitList or ad.traitList
+,plot=tostring(name),slot=tostring(slot),rank=rank,mr=_mutRank(mut),}local okg,gv=pcall(_G.AE_GenOf or function()end,e)local gn=okg and tonumber(gv)or 0 if gn~=gn or gn==math.huge or gn==-math.huge then gn=0 end e.gen=gn all[#all+1]=e end end end end end end pcall(table.sort,all,function(a,b)if a.rank~=b.rank then return a.rank<b.rank end if a.rank>=999 and(a.gen or 0)~=(b.gen or 0)then return(a.gen or 0)>(b.gen or 0)end if a.mr~=b.mr then return a.mr<b.mr end if(a.gen or 0
+)~=(b.gen or 0)then return(a.gen or 0)>(b.gen or 0)end if a.plot~=b.plot then return a.plot<b.plot end return a.slot<b.slot end)local _pick=nil for _,q in ipairs(all)do if(tonumber(q.rank)or 999)<999 or _G.AE_PrioOnly==false then _pick=q break end end if not _pick and not best and all[1]and _G.AE_TpAnyFallback==true then if not _G.__AE_ListAt then _G.__AE_ListAt=os.clock()end if os.clock()-_G.__AE_ListAt>=(tonumber(_G.AE_AnyFallbackWait)or 0.8)then _pick=all[1]if _G.AE_Mark and _G.__AE_FallbackSaid~=_pick.name then _G.__AE_FallbackSaid=_pick.name _G.AE_Mark("no priority brainrot on this server: target is the best one, "..tostring(_pick.name))end end end if _pick then pets[1]=_pick elseif best then pets[1]=best end _G.__AE_LastTargets=all if _G.AE_ShowTargets then pcall(_G.AE_ShowTargets,all)end if pets[1]and _G.AE_Mark then _G.AE_Mark("target list ready ("..#all.." brainrots, #1 "..tostring(pets[1].name)..")")end if pets[1]and _G.AE_LateTargetTP~=false and type(_G.AE_TryTP)=="function"and not _G.__AE_FirstTPDone and not _G.__AE_TPStarted then task.defer(_G.AE_TryTP)end if pets[1]then _G.__AE_PetsCache={t=os.clock(),pets=pets}end return pets end _G.AE_ScanPets=scanAllPets _G.AE_PrioRank=_prioRank local UPPER={B={{coord=Vector3.new(-487.921448,16.850713,-75.768013),facing="NORTH"},{coord=Vector3.new(-332.379730,16.850722,-75.762100),facing="NORTH"},{coord=Vector3.new(-487.134918,16.850713,-18.094154),facing="SOUTH"},{coord=Vector3.new(-316.300171,16.850713,-17.845898),facing="SOUTH"}},C={{coord=Vector3.new(-330.765381,16.850713,31.424425),facing="NORTH"},{coord=Vector3.new(-502.989349,16.850713,31.172430),facing="NORTH"},{coord=Vector3.new(-489.077087,16.850713,89.010147),facing="SOUTH"},{coord=Vector3.new(-330.908936,16.850713,88.930145),facing="SOUTH"}},D={{coord=Vector3.new(-331.264893,16.850713,138.209167),facing="NORTH"},{coord=Vector3.new(-487.935181,16.850713,138.026321),facing="NORTH"},{coord=Vector3.new(-487.774933,16.850713,195.882538),facing="SOUTH"},{coord=Vector3.new(-330.799133,16.850575,196.022354),facing="SOUTH"}},}local LOWER={B={{coord=Vector3.new(-335.725586,-3.048217,-74.984589),facing="NORTH"},{coord=Vector3.new(-503.214233,-3.048217,-75.043137),facing="NORTH"},{coord=Vector3.new(-483.619385,-3.718430,-18.844337),facing="SOUTH"},{coord=Vector3.new(-316.147095,-3.048218,-18.818844),facing="SOUTH"}},C={{coord=Vector3.new(-335.985413,-3.048218,32.051426),facing="NORTH"},{coord=Vector3.new(-503.277008,-3.048217,31.956175),facing="NORTH"},{coord=Vector3.new(-483.749390,-3.048218,88.147003),facing="SOUTH"},{coord=Vector3.new(-315.793823,-3.048217,88.163979),facing="SOUTH"}},D={{coord=Vector3.new(-335.476654,-3.048218,139.001083),facing="NORTH"},{coord=Vector3.new(-503.710083,-3.048218,138.989883),facing="NORTH"},{coord=Vector3.new(-315.654938,-3.048218,195.302444),facing="SOUTH"},{coord=Vector3.new(-483.859253,-3.048218,195.269043),facing="SOUTH"}},}local UPPER_Y_THRESHOLD=23.15 local TALL_PETS={["La Secret Combinasion"]=true,["La Jolly Grande"]=true}local TALL_OFFSET=3 local COLUMN_SPLIT_X=-410 local SIDE_NEAR_Z=45 local SIDE_CORNER_MARGIN=6 local BASES_LOW={[1]=Vector3.new(-476.52,-2,220.94),[2]=Vector3.new(-476.52,-2,113.77),[3]=Vector3.new(-476.52,-2,6.18),[4]=Vector3.new(-476.52,-2,-101.07),[5]=Vector3.new(-342.66,-2,221.45),[6]=Vector3.new(-342.66,-2,113.41),[7]=Vector3.new(-342.66,-2,6.25),[8]=Vector3.new(-342.66,-2,-99.73),}local BASES_HIGH={[1]=Vector3.new(-479.51,18,220.94),[2]=Vector3.new(-479.51,18,113.77),[3]=Vector3.new(-479.51,18,6.18),[4]=Vector3.new(-479.51,18,-101.07),[5]=Vector3.new(-339.48,18,221.45),[6]=Vector3.new(-339.48,18,113.41),[7]=Vector3.new(-339.48,18,6.25),[8]=Vector3.new(-339.48,18,-99.73),}local _PLOT_BOXES={[1]={minX=-525.25,maxX=-479.75,minZ=196.61,maxZ=242.11},[2]={minX=-525.25,maxX=-479.75,minZ=89.61,maxZ=135.11},[3]={minX=-525.25,maxX=-479.75,minZ=-17.39,maxZ=28.11},[4]={minX=-525.25,maxX=-479.75,minZ=-124.39,maxZ=-78.89},[5]={minX=-339.44,maxX=-293.94,minZ=199.11,maxZ=244.61},[6]={minX=-339.44,maxX=-293.94,minZ=92.11,maxZ=137.61},[7]={minX=-339.44,maxX=-293.94,minZ=-14.89,maxZ=30.61},[8]={minX=-339.44,maxX=-293.94,minZ=-121.89,maxZ=-76.39},}local _PLOT_PAD=8 local function _segHitsPlotPad(a,b,k)local box=_PLOT_BOXES[k]local minX,maxX=box.minX-_PLOT_PAD,box.maxX+_PLOT_PAD local minZ,maxZ=box.minZ-_PLOT_PAD,box.maxZ+_PLOT_PAD local dx,dz=b.X-a.X,b.Z-a.Z local t0,t1=0,1 local function clip(p,q)if p>-1e-12 and p<1e-12 then return q>=0 end local r=q/p if p<0 then if r>t1 then return false end if r>t0 then t0=r end else if r<t0 then return false end if r<t1 then t1=r end end return true end if not clip(-dx,a.X-minX)then return false end if not clip(dx,maxX-a.X)then return false end if not clip(-dz,a.Z-minZ)then return false end if not clip(dz,maxZ-a.Z)then return false end return true end _PLOT_BOXES.hit=function(a,b,k,p)local o=_PLOT_PAD _PLOT_PAD=p local ok,r=pcall(_segHitsPlotPad,a,b,k)_PLOT_PAD=o return ok and r end local FRONT_Y_LOW=-3.048217 local FRONT_Y_HIGH=16.850713 local FRONT_Z_CLAMP=20.25 local function getClosestBaseIdx(pos)local closest,dist=1,math.huge for i=1,8 do local b=BASES_LOW[i]local d=(pos.X-b.X)^2+(pos.Z-b.Z)^2 if d<dist then dist=d;closest=i end end return closest end local function buildFrontCandidate(idx,isUpper,playerZ)local base=isUpper and BASES_HIGH[idx]or BASES_LOW[idx]local frontY=isUpper and FRONT_Y_HIGH or FRONT_Y_LOW local frontZ=math.clamp(playerZ-base.Z,-FRONT_Z_CLAMP,FRONT_Z_CLAMP)+base.Z local coord=Vector3.new(base.X,frontY,frontZ)local faceDir=(idx<=4)and Vector3.new(-1,0,0)or Vector3.new(1,0,0)return coord,faceDir end local function plotSides(coordTable,idx)local base=BASES_LOW[idx]local isWest=idx<=4 local out={}for _,coords in pairs(coordTable)do for _,data in ipairs(coords)do if((data.coord.X<COLUMN_SPLIT_X)==isWest)and math.abs(data.coord.Z-base.Z)<SIDE_NEAR_Z then out[#out+1]=data end end end return out end local function cloneDestCandidates(hrpPos,petPos,petName)local adjY=petPos.Y if TALL_PETS[petName]then adjY=petPos.Y-TALL_OFFSET end local coordTable=adjY>UPPER_Y_THRESHOLD and UPPER or LOWER local isUpper=(coordTable==UPPER)local idx=getClosestBaseIdx(petPos)local frontCoord,frontFace=buildFrontCandidate(idx,isUpper,hrpPos.Z)local list={{coord=frontCoord,face=frontFace}}local box=_PLOT_BOXES[idx]for _,d in ipairs(plotSides(coordTable,idx))do local face=d.facing=="NORTH"and Vector3.new(0,0,-1)or Vector3.new(0,0,1)local c=d.coord if box then c=Vector3.new(math.clamp(hrpPos.X,box.minX+SIDE_CORNER_MARGIN,box.maxX-SIDE_CORNER_MARGIN),c.Y,c.Z)end list[#list+1]={coord=c,face=face}end return list end local function _antiFall(hrp,destPos)local char=hrp and hrp.Parent local hum=char and char:FindFirstChildOfClass("Humanoid")local plat local stopped=false local conn plat=Instance.new("Part")plat.Name="AeHubLandPlatform"plat.Size=Vector3.new(14,1,14)plat.Position=Vector3.new(destPos.X,destPos.Y-3.15,destPos.Z)plat.Anchored=true plat.CanCollide=true plat.Transparency=1 plat.Parent=workspace if hum then pcall(function()hum.Sit=false hum.PlatformStand=false hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown,false)hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll,false)hum:SetStateEnabled(Enum.HumanoidStateType.Freefall,false)hum:ChangeState(Enum.HumanoidStateType.Running)end)end local tEnd=os.clock()+1.1 local function stop(killPlatNow)if stopped then return end stopped=true if conn then conn:Disconnect();conn=nil end if hum and hum.Parent then pcall(function()hum:SetStateEnabled(Enum.HumanoidStateType.Freefall,true)hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown,true)hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll,true)end)end if killPlatNow then if plat and plat.Parent then plat:Destroy()end else task.delay(5,function()if plat and plat.Parent then plat:Destroy()end end)end end conn=RunService.Heartbeat:Connect(function()if stopped then return end if _G.AE_StealingNow and _G.AE_StealingNow()then stop(true);return end if os.clock()>tEnd then stop(false);return end local h=(hrp and hrp.Parent)and hrp or nil if h then local v=h.AssemblyLinearVelocity if v.Y<-2 then h.AssemblyLinearVelocity=Vector3.new(v.X,0,v.Z)end h.AssemblyAngularVelocity=Vector3.zero end if hum and hum.Parent then pcall(function()hum.Sit=false local st=hum:GetState()if st==Enum.HumanoidStateType.FallingDown or st==Enum.HumanoidStateType.Ragdoll or st==Enum.HumanoidStateType.GettingUp then hum:ChangeState(Enum.HumanoidStateType.Running)end end)end end)return stop end local function vZero(hrp)if not hrp then return end hrp.AssemblyLinearVelocity=Vector3.zero hrp.AssemblyAngularVelocity=Vector3.zero pcall(function()hrp.Velocity=Vector3.zero end)end local _velMoveRaw local function velMoveThrough(hrp,waypoints)local ch=hrp and hrp.Parent local conn,saved,parts=nil,{},{}if ch and _G.AE_TPNoclip~=false then for _,q in ipairs(ch:GetDescendants())do if q:IsA("BasePart")then parts[#parts+1]=q end end conn=RunService.Stepped:Connect(function()for _,q in ipairs(parts)do if q.CanCollide then saved[q]=true q.CanCollide=false end end end)end local ok,e=pcall(_velMoveRaw,hrp,waypoints)if conn then conn:Disconnect()end for q in pairs(saved)do if q.Parent then pcall(function()q.CanCollide=true end)end end if not ok then error(e,0)end end _G.AE_FixedSp=function()if _G.AE_FixedSpeed==false then return nil end return tonumber(_G.AE_FixedSpeed)or 550 end _velMoveRaw=function(hrp,waypoints)if not hrp or not hrp.Parent or#waypoints==0 then return end local landAt=waypoints[#waypoints]_G.__AE_VelFlying=true local _pgT=0.1 pcall(function()_pgT=game:GetService("Players").LocalPlayer:GetNetworkPing()end)local _runSpeed=tonumber(_G.AE_TPSpeed)or((_pgT>(tonumber(_G.AE_TPHighPing)or 0.17))and(tonumber(_G.AE_TPSpeedHighPing)or 580)or(_pgT<=(tonumber(_G.AE_GoodPing)or 0.17)and(tonumber(_G.AE_TPSpeedGood)or 580))or 580)local _spAdd=0 local _fixed=_G.__AE_MainFly and _G.AE_FixedSp()or nil local _slowP=false if _fixed and _G.AE_SlowPingSpeed~=false and _pgT>=(tonumber(_G.AE_SlowPing)or 0.25)then _slowP=true _fixed=math.min(_fixed,tonumber(_G.AE_SlowPingSpeed)or 500)end if _fixed then _runSpeed=_fixed elseif _G.__AE_MainFly and _G.AE_SpeedAdd then _spAdd=tonumber(_G.AE_SpeedAdd)or 0 _runSpeed=_runSpeed+_spAdd end if _G.AE_Mark then _G.AE_Mark(("TP speed %d%s (ping %d ms)%s"):format(_runSpeed,_fixed and(_slowP and" (ping 250+ speed, full speed from the start)"or" (fixed, full speed from the start)")or(_spAdd~=0 and(" (+%d)"):format(_spAdd)or""),math.floor(_pgT*1000+0.5),(_G.AE_TPStartSlow==true and(tonumber(_G.AE_TPStartSpeed)or 600)<_runSpeed)and(", first %d%% at %d, last %d%% at %d"):format(math.floor((tonumber(_G.AE_TPStartFrac)or 0.1)*100+0.5),tonumber(_G.AE_TPStartSpeed)or 600,math.floor((1-(tonumber(_G.AE_TPEndFrac)or 0.9))*100+0.5),tonumber(_G.AE_TPEndSpeed)or 630)or""))end hrp.Anchored=false local char=hrp.Parent local hum=char and char:FindFirstChildOfClass("Humanoid")local function releaseFall()if not(hum and hum.Parent)then return end pcall(function()hum.Jump=false hum:SetStateEnabled(Enum.HumanoidStateType.Landed,true)hum:SetStateEnabled(Enum.HumanoidStateType.Running,true)hum:SetStateEnabled(Enum.HumanoidStateType.Jumping,true)end)end if hum then pcall(function()hum.PlatformStand=false hum.Sit=false hum:SetStateEnabled(Enum.HumanoidStateType.Jumping,true)hum:SetStateEnabled(Enum.HumanoidStateType.Landed,false)hum:SetStateEnabled(Enum.HumanoidStateType.Running,false)hum:ChangeState(Enum.HumanoidStateType.Jumping)hum.Jump=true end)task.defer(function()pcall(function()hum.Jump=false hum:ChangeState(Enum.HumanoidStateType.Freefall)end)end)end local pts={hrp.Position}for i=1,#waypoints do local p=waypoints[i]if(p-pts[#pts]).Magnitude>0.25 then pts[#pts+1]=p end end local n=#pts if n<2 then vZero(hrp)releaseFall()_G.__AE_VelFlying=false return end local _snapD=8 if _G.AE_GoodPingSnap~=false and _pgT<=(tonumber(_G.AE_SnapMaxPing)or 0.12)then _snapD=_G.__AE_MainFly and((_G.__AE_NearSnap and _G.AE_NearSnap~=false)and(tonumber(_G.AE_NearSnapDist)or 10)or(tonumber(_G.AE_SnapDist)or 20))or 10 end local _noCF=_G.AE_HighPingNoCF~=false and _pgT>=(tonumber(_G.AE_NoCFPing)or 0.25)if _noCF then _snapD=1 end local wpIdx=2 local done=false local lastVel=Vector3.zero local lastClock=0 local function finish()if done then return end done=true _G.__AE_FlyPre=nil _G.__AE_FlyHb=nil releaseFall()if hrp and hrp.Parent then pcall(function()hrp.CanCollide=true end)local dest=landAt or pts[n]local _dd=dest and(hrp.Position-dest).Magnitude or 999 if _noCF and _G.AE_Mark then _G.AE_Mark(("ping %d ms: no CFrame at the clone spot, flew all the way in (ended %.1f studs from it)"):format(math.floor(_pgT*1000+0.5),_dd))end if dest and not _noCF and _dd<=math.max(12,_snapD+2)then hrp.CFrame=CFrame.new(dest)*hrp.CFrame.Rotation if _G.__AE_MainFly and _snapD>8 and _dd>2 and _G.AE_Mark then _G.AE_Mark(("last %.1f studs to the clone spot by CFrame (ping %.0f ms, under 120)"):format(_dd,_pgT*1000))end end vZero(hrp)end end pcall(function()hrp.CanCollide=false end)local _pathLen=0 for _k=2,n do _pathLen=_pathLen+(pts[_k]-pts[_k-1]).Magnitude end local _trav,_lastP=0,hrp.Position local _startSpd=tonumber(_G.AE_TPStartSpeed)or 600 local _startFrac=math.clamp(tonumber(_G.AE_TPStartFrac)or 0.1,0,1)local _endSpd=tonumber(_G.AE_TPEndSpeed)or math.floor(_runSpeed*(tonumber(_G.AE_TPEndMul)or 0.9)+0.5)local _endMk,_rampT0,_wh,_rampHP=false,nil,{},nil local _endFrac=math.clamp(tonumber(_G.AE_TPEndFrac)or 0.9,0,1)local function setALV(dir,dtHint)if not(hrp and hrp.Parent)or dir.Magnitude<0.1 then return end local now=os.clock()local step=tonumber(dtHint)if not(step and step>0)then if lastClock>0 then step=now-lastClock else step=0.016 end end lastClock=now _trav=_trav+(hrp.Position-_lastP).Magnitude _lastP=hrp.Position local _rs=_runSpeed   local spd=math.min(_rs,12/math.max(step,1/240))if _G.AE_TPRamp~=false and not _fixed then if not _rampT0 then _rampT0=now if _G.AE_TPRampHighPing~=false then local okp,pp=pcall(function()return game:GetService("Players").LocalPlayer:GetNetworkPing()end)if okp and type(pp)=="number"and pp>(tonumber(_G.AE_TPRampHPPing)or 0.17)then _rampHP=pp if _G.AE_Mark then _G.AE_Mark(("high ping: slow start over %d ms from %d%%"):format(math.floor((math.max(tonumber(_G.AE_TPRampTime)or 0.15,0.15+pp))*1000+0.5),math.floor(math.min(tonumber(_G.AE_TPRampFrom)or 0.5,tonumber(_G.AE_TPRampHPFrom)or 0.4)*100+0.5)))end end end end local _rt=tonumber(_G.AE_TPRampTime)or 0.15 if _rampHP then _rt=math.max(_rt,0.15+_rampHP)end local _el=now-_rampT0 if _el<_rt then local _r0=tonumber(_G.AE_TPRampFrom)or 0.5 if _rampHP then _r0=math.min(_r0,tonumber(_G.AE_TPRampHPFrom)or 0.4)end spd=spd*(_r0+(1-_r0)*_el/_rt)end end if _G.AE_TPClimbCap~=false and math.abs(dir.Unit.Y)>0.2 then spd=math.min(spd,tonumber(_G.AE_TPClimbSpeed)or 560)end if _G.AE_ClimbVYCap~=false and dir.Unit.Y>0.1 then local _okp,_pp=pcall(function()return game:GetService("Players").LocalPlayer:GetNetworkPing()end)if not(_okp and type(_pp)=="number")or _pp<=(tonumber(_G.AE_GoodPing)or 0.17)then local _vy=tonumber(_G.AE_ClimbVY)or 100 local _cap=math.max(tonumber(_G.AE_ClimbMinSpeed)or 300,_vy/dir.Unit.Y)if _cap<spd then spd=_cap if not _G.__AE_ClimbMarked and _G.AE_Mark then _G.__AE_ClimbMarked=true _G.AE_Mark(("climb: speed %d (rising %d studs/s max, good ping)"):format(math.floor(spd+0.5),_vy))end end end end if _noCF then local _d0=landAt or pts[n]if _d0 then spd=math.min(spd,(_d0-hrp.Position).Magnitude/math.max(step,1/240))end end      lastVel=dir.Unit*spd hrp.AssemblyLinearVelocity=lastVel hrp.AssemblyAngularVelocity=Vector3.zero end local function stepLine(dtHint)if wpIdx>n then finish();return end local dest=landAt or pts[n]if dest then local toDest=dest-hrp.Position if toDest.Magnitude<_snapD then finish();return end if lastVel.Magnitude>10 and lastVel.Unit:Dot(toDest)<=0 then finish();return end end local A=pts[wpIdx-1]or hrp.Position local B=pts[wpIdx]if not B then finish();return end local AB=B-A local len=AB.Magnitude if len<0.05 then if wpIdx>=n then finish();return end wpIdx+=1 B=pts[wpIdx]if not B then finish();return end AB=B-hrp.Position len=AB.Magnitude if len<0.05 then return end end local dir=AB.Unit local along=(hrp.Position-A):Dot(dir)local toB=B-hrp.Position if wpIdx>=n then if toB.Magnitude<_snapD or dir:Dot(toB)<=0 then finish();return end dir=toB.Magnitude>0.1 and toB.Unit or dir elseif along>=len or dir:Dot(toB)<=0 then wpIdx+=1 if wpIdx>n then finish();return end local nxt=pts[wpIdx]if not nxt then finish();return end local toN=nxt-hrp.Position if toN.Magnitude>0.05 then dir=toN.Unit end end setALV(dir,dtHint)end _G.__AE_FlyPre=function(dt)if done or not hrp or not hrp.Parent then _G.__AE_FlyPre=nil;return end local ok=pcall(stepLine,dt)if not ok then finish()end end pcall(stepLine,1/60)_G.__AE_FlyHb=function()if done or not hrp or not hrp.Parent then _G.__AE_FlyHb=nil;return end if hum and hum.Parent and hum:GetState()~=Enum.HumanoidStateType.Freefall then pcall(function()hum:ChangeState(Enum.HumanoidStateType.Freefall)end)end pcall(function()local an=hum and hum:FindFirstChildOfClass("Animator")for _,tr in ipairs((an or hum):GetPlayingAnimationTracks())do if string.find(string.lower(tr.Name),"sit",1,true)then tr:Stop()end end end)end local total=0 for i=2,n do total=total+(pts[i]-pts[i-1]).Magnitude end local timeout=total/math.max(_runSpeed,1)+2 local tVel=os.clock()local _pbP=hrp.Position while not done and(os.clock()-tVel)<timeout do RunService.Heartbeat:Wait()if hrp.Parent then local _np=hrp.Position local _dv=_np-_pbP if _dv.Magnitude>25 and lastVel.Magnitude>10 and _dv:Dot(lastVel)<0 then _G.__AE_FlyPulledN=(_G.__AE_FlyPulledN or 0)+1 if _G.AE_FlyPulledSlow~=false then local _sl=(_pgT>(tonumber(_G.AE_TPHighPing)or 0.17))and(tonumber(_G.AE_FlyPulledSpeedHP)or 480)or(tonumber(_G.AE_FlyPulledSpeed)or 540)if _runSpeed>_sl then _runSpeed=_sl if _G.AE_Mark then _G.AE_Mark(("pulled back %.0f studs while flying: rest of the flight at %d"):format(_dv.Magnitude,_sl))end end end end _pbP=_np end end finish()_G.__AE_VelFlying=false _G.__AE_FlyPre=nil _G.__AE_FlyHb=nil end local function _clearWide(a,b,ignA,ignB)local _az=_PLOT_BOXES.az if _az then for _i=1,#_az do if _PLOT_BOXES.segRect(a,b,_az[_i])then return false end end end local rp=_PLOT_BOXES.rpad for k=1,8 do if rp then local p=rp[k]if p and _PLOT_BOXES.hit(a,b,k,p)then return false end elseif k~=ignA and k~=ignB and _segHitsPlotPad(a,b,k)then return false end end return true end local function _len(pts)local s,prev=0,pts[1]for k=2,#pts do s=s+(pts[k]-prev).Magnitude;prev=pts[k]end return s end local function _nearestBase(p)for i=1,8 do local box=_PLOT_BOXES[i]if p.X>=box.minX and p.X<=box.maxX and p.Z>=box.minZ and p.Z<=box.maxZ then return i end end local bi,bd=nil,math.huge for i=1,8 do local b=BASES_LOW[i]local d=(p.X-b.X)^2+(p.Z-b.Z)^2 if d<bd then bd=d;bi=i end end if bd>90*90 then return nil end return bi end local function _ptHitsBase(px,pz,k,ignB)if k==ignB then return false end local box=_PLOT_BOXES[k]return px>=(box.minX-_PLOT_PAD)and px<=(box.maxX+_PLOT_PAD)and pz>=(box.minZ-_PLOT_PAD)and pz<=(box.maxZ+_PLOT_PAD)end local function _segmentHitsOtherBase(a,b,ignA,ignB)return not _clearWide(a,b,ignA,ignB)end local function _canSeeSide(p,dest,iTo)if not iTo then iTo=getClosestBaseIdx(dest)end if(dest-p).Magnitude<6 then return true end if iTo and _ptHitsBase(p.X,p.Z,iTo,nil)then return false end if _segmentHitsOtherBase(p,dest,nil,iTo)then return false end return true end local function _routeLen(pts)if not pts or#pts<2 then return math.huge end;return _len(pts)end local function _pullPath(pts,y,iFrom,iTo)if not pts or#pts<3 then return pts end local out={pts[1]}local i=1 while i<#pts do local far=i+1 for j=i+2,#pts do local a=Vector3.new(pts[i].X,y,pts[i].Z)local b=Vector3.new(pts[j].X,y,pts[j].Z)if _clearWide(a,b,iFrom,iTo)then far=j end end out[#out+1]=pts[far]i=far end if#out>=3 then local simp={out[1]}for k=2,#out-1 do local a,b,c=out[k-1],out[k],out[k+1]local v1,v2=b-a,c-b if not(v1.Magnitude>0.5 and v2.Magnitude>0.5 and v1.Unit:Dot(v2.Unit)>=0.995)then if(b-simp[#simp]).Magnitude>0.5 then simp[#simp+1]=b end end end local last=out[#out]if(last-simp[#simp]).Magnitude>0.5 then simp[#simp+1]=last end out=simp end return out end local function _visShort(fromPos,toPos,y,ignA,ignB)local a0=Vector3.new(fromPos.X,y,fromPos.Z)local b0=Vector3.new(toPos.X,y,toPos.Z)if(a0-b0).Magnitude<0.5 then return{a0,b0}end if _clearWide(a0,b0,ignA,ignB)then return{a0,b0}end local boxes={}local pad=_PLOT_PAD for k=1,8 do local rp=_PLOT_BOXES.rpad local pk if rp then pk=rp[k]elseif k~=ignA and k~=ignB then pk=pad end if pk then local b=_PLOT_BOXES[k]boxes[#boxes+1]={minX=b.minX-pk,maxX=b.maxX+pk,minZ=b.minZ-pk,maxZ=b.maxZ+pk,}end end local function inBox(x,z)for i=1,#boxes do local b=boxes[i]if x>=b.minX and x<=b.maxX and z>=b.minZ and z<=b.maxZ then return true end end return false end local nx={fromPos.X,toPos.X}local nz={fromPos.Z,toPos.Z}local eps=tonumber(_G.AE_RouteCornerGap)or 4 for i=1,#boxes do local b=boxes[i]local cx={b.minX-eps,b.maxX+eps,b.maxX+eps,b.minX-eps}local cz={b.minZ-eps,b.minZ-eps,b.maxZ+eps,b.maxZ+eps}for c=1,4 do if not inBox(cx[c],cz[c])then nx[#nx+1]=cx[c];nz[#nz+1]=cz[c]end end end do local _az=_PLOT_BOXES.az if _az then for _i=1,#_az do local z=_az[_i]local cx={z.x0-eps,z.x1+eps,z.x1+eps,z.x0-eps}local cz={z.z0-eps,z.z0-eps,z.z1+eps,z.z1+eps} for c=1,4 do if not inBox(cx[c],cz[c])then nx[#nx+1]=cx[c]nz[#nz+1]=cz[c]end end end end end local n=#nx if n<2 then return nil end local inf=1e18 local g=table.create(n,inf)local prv=table.create(n,0)local used=table.create(n,false)g[1]=0 for _=1,n do local u,best=0,inf for i=1,n do if not used[i]and g[i]<best then best=g[i];u=i end end if u==0 then break end used[u]=true if u==2 then break end local pa=Vector3.new(nx[u],y,nz[u])for v=1,n do if used[v]or v==u then continue end local dx,dz=nx[v]-nx[u],nz[v]-nz[u]local dist=math.sqrt(dx*dx+dz*dz)if dist<0.05 or g[u]+dist>=g[v]then continue end local pb=Vector3.new(nx[v],y,nz[v])if _clearWide(pa,pb,ignA,ignB)then g[v]=g[u]+dist;prv[v]=u end end end if g[2]>=inf*0.5 or prv[2]==0 then return nil end local chain={2}local c=2 local guard=0 while c~=1 do c=prv[c]if c==0 then return nil end chain[#chain+1]=c guard+=1 if guard>n then return nil end end local pts={}for i=#chain,1,-1 do local id=chain[i];pts[#pts+1]=Vector3.new(nx[id],y,nz[id])end pts[1]=a0 pts[#pts]=b0 return _pullPath(pts,y,ignA,ignB)end local function _computeRoutePad(fromPos,toPos,facingDir,_base)local _blocked=false local _rp={}for k=1,8 do local b=_PLOT_BOXES[k]local p=_base for _,e in ipairs({fromPos,toPos})do local dx=math.max(b.minX-e.X,0,e.X-b.maxX)local dz=math.max(b.minZ-e.Z,0,e.Z-b.maxZ)local d=math.sqrt(dx*dx+dz*dz)if d<=1 then p=nil break end p=math.min(p,d-1)end _rp[k]=p end _PLOT_BOXES.rpad=_rp local okR,rR=pcall(function()local y=fromPos.Y local iFrom,iTo=_nearestBase(fromPos),_nearestBase(toPos)if not iTo then iTo=getClosestBaseIdx(toPos)end local route if _canSeeSide(fromPos,toPos,iTo)then route={toPos}else local best,bestL=nil,math.huge local function take(pts)if not pts or#pts<1 then return end local copy={}for i=1,#pts do copy[i]=pts[i]end if(copy[#copy]-toPos).Magnitude>0.5 then copy[#copy+1]=toPos end local L=_routeLen(copy)if L<bestL then best,bestL=copy,L end end take(_visShort(fromPos,toPos,y,iFrom,iTo))if best then route=best else route={toPos}_blocked=true end end return route end)_PLOT_BOXES.rpad=nil if okR and type(rR)=="table"then if _G.AE_Mark and #rR>1 then _G.AE_Mark(("route around bases: %d turns, %d studs clear"):format(#rR-1,_base))end return rR,_blocked end return{toPos},true end _PLOT_BOXES.segRect=function(a,b,z)local dx,dz=b.X-a.X,b.Z-a.Z local t0,t1=0,1 local function clip(p,q)if p>-1e-12 and p<1e-12 then return q>=0 end local r=q/p if p<0 then if r>t1 then return false end if r>t0 then t0=r end else if r<t0 then return false end if r<t1 then t1=r end end return true end return clip(-dx,a.X-z.x0)and clip(dx,z.x1-a.X)and clip(-dz,a.Z-z.z0)and clip(dz,z.z1-a.Z)end _PLOT_BOXES._staticObs={{x0=-521,x1=-489,z0=143,z1=175,y0=-10,y1=36},{x0=-331,x1=-299,z0=155,z1=187,y0=-10,y1=36},{x0=-259,x1=-226,z0=172,z1=205,y0=23,y1=69},{x0=-597,x1=-565,z0=217,z1=250,y0=23,y1=69},{x0=-483,x1=-451,z0=301,z1=333,y0=23,y1=69},{x0=-320,x1=-287,z0=285,z1=317,y0=23,y1=69},{x0=-540,x1=-467,z0=-55,z1=-39,y0=-10,y1=25},{x0=-540,x1=-467,z0=52,z1=68,y0=-10,y1=25},{x0=-354,x1=-282,z0=-55,z1=-39,y0=-10,y1=25},{x0=-473,x1=-413,z0=-141,z1=-108,y0=-10,y1=22},{x0=-354,x1=-282,z0=52,z1=68,y0=-10,y1=25},{x0=-409,x1=-349,z0=-141,z1=-108,y0=-10,y1=22},{x0=-446,x1=-433,z0=7,z1=24,y0=-10,y1=4},{x0=-427,x1=-394,z0=-139.5,z1=-138.5,y0=10,y1=20}} _PLOT_BOXES._avoidZones=function(f,t)if _G.AE_AvoidObstacles==false then return nil end local pad=tonumber(_G.AE_AvoidPad)or 5 local y0,y1=math.min(f.Y,t.Y)-3,math.max(f.Y,t.Y)+6 local out={} local function dist(z,p)local dx=math.max(z.x0-p.X,0,p.X-z.x1)local dz=math.max(z.z0-p.Z,0,p.Z-z.z1)return math.sqrt(dx*dx+dz*dz)end local function push(z,pd)if z.y1<y0 or z.y0>y1 then return end local d=math.min(dist(z,f),dist(z,t))if d<=0.05 then return end local p=math.max(0,math.min(pd,d-0.3))out[#out+1]={x0=z.x0-p,x1=z.x1+p,z0=z.z0-p,z1=z.z1+p}end local C=_PLOT_BOXES._obsC if not C or os.clock()-C.t>30 then C={t=os.clock(),list={}}_PLOT_BOXES._obsC=C pcall(function() local function bb(inst)local lo,hi local function add(p)if p.CanCollide and p.Transparency<1 then local c,s=p.CFrame,p.Size/2 local ex=math.abs(c.RightVector.X)*s.X+math.abs(c.UpVector.X)*s.Y+math.abs(c.LookVector.X)*s.Z local ey=math.abs(c.RightVector.Y)*s.X+math.abs(c.UpVector.Y)*s.Y+math.abs(c.LookVector.Y)*s.Z local ez=math.abs(c.RightVector.Z)*s.X+math.abs(c.UpVector.Z)*s.Y+math.abs(c.LookVector.Z)*s.Z local e=Vector3.new(ex,ey,ez)local l,h=c.Position-e,c.Position+e if lo then lo=Vector3.new(math.min(lo.X,l.X),math.min(lo.Y,l.Y),math.min(lo.Z,l.Z))hi=Vector3.new(math.max(hi.X,h.X),math.max(hi.Y,h.Y),math.max(hi.Z,h.Z))else lo,hi=l,h end end end if inst:IsA("BasePart")then add(inst)end for _,d in ipairs(inst:GetDescendants())do if d:IsA("BasePart")then add(d)end end if lo then C.list[#C.list+1]={x0=lo.X,x1=hi.X,z0=lo.Z,z1=hi.Z,y0=lo.Y,y1=hi.Y}end end local eh=workspace:FindFirstChild("NorthPoleElfHouses")if eh then for _,c in ipairs(eh:GetChildren())do bb(c)end end local np=workspace:FindFirstChild("NorthPoleMap")local st=np and np:FindFirstChild("Stairs")if st then for _,c in ipairs(st:GetChildren())do bb(c)end end for _,n in ipairs({"ChristmasBoard","RoadPanel"})do local o=workspace:FindFirstChild(n)if o then bb(o)end end if _G.AE_Mark then _G.AE_Mark(("route: %d event obstacles to fly around (houses, stairs, board)"):format(#C.list))end end)end if not C.st then C.st=true for _,z in ipairs(_PLOT_BOXES._staticObs)do C.list[#C.list+1]=z end end for _,z in ipairs(C.list)do push(z,pad)end if _G.AE_AvoidGuards~=false and math.max(f.Y,t.Y)>(tonumber(_G.AE_AvoidMinY)or 20)then local r=tonumber(_G.AE_AvoidGuardR)or 30 for _,m in ipairs(workspace:GetChildren())do if m.Name=="PresentGuard"and m:IsA("Model")then local ok,cf=pcall(m.GetPivot,m)if ok then local p=cf.Position push({x0=p.X-r,x1=p.X+r,z0=p.Z-r,z1=p.Z+r,y0=p.Y-30,y1=p.Y+30},0)end end end end return#out>0 and out or nil end local function computeRoute(fromPos,toPos,facingDir)_PLOT_BOXES.az=_PLOT_BOXES._avoidZones(fromPos,toPos)local W=tonumber(_G.AE_RoutePad)or 16 local r for _,pad in ipairs({W,math.min(W,11),7})do local blocked r,blocked=_computeRoutePad(fromPos,toPos,facingDir,pad)if not blocked then return r end end return r end local function pickStraightDest(hrpPos,petPos,petName)local list=cloneDestCandidates(hrpPos,petPos,petName)local best,bestL,bi for i=1,#list do local c=list[i]local L=(c.coord-hrpPos).Magnitude if not bestL or L<bestL then best,bestL,bi=c,L,i end end return best.coord,best.face,(bi or 1)>1 end local function _ping()local ok,p=pcall(LP.GetNetworkPing,LP)return(ok and type(p)=="number")and p or 0.1 end local function doClone()_G.__AE_CloneWhy=nil _G.__AE_PreSwap=nil _G.__AE_OldSwap=nil local char=LP.Character local hum=char and char:FindFirstChildOfClass("Humanoid")local hrp=char and char:FindFirstChild("HumanoidRootPart")local bp=LP:FindFirstChild("Backpack")local cl=(bp and bp:FindFirstChild("Quantum Cloner"))or(char and char:FindFirstChild("Quantum Cloner"))if not(hum and hrp and cl)then return false end local cname=tostring(LP.UserId).."_Clone"local old=workspace:FindFirstChild(cname)local oldPos=old and old:IsA("PVInstance")and old:GetPivot().Position if cl.Parent~=char then pcall(function()hum:EquipTool(cl)end)end local t0=os.clock()while cl.Parent~=char and os.clock()-t0<1 do RunService.Heartbeat:Wait()end if cl.Parent~=char then return false end do local tc=os.clock()while(tonumber(cl:GetAttribute("CooldownTime"))or 0)>0 and os.clock()-tc<(tonumber(_G.AE_CloneCdWait)or 1.5)do if LP.Character~=char or cl.Parent~=char then return false end RunService.Heartbeat:Wait()end end if(tonumber(cl:GetAttribute("CooldownTime"))or 0)>0 then _G.__AE_CloneWhy=("Quantum Cloner still on cooldown (%.1fs left)"):format(tonumber(cl:GetAttribute("CooldownTime"))or 0)return false end pcall(function()hum:Move(Vector3.zero,false)end)vZero(hrp)_G.isCloning=true getgenv().__AE_CloneFiredAt=nil local _newC=nil pcall(function()local _cc _cc=workspace.ChildAdded:Connect(function(o)if o.Name==cname and o~=old then _newC=o end end)task.delay(5,function()_cc:Disconnect()end)end)pcall(function()cl:Activate()end)task.delay(0.12,function()if not getgenv().__AE_CloneFiredAt and type(firesignal)=="function" then pcall(firesignal,cl.Activated)end end)local tF=os.clock()while not getgenv().__AE_CloneFiredAt and os.clock()-tF<0.5 do RunService.Heartbeat:Wait()end if not getgenv().__AE_CloneFiredAt or LP.Character~=char then _G.isCloning=false return false end local start=hrp.Position local tmax=math.clamp(_ping()*3+0.2,0.5,2)local tmaxRe=tmax if old and old.Parent and _G.AE_OldCloneFastRefire~=false then tmax=math.min(tmax,math.max(0.3,_ping()*2+0.2))end local function cloneOk()local m=(_newC and _newC.Parent and _newC)or workspace:FindFirstChild(cname)local pos=m and m:IsA("PVInstance")and m:GetPivot().Position return pos and(m~=old or not oldPos or(pos-oldPos).Magnitude>0.5)and(pos-start).Magnitude>2.5 end local _ps=_G.AE_PreSwap~=false and not old and _ping()>=(tonumber(_G.AE_PreSwapPing)or 0)and type(getgenv().AE_CloneTeleport)=="function" local _psL,_psN=0,0 if _ps then _G.__AE_PreSwap=true end while not cloneOk()and os.clock()-tF<tmax do RunService.Heartbeat:Wait()if LP.Character~=char then _G.__AE_PreSwap=nil _G.isCloning=false return false end if _ps then local r=char:FindFirstChild("HumanoidRootPart")if r and(r.Position-start).Magnitude>2.5 then _G.__AE_PreSwap=nil if _G.__AE_PinStop then pcall(_G.__AE_PinStop)end if _G.AE_Mark then _G.AE_Mark(("clone swap came %d ms after use (swap asked early %d times, before the clone showed here)"):format(math.floor((os.clock()-tF)*1000+0.5),_psN))end task.delay(0.55,function()_G.isCloning=false end)return true end if os.clock()-_psL>=(tonumber(_G.AE_SwapEvery)or 0.02)then _psL=os.clock()_psN+=1 pcall(getgenv().AE_CloneTeleport)end end end _G.__AE_PreSwap=nil if _G.__AE_PinStop then pcall(_G.__AE_PinStop)end if _G.AE_Mark then _G.AE_Mark(("clone %s %d ms after use"):format(cloneOk()and"appeared"or"NOT seen",math.floor((os.clock()-tF)*1000+0.5)))end if not cloneOk()and _G.AE_CloneRefire~=false and LP.Character==char then local _m=workspace:FindFirstChild(cname)local _md="not there" pcall(function()if _m then _md=("there, %.1f studs from you"):format((_m:GetPivot().Position-hrp.Position).Magnitude)end end)local _cdv=tonumber(cl:GetAttribute("CooldownTime"))or 0 local _oldNear=_G.AE_OldCloneSwap==true and _m~=nil and _m==old and(function()local okd,dd=pcall(function()return(_m:GetPivot().Position-hrp.Position).Magnitude end)return okd and dd<(tonumber(_G.AE_OldCloneSwapR)or 25)end)()if _G.AE_Mark then _G.AE_Mark(("clone missing: cloner cooldown %.1fs, clone model %s%s"):format(_cdv,_md,_oldNear and" (your clone from the last TP to this base): swapping to it"or""))end if _oldNear then _G.__AE_OldSwap=true if _G.__AE_PinStop then pcall(_G.__AE_PinStop)end end if _cdv<=0 and not _oldNear then getgenv().__AE_CloneFiredAt=nil if cl.Parent~=char then pcall(function()hum:EquipTool(cl)end)end pcall(function()cl:Activate()end)local tF2=os.clock()while not cloneOk()and os.clock()-tF2<tmaxRe do RunService.Heartbeat:Wait()if LP.Character~=char then _G.isCloning=false return false end end if _G.AE_Mark then _G.AE_Mark(("clone used again: %s %d ms after"):format(cloneOk()and"appeared"or"still NOT seen",math.floor((os.clock()-tF2)*1000+0.5)))end end end if not cloneOk()and not _G.__AE_OldSwap then _G.__AE_CloneWhy="clone never appeared" if _G.AE_NoCloneStop~=false then _G.isCloning=false return false end end if not(getgenv().AE_CloneTeleport and getgenv().AE_CloneTeleport())then _G.isCloning=false return false end local tS=os.clock()local lastSwap=tS while os.clock()-tS<2.5 do RunService.Heartbeat:Wait()if LP.Character~=char then _G.isCloning=false return false end local r=char:FindFirstChild("HumanoidRootPart")if r and(r.Position-start).Magnitude>(_G.__AE_OldSwap and(tonumber(_G.AE_OldSwapMove)or 1)or 2.5)then task.delay(0.55,function()_G.isCloning=false end)return true end if os.clock()-lastSwap>=(tonumber(_G.AE_SwapEvery)or 0.02)then lastSwap=os.clock()getgenv().AE_CloneTeleport()end end _G.__AE_CloneWhy=_G.__AE_CloneWhy or"swap to the clone did not move you" _G.isCloning=false return false end local function _stealingNow()local v=LP:GetAttribute("Stealing")if v==nil or v==false then local c=LP.Character v=c and c:GetAttribute("Stealing")end return v~=nil and v~=false end _G.AE_StealingNow=_stealingNow if not _G.__AE_PlatStealHook then _G.__AE_PlatStealHook=true task.spawn(function()local function killPlats()if not _stealingNow()then return end for _,o in ipairs(workspace:GetChildren())do if o.Name=="AeHubLandPlatform"or o.Name=="AePickupPlatform"then pcall(o.Destroy,o)end end end LP:GetAttributeChangedSignal("Stealing"):Connect(killPlats)local function hookChar(c)if c then c:GetAttributeChangedSignal("Stealing"):Connect(killPlats)end end hookChar(LP.Character)LP.CharacterAdded:Connect(hookChar)end)end local _FLIGHTN={FlightHold=true,FlightPower=true,FlightSpin=true}local function _pickupSpot(plot,pet,petPos,hrp)local char=LP.Character local pods=plot and plot:FindFirstChild("AnimalPodiums")local podium=pods and pods:FindFirstChild(tostring(pet.slot))local prm=RaycastParams.new()prm.FilterType=Enum.RaycastFilterType.Exclude prm.FilterDescendantsInstances={char}prm.RespectCanCollide=true prm.IgnoreWater=true local floorY local r=workspace:Raycast(petPos+Vector3.new(0,1,0),Vector3.new(0,-24,0),prm)if r then floorY=r.Position.Y end local base=podium and podium:FindFirstChild("Base")local baseY pcall(function()if base and base:IsA("BasePart")then baseY=base.Position.Y-base.Size.Y*0.5 elseif base then local cf,sz=base:GetBoundingBox()baseY=cf.Position.Y-sz.Y*0.5 end end)if baseY and(not floorY or math.abs(floorY-baseY)>4)then floorY=baseY end floorY=floorY or(petPos.Y-2.5)local anchor=petPos local spawn=base and base:FindFirstChild("Spawn")local att=spawn and spawn:FindFirstChild("PromptAttachment")if att and math.abs(att.WorldPosition.Y-petPos.Y)<12 then anchor=att.WorldPosition end local toP=Vector3.new(hrp.Position.X-anchor.X,0,hrp.Position.Z-anchor.Z)toP=toP.Magnitude<0.5 and Vector3.new(0,0,1)or toP.Unit local dirs={toP,Vector3.new(-toP.Z,0,toP.X),Vector3.new(toP.Z,0,-toP.X),-toP}local op=OverlapParams.new()op.FilterType=Enum.RaycastFilterType.Exclude op.FilterDescendantsInstances={char}op.RespectCanCollide=true for _,d in ipairs({1.5,2.5,3.5,5})do for _,dir in ipairs(dirs)do local o=Vector3.new(anchor.X,floorY+4,anchor.Z)+dir*d local h=workspace:Raycast(o,Vector3.new(0,-8,0),prm)if h and math.abs(h.Position.Y-floorY)<=2 then local p=Vector3.new(o.X,h.Position.Y,o.Z)if#workspace:GetPartBoundsInBox(CFrame.new(p+Vector3.new(0,3,0)),Vector3.new(1.8,4.6,1.8),op)==0 then return p end end end end return Vector3.new(anchor.X,floorY,anchor.Z)end   local _GH={}
+_GH._FLYN={Waverider=true,["Flying Bee"]=true,["Witch's Broom"]=true,["Flying Carpet"]=true,["Santa's Sleigh"]=true,["Cupid's Wings"]=true}
+function _GH._flyHeldG(ch)if not ch then return false end for _,t in ipairs(ch:GetChildren())do if t:IsA("Tool")and(t:GetAttribute("IgnoreAntiCheat")~=nil or _GH._FLYN[t.Name])then return true end end return false end
+function _GH._ragdolled()local v=tonumber(LP:GetAttribute("RagdollEndTime"))return v~=nil and v-workspace:GetServerTimeNow()>0 end
+function _GH._pingS()local ok,p=pcall(LP.GetNetworkPing,LP)return(ok and type(p)=="number")and p or 0.1 end
+function _GH._unseat(char,hrp,hum)for _,nm in ipairs({"FlightHold","FlightPower","FlightSpin"})do local mv=hrp:FindFirstChild(nm)if mv then pcall(mv.Destroy,mv)end end pcall(function()if hum.Sit then hum.Sit=false end if hum.PlatformStand then hum.PlatformStand=false end local sp=hum.SeatPart local sw=sp and sp:FindFirstChild("SeatWeld")if sw then sw:Destroy()end local st=hum:GetState()if st==Enum.HumanoidStateType.Seated or st==Enum.HumanoidStateType.PlatformStanding or st==Enum.HumanoidStateType.Physics then hum:ChangeState(Enum.HumanoidStateType.GettingUp)end end)end
+function _GH._toolsAway(char)local bp=LP:FindFirstChildOfClass("Backpack")if not bp then return end for nm in pairs(_GH._FLYN)do local t=char:FindFirstChild(nm)if t and t:IsA("Tool")then pcall(function()t.Parent=bp end)end end end
+function _GH._noclip(char)local saved={}for _,p in ipairs(char:GetDescendants())do if p:IsA("BasePart")then saved[p]=p.CanCollide p.CanCollide=false end end return function()for p,v in pairs(saved)do pcall(function()p.CanCollide=v end)end end end
+_GH._gtbScale,_GH._gtbLagAt=1,-1e9
+function _GH._gtbSlide(char,hrp,hum,pts,tol,cap)_GH._gtbPulled=false _GH._gtbScale=math.clamp(_GH._gtbScale+(os.clock()-_GH._gtbLagAt)*0.1,0.6,1)
+local function speed()local _gp=_GH._pingS()<=(tonumber(_G.AE_GoodPing)or 0.17)local v=math.min(cap or 1e9,tonumber(_G.AE_GtbSlideSpeed)or(_gp and(tonumber(_G.AE_GtbSpeedGood)or 100)or(tonumber(_G.AE_GtbSpeedBad)or 100)))local _saGone=char:GetAttribute("SpeedAllowance")==nil or(_G.AE_GtbSAEndEarly~=false and _GH._saLeft(char)<_GH._pingS()*1.5+0.05)if(_G.AE_GtbSafeSpeed==true or((_GH._gtbPulled or _saGone)and _G.AE_GtbSafeSpeed~=false))and not _GH._flyHeldG(char)then local sa=char:GetAttribute("SpeedAllowance")local lim if type(sa)=="number"and sa>0 and not _saGone then lim=sa else lim=tonumber(hum:GetAttribute("_speed"))or 36 end v=math.min(v,lim*0.92)end if _GH._pingS()>(tonumber(_G.AE_GtbSlowPing)or 0.24)then v=v*(tonumber(_G.AE_GtbSlowMul)or 0.85)end return math.max(5,(_G.AE_GtbLagSlow and v*_GH._gtbScale)or v)end
+local _gt,_gp=_GH._goTok,_GH._goPet local total,prev=0,hrp.Position for _,p in ipairs(pts)do total+=(p-prev).Magnitude prev=p end local tmax=total/speed()+2 local t0=os.clock()if _G.AE_Mark then local _pm=math.floor(_GH._pingS()*1000+0.5)local _sa=char:GetAttribute("SpeedAllowance")_G.AE_Mark(("gtb speed %.0f (ping %d ms %s, SpeedAllowance %s)"):format(speed(),_pm,_pm<=(tonumber(_G.AE_GoodPing)or 0.17)*1000 and"good"or"bad",tostring(_sa)))end local i=1 local best,bestAt=math.huge,os.clock()local lastPos,lastVel,lagN,unstick=hrp.Position,Vector3.zero,0,0
+local rp=RaycastParams.new()rp.FilterType=Enum.RaycastFilterType.Exclude rp.FilterDescendantsInstances={char}
+while i<=#pts do if LP.Character~=char or hrp.Parent~=char or hum.Health<=0 then return false,"character gone"end if _stealingNow()then return true,"stealing"end if os.clock()-t0>tmax then vZero(hrp)return false,"timeout"end do local _why=_GH._goStale(_gt,_gp)if _why then vZero(hrp)if _G.AE_Mark then _G.AE_Mark("gtb: stopped going to "..tostring(_gp and _gp.name).." (".._why..")")end return false,"switched"end end
+local dt=RunService.Heartbeat:Wait()
+if _G.AE_StopOnMove~=false and _GH._userMoving()then vZero(hrp)if _G.AE_Mark then _G.AE_Mark("gtb: you pressed a move key, stopping")end _G.__AE_NoRedo="player moved" return false,"player moved"end if hrp.Anchored then local w0=os.clock()while hrp.Anchored and hrp.Parent==char and os.clock()-w0<0.8 do RunService.Heartbeat:Wait()end if hrp.Anchored then return false,"anchored"end tmax+=os.clock()-w0 bestAt=os.clock()continue end
+if _GH._ragdolled()then local w0=os.clock()while _GH._ragdolled()and hrp.Parent==char do vZero(hrp)RunService.Heartbeat:Wait()end tmax+=os.clock()-w0 bestAt=os.clock()lastPos,lastVel=hrp.Position,Vector3.zero continue end
+do local cur=hrp.Position local jump=cur-lastPos if lastVel.Magnitude>1 and jump.Magnitude>math.max(8,lastVel.Magnitude*dt*3)and jump:Dot(lastVel)<0 then lagN+=1 _GH._gtbPulled=true _GH._gtbScale=math.max(0.6,_GH._gtbScale*0.75)_GH._gtbLagAt=os.clock()vZero(hrp)lastVel=Vector3.zero if lagN>4 then return false,"lagback"end local wt=math.clamp(_GH._pingS(),0.05,0.3)local pw=os.clock()while os.clock()-pw<wt do RunService.Heartbeat:Wait()end best,bestAt=math.huge,os.clock()tmax+=wt+0.5 lastPos=hrp.Position continue end lastPos=cur end
+_GH._unseat(char,hrp,hum)
+local d=pts[i]-hrp.Position local m=d.Magnitude
+if m<=((i==#pts)and tol or math.max(tol,3))then i+=1 best,bestAt=math.huge,os.clock()else
+if m<best-0.3 then best,bestAt=m,os.clock()elseif os.clock()-bestAt>1 then unstick+=1 if unstick>2 or workspace:Raycast(hrp.Position,Vector3.new(0,4,0),rp)then vZero(hrp)return false,"stalled"end hrp.CFrame=hrp.CFrame+Vector3.new(0,3,0)tmax+=1 best,bestAt=math.huge,os.clock()end
+if _G.AE_GtbFace~=false then local fl=Vector3.new(d.X,0,d.Z)if fl.Magnitude>0.5 then local hp=hrp.Position hrp.CFrame=CFrame.lookAt(hp,hp+fl)end end hrp.AssemblyLinearVelocity=d.Unit*math.min(speed(),m*0.65/math.max(dt,1/240))lastVel=hrp.AssemblyLinearVelocity hrp.AssemblyAngularVelocity=Vector3.zero end end
+vZero(hrp)_GH._gtbScale=math.min(1,_GH._gtbScale+0.05)return true,"arrived"end
+ 
+function _GH._goStale(tk,pet)if _G.AE_SwitchCancel==false then return false end if tk and _GH._goTok~=tk then return"you switched again, going to the new one"end local tg=_G.AE_GetTarget and _G.AE_GetTarget()if type(tg)=="table"and type(pet)=="table"and pet.plot and(tostring(tg.plot)~=tostring(pet.plot)or tostring(tg.slot)~=tostring(pet.slot))then return"target switched to "..tostring(tg.name)end return false end function _GH._userMoving()local ok,r=pcall(function()local U=game:GetService("UserInputService")if U:GetFocusedTextBox()then return false end local K=Enum.KeyCode for _,k in ipairs({K.W,K.A,K.S,K.D,K.Up,K.Down,K.Left,K.Right})do if U:IsKeyDown(k)then return true end end return false end)return ok and r==true end
+function _GH._saLeft(char)if not char or char:GetAttribute("SpeedAllowance")==nil then return 0 end local on=_G.__AE_SAOnAt if not on then return 0.1 end return math.max(0,(tonumber(_G.AE_SADur)or tonumber(_G.__AE_SADurEst)or 1.3)-(os.clock()-on))end
+function _GH._freeAt(char,p)local op=OverlapParams.new()op.FilterType=Enum.RaycastFilterType.Exclude op.RespectCanCollide=true local ex={char}for _,pl in ipairs(Players:GetPlayers())do if pl.Character and pl.Character~=char then ex[#ex+1]=pl.Character end end for _,nm in ipairs({"AePickupPlatform","AeHubLandPlatform"})do local o=workspace:FindFirstChild(nm)if o then ex[#ex+1]=o end end op.FilterDescendantsInstances=ex local ok,r=pcall(function()return workspace:GetPartBoundsInBox(CFrame.new(p),Vector3.new(2,4.4,1.4),op)end)return not ok or #r==0 end
+function _GH._fixHop(char,p,dir)if _GH._freeAt(char,p)then return p end dir=Vector3.new(dir.X,0,dir.Z)dir=dir.Magnitude>0.1 and dir.Unit or Vector3.new(1,0,0)local side=Vector3.new(-dir.Z,0,dir.X)for _,o in ipairs({dir*1.5,-dir*1.5,side*2,-side*2,dir*3,-dir*3,side*3.5,-side*3.5,Vector3.new(0,1.5,0),Vector3.new(0,3,0)})do local q=p+o if _GH._freeAt(char,q)then return q end end return p end
+function _GH._gtbHops(char,start,list,target,minTwo,maxN)local all={start}for _,q in ipairs(list)do if(q-all[#all]).Magnitude>0.3 then all[#all+1]=q end end if(all[#all]-target).Magnitude>0.3 then all[#all+1]=target end local cum={0}for k=2,#all do cum[k]=cum[k-1]+(all[k]-all[k-1]).Magnitude end local tot=cum[#all]local hopMax=math.max(4,tonumber(_G.AE_GtbHopMax)or((_GH._pingS()>(tonumber(_G.AE_GtbSlowPing)or 0.17)and _G.AE_Gtb3Jumps~=false)and 18 or 27))local n=math.clamp(math.ceil(tot/hopMax),1,math.max(1,maxN or 5))if tot<(tonumber(_G.AE_GtbCFDist)or 10)then n=1 elseif n<2 and(maxN or 2)>=2 then n=2 end if minTwo and n<2 and tot>=6 then n=2 end if _G.AE_GtbInstant~=false then n=(tot>(tonumber(_G.AE_GtbInstantMax)or 44)and math.max(1,maxN or 2)>=2)and 2 or 1 end local hops={}for j=1,n-1 do local want=tot*j/n for k=2,#all do if cum[k]>=want then local seg=cum[k]-cum[k-1]local f=seg>0 and(want-cum[k-1])/seg or 0 hops[#hops+1]=_GH._fixHop(char,all[k-1]:Lerp(all[k],f),all[k]-all[k-1])break end end end hops[#hops+1]=target return hops,tot end
+function _GH._gtbCF(char,hrp,pts,target,noRetry)  _GH._gtbLastWhy=nil
+local rot=hrp.CFrame-hrp.CFrame.Position pcall(function()hrp.Anchored=false end)local start=hrp.Position local pg=_GH._pingS()
+local ac=_GH._afterClone _GH._afterClone=false local fwd=nil  
+local hold=tonumber(_G.AE_GtbHopHold)or tonumber(_G.AE_GtbCFMidHold)or math.clamp(pg*0.6+0.02,0.06,0.2)local maxN=math.clamp(math.floor((tonumber(_G.AE_GtbMidMax)or 0.4)/hold)+1,2,tonumber(_G.AE_GtbHopMaxN)or 3)
+local hops,tot if fwd then hops,tot=_GH._gtbHops(char,fwd,pts,target,true,maxN-1)table.insert(hops,1,fwd)tot+=(fwd-start).Magnitude else hops,tot=_GH._gtbHops(char,start,pts,target,false,maxN)end
+local rd=tonumber(_G.AE_GtbRevertDist)or 5
+local function pin(p,w)hrp.CFrame=CFrame.new(p)*rot vZero(hrp)local t0=os.clock()while os.clock()-t0<w do RunService.Heartbeat:Wait()if LP.Character~=char or hrp.Parent~=char then return false,"character gone"end if _stealingNow()then return true,"stealing"end local off=(hrp.Position-p).Magnitude if off>rd then return false,"reverted"end if off>0.05 then hrp.CFrame=CFrame.new(p)*rot end vZero(hrp)end return true,nil end
+local okA,why=true,nil local midMs=0 for i,p in ipairs(hops)do if _G.AE_GtbFace~=false then local fp=hrp.Position local dv=Vector3.new(p.X-fp.X,0,p.Z-fp.Z)if dv.Magnitude>0.5 then rot=CFrame.lookAt(Vector3.zero,dv.Unit)end end local last=(i==#hops)local w=last and(tonumber(_G.AE_GtbVerify)or math.clamp(pg*0.5+0.015,0.03,0.1))or hold local t0=os.clock()okA,why=pin(p,w)if not last then midMs+=math.floor((os.clock()-t0)*1000+0.5)end if not okA or why=="stealing"then break end end
+local d=(hrp.Position-target).Magnitude if okA and why~="stealing"then okA=d<4 if not okA then why="missed"end end _GH._gtbLastWhy=why
+_G.__AE_GtbCFStuds=tot _G.__AE_GtbArrAt=(okA and why~="stealing")and tick()or nil if _G.AE_Mark then _G.AE_Mark(("gtb cframe: %.0f studs, %d hops%s, mid holds %d ms, %s"):format(tot,#hops,fwd and" (side: forward first)"or"",midMs,okA and"ok"or(why=="reverted"and("server pulled back %.0f studs"):format(d)or tostring(why))))end
+if not okA and why=="reverted"and not noRetry and LP.Character==char and hrp.Parent==char and _GH._saLeft(char)>pg+0.1 then if _G.AE_Mark then _G.AE_Mark(("gtb: pulled back while speed allowance has %.2fs left, hopping again"):format(_GH._saLeft(char)))end return _GH._gtbCF(char,hrp,{target},target,true)end
+return okA end
+function _GH._elevated(char,p)local rp=RaycastParams.new()rp.FilterType=Enum.RaycastFilterType.Exclude rp.RespectCanCollide=true local ex={char}for _,pl in ipairs(Players:GetPlayers())do if pl.Character and pl.Character~=char then ex[#ex+1]=pl.Character end end for _,nm in ipairs({"AePickupPlatform","AeHubLandPlatform"})do local o=workspace:FindFirstChild(nm)if o then ex[#ex+1]=o end end rp.FilterDescendantsInstances=ex local ok,h=pcall(function()return workspace:Raycast(p,Vector3.new(0,-40,0),rp)end)if not ok then return false end return h==nil or(p.Y-h.Position.Y)>(tonumber(_G.AE_ElevatedGap)or 5.5)end
+function _GH._gtbRecover(char,hrp,hum,dest,tag)tag=tag or"gtb"local reach=tonumber(_G.AE_GrabReach)or 8.5 local mk=_G.AE_Mark local pp=_GH._promptPos()
+if pp and(pp-hrp.Position).Magnitude<=reach then if mk then mk(("%s: brainrot %.1f studs away, in grab reach, not moving"):format(tag,(pp-hrp.Position).Magnitude))end return true,"inreach"end
+local pg=_GH._pingS()
+if _G.AE_RecoverCF~=false and _GH._saLeft(char)>pg+0.1 then local rs=_GH._noclip(char)local okC,rC=pcall(_GH._gtbCF,char,hrp,{dest},dest,true)rs()if okC and rC then return true,"cframe"end end
+if math.abs(dest.Y-hrp.Position.Y)>4 or _G.AE_RecoverWalk~=true or _GH._elevated(char,dest)then _GH._toolsAway(char)_GH._unseat(char,hrp,hum)do local tw=os.clock()+0.3 while os.clock()<tw and LP.Character==char and(hrp:FindFirstChild("FlightHold")or hrp:FindFirstChild("FlightPower")or hum.PlatformStand)do _GH._unseat(char,hrp,hum)RunService.Heartbeat:Wait()end end local rs=_GH._noclip(char)local ok2,a,b=pcall(_GH._gtbSlide,char,hrp,hum,{dest},1,tonumber(_G.AE_GtbBackSpeed))rs()if ok2 then return a,b end return false,"error"end
+local st=tonumber(_G.AE_RecoverSettle)or math.clamp(pg*1.5+0.1,0.12,0.4)local t0=os.clock()while os.clock()-t0<st do RunService.Heartbeat:Wait()if LP.Character~=char or hrp.Parent~=char or hum.Health<=0 then return false,"character gone"end if _stealingNow()then return true,"stealing"end pcall(function()hum:Move(Vector3.zero,false)end)end
+pp=_GH._promptPos()if pp and(pp-hrp.Position).Magnitude<=reach then if mk then mk(tag..": in grab reach after the server settled, not moving")end return true,"inreach"end
+_GH._unseat(char,hrp,hum)_GH._toolsAway(char)pcall(function()hum.PlatformStand=false hum.AutoRotate=true end)
+local from=hrp.Position local flat=Vector3.new(dest.X,from.Y,dest.Z)local okR,route=pcall(computeRoute,from,flat,nil)if not okR or type(route)~="table"or#route==0 then route={flat}end if(route[#route]-flat).Magnitude>0.5 then route[#route+1]=flat end
+local ws=math.max(8,hum.WalkSpeed)local tot,prev=0,from for _,q in ipairs(route)do tot+=(q-prev).Magnitude prev=q end
+local dir=Vector3.zero local mc=RunService.Stepped:Connect(function()if hum.Parent then hum:Move(dir,false)end end)
+local res,why=false,"timeout"local okW,eW=pcall(function()local tmax=tot/ws+1.5 local t1=os.clock()local i=1 local lastP=hrp.Position local best,bestAt=math.huge,os.clock()local jumped=0
+while i<=#route do if LP.Character~=char or hrp.Parent~=char or hum.Health<=0 then why="character gone"return end if _G.AE_StopOnMove~=false and _GH._userMoving()then why="player moved"_G.__AE_NoRedo="player moved" return end if _stealingNow()then res,why=true,"stealing"return end if os.clock()-t1>tmax then return end
+local p=route[i]local v=Vector3.new(p.X-hrp.Position.X,0,p.Z-hrp.Position.Z)local m=v.Magnitude
+if m<=((i==#route)and 1.2 or 2.5)then i+=1 best,bestAt=math.huge,os.clock()else dir=v.Unit if i==#route then local pq=_GH._promptPos()if pq and(pq-hrp.Position).Magnitude<=reach-1.5 then break end end
+if m<best-0.2 then best,bestAt=m,os.clock()elseif os.clock()-bestAt>0.5 then if jumped>=3 then why="stuck"return end jumped+=1 pcall(function()hum.Jump=true end)best,bestAt=math.huge,os.clock()end end
+RunService.Heartbeat:Wait()if(hrp.Position-lastP).Magnitude>8 then why="lagback"return end lastP=hrp.Position end res,why=true,"walked"end)
+dir=Vector3.zero mc:Disconnect()pcall(function()hum:Move(Vector3.zero,false)end)if hrp.Parent then vZero(hrp)end if not okW then why="error: "..tostring(eW)end
+pp=_GH._promptPos()local dd=pp and(pp-hrp.Position).Magnitude or Vector3.new(dest.X-hrp.Position.X,0,dest.Z-hrp.Position.Z).Magnitude if pp and dd<=reach+0.5 and why~="lagback"then res=true end if not res and(why=="stuck"or why=="timeout")and _G.AE_RecoverSlide~=false and LP.Character==char and hrp.Parent==char and not _stealingNow()then if mk then mk(("%s: walking made no progress (%s), sliding there instead"):format(tag,why))end local rsS=_GH._noclip(char)local okS,aS,bS=pcall(_GH._gtbSlide,char,hrp,hum,{dest},1,nil)rsS()pp=_GH._promptPos()dd=pp and(pp-hrp.Position).Magnitude or Vector3.new(dest.X-hrp.Position.X,0,dest.Z-hrp.Position.Z).Magnitude if(okS and aS)or(pp and dd<=reach+0.5)then res,why=true,"slid" elseif okS and bS=="lagback"then why="lagback" end end 
+if mk then mk(("%s: walked like a player (speed %.0f, route %.0f studs), %s, brainrot %.1f studs away"):format(tag,ws,tot,why,dd))end return res,why end
+_GH._RS_SEED={["2>6L"]=620,["1>6L"]=610,["3>7L"]=610,["7>2L"]=600,["2>7L"]=590,["7>5L"]=590,["6>3L"]=570,["6>2L"]=560,["5>2L"]=540,["8>2U"]=500}
+function _GH._rsLoad()if _GH._RS then return _GH._RS end local t={}pcall(function()if isfile and readfile and isfile("SXE_RouteSpeed.json")then local d=game:GetService("HttpService"):JSONDecode(readfile("SXE_RouteSpeed.json"))if type(d)=="table"then t=d end end end)_GH._RS=t return t end
+function _GH._rsSave()pcall(function()if writefile then writefile("SXE_RouteSpeed.json",game:GetService("HttpService"):JSONEncode(_GH._RS or{}))end end)end
+function _GH._routeLo(key)if string.sub(key,-1)=="H"then return tonumber(_G.AE_RouteMinHigh)or 420 end return tonumber(_G.AE_RouteMin)or 480 end function _GH._routeSpeed(key)local lo,hi=_GH._routeLo(key),tonumber(_G.AE_RouteMax)or 635 local t=_GH._rsLoad()local v=tonumber(t[key])if not v then local hp=string.sub(key,-1)=="H" local bk=hp and string.sub(key,1,-2)or key local lv=tonumber(t[bk])or(string.sub(bk,-1)=="U"and(tonumber(_G.AE_RouteDefaultU)or 625)or(tonumber(_G.AE_RouteDefault)or 635))v=hp and math.floor(lv*(tonumber(_G.AE_RouteHighMul)or 1)+0.5)or lv end local _sm=(_G.AE_ServerAdapt~=false)and(tonumber(_G.__AE_ServerMul)or 1)or 1 return math.clamp(math.floor(v*_sm+0.5),math.min(lo,math.floor(v*_sm+0.5)),hi)end
+function _GH._routeResult(key,ok)if _G.AE_ServerAdapt~=false then local m=tonumber(_G.__AE_ServerMul)or 1 local nm=ok and math.min(1,m+0.02)or math.max(tonumber(_G.AE_ServerMulMin)or 0.82,m-0.06)_G.__AE_ServerMul=nm if nm~=m and _G.AE_Mark then _G.AE_Mark(("this server: speed factor %.2f (%s)"):format(nm,ok and"clean run"or"pulled back"))end end local lo,hi=_GH._routeLo(key),tonumber(_G.AE_RouteMax)or 635 local t=_GH._rsLoad()local _svm=_G.__AE_ServerMul _G.__AE_ServerMul=1 local v=_GH._routeSpeed(key)_G.__AE_ServerMul=_svm if ok then v=v+(tonumber(_G.AE_RouteUp)or 10)else v=v-(tonumber(_G.AE_RouteDown)or 40)end v=math.clamp(v,lo,hi)t[key]=v _GH._rsSave()if _G.AE_Mark then _G.AE_Mark(("route %s: %s, next TP speed on this route %d"):format(key,ok and"clean"or"pulled back",v))end end
+function _GH._promptPos()local f=_G.AE_TargetPrompt local ok,p=pcall(function()return f and f()end)p=ok and p or nil local pp=p and p.Parent if pp then if pp:IsA("Attachment")then return pp.WorldPosition elseif pp:IsA("BasePart")then return pp.Position end end return nil end
+function _GH._settleDown(hrp,hum)local need=(hum.HipHeight or 2)+hrp.Size.Y*0.5 local rot=hrp.CFrame-hrp.CFrame.Position local w=tonumber(_G.AE_GrabSettleWait)or math.clamp(_GH._pingS()*0.25+0.01,0.02,0.06)
+local pp=_GH._promptPos()local under=pp~=nil and(pp.Y-hrp.Position.Y)>1.5 local onPf=false local pf=workspace:FindFirstChild("AePickupPlatform")
+if pf and pf:IsA("BasePart")then local lp=pf.CFrame:PointToObjectSpace(hrp.Position)local up=lp.Y-pf.Size.Y*0.5 onPf=math.abs(lp.X)<=pf.Size.X*0.5+1 and math.abs(lp.Z)<=pf.Size.Z*0.5+1 and up>=-0.5 and up<=need+2 end
+if not under and not onPf then local rp=RaycastParams.new()rp.FilterType=Enum.RaycastFilterType.Exclude rp.RespectCanCollide=true local ex={hrp.Parent}for _,pl in ipairs(Players:GetPlayers())do if pl.Character then ex[#ex+1]=pl.Character end end rp.FilterDescendantsInstances=ex local hit=workspace:Raycast(hrp.Position+Vector3.new(0,1,0),Vector3.new(0,-20,0),rp)if hit then local y=hit.Position.Y+need if hrp.Position.Y-y>0.2 then pcall(function()hrp.CFrame=CFrame.new(hrp.Position.X,y,hrp.Position.Z)*rot end)end end end
+vZero(hrp)local pin=hrp.Position local t0=os.clock()while hrp.Parent and os.clock()-t0<w do RunService.Heartbeat:Wait()local o=(hrp.Position-pin).Magnitude if o>0.3 and o<6 then pcall(function()hrp.CFrame=CFrame.new(pin)*rot end)end vZero(hrp)end end
+function _GH._fullStop(hrp,hum)local function kill()pcall(function()hum:Move(Vector3.zero,false)end)for _,nm in ipairs({"FlightHold","FlightPower","FlightSpin"})do local mv=hrp:FindFirstChild(nm)if mv then pcall(function()mv.MaxForce=Vector3.zero end)pcall(function()mv.MaxTorque=Vector3.zero end)pcall(function()mv.Velocity=Vector3.zero end)pcall(function()mv.P=0 end)end end vZero(hrp)end
+kill()local t0,still=os.clock(),0 while hrp.Parent and os.clock()-t0<0.2 do RunService.Heartbeat:Wait()kill()if hrp.AssemblyLinearVelocity.Magnitude<0.3 then still+=1 if still>=2 then break end else still=0 end end kill()end
+function _GH._underSpot(char,hrp,hip,plot,pet,petPos,target)local rp=RaycastParams.new()rp.FilterType=Enum.RaycastFilterType.Exclude rp.RespectCanCollide=true local ex={char}for _,pl in ipairs(Players:GetPlayers())do if pl.Character then ex[#ex+1]=pl.Character end end for _,nm in ipairs({"AePickupPlatform","AeHubLandPlatform"})do local o=workspace:FindFirstChild(nm)if o then ex[#ex+1]=o end end rp.FilterDescendantsInstances=ex
+local op=OverlapParams.new()op.FilterType=Enum.RaycastFilterType.Exclude op.RespectCanCollide=true op.FilterDescendantsInstances=ex local lo=hrp.Position.Y local feet=lo-hip
+local pp=petPos pcall(function()local pods=plot and plot:FindFirstChild("AnimalPodiums")local pod=pods and pods:FindFirstChild(tostring(pet.slot))local att=pod.Base.Spawn:FindFirstChild("PromptAttachment")if att then pp=att.WorldPosition end end)
+local function spotAt(x,z)local up=workspace:Raycast(Vector3.new(x,feet+1,z),Vector3.new(0,40,0),rp)local ceil=up and up.Position.Y or(pp.Y-1)local hy=math.max(lo,math.min(ceil-(tonumber(_G.AE_UnderHeadGap)or 2.8),pp.Y-(tonumber(_G.AE_UnderPromptGap)or 3.5)))while hy>=lo do local q=Vector3.new(x,hy,z)if#workspace:GetPartBoundsInBox(CFrame.new(q),Vector3.new(2,4,1.2),op)==0 then return q end hy-=1 end return nil end
+local pick for _,o in ipairs({{0,0},{2.5,0},{-2.5,0},{0,2.5},{0,-2.5}})do pick=spotAt(target.X+o[1],target.Z+o[2])if pick then break end end if not pick then pick=spotAt(pp.X,pp.Z)end if not pick then return nil end
+local old=workspace:FindFirstChild("AePickupPlatform")if old then old:Destroy()end local pf=Instance.new("Part")pf.Name="AePickupPlatform"pf.Anchored=true pf.CanCollide=true pf.CanTouch=false pf.CanQuery=false pf.CastShadow=false pf.Transparency=1 pf.Size=Vector3.new(8,1,8)pf.Position=Vector3.new(pick.X,pick.Y-hip-0.5,pick.Z)pf:SetAttribute("SXE_Under",true)if _GH._pendUnderPf then pcall(function()_GH._pendUnderPf:Destroy()end)end _GH._pendUnderPf=pf return pick+Vector3.new(0,0.5,0)end
+function _GH._cloneClimb(hrp,look,T)local cfg={}pcall(function()if isfile and readfile and isfile("nonoandrey_MiniTP.json")then local d=game:GetService("HttpService"):JSONDecode(readfile("nonoandrey_MiniTP.json"))if type(d)=="table"then cfg=d end end end)
+local chU=math.clamp(tonumber(_G.AE_CloneClimbH)or tonumber(cfg.CloneClimbH)or 2.5,0,5)local gap=math.clamp(tonumber(_G.AE_CloneWallGap)or tonumber(cfg.CloneWallGap)or 2.5,0.5,3)local char=hrp.Parent
+pcall(function()local rp=RaycastParams.new()rp.FilterType=Enum.RaycastFilterType.Exclude rp.FilterDescendantsInstances={char}local h=workspace:Raycast(hrp.Position,Vector3.new(0,chU+2.5,0),rp)if h then chU=math.max(0,(h.Position.Y-hrp.Position.Y)-2.5)end end)if chU<=0.05 then chU=0 end
+local k=Vector3.new(look.X,0,look.Z)local wdir=k.Magnitude>0.1 and k.Unit or nil local wGo=0
+if wdir then pcall(function()local rp=RaycastParams.new()rp.FilterType=Enum.RaycastFilterType.Exclude rp.RespectCanCollide=true rp.IgnoreWater=true local ex={char}for _,pl in ipairs(Players:GetPlayers())do if pl.Character then ex[#ex+1]=pl.Character end end for _,nm in ipairs({"AeHubLandPlatform","AePickupPlatform"})do local o=workspace:FindFirstChild(nm)if o then ex[#ex+1]=o end end rp.FilterDescendantsInstances=ex local reach=6 local best for _,yy in ipairs({0,chU})do local h=workspace:Raycast(hrp.Position+Vector3.new(0,yy,0),wdir*(reach+gap),rp)if h and h.Instance and h.Instance.CanCollide then local dd=(h.Position-hrp.Position):Dot(wdir)-gap best=best and math.min(best,dd)or dd end end if best and best>0.05 then wGo=math.min(best,reach)end end)end
+if chU<=0.05 and wGo<=0.05 then return end local face=wdir or(hrp.CFrame.LookVector*Vector3.new(1,0,1))local lpf=workspace:FindFirstChild("AeHubLandPlatform")local t0,done=os.clock(),0 pcall(function()hrp.Anchored=false end)
+task.spawn(function()while hrp.Parent do RunService.Heartbeat:Wait()local u=math.min(1,(os.clock()-t0)/T)local du=u-done done=u local mv=Vector3.new(0,chU*du,0)+(wdir and wdir*(wGo*du)or Vector3.zero)local np=hrp.Position+mv hrp.CFrame=CFrame.new(np,np+face)_GH._pinPos=np hrp.AssemblyLinearVelocity=Vector3.zero hrp.AssemblyAngularVelocity=Vector3.zero if lpf and lpf.Parent then lpf.Position=lpf.Position+mv end if u>=1 then break end end end)end
+local function _holdPickup(char,hrp,hum)local tw=os.clock()+(tonumber(_G.AE_PreGrabStillMax)or 0.15)local still,lp=0,hrp.Position while os.clock()<tw do vZero(hrp)RunService.Heartbeat:Wait()if LP.Character~=char or hrp.Parent~=char then return false end if _stealingNow()then break end local p=hrp.Position still=(p-lp).Magnitude<0.05 and still+1 or 0 lp=p if still>=2 then break end end
+local pos=hrp.Position local need=hum.HipHeight+hrp.Size.Y*0.5 local old=workspace:FindFirstChild("AePickupPlatform")local rp=RaycastParams.new()rp.FilterType=Enum.RaycastFilterType.Exclude rp.RespectCanCollide=true rp.FilterDescendantsInstances=old and{char,old}or{char}
+local g=workspace:Raycast(pos,Vector3.new(0,-60,0),rp)local grounded=g~=nil and(pos.Y-g.Position.Y)<=need+1.5 local plat=nil
+do local feetY=pos.Y-need local placed=false local function onIt(p)if not(p and p:IsA("BasePart"))then return false end local q=p.CFrame:PointToObjectSpace(pos)local up=q.Y-p.Size.Y*0.5 return math.abs(q.X)<=p.Size.X*0.5+1 and math.abs(q.Z)<=p.Size.Z*0.5+1 and up>=-0.5 and up<=need+2 end if old and(old:GetAttribute("SXE_Under")or onIt(old))then plat=old elseif not grounded then plat=(old and old:IsA("BasePart"))and old or nil if not plat then if old then old:Destroy()end plat=Instance.new("Part")plat.Name="AePickupPlatform"plat.Anchored=true plat.CanCollide=true plat.CanTouch=false plat.CanQuery=false plat.CastShadow=false plat.Transparency=1 plat.Size=Vector3.new(8,1,8)end plat.CFrame=CFrame.new(pos.X,feetY-plat.Size.Y*0.5,pos.Z)plat.Parent=workspace placed=true elseif old then old:Destroy()end if plat and(placed or onIt(plat))then pcall(function()hrp.CFrame=CFrame.new(pos.X,plat.Position.Y+plat.Size.Y*0.5+need,pos.Z)*(hrp.CFrame-hrp.CFrame.Position)end)vZero(hrp)if _G.AE_Mark then _G.AE_Mark("grab platform under feet (kept), vel 0")end end end
+_GH._toolsAway(char)_GH._unseat(char,hrp,hum)for _=1,2 do if _stealingNow()then break end vZero(hrp)RunService.Heartbeat:Wait()if LP.Character~=char then if plat then plat:Destroy()end return false end end
+local function _stillForGrab()local sw=tonumber(_G.AE_PreGrabStill)or math.clamp(_GH._pingS()*0.25,0.02,0.06)local tS=os.clock()while os.clock()-tS<sw and not _stealingNow()and LP.Character==char and hrp.Parent==char do vZero(hrp)pcall(function()hum:Move(Vector3.zero,false)end)RunService.Heartbeat:Wait()end return math.floor((os.clock()-tS)*1000+0.5)end local _stMs=0 if not _stealingNow()then local _es=_GH.__earlySettle _GH.__earlySettle=nil if _G.AE_GrabSettle~=false and not(_G.AE_GrabSettleTwice~=true and type(_es)=="number"and os.clock()-_es<0.5)then pcall(_GH._settleDown,hrp,hum)end pcall(_GH._fullStop,hrp,hum)_stMs=_stillForGrab()end if _G.AE_GrabPushDown~=false then local _pOk,_pErr=pcall(function()local need=(hum.HipHeight or 2)+hrp.Size.Y*0.5 local rp=RaycastParams.new()rp.FilterType=Enum.RaycastFilterType.Exclude rp.RespectCanCollide=true local ex={char}for _,pl in ipairs(Players:GetPlayers())do if pl.Character then ex[#ex+1]=pl.Character end end rp.FilterDescendantsInstances=ex local hit=workspace:Raycast(hrp.Position,Vector3.new(0,-(need+3),0),rp)local gap=hit and(hrp.Position.Y-hit.Position.Y-need)or 0.4 local _f1=_G.AE_Floor1Push~=false and hrp.Position.Y<(tonumber(_G.AE_Floor1MaxY)or 3)local pd=_f1 and(tonumber(_G.AE_Floor1PushDist)or 0.4)or(tonumber(_G.AE_GrabPushDist)or 0.2)local dn=math.clamp(math.max(gap,0)+pd,0,pd+0.2)if dn>0.02 then hrp.CFrame=hrp.CFrame-Vector3.new(0,dn,0)end local v=hrp.AssemblyLinearVelocity hrp.AssemblyLinearVelocity=Vector3.new(0,-(_f1 and(tonumber(_G.AE_Floor1PushVel)or 15)or(tonumber(_G.AE_GrabPushVel)or 5)),0)if _G.AE_Mark then _G.AE_Mark(("grab push down %.2f studs%s"):format(dn,_f1 and" (floor 1, stronger)"or""))end end)if not _pOk then pcall(function()hrp.CFrame=hrp.CFrame-Vector3.new(0,tonumber(_G.AE_GrabPushDist)or 0.2,0)hrp.AssemblyLinearVelocity=Vector3.new(0,-(tonumber(_G.AE_GrabPushVel)or 5),0)end)if _G.AE_Mark then _G.AE_Mark("grab push down fallback (error: "..tostring(_pErr)..")")end end end _G.__AE_ArrAt=tick() do local ga=_G.__AE_GtbArrAt _G.__AE_GtbArrAt=nil if _G.AE_GrabFastStart~=false and type(ga)=="number"and tick()-ga<0.6 then _G.__AE_ArrAt=ga if _G.AE_Mark then _G.AE_Mark(("grab: wait counted from the gtb landing %d ms ago, not from now"):format(math.floor((tick()-ga)*1000+0.5)))end end end if _G.AE_Mark then _G.AE_Mark(("at brainrot, speed 0 for %d ms, grab hold start"):format(_stMs))end 
+local spot=hrp.Position local got,back=false,0 _G.__AE_AbortHold=nil local t0=os.clock()local lim=tonumber(_G.AE_GrabWaitMax)or 6 local fixN,lastFix=0,0 local goneAt,chkAt=nil,0 _G.__AE_Holding=true local _hTok={}_G.__AE_HoldTok=_hTok 
+local _driftN,_keysMk,_userMoved=0,false,false local _ctl,_lockOn=nil,false local _lockS=tonumber(_G.AE_GrabMoveLock)or 1.5 if _G.AE_GrabMoveLock~=false then pcall(function()local ps=LP:FindFirstChild("PlayerScripts")local pm=ps and ps:FindFirstChild("PlayerModule")if pm then _ctl=require(pm):GetControls()end end)if _ctl then local okD=pcall(function()_ctl:Disable()end)if okD then _lockOn=true local _lc=_ctl task.delay(_lockS+0.3,function()pcall(function()_lc:Enable()end)end)if _G.AE_Mark then _G.AE_Mark(("grab: move keys locked until STOLEN (max %.1fs)"):format(_lockS))end end end end local _swx=false local function _aeTk()local t=_G.AE_GetTarget and _G.AE_GetTarget()return t and(tostring(t.plot)..":"..tostring(t.slot))or"none"end local _hk0,_hg0=_aeTk(),_G.__AE_ClickGen local function _aeSw()if _G.AE_SwitchHard==false or _stealingNow()then return false end if _G.__AE_ClickGen~=_hg0 or _aeTk()~=_hk0 then _swx=true if _lockOn then _lockOn=false pcall(function()_ctl:Enable()end)end if _G.AE_Mark then _G.AE_Mark("grab: old hold ended at once, you switched target (no pull back to the old brainrot)")end return true end return false end while LP.Character==char and hrp.Parent==char and hum.Health>0 do if _lockOn and(_stealingNow()or os.clock()-t0>=_lockS or _G.__AE_AbortHold or _GH._ragdolled())then _lockOn=false pcall(function()_ctl:Enable()end)if _G.AE_Mark then _G.AE_Mark(_stealingNow()and"grab: move keys unlocked (STOLEN)"or("grab: move keys unlocked after %.1fs"):format(os.clock()-t0))end end if _stealingNow()then got=true break end if _aeSw()then break end if _G.__AE_AbortHold then if _G.AE_Mark then _G.AE_Mark(('grab loop ended after %.2fs: another teleport/target switch asked it to stop'):format(os.clock()-t0))end break end if _GH._ragdolled()then if _G.AE_Mark then _G.AE_Mark(('grab loop ended after %.2fs: you are ragdolled (RagdollEndTime %s)'):format(os.clock()-t0,tostring(LP:GetAttribute('RagdollEndTime'))))end break end if os.clock()-t0>lim and not(os.clock()-(tonumber(_G.__AE_StillLoadingAt)or -1e9)<2.5 and os.clock()-t0<(tonumber(_G.AE_GrabLoadWait)or 20))then if _G.AE_Mark then _G.AE_Mark(('grab loop ended: waited the full %.0fs'):format(lim))end break end RunService.Heartbeat:Wait() if _stealingNow()then got=true break end if _aeSw()then break end 
+if _G.AE_StopOnMove~=false and not _userMoved and not _lockOn and not _stealingNow()and _GH._userMoving()then _userMoved=true _G.__AE_NoRedo="player moved" if _G.AE_Mark then _G.AE_Mark(("grab: you pressed a move key (%.1fs in): not pulling you back, grab keeps going while you stay close"):format(os.clock()-t0))end end if _userMoved and not _stealingNow()and(hrp.Position-spot).Magnitude>(tonumber(_G.AE_MoveAwayStop)or 14)then if _G.AE_Mark then _G.AE_Mark("grab: you walked away, stopping the grab")end break end if _G.AE_HoldNoDrift~=false and not _userMoved and hum.MoveDirection.Magnitude<0.05 and not _stealingNow()and hrp.Parent==char and not hrp.Anchored then local dv=hrp.Position-spot local fl=Vector3.new(dv.X,0,dv.Z).Magnitude local v=hrp.AssemblyLinearVelocity if fl<6 then if fl>(tonumber(_G.AE_HoldDriftMax)or 0.3)then local bk=Vector3.new(-dv.X,0,-dv.Z).Unit*math.min(tonumber(_G.AE_HoldDriftBack)or 16,fl*8)hrp.AssemblyLinearVelocity=Vector3.new(bk.X,math.min(v.Y,0),bk.Z)_driftN+=1 if _driftN==1 and _G.AE_Mark then _G.AE_Mark(("grab: drifting %.1f studs during hold, holding in place"):format(fl))end else hrp.AssemblyLinearVelocity=Vector3.new(0,math.min(v.Y,0),0)end hrp.AssemblyAngularVelocity=Vector3.zero end end
+if os.clock()-chkAt>0.5 then chkAt=os.clock()local tfG=_G.AE_TargetPrompt local okG,prG=pcall(function()return tfG and tfG()end)if okG and prG then goneAt=nil else goneAt=goneAt or os.clock()if os.clock()-goneAt>3 then if _G.AE_Mark then _G.AE_Mark("grab stopped: brainrot gone from podium")end _G.__AE_NoRedo="brainrot gone" break end end end
+if not _userMoved and not _stealingNow()and fixN<(tonumber(_G.AE_GrabFixMax)or 2)and os.clock()-t0>(tonumber(_G.AE_GrabFixAfter)or 0.2)and os.clock()-lastFix>0.6 then local tf=_G.AE_TargetPrompt local okp,pr=pcall(function()return tf and tf()end)local pa=okp and typeof(pr)=="Instance"and pr.Parent or nil local pp=pa and(pa:IsA("Attachment")and pa.WorldPosition or pa:IsA("BasePart")and pa.Position)or nil if pp then local dv=pp-hrp.Position local up=dv.Y local flat=Vector3.new(dv.X,0,dv.Z).Magnitude local underOk=up>1.5 and flat<=(tonumber(_G.AE_UnderGrabFlat)or 9)and up<=(tonumber(_G.AE_UnderGrabUp)or 22) if dv.Magnitude>(tonumber(_G.AE_GrabFixDist)or 9.5)and not underOk then fixN+=1 lastFix=os.clock()local d0=dv.Magnitude local dir=Vector3.new(-dv.X,0,-dv.Z)if dir.Magnitude<0.1 then dir=Vector3.new(1,0,0)end dir=dir.Unit local nd=hum.HipHeight+hrp.Size.Y*0.5 local tg=pp+dir*2.5 local rq=RaycastParams.new()rq.FilterType=Enum.RaycastFilterType.Exclude rq.RespectCanCollide=true rq.FilterDescendantsInstances=plat and{char,plat}or{char} local hit=workspace:Raycast(tg+Vector3.new(0,0.5,0),Vector3.new(0,-30,0),rq) tg=Vector3.new(tg.X,hit and(hit.Position.Y+nd)or math.min(pp.Y,spot.Y),tg.Z) do local _okF,_aF,_wF=pcall(_GH._gtbRecover,char,hrp,hum,tg,"grab fix")if _okF and _wF=="lagback"then _G.__AE_NoRedo="lagback" if _G.AE_Mark then _G.AE_Mark("grab stopped: lagback while fixing position")end break end end vZero(hrp) if not hit and hrp.Parent==char then if not plat then plat=Instance.new("Part")plat.Name="AePickupPlatform"plat.Anchored=true plat.CanCollide=true plat.CanTouch=false plat.CanQuery=false plat.CastShadow=false plat.Transparency=1 plat.Size=Vector3.new(8,1,8)end plat.CFrame=CFrame.new(hrp.Position.X,hrp.Position.Y-nd-plat.Size.Y*0.5,hrp.Position.Z)plat.Parent=workspace end pcall(_stillForGrab)spot=hrp.Position _G.__AE_ArrAt=tick() if _G.AE_Mark then _G.AE_Mark(("grab fix %d: brainrot was %.1f studs away (%.1f up, %.1f flat), moved next to it -> %.1f studs%s"):format(fixN,d0,up,flat,(pp-hrp.Position).Magnitude,hit and""or", on platform"))end end end end 
+if not _userMoved and not _stealingNow()and(hrp.Position-spot).Magnitude>(tonumber(_G.AE_GrabBackDist)or 7)then if back>=(tonumber(_G.AE_GrabBackMax)or 2)then if _G.AE_Mark then _G.AE_Mark(("grab: pulled back again (%.0f studs), out of tries"):format((hrp.Position-spot).Magnitude))end break end back+=1 if _G.AE_Mark then _G.AE_Mark(("grab: lag back %.0f studs, sliding back to brainrot (try %d)"):format((hrp.Position-spot).Magnitude,back))end task.wait(math.clamp(_GH._pingS()*0.5,0.03,0.15))local _okB,_okS,_whyB=pcall(_GH._gtbRecover,char,hrp,hum,spot,"grab back")if _okB and _okS and _whyB~="lagback"and hrp.Parent==char then spot=hrp.Position end vZero(hrp)if _whyB~="inreach"then _G.__AE_ArrAt=tick()end if _whyB=="lagback"then _G.__AE_NoRedo="lagback" if _G.AE_Mark then _G.AE_Mark("grab stopped: lagback while going back to brainrot")end break end end
+local d=hrp.Position-spot if Vector3.new(d.X,0,d.Z).Magnitude>60 then break end end
+if _G.__AE_HoldTok==_hTok then _G.__AE_Holding=nil end if plat then if _G.AE_KeepGrabPlat~=false and plat.Parent and not got and not _stealingNow()then pcall(function()plat:SetAttribute("SXE_Under",nil)end)if _G.AE_Mark then _G.AE_Mark("grab platform kept (no STOLEN yet)")end else plat:Destroy()end end if hrp.Parent==char and not _swx then vZero(hrp)end return got end
+local function gtbEls(pet,petPos)local _myGo={}_GH._goTok=_myGo _GH._goPet=pet local char=LP.Character local hrp=char and char:FindFirstChild("HumanoidRootPart")local hum=char and char:FindFirstChildOfClass("Humanoid")if not(hrp and hum)then return false end if _G.AE_GtbRefreshPos~=false and type(pet)=="table"and pet.plot and pet.slot then pcall(function()local function live()local plot=_findPlot(pet.plot)local pods=plot and plot:FindFirstChild("AnimalPodiums")local pod=pods and pods:FindFirstChild(_slotKey(pet.slot))local b=pod and pod:FindFirstChild("Base")local sp=b and b:FindFirstChild("Spawn")local v=sp and _cheapPos(sp)if v and plot then local sub=_podiumPos[plot]if sub then sub[_slotKey(pet.slot)]=v end end return v end local v=live()local t0=os.clock()local guess=pet.position==nil while not v and guess and os.clock()-t0<(tonumber(_G.AE_GtbPosWait)or 0.6)and LP.Character==char do RunService.Heartbeat:Wait()v=live()end if v and(typeof(petPos)~="Vector3"or(v-petPos).Magnitude>3)then if _G.AE_Mark then _G.AE_Mark(("gtb: brainrot spot fixed, it was %s (%.0f studs off), now the real podium%s"):format(guess and"only a guess (base not loaded at TP start)"or"old",typeof(petPos)=="Vector3"and(v-petPos).Magnitude or 0,os.clock()-t0>0.01 and(" after %d ms wait"):format(math.floor((os.clock()-t0)*1000+0.5))or""))end petPos=v pet.position=v elseif not v and guess and _G.AE_Mark then _G.AE_Mark("gtb: brainrot spot still only a guess (podium not loaded)")end end)end
+do local w=os.clock()+(tonumber(_G.AE_GtbAnchorWait)or 0.15)while hrp.Anchored and os.clock()<w do if LP.Character~=char then return false end RunService.Heartbeat:Wait()end if hrp.Anchored then pcall(function()hrp.Anchored=false end)end if hrp.Anchored then return false end end do local hipU=hum.HipHeight+hrp.Size.Y*0.5 local rpU=RaycastParams.new()rpU.FilterType=Enum.RaycastFilterType.Exclude rpU.RespectCanCollide=true rpU.FilterDescendantsInstances={char}local hU=workspace:Raycast(hrp.Position+Vector3.new(0,6,0),Vector3.new(0,-12,0),rpU)if hU and hU.Position.Y>hrp.Position.Y-hipU+0.3 then local lift=hU.Position.Y+hipU+0.1-hrp.Position.Y pcall(function()hrp.CFrame=hrp.CFrame+Vector3.new(0,lift,0)end)vZero(hrp)if _G.AE_Mark then _G.AE_Mark(("unstuck after clone: lifted %.1f studs onto floor"):format(lift))end end end do local cd=_G.__AE_CloneDoneAt _GH._afterClone=(cd~=nil and os.clock()-cd<3)if cd and os.clock()-cd<3 and _G.AE_Mark then _G.AE_Mark(("gtb start %d ms after clone"):format(math.floor((os.clock()-cd)*1000+0.5)))end _G.__AE_CloneDoneAt=nil end
+_GH._toolsAway(char)_GH._unseat(char,hrp,hum)
+if _GH._pendUnderPf then pcall(function()_GH._pendUnderPf:Destroy()end)_GH._pendUnderPf=nil end local plot=_findPlot(pet.plot)local spot=_pickupSpot(plot,pet,petPos,hrp)local hip=hum.HipHeight+hrp.Size.Y*0.5 local target=spot+Vector3.new(0,hip+0.5,0)
+if _G.AE_Mark then _G.AE_Mark(("gtb target: brainrot at Y %.1f, standing spot Y %.1f"):format(petPos.Y,target.Y))end local _cu=_G.__AE_ClickFast and os.clock()-_G.__AE_ClickFast<6 _G.__AE_ClickFast=nil local _uDone=false if _cu and _G.AE_ClickUnder~=false and petPos.Y-hrp.Position.Y>(tonumber(_G.AE_ClickUnderDY)or 6)then local okU,u=pcall(_GH._underSpot,char,hrp,hip,plot,pet,petPos,target)if okU and u then target=u _uDone=true if _G.AE_Mark then _G.AE_Mark(("click: brainrot is %.0f studs above you, going under it and grabbing from below"):format(petPos.Y-hrp.Position.Y))end end end if _uDone then elseif petPos.Y>(tonumber(_G.AE_Floor3Y)or 38)then if _G.AE_Mark then _G.AE_Mark("gtb target: above the 2nd floor (3rd floor), keeping its own floor height")end elseif petPos.Y>23.15 then target=Vector3.new(target.X,23.5,target.Z)elseif _G.AE_Floor2Under~=false and petPos.Y>=8 and hrp.Position.Y<8 then local okU,u=pcall(_GH._underSpot,char,hrp,hip,plot,pet,petPos,target)if okU and u then target=u end end
+local prm=RaycastParams.new()prm.FilterType=Enum.RaycastFilterType.Exclude local exr={char}local pfx=workspace:FindFirstChild("AePickupPlatform")if pfx then exr[#exr+1]=pfx end prm.FilterDescendantsInstances=exr prm.RespectCanCollide=true prm.IgnoreWater=true
+local function clear(a,b)local d=b-a if d.Magnitude<0.05 then return true end return workspace:Blockcast(CFrame.new(a),Vector3.new(2.2,2,2.2),d,prm)==nil end
+local otherFloor=math.abs(target.Y-hrp.Position.Y)>6 local pts if clear(hrp.Position,target)then pts={target} else local flat=Vector3.new(target.X,hrp.Position.Y,target.Z)pts=computeRoute(hrp.Position,flat,nil)or{flat}if#pts==0 then pts={flat}end if(pts[#pts]-flat).Magnitude>0.5 then pts[#pts+1]=flat end pts[#pts+1]=target end
+if target.Y-hrp.Position.Y>3 and#pts>0 then local all={hrp.Position}for _,q in ipairs(pts)do all[#all+1]=q end local cum={0}for k=2,#all do local dx,dz=all[k].X-all[k-1].X,all[k].Z-all[k-1].Z cum[k]=cum[k-1]+math.sqrt(dx*dx+dz*dz)end local tot=cum[#all]
+if tot>2 then local y0,y1=hrp.Position.Y,target.Y local nd,prevQ,okC={},hrp.Position,true for k=2,#all do local q=all[k]local ny=(k==#all)and y1 or(y0+(y1-y0)*(cum[k]/tot))local nq=Vector3.new(q.X,ny,q.Z)if(nq-prevQ).Magnitude>0.3 then if not clear(prevQ,nq)then okC=false break end nd[#nd+1]=nq prevQ=nq end end if okC and#nd>0 then if(nd[#nd]-target).Magnitude>0.3 then nd[#nd+1]=target end pts=nd end end end
+local ok,whyS=false,nil local cfOk=false local _clk=_G.__AE_ClickGtbAt and os.clock()-_G.__AE_ClickGtbAt<3 _G.__AE_ClickGtbAt=nil if _clk and _G.AE_Mark then _G.AE_Mark("gtb from Steal Target click: velocity slide")end local _ncl=_G.__AE_NoCloneGtbAt and os.clock()-_G.__AE_NoCloneGtbAt<15 and _G.AE_UnlockedGtbVel~=false _G.__AE_NoCloneGtbAt=nil if _ncl and not _clk and _G.AE_Mark then _G.AE_Mark("gtb no clone (unlocked base): velocity slide")end local _noSA=(char:GetAttribute("SpeedAllowance")==nil or _GH._saLeft(char)<(tonumber(_G.AE_GtbMinSA)or((_G.AE_GtbHighPingCF~=false and _GH._pingS()>(tonumber(_G.AE_GoodPing)or 0.17))and(tonumber(_G.AE_GtbMinSAHigh)or 0.1))or math.max(0.1,_GH._pingS()*(tonumber(_G.AE_GtbSAPingMul)or 1.3)+0.02)))and _G.AE_GtbNoSAWalk~=false and not _stealingNow()if _noSA and _G.AE_GtbRegrapple~=false and _G.AE_GrappleUse then local cdL=math.max(0,(tonumber(_G.AE_GrappleCooldown)or 3.5)-(os.clock()-(tonumber(_G.__AE_GrappleOkAt)or -99)))local fd=Vector3.new(target.X-hrp.Position.X,0,target.Z-hrp.Position.Z).Magnitude local walkT=fd/31 if cdL<=(tonumber(_G.AE_GtbRegrappleMaxWait)or 1.2)and walkT>cdL+(tonumber(_G.AE_GtbRegrappleGain)or 0.35)then local t0=os.clock()if _G.AE_Mark then _G.AE_Mark(("gtb: no speed allowance, grapple ready in %d ms, walking would take %.1fs: firing the grapple again"):format(math.floor(cdL*1000+0.5),walkT))end _G.__AE_GrappleNoCloneWait=true task.spawn(function()pcall(_G.AE_GrappleUse,true)_G.__AE_GrappleNoCloneWait=nil end)local tw=os.clock()+cdL+(tonumber(_G.AE_GtbRegrappleWait)or 0.7)while os.clock()<tw and LP.Character==char and hrp.Parent and not _stealingNow()do if char:GetAttribute("SpeedAllowance")~=nil and _GH._saLeft(char)>0.5 then break end RunService.Heartbeat:Wait()end if char:GetAttribute("SpeedAllowance")~=nil and _GH._saLeft(char)>0.5 then _noSA=false if _G.AE_Mark then _G.AE_Mark(("gtb: speed allowance back after %d ms, CFrame to the brainrot"):format(math.floor((os.clock()-t0)*1000+0.5)))end elseif _G.AE_Mark then _G.AE_Mark("gtb: grapple gave no speed allowance, walking")end end end if _noSA then if _G.AE_Mark then _G.AE_Mark(("gtb: speed allowance gone or about to end (%.2fs left), going to brainrot the safe way instead of CFrame"):format(_GH._saLeft(char)))end local okW,aW,bW=pcall(_GH._gtbRecover,char,hrp,hum,target,"gtb")if okW then ok,whyS=aW,bW else ok,whyS=false,"error"end else if _G.AE_Mark then _G.AE_Mark(("gtb: %.2fs speed allowance left (ping %d ms), CFrame"):format(_GH._saLeft(char),math.floor(_GH._pingS()*1000+0.5)))end if _G.AE_GtbCF~=false and not(_clk and _G.AE_ClickGtbVel~=false)and not _ncl then local okC,rC=pcall(_GH._gtbCF,char,hrp,pts,target)cfOk=okC and rC==true _GH._cfTried=true end if cfOk then ok,whyS=true,"cframe" elseif _GH._cfTried and _G.AE_GtbRecover~=false and _GH._saLeft(char)<=_GH._pingS()+0.1 and not _stealingNow()then _GH._cfTried=false local okR,a,b=pcall(_GH._gtbRecover,char,hrp,hum,target,"gtb")if okR then ok,whyS=a,b else ok,whyS=false,"error" end else _GH._cfTried=false local restore=(otherFloor and not clear(hrp.Position,target))and _GH._noclip(char)or nil ok,whyS=_GH._gtbSlide(char,hrp,hum,pts,1.2,nil)if restore then restore()end end end  if not ok and whyS=="lagback"and not _stealingNow()and LP.Character==char then _G.__AE_NoRedo="lagback" if _G.AE_Mark then _G.AE_Mark("gtb stopped: server pulled back (lagback), no more tries")end local pfL=workspace:FindFirstChild("AePickupPlatform")if pfL then pfL:Destroy()end return false end 
+if _stealingNow()then return true end if LP.Character~=char or hrp.Parent~=char then return false end if _GH._goStale(_myGo,pet)then local pfS=workspace:FindFirstChild("AePickupPlatform")if pfS then pfS:Destroy()end return false end
+if not ok then local d=target-hrp.Position if(Vector3.new(d.X,0,d.Z).Magnitude>6 or math.abs(d.Y)>4)and _G.AE_GtbRetry~=true then if _G.AE_Mark then _G.AE_Mark("walk to brainrot failed ("..math.floor(d.Magnitude).." studs away), no retry")end local pfN=workspace:FindFirstChild("AePickupPlatform")if pfN then pfN:Destroy()end return false end if Vector3.new(d.X,0,d.Z).Magnitude>6 or math.abs(d.Y)>4 then if _G.AE_Mark then _G.AE_Mark("walk to brainrot failed ("..math.floor(d.Magnitude).." studs away), retrying straight")end local rs=_GH._noclip(char)local ok2,whyS2=_GH._gtbSlide(char,hrp,hum,{target},1.2,nil)rs()if not ok2 and whyS2=="lagback"and not _stealingNow()and LP.Character==char then _G.__AE_NoRedo="lagback" if _G.AE_Mark then _G.AE_Mark("gtb stopped: server pulled back (lagback), no more tries")end local pfL=workspace:FindFirstChild("AePickupPlatform")if pfL then pfL:Destroy()end return false end if _stealingNow()then return true end if LP.Character~=char or hrp.Parent~=char then return false end if _GH._goStale(_myGo,pet)then local pfS=workspace:FindFirstChild("AePickupPlatform")if pfS then pfS:Destroy()end return false end d=target-hrp.Position if not ok2 and(Vector3.new(d.X,0,d.Z).Magnitude>6 or math.abs(d.Y)>4)then if _G.AE_Mark then _G.AE_Mark("walk to brainrot failed again ("..math.floor(d.Magnitude).." studs away)")end local pf=workspace:FindFirstChild("AePickupPlatform")if pf then pf:Destroy()end return false end end end
+if _G.AE_SettleEarly~=false and not _stealingNow()and hrp.Parent==char then local y0=hrp.Position.Y pcall(_GH._settleDown,hrp,hum)_GH.__earlySettle=os.clock()if _G.AE_Mark and y0-hrp.Position.Y>0.2 then _G.AE_Mark(("gtb done: down %.1f studs before grab"):format(y0-hrp.Position.Y))end end do local pu=_GH._pendUnderPf _GH._pendUnderPf=nil if pu then if LP.Character==char and hrp.Parent==char then local hipP=hum.HipHeight+hrp.Size.Y*0.5 pu.Position=Vector3.new(hrp.Position.X,math.min(pu.Position.Y,hrp.Position.Y-hipP-pu.Size.Y*0.5-0.05),hrp.Position.Z)pu.Parent=workspace if _G.AE_Mark then _G.AE_Mark("gtb done: platform under brainrot placed")end else pu:Destroy()end end end do hrp.AssemblyLinearVelocity=Vector3.zero hrp.AssemblyAngularVelocity=Vector3.zero pcall(function()hum:Move(Vector3.zero,false)end)end local ghosted={}local ghost=RunService.Stepped:Connect(function()for _,pl in ipairs(Players:GetPlayers())do local c=pl~=LP and pl.Character if c then for _,p in ipairs(c:GetDescendants())do if p:IsA("BasePart")and p.CanCollide then ghosted[p]=true p.CanCollide=false end end end end end)
+if _GH._goStale(_myGo,pet)then ghost:Disconnect()for p in pairs(ghosted)do if p.Parent then p.CanCollide=true end end return false end local okH,got=pcall(_holdPickup,char,hrp,hum)_G.__AE_Holding=nil ghost:Disconnect()for p in pairs(ghosted)do if p.Parent then p.CanCollide=true end end return okH and got end
+local function goToBrainrotEls(pet,petPos)_G.__AE_InGtb=true local okC,got=pcall(gtbEls,pet,petPos)_G.__AE_InGtb=nil if not okC and _G.AE_Mark then _G.AE_Mark("walk to brainrot error: "..tostring(got))end if okC and not got and not _stealingNow()and _G.AE_Mark then _G.AE_Mark("grab not done (no STOLEN)")end return okC and got end local _tpTarget=nil local isTeleporting=false local _tpStartedAt=0 _G.AE_TargetPrompt=function()local pet=_tpTarget if not(pet and pet.plot and pet.slot)then return nil end local plots=workspace:FindFirstChild("Plots")local plot=plots and plots:FindFirstChild(tostring(pet.plot))local pods=plot and plot:FindFirstChild("AnimalPodiums")local podium=pods and pods:FindFirstChild(tostring(pet.slot))local base=podium and podium:FindFirstChild("Base")local sp=base and base:FindFirstChild("Spawn")if not sp then return nil end local att=sp:FindFirstChild("PromptAttachment")for _,list in ipairs({att and att:GetChildren()or{},sp:GetDescendants()})do for _,p in ipairs(list)do if p:IsA("ProximityPrompt")and string.find(tostring(p.ActionText),"Steal",1,true)then return p end end end return nil end _G.AE_TargetPet=function()return _tpTarget end _G.AE_StealPlotName=function()return _tpTarget and _tpTarget.plot and tostring(_tpTarget.plot)or nil end _G.AE_ArmPet=function(pet)if pet and pet.plot and pet.slot then _tpTarget=pet end if _G.AE_PaintTargets then pcall(_G.AE_PaintTargets)end end _G.AE_GetTarget=function()return _tpTarget end LP:GetAttributeChangedSignal("Stealing"):Connect(function()if LP:GetAttribute("Stealing")==true then _G.__AE_LastPet=_tpTarget _tpTarget=nil if _G.AE_Mark then _G.AE_Mark("STOLEN (carrying brainrot)")end else local p=_G.__AE_LastPet if p then task.spawn(function()local t0=os.clock()while os.clock()-t0<10 do task.wait(0.5)if LP:GetAttribute("Stealing")or _tpTarget or _G.__AE_LastPet~=p then return end if os.clock()-t0>=2 then for _,q in ipairs(_G.__AE_LastTargets or{})do if tostring(q.plot)==tostring(p.plot)and tostring(q.slot)==tostring(p.slot)and tostring(q.index or q.name)==tostring(p.index or p.name)then _tpTarget=p if _G.AE_TargetPrompt()then _G.__AE_LastPet=nil if _G.AE_PaintTargets then pcall(_G.AE_PaintTargets)end if _G.AE_Mark then _G.AE_Mark("target remembered: "..tostring(p.name).." is back on its podium, grabbing when you are next to it")end return end _tpTarget=nil end end end end if _G.__AE_LastPet==p then _G.__AE_LastPet=nil end end)end end end)do local function _saHook(c)c:GetAttributeChangedSignal("SpeedAllowance"):Connect(function()if c:GetAttribute("SpeedAllowance")~=nil then _G.__AE_SAOnAt=os.clock()_G.__AE_GrappleOkAt=os.clock()else local on=_G.__AE_SAOnAt if on then local d=os.clock()-on if d>0.6 and d<3 then _G.__AE_SADurEst=(tonumber(_G.__AE_SADurEst)or d)*0.7+d*0.3 end end _G.__AE_SAOnAt=nil end end)end if LP.Character then _saHook(LP.Character)end LP.CharacterAdded:Connect(_saHook)end local function _doVelocityTPImpl(pre)if _G.__AE_Holding and isTeleporting then _G.__AE_AbortHold=true if _G.AE_Mark then _G.AE_Mark("grab hold stopped for new TP")end _G.__AE_NoRedo="new TP" local tw=os.clock()+1.5 while isTeleporting and os.clock()<tw do task.wait()end end if isTeleporting and(os.clock()-_tpStartedAt)<30 then return end isTeleporting=true _G.__AE_TPStarted=true _G.__AE_TPRetry=nil _G.__AE_ClimbMarked=nil _G.__AE_LastHopKind=nil _G.__AE_GtbCFStuds=nil if not _G.AE_HopGapRaise then if not _G.__AE_GapLoaded then _G.__AE_GapLoaded=true pcall(function()if isfile and isfile("aeterna_gapadd.json")then local d=game:GetService("HttpService"):JSONDecode(readfile("aeterna_gapadd.json"))local nb=tonumber(_G.AE_NearHopWindow)or 0.1 local fb=tonumber(_G.AE_FrontHopWindow)or 0.115 if type(d)=="table"then if tonumber(d.n)and math.abs((tonumber(d.nb)or -1)-nb)<0.001 and _G.__AE_NearGapAdd==nil then _G.__AE_NearGapAdd=tonumber(d.n)end if tonumber(d.f)and math.abs((tonumber(d.fb)or -1)-fb)<0.001 and _G.__AE_FrontGapAdd==nil then _G.__AE_FrontGapAdd=tonumber(d.f)end if _G.AE_Mark and((tonumber(_G.__AE_NearGapAdd)or 0)>0 or(tonumber(_G.__AE_FrontGapAdd)or 0)>0)then _G.AE_Mark(("jump gaps learned on earlier servers: near %d ms, front %d ms"):format(math.floor((nb+(tonumber(_G.__AE_NearGapAdd)or 0))*1000+0.5),math.floor((fb+(tonumber(_G.__AE_FrontGapAdd)or 0))*1000+0.5)))end end end end)end _G.AE_HopGapRaise=function(why)local k=_G.__AE_LastHopKind if not k or _G.AE_HopGapAuto==false then return end _G.__AE_LastHopKind=nil local key=k=="near"and"__AE_NearGapAdd"or"__AE_FrontGapAdd" local base=tonumber(k=="near"and _G.AE_NearHopWindow or _G.AE_FrontHopWindow)or(k=="near"and 0.1 or 0.115)local top=math.max(base,tonumber(_G.AE_HopGapAutoMax)or 0.12)local add=tonumber(_G[key])or 0 local nw=math.min(top,base+add+(tonumber(_G.AE_HopGapStep)or 0.02))if nw>base+add+0.001 then _G[key]=nw-base pcall(function()if writefile then writefile("aeterna_gapadd.json",game:GetService("HttpService"):JSONEncode({n=tonumber(_G.__AE_NearGapAdd)or 0,f=tonumber(_G.__AE_FrontGapAdd)or 0,nb=tonumber(_G.AE_NearHopWindow)or 0.1,fb=tonumber(_G.AE_FrontHopWindow)or 0.115}))end end)if _G.AE_Mark then _G.AE_Mark(("%s base jump gap raised to %d ms, kept for next servers (%s)"):format(k,math.floor(nw*1000+0.5),why))end end end end if _G.AE_Mark then _G.AE_Mark("TP start")end   _tpStartedAt=os.clock()local char=LP.Character local hrp=char and char:FindFirstChild("HumanoidRootPart")local hum=char and char:FindFirstChildOfClass("Humanoid")if not hrp or not hum then isTeleporting=false;_G.__AE_TPStarted=nil if _G.AE_Mark then _G.AE_Mark("TP stopped: no character (respawning?)")end return end if _G.AE_WaitOldClone==true then local _cn=tostring(LP.UserId).."_Clone" if not _G.__AE_CloneWatch then _G.__AE_CloneWatch=true pcall(function()workspace.ChildAdded:Connect(function(o)if o.Name==_cn then _G.__AE_CloneBornAt=os.clock()end end)workspace.ChildRemoved:Connect(function(o)if o.Name==_cn and _G.__AE_CloneBornAt then _G.__AE_CloneLife=os.clock()-_G.__AE_CloneBornAt end end)end)end local _oc=workspace:FindFirstChild(_cn)if _oc then local _t0=os.clock()local _mx=tonumber(_G.AE_OldCloneWaitMax)or 5 local _age=_G.__AE_CloneBornAt and(os.clock()-_G.__AE_CloneBornAt)or nil while _oc.Parent and os.clock()-_t0<_mx and LP.Character==char and _G.__AE_TPStarted do RunService.Heartbeat:Wait()end if _G.AE_Mark then _G.AE_Mark(("your last clone was still there%s: waited %d ms %s%s"):format(_age and(" (made %.1fs ago)"):format(_age)or"",math.floor((os.clock()-_t0)*1000+0.5),_oc.Parent and"and it is still there, going anyway"or"until it vanished, so the cloner can make a new one",_G.__AE_CloneLife and(" (clones lasted %.1fs)"):format(_G.__AE_CloneLife)or""))end end end do local _v0=hrp.AssemblyLinearVelocity.Magnitude local _rode=hrp:FindFirstChild("FlightHold")or hrp:FindFirstChild("FlightPower")pcall(function()_GH._unseat(char,hrp,hum)end)vZero(hrp)if(_v0>40 or _rode)and _G.AE_Mark then _G.AE_Mark(("stopped broom/movement before flying (was %.0f studs/s)"):format(_v0))end end  local allPets if type(pre)=="table"and(pre.plot or pre.name or pre.index)then allPets={pre}elseif type(pre)=="table"and#pre>0 then allPets=pre else local _c=_G.__AE_PetsCache if _G.AE_ScanCache~=false and type(_c)=="table"and type(_c.pets)=="table"and#_c.pets>0 and os.clock()-_c.t<=(tonumber(_G.AE_ScanCacheAge)or 1.5)then allPets={}for _i,_e in ipairs(_c.pets)do local _n={}for _k,_v in pairs(_e)do _n[_k]=_v end allPets[_i]=_n end if _G.AE_Mark then _G.AE_Mark(("target from the list made %.2fs ago, no rescan (#1 %s)"):format(os.clock()-_c.t,tostring(allPets[1].name)))end else allPets=scanAllPets()end if#allPets==0 then local _t0=os.clock()while#allPets==0 and(os.clock()-_t0)<2 do task.wait(0.1);allPets=scanAllPets()end end end if#allPets==0 then isTeleporting=false;_G.__AE_TPStarted=nil local _pr=_G.AE_TpPrioOnly==true if _G.AE_Mark then _G.AE_Mark("TP stopped: no brainrot to steal"..(_pr and" (priority only is ON, no priority brainrot on this server)"or""))end if _G.AE_Banner and os.clock()-(_G.__AE_NoTgtBan or -99)>5 then _G.__AE_NoTgtBan=os.clock()pcall(_G.AE_Banner,"NO TARGET",_pr and"no priority brainrot on this server"or"no brainrot found","orange",3)end return end local pet=allPets[1]_tpTarget=pet pcall(_ensurePetPos,pet)local petPos=pet.position or pet.plotHint if not petPos then local _t0=os.clock()repeat RunService.Heartbeat:Wait()pcall(_ensurePetPos,pet)petPos=pet.position or pet.plotHint until petPos or(os.clock()-_t0)>2 end local petName=pet.name if not petPos then isTeleporting=false;_G.__AE_TPStarted=nil if _G.AE_Mark then _G.AE_Mark("TP stopped: brainrot position not found (base not loaded yet?)")end return end _G.__AE_TPReal=pet pcall(function()if not _G.AE_Mark then return end local pr=_G.AE_TargetPrompt and _G.AE_TargetPrompt()local s="target check: prompt "..(pr and(pr.Enabled and"on"or"OFF")or"not found")local bn,bd,bs=nil,1e9,false for _,pl in ipairs(game:GetService("Players"):GetPlayers())do if pl~=LP then local c=pl.Character local r=c and c:FindFirstChild("HumanoidRootPart")if r and petPos then local d=(r.Position-petPos).Magnitude if d<bd then bn,bd=pl,d end end if pl:GetAttribute("Stealing")==true and r and petPos and(r.Position-petPos).Magnitude<60 then bs=true end end end s=s..((bn and bd<40)and(", %s %.0f studs from it"):format(bn.DisplayName,bd)or", nobody within 40 studs")..(bs and", a player near it is STEALING"or"")local ca=_G.__AE_CharAt s=s..(ca and(", character %.1fs old"):format(os.clock()-ca)or"")_G.AE_Mark(s)end)_G.__AE_SAWasOld=nil if char:GetAttribute("SpeedAllowance")~=nil and _G.__AE_SAOnAt and _G.__AE_PreGrappleAt and os.clock()-_G.__AE_PreGrappleAt<5 and _G.AE_Mark then _G.AE_Mark(("TP start with the pre-fired grapple: speed allowance %d ms old (used if under %d ms)"):format(math.floor((os.clock()-_G.__AE_SAOnAt)*1000+0.5),math.floor((tonumber(_G.AE_SAMaxAge)or 0.7)*1000+0.5)))end if char:GetAttribute("SpeedAllowance")~=nil and _G.AE_SAFresh~=false and _G.__AE_SAOnAt and os.clock()-_G.__AE_SAOnAt>(tonumber(_G.AE_SAMaxAge)or 0.7)then if _G.AE_Mark then _G.AE_Mark(("speed allowance is old (%.1fs), waiting for a fresh grapple"):format(os.clock()-_G.__AE_SAOnAt))end _G.__AE_SAWasOld=true local tw=os.clock()+0.9 while char:GetAttribute("SpeedAllowance")~=nil and os.clock()<tw and LP.Character==char do RunService.Heartbeat:Wait()end end if char:GetAttribute("SpeedAllowance")==nil then if _G.__AE_PrewarmStage=="pulse"then if tonumber(_G.AE_BroomWaitMax)then local tw=os.clock()+tonumber(_G.AE_BroomWaitMax)while os.clock()<tw and _G.__AE_PrewarmStage=="pulse"do RunService.Heartbeat:Wait()end else _G.__AE_PrewarmStage="done" if _G.AE_Mark then _G.AE_Mark("broom pre-warm was still running: cancelled it, not waiting")end end end  if _G.AE_BroomFirst~=false and not(hrp:FindFirstChild("FlightHold")or hrp:FindFirstChild("FlightPower"))then pcall(function()local bp=LP:FindFirstChild("Backpack")local bee for _,n in ipairs(_G.AE_CarpetNames or{"Witch's Broom"})do if char:FindFirstChild(n)then return end bee=bee or(bp and bp:FindFirstChild(n))end if not bee then return end local tb=os.clock()pcall(function()hum:EquipTool(bee)end)local la=-1 while os.clock()-tb<(tonumber(_G.AE_BroomFirstMax)or 0.25)and LP.Character==char do if bee.Parent==char and os.clock()-la>0.1 then la=os.clock()pcall(function()bee:Activate()end)end if hum.PlatformStand or hrp:FindFirstChild("FlightHold")or hrp:FindFirstChild("FlightPower")then break end RunService.Heartbeat:Wait()end local on=hum.PlatformStand or hrp:FindFirstChild("FlightHold")~=nil or hrp:FindFirstChild("FlightPower")~=nil if _G.AE_Mark then _G.AE_Mark(("broom was in the backpack: %s it first (%d ms) before the grapple"):format(on and"mounted"or"equipped",math.floor((os.clock()-tb)*1000+0.5)))end pcall(function()_GH._unseat(char,hrp,hum)end)vZero(hrp)end)end do local ca=_G.__AE_CharAt local need=tonumber(_G.AE_MinCharAge)or 1.3 local _yh=nil if not tonumber(_G.AE_MinCharAge)then ca=nil end if ca and _G.AE_YoungHopSkip~=false and typeof(petPos)=="Vector3"then local _h=hrp.Position local _dx,_dz=math.abs(petPos.X-_h.X),math.abs(petPos.Z-_h.Z)local _fl=math.sqrt(_dx*_dx+_dz*_dz)if _dx<=70 and _fl<=(tonumber(_G.AE_YoungHopDist)or 110)and petPos.Y<=8.9 then _yh="near base" elseif _dz<=35 and _dx>=70 and _fl<=200 then _yh="front base" end end if _yh and os.clock()-ca<need and _G.AE_Mark then _G.AE_Mark(("character only %.2fs old, no wait: %s uses CFrame hops (young-character pull-backs were flights)"):format(os.clock()-ca,_yh))end if ca and _G.AE_MinCharAge~=false and not _yh then local _pg=0.1 pcall(function()local v=LP:GetNetworkPing()if type(v)=="number"then _pg=v end end)local _cr=0 if _G.AE_CharAgePing~=false then _cr=math.clamp(_pg*0.5+math.max(0,_pg-0.02),0,tonumber(_G.AE_CharAgePingMax)or 0.45)end local w=need-(os.clock()-ca)-_cr if w>0.02 then if _G.AE_Mark then _G.AE_Mark(("character only %.2fs old: waiting %d ms before the grapple (fresh characters get pulled back; %d ms less for ping %d ms)"):format(os.clock()-ca,math.floor(w*1000+0.5),math.floor(_cr*1000+0.5),math.floor(_pg*1000+0.5)))end local te=os.clock()+w while os.clock()<te and LP.Character==char do RunService.Heartbeat:Wait()end end end end local okSA=false local _fires=math.max(1,tonumber(_G.AE_GrappleFires)or 3)for _fire=1,_fires do local gDone=false _G.__AE_GrappleFiredLocal=nil _G.__AE_GrappleLastHit=nil task.spawn(function()pcall(_G.AE_GrappleUse,_fire>1)gDone=true end)do local early=false local unFloor=0.05 while LP.Character==char and not(gDone and not _G.__AE_GrappleFiredLocal)do local ua=_G.__AE_UnanchoredAt if not hrp.Anchored and(not ua or os.clock()-ua>=unFloor)then if char:GetAttribute("SpeedAllowance")~=nil then break end if _G.__AE_GrappleFiredLocal then early=true break end end RunService.Heartbeat:Wait()end okSA=char:GetAttribute("SpeedAllowance")~=nil or early if early and char:GetAttribute("SpeedAllowance")==nil and _G.AE_WaitSA~=false then local _w0=os.clock()local _wm=tonumber(_G.AE_WaitSAMax)or(_fire>1 and math.clamp(_ping()*2+0.25,0.3,0.6))or(tonumber(_G.AE_WaitSARetry)and((_G.__AE_TryN or 0)>0 or _G.__AE_SAWasOld)and tonumber(_G.AE_WaitSARetry))or math.clamp(_ping()*2+0.2,0.25,1.0)local _ff=_fire==1 and _G.AE_FlyOnFire~=false and _ping()>=(tonumber(_G.AE_FlyOnFirePing)or 0.17)if _ff then _wm=math.min(_wm,_ping()*0.5+(tonumber(_G.AE_FlyOnFireAdd)or 0.06))end while char:GetAttribute("SpeedAllowance")==nil and os.clock()-_w0<_wm and LP.Character==char do RunService.Heartbeat:Wait()end okSA=char:GetAttribute("SpeedAllowance")~=nil if not okSA and _ff and LP.Character==char then okSA=true if _G.AE_Mark then _G.AE_Mark(("high ping: flying %d ms after grapple fire, before speed allowance shows here (the server has it already)"):format(math.floor((os.clock()-_w0)*1000+0.5)))end end if _G.AE_Mark then _G.AE_Mark(("speed allowance %s after %d ms wait (grapple fire %d)"):format(okSA and"came"or"NOT came",math.floor((os.clock()-_w0)*1000+0.5),_fire))end end end if okSA or LP.Character~=char then break end do local h=_G.__AE_GrappleLastHit if typeof(h)=="Vector3"then local L=_G.__AE_GrappleBad if type(L)~="table"then L={}_G.__AE_GrappleBad=L end L[#L+1]={p=h,t=os.clock()}if _G.AE_Mark then _G.AE_Mark(("grapple spot %.0f,%.0f,%.0f gave no speed allowance: next fires aim at least 20 studs away from it"):format(h.X,h.Y,h.Z))end end end if _fire<_fires and _G.AE_Mark then _G.AE_Mark(("grapple fire %d got no speed allowance, firing a new one"):format(_fire))end if _fire<_fires then task.wait(tonumber(_G.AE_GrappleRefireWait)or 0.8)end end if not okSA then _G.__AE_TPRetries=(_G.__AE_TPRetries or 0)+1 _G.__AE_RetryWait=tonumber(_G.AE_GrappleFailWait)or 3 if _G.AE_Mark then _G.AE_Mark("TP retry ".._G.__AE_TPRetries..": grapple got no speed allowance")end _G.__AE_TPRetry=true isTeleporting=false _G.__AE_TPStarted=nil return end end _G.__AE_LastTPSide=false _G.__AE_NoCloneGtbAt=nil if _G.AE_Mark then pcall(function()local _bi=getClosestBaseIdx(petPos)local _ch=getPlotChannel(pet.plot)local _now=workspace:GetServerTimeNow()local function _lk(k)local v=_ch and channelGet(_ch,k)if type(v)~="number"then return"none"end local l=v-_now if l<=0 then return"open"end return("LOCKED %.0fs"):format(l)end local _fk=petPos.Y>25 and"BlockEndTimeThirdFloor"or(petPos.Y>8.9 and"BlockEndTimeSecondFloor"or"BlockEndTimeFirstFloor")_G.AE_Mark(("target base %s (floor %s): ground lock %s, target floor lock %s"):format(tostring(_bi),petPos.Y>25 and"3"or(petPos.Y>8.9 and"2"or"1"),_lk("BlockEndTimeFirstFloor"),_lk(_fk)))end)end local _clkNC=pet.__noClone==true pet.__noClone=nil if _clkNC and _G.AE_Mark then _G.AE_Mark("Steal Target click: no cloner, flying to the base front and walking in")end if _clkNC or(petPos.Y<=8.9 and _G.AE_UnlockedNoClone==true and isPlotUnlocked(pet.plot))then if _clkNC and _G.AE_ClickFastGo~=false then _G.__AE_ClickFast=os.clock()else _G.__AE_NoCloneGtbAt=os.clock()end local _to=Vector3.new(petPos.X,FRONT_Y_LOW,petPos.Z)local _faceDir do local idx=getClosestBaseIdx(petPos)local _fc,frontFace=buildFrontCandidate(idx,false,hrp.Position.Z)_faceDir=frontFace if _fc and _G.AE_UnlockedToPet~=true then _to=_fc end end _G.__AE_VelFlying=true local route=computeRoute(hrp.Position,_to,_faceDir)if not route or#route==0 then route={_to}end velMoveThrough(hrp,route)if hrp and hrp.Parent then hrp.AssemblyLinearVelocity=Vector3.zero hrp.AssemblyAngularVelocity=Vector3.zero end if LP.Character==char and hrp.Parent==char then _tpTarget=pet _G.__AE_Swapped=true _G.__AE_ArrAt=nil   goToBrainrotEls(pet,petPos)end isTeleporting=false return end  if _G.AE_Mark then _G.AE_Mark("speed ok, flying to base")end local destPos,facingDir,_isSide=pickStraightDest(hrp.Position,petPos,petName)_G.__AE_LastTPSide=_isSide==true _G.__AE_VelFlying=true local _route=computeRoute(hrp.Position,destPos,facingDir)if not _route or#_route==0 then _route={destPos}end if _isSide and _G.AE_SideStraight~=false and facingDir then local _fd=Vector3.new(facingDir.X,0,facingDir.Z)if _fd.Magnitude>0.1 then local _ap=destPos-_fd.Unit*(tonumber(_G.AE_SideStraightDist)or 5)local _prevPt=#_route>=2 and _route[#_route-1]or hrp.Position if(Vector3.new(_prevPt.X-_ap.X,0,_prevPt.Z-_ap.Z)).Magnitude>1 then table.insert(_route,#_route,_ap)end if _G.AE_Mark then _G.AE_Mark(("side TP: straight last %d studs"):format(tonumber(_G.AE_SideStraightDist)or 5))end end end local _stepped={}do local startY=hrp.Position.Y local destY=destPos.Y local prev=hrp.Position local totalFlat=0 for _,wp in ipairs(_route)do totalFlat=totalFlat+Vector3.new(wp.X-prev.X,0,wp.Z-prev.Z).Magnitude prev=wp end if totalFlat<0.01 then totalFlat=0.01 end local _late=(destY-startY>6)and _G.AE_LateClimb~=false local _cd=tonumber(_G.AE_ClimbDist)or 80 if _late and _G.AE_ClimbAdapt~=false then local _need=(destY-startY)*(tonumber(_G.AE_ClimbPlanSpeed)or 660)/math.max(tonumber(_G.AE_ClimbVY)or 100,20)*1.1 if _need>_cd then _cd=_need end end _cd=math.min(totalFlat,_cd)local _c0=totalFlat-_cd local function _yAt(t)if _late then return startY+(destY-startY)*math.clamp((t-_c0)/math.max(_cd,0.01),0,1)end return startY+(destY-startY)*(t/totalFlat)end prev=hrp.Position local travelled=0 local _ins=(not _late)or _c0<=0.5 for _,wp in ipairs(_route)do local _sg=Vector3.new(wp.X-prev.X,0,wp.Z-prev.Z).Magnitude if not _ins and travelled+_sg>=_c0 then local _f=_sg>0 and(_c0-travelled)/_sg or 0 local _q=prev:Lerp(wp,_f)_stepped[#_stepped+1]=Vector3.new(_q.X,startY,_q.Z)_ins=true end travelled=travelled+_sg _stepped[#_stepped+1]=Vector3.new(wp.X,_yAt(travelled),wp.Z)prev=wp end if#_stepped>0 then _stepped[#_stepped]=destPos end if _late and _G.AE_Mark then _G.AE_Mark(("2nd floor: flying low, climbing in the last %d studs"):format(math.floor(_cd+0.5)))end end local _hopped=false do local _hp=hrp.Position local _fd=Vector3.new(destPos.X-_hp.X,0,destPos.Z-_hp.Z).Magnitude if _G.AE_Mark then _G.AE_Mark(("%s base (%.0f studs, clone spot Y %.0f): velocity flight"):format(_fd<=100 and"near"or"far",_fd,destPos.Y))end end if not _hopped then local _hp2=hrp.Position local _near=_G.AE_NearVel~=false and destPos.Y<=8.9 and _hp2.Y<=12 and Vector3.new(destPos.X-_hp2.X,0,destPos.Z-_hp2.Z).Magnitude<=(tonumber(_G.AE_HopDist)or 100)_G.__AE_NearSnap=_near==true local _oldSp=_G.AE_TPSpeed if _near then _G.AE_TPSpeed=tonumber(_G.AE_NearVelSpeed)or _G.AE_TPSpeed if _G.AE_Mark then _G.AE_Mark("near base: velocity to clone spot")end end local _rsSet=false _G.__AE_RouteKey=nil if _G.AE_RouteSpeed~=false and not _G.AE_FixedSp()and not _near and _G.AE_TPSpeed==nil then local _rk=getClosestBaseIdx(_hp2)..">"..getClosestBaseIdx(destPos)..(destPos.Y>8.9 and"U"or"L")..((_ping()>(tonumber(_G.AE_RouteHighPing)or 0.17))and"H"or"")local _okRS,_rsv=pcall(_GH._routeSpeed,_rk)if _okRS and _rsv then _G.AE_TPSpeed=_rsv _rsSet=true _G.__AE_RouteKey=_rk _G.__AE_FlyPulled0=_G.__AE_FlyPulledN or 0 if _G.AE_Mark then _G.AE_Mark(("route %s: TP speed %d (learned per route)"):format(_rk,_rsv))end end end _G.__AE_MainFly=true local _okV,_eV=pcall(velMoveThrough,hrp,_stepped)_G.__AE_MainFly=nil if _near then _G.AE_TPSpeed=_oldSp end if _rsSet then _G.AE_TPSpeed=nil end  if not _okV then error(_eV,0)end end  do local tw=os.clock()+math.clamp(_ping()*2+0.3,0.4,1.2)while char:GetAttribute("SpeedAllowance")==nil and os.clock()<tw and LP.Character==char and hrp.Parent==char do vZero(hrp)RunService.Heartbeat:Wait()end end if char:GetAttribute("SpeedAllowance")==nil then _G.__AE_TPRetries=(_G.__AE_TPRetries or 0)+1 if _G.AE_Mark then _G.AE_Mark("TP retry ".._G.__AE_TPRetries..": no speed allowance at clone spot")end _G.__AE_TPRetry=true isTeleporting=false _G.__AE_TPStarted=nil return end local look=Vector3.new(0,0,-1)if facingDir and facingDir.Magnitude>0.1 then look=Vector3.new(facingDir.X,0,facingDir.Z)if look.Magnitude<0.1 then look=Vector3.new(0,0,-1)else look=look.Unit end end destPos=destPos+look*0.45 hrp.Anchored=false local function _faceLook()if look.Magnitude>0.1 and hrp and hrp.Parent then hrp.CFrame=CFrame.new(hrp.Position,hrp.Position+look)end end _GH._pinPos=Vector3.new(destPos.X,hrp.Position.Y,destPos.Z)if _G.AE_ClonePin~=false and Vector3.new(hrp.Position.X-destPos.X,0,hrp.Position.Z-destPos.Z).Magnitude<12 then hrp.CFrame=CFrame.new(_GH._pinPos)end _faceLook()vZero(hrp)_tpTarget=pet local _stopFall=_antiFall(hrp,destPos)pcall(function()local h=char:FindFirstChildOfClass("Humanoid")local bp=LP:FindFirstChild("Backpack")local q=bp and bp:FindFirstChild("Quantum Cloner")if h and q then h:EquipTool(q)end end)local _cT=math.max(0.05,tonumber(Config.TpSettings.CloneDelayVal)or 0.25)do local okp,pp=pcall(LP.GetNetworkPing,LP)pp=(okp and type(pp)=="number")and pp or 0.1 local _good=pp<=(tonumber(_G.AE_GoodPing)or 0.17)if _good and not _hopped and _G.AE_FlyCloneFast==true then _cT=math.min(_cT,tonumber(_G.AE_FlyCloneDelay)or math.clamp(pp+0.07,0.10,0.16))end if not _good then local _hv=tonumber(Config.TpSettings.CloneDelayHigh)if _hv then _cT=math.max(0.05,_hv)else _cT=_cT+(tonumber(_G.AE_CloneLagAdd)or 0.04)end end if _hopped and _G.AE_NearCloneSep~=false then _cT=math.max(0.05,(_good and(tonumber(Config.TpSettings.NearCloneLow)or 0.22)or(tonumber(Config.TpSettings.NearCloneHigh)or 0.25))-(tonumber(_G.__AE_HopVerifyS)or 0)-((_G.AE_HopEndCredit==true)and math.min(0.06,tonumber(_G.__AE_HopEndS)or 0)or 0))end if _G.AE_Mark then _G.AE_Mark(("clone delay %.2fs (ping %d ms, %s%s)"):format(_cT,math.floor(pp*1000+0.5),_good and"good"or"bad",_hopped and", near CFrame TP"or""))end end pcall(function()hum.AutoRotate=false end)local _noFix=_G.AE_CloneNoFix==true if _noFix then pcall(_GH._cloneClimb,hrp,look,_cT)end local _CR=math.max(6,tonumber(_G.AE_CloneMoveRadius)or 12)local _pushed=false local _eqAt=0 local _pinOn,_pinFix,_pinMax,_pinT0=_G.AE_ClonePin~=false,0,0,os.clock()local function _pinNow()if not _pinOn or not hrp.Parent or hrp.Anchored or LP.Character~=char then return end local pp=_GH._pinPos or destPos local cur=hrp.Position local off=Vector3.new(cur.X-pp.X,0,cur.Z-pp.Z).Magnitude if off>_pinMax then _pinMax=off end if off>(tonumber(_G.AE_ClonePinTol)or 0.6)and off<_CR and not(_G.__AE_PreSwap and off>2)then local np=Vector3.new(pp.X,cur.Y,pp.Z)hrp.CFrame=CFrame.new(np,np+look)_pinFix+=1 else hrp.CFrame=CFrame.new(cur,cur+look)end local v=hrp.AssemblyLinearVelocity hrp.AssemblyLinearVelocity=Vector3.new(0,math.min(v.Y,0),0)hrp.AssemblyAngularVelocity=Vector3.zero pcall(function()hum:Move(Vector3.zero,false)end)end local _pinC=nil if _pinOn then pcall(function()_pinC=RunService.PreSimulation:Connect(_pinNow)end)if not _pinC then _pinC=RunService.Stepped:Connect(_pinNow)end end _G.__AE_PinStop=function()if _G.__AE_CloneAnch then _G.__AE_CloneAnch=nil pcall(function()hrp.Anchored=false end)end if not _pinOn and not _pinC then return end _pinOn=false if _pinC then _pinC:Disconnect()_pinC=nil end _G.__AE_PinStop=nil if _G.AE_Mark and _G.AE_ClonePin~=false then _G.AE_Mark(("clone spot: held still %d ms, sideways drift max %.1f studs, fixed %d times"):format(math.floor((os.clock()-_pinT0)*1000+0.5),_pinMax,_pinFix))end end   for _try=1,2 do local _t0=os.clock()local _away=false repeat RunService.Heartbeat:Wait()if os.clock()-_eqAt>0.12 and not char:FindFirstChild("Quantum Cloner")then _eqAt=os.clock()pcall(function()local bp=LP:FindFirstChild("Backpack")local q=bp and bp:FindFirstChild("Quantum Cloner")if q then hum:EquipTool(q)end end)end _away=LP.Character~=char or not hrp.Parent or(hrp.Position-destPos).Magnitude>_CR or math.abs(hrp.Position.Y-destPos.Y)>(tonumber(_G.AE_CloneMaxDY)or 4) if not _away then if not hrp.Anchored then if _pinOn then pcall(_pinNow)else hrp.AssemblyLinearVelocity=Vector3.zero hrp.CFrame=CFrame.new(hrp.Position,hrp.Position+look)end end hrp.AssemblyAngularVelocity=Vector3.zero end until _away or os.clock()-_t0>=_cT if not _away then break end if _stopFall then pcall(_stopFall,true)_stopFall=nil end if _try==1 and _G.__AE_RouteKey then pcall(_GH._routeResult,_G.__AE_RouteKey,false)_G.__AE_RouteKey=nil end pcall(warn,("[AE] clone: pushed %.0f studs from the clone spot, try %d"):format(hrp.Parent and(hrp.Position-destPos).Magnitude or -1,_try))if _try==2 or LP.Character~=char or not hrp.Parent then _pushed=true break end if _GH._saLeft(char)<(tonumber(_G.AE_RecoverMinSA)or 0.45)then if _G.AE_Mark then _G.AE_Mark(("pulled back with only %.2fs speed allowance left: not flying back (it would be pulled back again)"):format(_GH._saLeft(char)))end _pushed=true break end local _pinWas=_pinOn _pinOn=false local _oSp=_G.AE_TPSpeed if _G.AE_TPRecoverSpeed~=false then _G.AE_TPSpeed=tonumber(_G.AE_TPRecoverSpeed)or((_ping()>(tonumber(_G.AE_RouteHighPing)or 0.17))and 480 or 540)if _G.AE_Mark then _G.AE_Mark(("pulled back from the clone spot: flying back at %d"):format(_G.AE_TPSpeed))end end local _okRF,_eRF=pcall(velMoveThrough,hrp,{destPos})_G.AE_TPSpeed=_oSp if not _okRF then error(_eRF,0)end if _G.AE_LagResetFlyBack~=false and _G.__AE_LagAt then _G.__AE_LagAt=nil if _G.AE_Mark then _G.AE_Mark("back at the clone spot after the pull-back: that pull-back no longer counts against the clone")end end hrp.Anchored=false _GH._pinPos=Vector3.new(destPos.X,hrp.Position.Y,destPos.Z)_pinOn=_pinWas _faceLook()vZero(hrp)_stopFall=_antiFall(hrp,destPos)if _noFix then pcall(_GH._cloneClimb,hrp,look,_cT)end pcall(function()local bp=LP:FindFirstChild("Backpack")local q=bp and bp:FindFirstChild("Quantum Cloner")if q then hum:EquipTool(q)end end)end if _pushed and _G.__AE_PinStop then pcall(_G.__AE_PinStop)end local _cloneOk=(not _pushed)and doClone(petPos)if _G.__AE_PinStop then pcall(_G.__AE_PinStop)end if _G.AE_Mark then _G.__AE_CloneDoneAt=_cloneOk and os.clock()or nil _G.AE_Mark(_cloneOk and"clone swap done"or("clone failed: "..tostring(_pushed and"pushed back"or _G.__AE_CloneWhy)))end pcall(function()hum.AutoRotate=true end)if _stopFall then pcall(_stopFall,false)end if _cloneOk and LP.Character==char and hrp.Parent then RunService.Heartbeat:Wait()local _far=(hrp.Position-destPos).Magnitude if _far>(tonumber(_G.AE_CloneFarMax)or 8)and _G.AE_CloneFarRetry~=false and not(_G.__AE_OldSwap and _far<(tonumber(_G.AE_OldCloneSwapR)or 25)+4)then if _G.__AE_RouteKey then pcall(_GH._routeResult,_G.__AE_RouteKey,false)_G.__AE_RouteKey=nil end _cloneOk=false _G.__AE_TPRetries=(_G.__AE_TPRetries or 0)+1 if _G.AE_Mark then _G.AE_Mark(("TP retry %d: clone put you %.0f studs from the clone spot (lag back)"):format(_G.__AE_TPRetries,_far))end if _G.AE_HopGapRaise then pcall(_G.AE_HopGapRaise,"clone pulled back")end _G.__AE_TPRetry=true return end _G.__AE_PreHoldAt=nil   if _G.__AE_RouteKey then local _flyPB=(_G.__AE_FlyPulledN or 0)-(_G.__AE_FlyPulled0 or 0)if _flyPB>0 and _G.AE_Mark then _G.AE_Mark(("route %s: pulled back %d time(s) while flying"):format(_G.__AE_RouteKey,_flyPB))end pcall(_GH._routeResult,_G.__AE_RouteKey,_flyPB<=0)_G.__AE_RouteKey=nil end local _toPet=(hrp.Position-petPos).Magnitude if char:GetAttribute("SpeedAllowance")==nil and _toPet>(tonumber(_G.AE_LateCloneDist)or 20)and _G.AE_LateCloneRetry==true and(_G.__AE_TPRetries or 0)<3 then _cloneOk=false _G.__AE_TPRetries=(_G.__AE_TPRetries or 0)+1 if _G.AE_Mark then _G.AE_Mark(("TP retry %d: clone swap came late, speed allowance gone and brainrot %.0f studs away"):format(_G.__AE_TPRetries,_toPet))end _G.__AE_TPRetry=true return end end if not _cloneOk and _G.AE_CloneFailRetry~=false and LP.Character==char and not _G.__AE_TPRetry then _G.__AE_TPRetries=(_G.__AE_TPRetries or 0)+1 if _G.AE_Mark then _G.AE_Mark("TP retry ".._G.__AE_TPRetries..": clone failed, trying TP again")end _G.__AE_TPRetry=true return end if _cloneOk and _G.AE_NoGtbAfterBadClone~=false and type(_pinT0)=="number"and type(_G.__AE_LagAt)=="number"and _G.__AE_LagAt>=_pinT0-0.05 then _G.__AE_LagAt=nil if _G.AE_Mark then _G.AE_Mark("clone failed: the server pulled you back at the clone spot, so the clone left you outside the base: no gtb")end if LP.Character==char and(_G.__AE_TPRetries or 0)<(tonumber(_G.AE_BadCloneRetries)or 2)then _G.__AE_TPRetries=(_G.__AE_TPRetries or 0)+1 if _G.AE_Mark then _G.AE_Mark("TP retry ".._G.__AE_TPRetries..": clone pulled back at the clone spot, trying TP again")end if _G.AE_HopGapRaise then pcall(_G.AE_HopGapRaise,"pulled back at the clone spot")end _G.__AE_TPRetry=true end return end if _cloneOk then _G.__AE_Swapped=true _G.__AE_ArrAt=nil goToBrainrotEls(pet,petPos)end end _G.AE_ReleaseMove=function(why)local c=LP.Character local h=c and c:FindFirstChild("HumanoidRootPart")local hm=c and c:FindFirstChildOfClass("Humanoid")if not(h and hm)or hm.Health<=0 then return end if _G.__AE_TPStarted or _G.isCloning then return end local fx={}if h.Anchored then h.Anchored=false fx[#fx+1]="anchored" end if hm.PlatformStand then hm.PlatformStand=false fx[#fx+1]="platform stand" end if hm.Sit then hm.Sit=false fx[#fx+1]="sitting" end if not hm.AutoRotate and not _G.AeInvisActive then hm.AutoRotate=true fx[#fx+1]="auto-rotate off" end for _,st in ipairs({Enum.HumanoidStateType.Running,Enum.HumanoidStateType.Landed,Enum.HumanoidStateType.Freefall,Enum.HumanoidStateType.Jumping,Enum.HumanoidStateType.GettingUp})do local okE,en=pcall(function()return hm:GetStateEnabled(st)end)if okE and en==false then pcall(function()hm:SetStateEnabled(st,true)end)fx[#fx+1]=st.Name.." state off" end end local gs=tonumber(hm:GetAttribute("_speed"))or 16 if hm.WalkSpeed<1 and gs>1 then hm.WalkSpeed=gs fx[#fx+1]="walkspeed 0" end if _G.__AE_PinStop then pcall(_G.__AE_PinStop)fx[#fx+1]="clone pin still on" end if _G.__AE_FlyPre or _G.__AE_FlyHb then _G.__AE_FlyPre=nil _G.__AE_FlyHb=nil fx[#fx+1]="fly hooks still on" end _G.__AE_VelFlying=false _G.__AE_Holding=nil if#fx>0 and _G.AE_Mark then _G.AE_Mark("movement unlock after "..tostring(why)..": "..table.concat(fx,", "))end end function doVelocityTP(pre)local okI,errI _G.__AE_TPSwitchAbort=nil _G.__AE_NearSnap=nil if _G.AE_SwitchStopTP~=false then local done=false local th=task.spawn(function()okI,errI=pcall(_doVelocityTPImpl,pre)done=true end)while not done do RunService.Heartbeat:Wait()if not done and _G.__AE_TPSwitchAbort and not _G.isCloning and not _G.__AE_InGtb and not _G.__AE_Holding and not LP:GetAttribute("Stealing")then pcall(task.cancel,th)okI=true if _G.__AE_PinStop then pcall(_G.__AE_PinStop)end _G.__AE_NoRedo="switched target" if _G.AE_Mark then _G.AE_Mark(("TP stopped: you switched target, %d ms after the click, going to the new one now"):format(math.floor((os.clock()-_G.__AE_TPSwitchAbort)*1000+0.5)))end break end end else okI,errI=pcall(_doVelocityTPImpl,pre)end _G.__AE_TPSwitchAbort=nil if not okI and _G.AE_Mark then _G.AE_Mark("TP error: "..tostring(errI))end if not _G.__AE_TPRetry then _G.__AE_FirstTPDone=true end isTeleporting=false _G.__AE_TPStarted=nil _G.__AE_VelFlying=false _G.__AE_FlyPre=nil _G.__AE_FlyHb=nil local char=LP.Character local h=char and char:FindFirstChild("HumanoidRootPart")if h then h.AssemblyLinearVelocity=Vector3.zero;h.AssemblyAngularVelocity=Vector3.zero end pcall(_G.AE_ReleaseMove,"TP")task.delay(0.4,function()if not isTeleporting then pcall(_G.AE_ReleaseMove,"TP (+0.4s)")end end)local pet=_G.__AE_TPReal _G.__AE_TPReal=nil local nr=_G.__AE_NoRedo _G.__AE_NoRedo=nil local _tpf=_G.__AE_TPRetry if pet and(not _tpf or _G.AE_GrabKeepTrying~=false)then local ch=LP.Character local hm=ch and ch:FindFirstChildOfClass("Humanoid")if LP:GetAttribute("Stealing")then _G.__AE_RedoN=0 elseif nr and not(_G.AE_GrabKeepTrying~=false and(nr=="brainrot gone"or nr=="lagback"))then _G.__AE_RedoN=0 elseif hm and hm.Health>0 then if _G.__AE_RedoPet~=pet then _G.__AE_RedoPet=pet _G.__AE_RedoN=0 end local n=(_G.__AE_RedoN or 0)+1 local mx=tonumber(_G.AE_RedoMax)or(_G.AE_GrabKeepTrying~=false and 5 or 0)if n<=mx then _G.__AE_RedoN=n if _G.AE_Mark then _G.AE_Mark(("redo %d/%d: %s on %s, trying again"):format(n,mx,_tpf and"TP failed"or"no STOLEN",tostring(pet.name)))end local _mv=false if not _tpf then task.spawn(function()local te=os.clock()+1.2 while os.clock()<te and not _mv do if _GH._userMoving()then _mv=true end task.wait()end end)end local _pgR=0.1 pcall(function()_pgR=LP:GetNetworkPing()end)task.delay(tonumber(_G.AE_RedoDelay)or math.clamp(_pgR*2+0.3,0.4,0.9),function()if isTeleporting or LP:GetAttribute("Stealing")or _G.__AE_RedoPet~=pet then return end if _mv then _G.__AE_RedoN=0 if _G.AE_Mark then _G.AE_Mark("redo: you are walking, not pulling you back (target stays remembered)")end return end local c2=LP.Character local h2=c2 and c2:FindFirstChild("HumanoidRootPart")pcall(_ensurePetPos,pet)local pp=pet.position or pet.plotHint if not _tpf and h2 and pp and(h2.Position-pp).Magnitude<=(tonumber(_G.AE_RedoNear)or 45)and _G.AE_GoToPet then if _G.AE_Mark then _G.AE_Mark(("redo at brainrot: walk + grab again, no TP/clone (%.0f studs)"):format((h2.Position-pp).Magnitude))end _G.AE_GoToPet(pet) else doVelocityTP(pet)end end)else _G.__AE_RedoN=0 if _G.AE_Mark then _G.AE_Mark("redo: gave up on "..tostring(pet.name).." after "..mx.." tries")end end end end end _G.AE_DoVelocityTP=doVelocityTP _G.AE_IsOtherBase=function(pet)if _G.AE_SwitchBaseTP==false or type(pet)~="table"or not pet.plot or not _G.AE_PlotAt then return false end local c=LP.Character local h=c and c:FindFirstChild("HumanoidRootPart")if not h then return false end local ok,pl=pcall(_G.AE_PlotAt,h.Position,2)if not(ok and typeof(pl)=="Instance")then return false end return tostring(pl.Name)~=tostring(pet.plot)end _G.AE_ClickGo=function(pet)if not pet or _G.__AE_TPStarted or LP:GetAttribute("Stealing")then return false end if _G.AE_IsOtherBase(pet)then return false end _tpTarget=pet pcall(_ensurePetPos,pet)local pos=pet.position or pet.plotHint if typeof(pos)~="Vector3"then return false end _G.__AE_ClickGoAt=os.clock()do local c1=LP.Character local h1=c1 and c1:FindFirstChild("HumanoidRootPart")if h1 and(h1.Position-pos).Magnitude>(tonumber(_G.AE_ClickFastMax)or 100)then return false end end if _G.AE_ClickFloorRule~=false then local c0=LP.Character local h0=c0 and c0:FindFirstChild("HumanoidRootPart")if h0 then local function fl(y,feet)if feet then return y<8 and 1 or(y<25 and 2 or 3)end return y<=8.9 and 1 or(y<=25 and 2 or 3)end local mf,pf=fl(h0.Position.Y,true),fl(pos.Y,false)if not(pf==mf or pf==mf+1)then if _G.AE_Mark then _G.AE_Mark(("Steal Target click: %s is on floor %d, you are on floor %d: not moving (only your floor or one floor up)"):format(tostring(pet.name),pf,mf))end return "floor" end end end local tok={}_G.__AE_ClickGoTok=tok task.spawn(function()local char=LP.Character local hrp=char and char:FindFirstChild("HumanoidRootPart")if not hrp then return end if _G.AE_Mark then _G.AE_Mark(("Steal Target click: fast go to %s (%.0f studs, %s)"):format(tostring(pet.name),(hrp.Position-pos).Magnitude,pos.Y-hrp.Position.Y>6 and"above you"or"your floor"))end local need=tonumber(_G.AE_ClickMinSA)or 0.45 local cdLeft=(tonumber(_G.AE_GrappleCooldown)or 3.5)-(os.clock()-(tonumber(_G.__AE_GrappleOkAt)or -99))if cdLeft>(tonumber(_G.AE_ClickGrappleMaxWait)or 1)and(char:GetAttribute("SpeedAllowance")==nil or _GH._saLeft(char)<need)then if _G.AE_Mark then _G.AE_Mark(("click: grapple cooldown %.1fs left, going now without it"):format(cdLeft))end elseif _G.AE_ClickGrapple~=false and(char:GetAttribute("SpeedAllowance")==nil or _GH._saLeft(char)<need)then local t0=os.clock()_G.__AE_GrappleNoCloneWait=true task.spawn(function()pcall(_G.AE_GrappleUse,true)_G.__AE_GrappleNoCloneWait=nil end)local tw=os.clock()+(tonumber(_G.AE_ClickSAWait)or 1.6)while os.clock()<tw and LP.Character==char and _G.__AE_ClickGoTok==tok and not _G.__AE_TPStarted do if char:GetAttribute("SpeedAllowance")~=nil and _GH._saLeft(char)>=need then break end RunService.Heartbeat:Wait()end if _G.__AE_ClickGoTok~=tok or _G.__AE_TPStarted or LP.Character~=char then return end if _G.AE_Mark then _G.AE_Mark(char:GetAttribute("SpeedAllowance")~=nil and("click: speed allowance from the grapple after %d ms"):format(math.floor((os.clock()-t0)*1000+0.5))or"click: no speed allowance from the grapple, going the safe way")end end _tpTarget=pet _G.__AE_Swapped=true _G.__AE_ArrAt=nil _G.__AE_ClickFast=os.clock()goToBrainrotEls(pet,pos)if _GH._goPet==pet then pcall(_G.AE_ReleaseMove,"walk to brainrot")end end)return true end _G.AE_GoToPet=function(pet)if not pet then return end if _G.__AE_TPStarted then if _G.AE_Mark then _G.AE_Mark("go to "..tostring(pet.name)..": skipped, TP still running")end return end _G.__AE_Swapped=true _G.__AE_ArrAt=nil _tpTarget=pet pcall(_ensurePetPos,pet)local pos=pet.position or pet.plotHint if pos then task.spawn(function()goToBrainrotEls(pet,pos)if _GH._goPet==pet then pcall(_G.AE_ReleaseMove,"walk to brainrot")end end)end end end
+local __aePanel=[=[
+local LocalPlayer,Config,RunService,instantClone=...local UIS=game:GetService("UserInputService")local HS=game:GetService("HttpService")local TPS=game:GetService("TeleportService")local pg=LocalPlayer:FindFirstChild("PlayerGui")or LocalPlayer:WaitForChild("PlayerGui",8)if not pg then return end local host=pg pcall(function()local h=gethui and gethui()if typeof(h)=="Instance"then host=h end end)for _
+,p in ipairs({pg,host})do for _,n in ipairs({"AeternaPanel"})do local old=p:FindFirstChild(n)if old then old:Destroy()end end end Config.TpSettings=Config.TpSettings or{}if tonumber(Config.TpSettings.GtbSpeed)==nil then Config.TpSettings.GtbSpeed=560 end if tonumber(Config.TpSettings.CloneDelayVal)==nil then Config.TpSettings.CloneDelayVal=0.24 end pcall(function()if _G.AE_UseWorkspace~=false and isfile
+and readfile and isfile("aeterna_tp.json")then local d=HS:JSONDecode(readfile("aeterna_tp.json"))if type(d)=="table"then if type(d.kick)=="boolean"then _G.AE_AutoKick=d.kick end if type(d.kickps)=="boolean"then _G.AE_KickToPS=d.kickps end end if type(d)=="table"and d.andy==1 then if tonumber(d.base)then Config.TpSettings.GtbOnly=math.clamp(tonumber(d.base),30,750)end if tonumber(d.tp or d.second)then Config.TpSettings
+.GtbSpeed=math.clamp(tonumber(d.tp or d.second),100,1000)end if tonumber(d.clone)then Config.TpSettings.CloneDelayVal=math.clamp(tonumber(d.clone),0.05,0.6)end if tonumber(d.turn)then Config.TpSettings.TurnBoost=math.clamp(tonumber(d.turn),0,400)end if tonumber(d.first)then Config.TpSettings.CruiseSpeed=math.clamp(tonumber(d.first),100,1000)end if tonumber(d.gspeed)then Config.TpSettings.GrappleSpeed
+=math.clamp(tonumber(d.gspeed),300,500)end Config.TpSettings.GrappleOnly=d.gonly==true if tonumber(d.wave)then Config.WaveriderSpeed=math.clamp(tonumber(d.wave),60,250)end end end end)if tonumber(Config.TpSettings.GtbOnly)==nil then Config.TpSettings.GtbOnly=120 end if tonumber(Config.TpSettings.TurnBoost)==nil then Config.TpSettings.TurnBoost=200 end if tonumber(Config.TpSettings.CruiseSpeed)==nil
+then Config.TpSettings.CruiseSpeed=800 end if tonumber(Config.TpSettings.GrappleSpeed)==nil then Config.TpSettings.GrappleSpeed=400 end Config.InfiniteJump=true Config.AutoClone=true local ACC=Color3.fromRGB(255,255,255)local BG=Color3.fromRGB(0,0,0)local ROW=Color3.fromRGB(21,21,21)local HOVER=Color3.fromRGB(29,29,29)local LINE=Color3.fromRGB(38,38,38)local TXT=Color3.fromRGB(255,255,255)local DIM
+=Color3.fromRGB(140,140,140)local FAINT=Color3.fromRGB(92,92,92)local WHITE=Color3.fromRGB(255,255,255)local F_REG=Font.new("rbxasset://fonts/families/GothamSSm.json",Enum.FontWeight.Medium)local F_BOLD=Font.new("rbxasset://fonts/families/GothamSSm.json",Enum.FontWeight.Bold)local F_MONO=Font.new("rbxasset://fonts/families/RobotoMono.json",Enum.FontWeight.Medium)local LEFT,RIGHT=Enum.TextXAlignment
+.Left,Enum.TextXAlignment.Right local W,HEAD,RH,MAXH=224,30,28,440 local function new(cls,p,parent)local o=Instance.new(cls)for k,v in pairs(p)do o[k]=v end if o:IsA("GuiBase2d")then o.AutoLocalize=false end o.Parent=parent return o end local function corner(o,r)new("UICorner",{CornerRadius=UDim.new(0,r or 4)},o)end local function text(parent,str,size,color,p)p=p or{}p.BackgroundTransparency=1 p.Text
+=str p.TextSize=size p.TextColor3=color p.FontFace=p.FontFace or F_REG p.TextXAlignment=p.TextXAlignment or LEFT return new("TextLabel",p,parent)end local function button(parent,p)p.BackgroundColor3=p.BackgroundColor3 or ROW p.BorderSizePixel=0 p.AutoButtonColor=false p.Text=p.Text or""local b=new("TextButton",p,parent)corner(b)return b end local function hover(b,idle,hot)b.MouseEnter:Connect(function(
+)b.BackgroundColor3=hot or HOVER end)b.MouseLeave:Connect(function()b.BackgroundColor3=idle or ROW end)end local function isPress(i)return i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch end local function isMove(i)return i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch end local function vmark(parent,S,z)local
+u,w=S/24,S>=20 and 2 or 1 local function P(v)return math.floor(v*u+0.5)end local L,R=P(3),P(21)local span=L+R+w local m=Instance.new("Frame")m.Name,m.BackgroundTransparency,m.BorderSizePixel,m.ZIndex="Logo",1,0,z or 1 m.Size=UDim2.fromOffset(span,S)local function box(x,y,bw,bh)for _,px in{x,span-x-bw}do local f=Instance.new("Frame")f.BorderSizePixel,f.BackgroundColor3,f.ZIndex=0,Color3.fromRGB(255,
+255,255),z or 1 f.Position,f.Size=UDim2.fromOffset(px,y),UDim2.fromOffset(bw,bh)f.Parent=m end end local function seg(x0,y0,x1,y1)box(P(x0),P(y0),P(x1)-P(x0)+w,P(y1)-P(y0)+w)end seg(3,3,3,6)seg(3,6,7,6)seg(7,4,7,6)seg(7,4,11,4)seg(11,4,11,6)seg(11,6,12,6)seg(3,9,9.5,9)seg(9.5,9,9.5,13)seg(7,13,9.5,13)seg(3,9,3,13)local y0=P(13)for i=0,math.ceil((R-L)/2)do box(L+i,y0+i,w,w)end local cy=y0+w+2 for dy
+=-1,1 do local bw=(dy==0 and 2 or 0)+2-span%2 box((span-bw)/2,cy+dy,bw,1)end m.Parent=parent return m end local gui=new("ScreenGui",{Name="AeternaPanel",ResetOnSpawn=false,ZIndexBehavior=Enum.ZIndexBehavior.Sibling,DisplayOrder=9999,IgnoreGuiInset=true,},host)local win=new("Frame",{Name="Window",Size=UDim2.fromOffset(W,200),Position=UDim2.new(1,-W-12,0,10),BackgroundColor3=BG,BorderSizePixel=0,ClipsDescendants
+=true,Active=true,},gui)corner(win,6)new("UIStroke",{Color=LINE,Thickness=1},win)local head=new("Frame",{Size=UDim2.new(1,0,0,HEAD),BackgroundTransparency=1,Active=true},win)local backBtn=new("TextButton",{Size=UDim2.fromOffset(26,HEAD),BackgroundTransparency=1,Text="<",TextColor3=DIM,FontFace=F_BOLD,TextSize=13,Visible=false,AutoButtonColor=false,},head)local titleL=text(head,"",14,TXT,{FontFace=F_BOLD
+,Position=UDim2.fromOffset(10,0),Size=UDim2.new(1,-44,1,0),})local logoImg=vmark(head,18)logoImg.Position=UDim2.fromOffset(10,6)local hideBtn=new("TextButton",{AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,0,0,0),Size=UDim2.fromOffset(30,HEAD),BackgroundTransparency=1,Text="\u{2013}",TextColor3=FAINT,FontFace=F_BOLD,TextSize=14,AutoButtonColor=false,},head)new("Frame",{Position=UDim2.fromOffset(
+0,HEAD),Size=UDim2.new(1,0,0,1),BackgroundColor3=LINE,BorderSizePixel=0,},win)for _,b in ipairs({backBtn,hideBtn})do local idle=b.TextColor3 b.MouseEnter:Connect(function()b.TextColor3=TXT end)b.MouseLeave:Connect(function()b.TextColor3=idle end)end do local d,ds,sp=false,nil,nil head.InputBegan:Connect(function(i)if isPress(i)then d,ds,sp=true,i.Position,win.Position end end)head.InputEnded:Connect(
+function(i)if isPress(i)then d=false end end)UIS.InputChanged:Connect(function(i)if d and isMove(i)then local m=i.Position-ds win.Position=UDim2.new(sp.X.Scale,sp.X.Offset+m.X,sp.Y.Scale,sp.Y.Offset+m.Y)end end)end local function builder(body)local order=0 local B={body=body}local function nextOrder()order=order+1 return order end B.nextOrder=nextOrder function B.section(str)text(body,string.lower(
+str),10,FAINT,{FontFace=F_BOLD,Size=UDim2.new(1,0,0,14),TextYAlignment=Enum.TextYAlignment.Bottom,LayoutOrder=nextOrder(),})end function B.toggle(str,get,set,note)local r=button(body,{Size=UDim2.new(1,0,0,RH),LayoutOrder=nextOrder()})hover(r)local lb=text(r,str,12,TXT,{Position=UDim2.fromOffset(10,0),Size=UDim2.new(1,-70,1,0)})local nt=note and text(r,"",11,FAINT,{FontFace=F_MONO,TextXAlignment=RIGHT
+,AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-30,0,0),Size=UDim2.new(0,40,1,0),})local box=new("Frame",{AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-8,0.5,0),Size=UDim2.fromOffset(14,14),BackgroundColor3=ACC,BorderSizePixel=0,},r)corner(box,3)local st=new("UIStroke",{Color=LINE,Thickness=1},box)local was local function refresh()local on=get()==true if nt then local n=tostring(note())if
+nt.Text~=n then nt.Text=n end end if on==was then return end was=on box.BackgroundTransparency=on and 0 or 1 st.Color=on and ACC or LINE lb.TextColor3=on and TXT or DIM end r.MouseButton1Click:Connect(function()pcall(set,not(get()==true))refresh()end)refresh()return refresh end function B.action(str,fn)local r=button(body,{Size=UDim2.new(1,0,0,RH),LayoutOrder=nextOrder()})hover(r)text(r,str,12,TXT,
+{Position=UDim2.fromOffset(10,0),Size=UDim2.new(1,-90,1,0)})local note=text(r,"",11,FAINT,{TextXAlignment=RIGHT,AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-10,0,0),Size=UDim2.new(0,76,1,0),})r.MouseButton1Click:Connect(function()local ok,res=pcall(fn)if not ok or res==false then note.Text="none found"task.delay(1,function()note.Text=""end)end end)return note end function B.pair(t1,f1,t2,f2)local
+holder=new("Frame",{Size=UDim2.new(1,0,0,RH),BackgroundTransparency=1,LayoutOrder=nextOrder(),},body)local out={}for i,d in ipairs({{t1,f1},{t2,f2}})do local b=button(holder,{Size=UDim2.new(0.5,-2,1,0),Position=UDim2.new((i-1)*0.5,(i-1)*2,0,0),Text=d[1],TextColor3=TXT,FontFace=F_REG,TextSize=12,})hover(b)if d[2]then b.MouseButton1Click:Connect(function()pcall(d[2],b)end)end out[i]=b end return out[1
+],out[2]end function B.keyRow(str,getKey,onClick)local r=button(body,{Size=UDim2.new(1,0,0,RH),LayoutOrder=nextOrder()})hover(r)text(r,str,12,TXT,{Position=UDim2.fromOffset(10,0),Size=UDim2.new(1,-100,1,0)})local k=text(r,"",11,DIM,{FontFace=F_MONO,TextXAlignment=RIGHT,AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-10,0,0),Size=UDim2.new(0,86,1,0),})local function refresh(capturing)local key=getKey(
+)k.Text=capturing and"press a key"or(key=="NONE"and"none"or key)k.TextColor3=capturing and ACC or DIM end r.MouseButton1Click:Connect(function()onClick(refresh)end)refresh(false)return refresh end function B.slider(title,mn,mx,step,get,set,fmt,onDone)local holder=new("Frame",{Size=UDim2.new(1,0,0,40),BackgroundColor3=ROW,BorderSizePixel=0,LayoutOrder=nextOrder(),},body)corner(holder)text(holder,title
+,12,TXT,{Position=UDim2.fromOffset(10,4),Size=UDim2.new(1,-90,0,16)})local val=new("TextBox",{AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-10,0,4),Size=UDim2.fromOffset(64,16),BackgroundTransparency=1,ClearTextOnFocus=false,Text="",TextColor3=ACC,FontFace=F_MONO,TextSize=11,TextXAlignment=RIGHT,},holder)local hit=new("Frame",{Position=UDim2.fromOffset(10,22),Size=UDim2.new(1,-20,0,14),BackgroundTransparency
+=1,Active=true,},holder)local trk=new("Frame",{AnchorPoint=Vector2.new(0,0.5),Position=UDim2.fromScale(0,0.5),Size=UDim2.new(1,0,0,2),BackgroundColor3=LINE,BorderSizePixel=0,},hit)local fl=new("Frame",{Size=UDim2.fromScale(0,1),BackgroundColor3=ACC,BorderSizePixel=0},trk)local kn=new("Frame",{AnchorPoint=Vector2.new(0.5,0.5),Size=UDim2.fromOffset(8,8),BackgroundColor3=WHITE,BorderSizePixel=0,},trk)
+corner(kn,4)local function show(v)local rel=(v-mn)/(mx-mn)fl.Size=UDim2.fromScale(rel,1)kn.Position=UDim2.fromScale(rel,0.5)val.Text=fmt(v)end local function apply(v)v=math.clamp(math.floor(v/step+0.5)*step,mn,mx)set(v)show(v)end show(math.clamp(tonumber(get())or mn,mn,mx))val.FocusLost:Connect(function()local n=tonumber((val.Text:gsub("[^%d%.%-]","")))if n then apply(n)if onDone then onDone()end else
+show(math.clamp(tonumber(get())or mn,mn,mx))end end)local dragging=false local function fromX(x)apply(mn+(mx-mn)*math.clamp((x-hit.AbsolutePosition.X)/math.max(1,hit.AbsoluteSize.X),0,1))end hit.InputBegan:Connect(function(i)if isPress(i)then dragging=true fromX(i.Position.X)end end)UIS.InputChanged:Connect(function(i)if dragging and isMove(i)then fromX(i.Position.X)end end)UIS.InputEnded:Connect(function(
+i)if dragging and isPress(i)then dragging=false if onDone then onDone()end end end)end function B.input(placeholder,btnText)local holder=new("Frame",{Size=UDim2.new(1,0,0,RH),BackgroundTransparency=1,LayoutOrder=nextOrder(),},body)local wrap=new("Frame",{Size=UDim2.new(1,-44,1,0),BackgroundColor3=ROW,BorderSizePixel=0,},holder)corner(wrap)local tb=new("TextBox",{Position=UDim2.fromOffset(10,0),Size
+=UDim2.new(1,-16,1,0),BackgroundTransparency=1,Text="",PlaceholderText=placeholder,PlaceholderColor3=FAINT,TextColor3=TXT,FontFace=F_REG,TextSize=12,TextXAlignment=LEFT,ClearTextOnFocus=false,ClipsDescendants=true,},wrap)local b=button(holder,{AnchorPoint=Vector2.new(1,0),Position=UDim2.fromScale(1,0),Size=UDim2.new(0,40,1,0),Text=btnText,TextColor3=ACC,FontFace=F_BOLD,TextSize=11,})hover(b)return tb
+,b end function B.hint(str)text(body,str,10,FAINT,{Size=UDim2.new(1,0,0,24),TextWrapped=true,LayoutOrder=nextOrder(),})end return B end local pages,current={},nil local function fit()local p=pages[current]if p then local w,old=p.w or W,win.Size.X.Offset if w~=old then local ps=win.Position win.Position=UDim2.new(ps.X.Scale,ps.X.Offset-(w-old),ps.Y.Scale,ps.Y.Offset)end win.Size=UDim2.fromOffset(w,math
+.min(HEAD+1+p.lay.AbsoluteContentSize.Y+16,p.h or MAXH))end end local function page(name,w,h)local body=new("ScrollingFrame",{Position=UDim2.fromOffset(0,HEAD+1),Size=UDim2.new(1,0,1,-(HEAD+1)),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=2,ScrollBarImageColor3=LINE,ScrollingDirection=Enum.ScrollingDirection.Y,CanvasSize=UDim2.new(),Visible=false,},win)new("UIPadding",{PaddingLeft=
+UDim.new(0,8),PaddingRight=UDim.new(0,8),PaddingTop=UDim.new(0,8),PaddingBottom=UDim.new(0,8),},body)local lay=new("UIListLayout",{Padding=UDim.new(0,4),SortOrder=Enum.SortOrder.LayoutOrder},body)pages[name]={body=body,lay=lay,w=w,h=h}lay:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()body.CanvasSize=UDim2.fromOffset(0,lay.AbsoluteContentSize.Y+16)if current==name then fit()end end
+)return builder(body)end local function show(name)current=name for k,p in pairs(pages)do p.body.Visible=k==name end local home=name=="main"backBtn.Visible=not home titleL.Text=home and""or name titleL.Position=UDim2.fromOffset(home and(logoImg and 47 or 10)or 26,0)if logoImg then logoImg.Visible=home end fit()end backBtn.MouseButton1Click:Connect(function()show("main")end)local function stealNearest(
+)local c=LocalPlayer.Character local hrp=c and c:FindFirstChild("HumanoidRootPart")local L=(getgenv and getgenv().Lobby)or _G.Lobby local Plots=workspace:FindFirstChild("Plots")if not(hrp and Plots and type(L)=="table")then return false end local best,bd=nil,math.huge for _,plot in ipairs(Plots:GetChildren())do local d=plot.Name~=tostring(_G.__AE_MyPlot)and L[plot.Name]local list=type(d)=="table"and
+d.Owner~=nil and d.Owner~=LocalPlayer and d.AnimalList local pods=type(list)=="table"and plot:FindFirstChild("AnimalPodiums")if pods then for _,pod in ipairs(pods:GetChildren())do local ad=list[tonumber(pod.Name)]or list[pod.Name]local base=pod:FindFirstChild("Base")local sp=base and base:FindFirstChild("Spawn")if sp and sp:IsA("BasePart")and type(ad)=="table"and type(ad.Index)=="string"and not ad.
+Steal and not(type(ad.Machine)=="table"and ad.Machine.Active)then local dist=(sp.Position-hrp.Position).Magnitude if dist<bd then local mu=ad.Mutation or ad.mutation or ad.Mut if type(mu)=="table"then mu=mu.Name or mu.Index or mu[1]end bd=dist best={name=ad.Index,index=ad.Index,mutation=type(mu)=="string"and mu or"",traits=ad.Traits or ad.traits,plot=plot.Name,slot=pod.Name,}end end end end end if not
+best then return false end if _G.AE_ArmPet then pcall(_G.AE_ArmPet,best)end if _G.AE_GoToPet then _G.AE_GoToPet(best)end return true end local flash do local busy=false local function findFlasher()for _,c in ipairs({LocalPlayer.Character,LocalPlayer:FindFirstChildOfClass("Backpack")})do for _,t in ipairs(c:GetChildren())do if t:IsA("Tool")and(t.Name=="Flash Teleport"or string.find(string.lower(t.Name
+),"flash",1,true))then return t end end end return nil end function flash()if busy then return end local tool=findFlasher()if not tool then return end local char=LocalPlayer.Character local hum=char and char:FindFirstChildOfClass("Humanoid")if not hum then return end busy=true if tool.Parent~=char then pcall(function()hum:EquipTool(tool)end)local t0=os.clock()while tool.Parent~=char and os.clock()-
+t0<0.5 do RunService.Heartbeat:Wait()end end pcall(function()tool:Activate()end)busy=false end _G.__AE_Flash=flash end local toggleWave do local waveConn,wavePulse local function setWave(enabled)Config.WaveriderSpeedEnabled=enabled if waveConn then waveConn:Disconnect()waveConn=nil end if not enabled then return end local lastTick=0 waveConn=RunService.Heartbeat:Connect(function()if _G.__AE_VelFlying
+or _G.__AE_TPStarted or _G.isCloning or _G.AeInvisActive or wavePulse or _G.AE_Floating then return end local now=tick()if now-lastTick<0.066 then return end lastTick=now local c=LocalPlayer.Character if not c then return end local hum=c:FindFirstChildOfClass("Humanoid")local hrp=c:FindFirstChild("HumanoidRootPart")if not hum or not hrp then return end if not c:FindFirstChild("Witch's Broom")then local
+tb=LocalPlayer.Backpack:FindFirstChild("Witch's Broom")if tb then pcall(function()hum:EquipTool(tb)end)end end if not c:FindFirstChild("Witch's Broom")then return end for _,o in ipairs(hrp:GetChildren())do if o.Name=="FlightHold"or o.Name=="FlightPower"or o.Name=="FlightSpin"then pcall(o.Destroy,o)end end if hum.PlatformStand then hum.PlatformStand=false end pcall(function()local an=hum:FindFirstChildOfClass(
+"Animator")for _,tr in ipairs((an or hum):GetPlayingAnimationTracks())do if string.find(string.lower(tr.Name),"sit",1,true)then tr:Stop()end end end)local spd=tonumber(Config.WaveriderSpeed)or 140 local md=hum.MoveDirection if md.Magnitude>0 then hrp.AssemblyLinearVelocity=Vector3.new(md.X*spd,hrp.AssemblyLinearVelocity.Y,md.Z*spd)else hrp.AssemblyLinearVelocity=Vector3.new(0,hrp.AssemblyLinearVelocity
+.Y,0)end end)end function toggleWave()setWave(not Config.WaveriderSpeedEnabled)if Config.WaveriderSpeedEnabled then task.spawn(function()local c=LocalPlayer.Character local hum=c and c:FindFirstChildOfClass("Humanoid")local hrp=c and c:FindFirstChild("HumanoidRootPart")local tb=c and(c:FindFirstChild("Witch's Broom")or LocalPlayer.Backpack:FindFirstChild("Witch's Broom"))if not(hum and hrp and tb)then
+return end wavePulse=true local t0,lastAct=os.clock(),-math.huge while os.clock()-t0<2 and LocalPlayer.Character==c and Config.WaveriderSpeedEnabled do if hum.PlatformStand or hrp:FindFirstChild("FlightHold")or hrp:FindFirstChild("FlightPower")or hrp:FindFirstChild("FlightSpin")then break end if tb.Parent~=c then pcall(function()hum:EquipTool(tb)end)end if tb.Parent==c and os.clock()-lastAct>0.05 then
+pcall(function()tb:Activate()end)lastAct=os.clock()end RunService.Heartbeat:Wait()end wavePulse=nil end)end end if Config.WaveriderSpeedEnabled then setWave(true)end end do local lastJump=0 RunService.Heartbeat:Connect(function()if _G.__AE_VelFlying or _G.__AE_TPStarted or _G.AE_Floating then return end if not UIS:IsKeyDown(Enum.KeyCode.Space)or UIS:GetFocusedTextBox()then return end local now=tick(
+)if now-lastJump<0.1 then return end local c=LocalPlayer.Character if not c then return end local hrp=c:FindFirstChild("HumanoidRootPart")local hum=c:FindFirstChildOfClass("Humanoid")if not hrp or not hum or hum.Health<=0 then return end lastJump=now hrp.AssemblyLinearVelocity=Vector3.new(hrp.AssemblyLinearVelocity.X,55,hrp.AssemblyLinearVelocity.Z)end)end LocalPlayer:GetAttributeChangedSignal("Stealing"
+):Connect(function()if LocalPlayer:GetAttribute("Stealing")==true and _G.AE_Walk then _G.AE_Walk.on=true end end)local JOBFILE="aeterna_server.txt"local jobId=""pcall(function()if isfile and isfile(JOBFILE)then jobId=readfile(JOBFILE)end end)local function rejoin()pcall(function()TPS:TeleportToPlaceInstance(game.PlaceId,game.JobId,LocalPlayer)end)task.delay(5,function()pcall(function()TPS:Teleport(
+game.PlaceId,LocalPlayer)end)end)end local function joinPS()local id=(jobId:gsub("%s",""))if id==""then return end pcall(function()TPS:TeleportToPlaceInstance(game.PlaceId,id,LocalPlayer)end)end local function saveCfg()pcall(function()if writefile then writefile("aeterna_tp.json",HS:JSONEncode({andy=1,tp=Config.TpSettings.GtbSpeed,base=Config.TpSettings.GtbOnly,clone=Config.TpSettings.CloneDelayVal,wave=Config
+.WaveriderSpeed,auto=_G.AE_TargetAll==true,kick=_G.AE_AutoKick==true,kickps=_G.AE_KickToPS==true,}))if _G.AE_Walk then writefile("aeterna_walk.json",HS:JSONEncode({on=_G.AE_Walk.on==true,v=_G.AE_Walk.v}))end end end)end do local pend=false _G.AE_SaveCfg=function()if pend then return end pend=true task.delay(0.5,function()pend=false saveCfg()end)end end local A=page("main")A.action("Steal nearest",stealNearest
+)local setI=A.toggle("Invis",function()return _G.AeInvisAuto~=false end,function(on)if _G.AeInvisSet then pcall(_G.AeInvisSet,on)end end)local setK=A.toggle("Auto kick",function()return _G.AE_AutoKick==true end,function(on)_G.AE_AutoKick=on saveCfg()end)local setW=A.toggle("Walk speed",function()return _G.AE_Walk~=nil and _G.AE_Walk.on==true end,function(on)if _G.AE_Walk then _G.AE_Walk.on=on end saveCfg(
+)end,function()return _G.AE_Walk and math.floor((tonumber(_G.AE_Walk.v)or 26)+0.5)or""end)_G.AE_PaintWalk=function()pcall(setW)end task.spawn(function()while gui.Parent do if win.Visible and current=="main"then pcall(setI)pcall(setK)pcall(setW)end task.wait(0.5)end end)A.section("Server")A.pair("Rejoin",rejoin,"Join PS",joinPS)do local tb,setb=A.input("Job ID","Set")local function mask()tb.Text=string
+.rep("\u{2022}",#jobId)end local function save()pcall(function()if writefile then writefile(JOBFILE,jobId)end end)end tb.Focused:Connect(function()tb.Text=jobId end)setb.MouseButton1Click:Connect(function()if tb:IsFocused()then jobId=(tb.Text:gsub("%s",""))end save()setb.Text="Saved"task.delay(1,function()setb.Text="Set"end)end)tb.FocusLost:Connect(function()jobId=(tb.Text:gsub("%s",""))save()mask(
+)end)mask()end A.section("Settings")local bPrio,bKeys=A.pair("Priority list",nil,"Keybinds",nil)local bInvS,bTpS=A.pair("Invis settings",nil,"TP settings",nil)local KEYFILE="aeterna_keys.json"local ACTIONS={{id="ui",name="Open menu",def="RightShift"},{id="steal",name="Steal nearest",def="G"},{id="flash",name="Flash",def="F"},{id="wave",name="Wave speed",def="Q"},{id="clone",name="Clone",def="V"},{id
+="invis",name="Invis",def="Z"},}local KB={}for _,a in ipairs(ACTIONS)do KB[a.id]=a.def end pcall(function()if _G.AE_UseWorkspace~=false and isfile and readfile and isfile(KEYFILE)then local d=HS:JSONDecode(readfile(KEYFILE))if type(d)=="table"then for k,v in pairs(d)do if KB[k]~=nil and type(v)=="string"then KB[k]=(v==""and"NONE"or v)end end end end end)local function saveKeys()pcall(function()if writefile
+then writefile(KEYFILE,HS:JSONEncode(KB))end end)end local capturing=nil do local K=page("keybinds")for _,a in ipairs(ACTIONS)do K.keyRow(a.name,function()return KB[a.id]end,function(r)if capturing then capturing.refresh(false)end capturing={id=a.id,refresh=r}r(true)end)end K.hint("Click a row, then press a key. Backspace = none.")bKeys.MouseButton1Click:Connect(function()show("keybinds")end)end do
+local P=page("priority list",252,480)local pBody=P.body local function state()local l,mn={},0 if _G.AE_PrioGet then local gl,_,gmin=_G.AE_PrioGet()for i,v in ipairs(gl or{})do l[i]=v end mn=tonumber(gmin)or 0 end return l,mn end local function commit(l,mn)if _G.AE_PrioSet then pcall(_G.AE_PrioSet,l,nil,mn)end end local addBox,addBtn=P.input("Add brainrot","Add")local minBox do local r=new("Frame",{
+Size=UDim2.new(1,0,0,RH),BackgroundColor3=ROW,BorderSizePixel=0,LayoutOrder=P.nextOrder(),},pBody)corner(r)text(r,"Min $/s",12,TXT,{Position=UDim2.fromOffset(10,0),Size=UDim2.new(0,60,1,0)})text(r,"any brainrot above it",10,FAINT,{Position=UDim2.fromOffset(66,0),Size=UDim2.new(1,-140,1,0)})minBox=new("TextBox",{AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-10,0,0),Size=UDim2.new(0,60,1,0),BackgroundTransparency
+=1,ClearTextOnFocus=false,Text="",PlaceholderText="off",PlaceholderColor3=FAINT,TextColor3=ACC,FontFace=F_MONO,TextSize=11,TextXAlignment=RIGHT,},r)end local UNITS={k=1e3,m=1e6,b=1e9,t=1e12}local function fmtMin(v)if v<=0 then return""end for _,u in ipairs({{1e12,"t"},{1e9,"b"},{1e6,"m"},{1e3,"k"}})do if v>=u[1]then return(string.format("%.2f",v/u[1]):gsub("%.?0+$",""))..u[2]end end return tostring(
+math.floor(v))end local function parseMin(s)s=string.lower(s):gsub("[%s%$,]",""):gsub("/s$","")if s==""or s=="off"then return 0 end local n,u=s:match("^([%d%.]+)([kmbt]?)$")n=tonumber(n)if not n then return nil end return n*(UNITS[u]or 1)end minBox.FocusLost:Connect(function()local v=parseMin(minBox.Text)local _,cur=state()if v then commit(nil,v)cur=v end minBox.Text=fmtMin(cur)end)local renderPrio
+local resetArmed=false local resetRow resetRow=P.action("Reset to default list",function()if not resetArmed then resetArmed=true resetRow.Text="click again to reset"task.delay(2,function()resetArmed=false if resetRow then resetRow.Text=""end end)return true end resetArmed=false resetRow.Text="reset"if _G.AE_PrioReset then pcall(_G.AE_PrioReset)end renderPrio()task.delay(1,function()resetRow.Text=""
+end)return true end)P.section("Brainrots")local prow={}local function rowAt(i)local r=prow[i]if r then return r end r={}local f=new("Frame",{Size=UDim2.new(1,0,0,24),BackgroundColor3=ROW,BorderSizePixel=0,LayoutOrder=100+i,},pBody)corner(f)r.f=f r.k=text(f,"",11,FAINT,{FontFace=F_MONO,TextXAlignment=RIGHT,Size=UDim2.new(0,20,1,0)})r.n=text(f,"",12,TXT,{Position=UDim2.fromOffset(28,0),Size=UDim2.new(
+1,-90,1,0),TextTruncate=Enum.TextTruncate.AtEnd,})local function mini(t,x,fn)local b=new("TextButton",{AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,x,0.5,0),Size=UDim2.fromOffset(18,18),BackgroundTransparency=1,Text=t,TextColor3=FAINT,FontFace=F_BOLD,TextSize=10,AutoButtonColor=false,},f)b.MouseEnter:Connect(function()b.TextColor3=TXT end)b.MouseLeave:Connect(function()b.TextColor3=FAINT end
+)b.MouseButton1Click:Connect(function()local l=state()if fn(l,r.i)~=false then commit(l,nil)renderPrio()end end)end mini("\u{25B2}",-40,function(c,k)if k<=1 then return false end c[k],c[k-1]=c[k-1],c[k]return true end)mini("\u{25BC}",-22,function(c,k)if k>=#c then return false end c[k],c[k+1]=c[k+1],c[k]return true end)mini("X",-4,function(c,k)table.remove(c,k)return true end)prow[i]=r return r end
+function renderPrio()local l,mn=state()if not minBox:IsFocused()then minBox.Text=fmtMin(mn)end for i,name in ipairs(l)do local r=rowAt(i)r.i=i r.f.Visible=true r.k.Text=tostring(i)r.n.Text=tostring(name)end for i=#l+1,#prow do prow[i].f.Visible=false end end local function addIt()local t=addBox.Text:gsub("^%s+",""):gsub("%s+$","")if t==""then return end local l=state()for _,v in ipairs(l)do if string
+.lower(tostring(v))==string.lower(t)then addBox.Text=""return end end l[#l+1]=t commit(l,nil)addBox.Text=""renderPrio()end addBtn.MouseButton1Click:Connect(addIt)addBox.FocusLost:Connect(function(enter)if enter then addIt()end end)bPrio.MouseButton1Click:Connect(function()renderPrio()show("priority list")end)end do local int=function(v)return tostring(math.floor(v+0.5))end local I=page("invis settings"
+)I.slider("Invis height",0,15,0.5,function()return _G.AeInvisHeight and _G.AeInvisHeight()or 8.5 end,function(v)if _G.AeInvisHeight then pcall(_G.AeInvisHeight,v)end end,function(v)return string.format("%.1f",v)end,saveCfg)bInvS.MouseButton1Click:Connect(function()show("invis settings")end)local T=page("tp settings")T.toggle("Target everything (test)",function()return _G.AE_TargetAll==true end,function(
+on)_G.AE_TargetAll=on==true if on==true then _G.AE_PrioOnly=false else _G.AE_PrioOnly=nil end saveCfg()if on==true and _G.AE_TryTP then task.defer(_G.AE_TryTP)end end)T.slider("Clone delay",0.05,0.6,0.01,function()return Config.TpSettings.CloneDelayVal end,function(v)Config.TpSettings.CloneDelayVal=math.floor(v*100+0.5)/100 end,function(v)return string.format("%.2fs",v)end,saveCfg)T.slider("Wave speed",60,250,1,function()return Config.WaveriderSpeed end,function(
+v)Config.WaveriderSpeed=v end,int,saveCfg)T.slider("GTB speed",30,750,1,function()return Config.TpSettings.GtbOnly end,function(v)Config.TpSettings.GtbOnly=v end,int,saveCfg)T.slider("Walk speed",16,26,1,function()return _G.AE_Walk and _G.AE_Walk.v or 26 end,function(v)if _G.AE_Walk then _G.AE_Walk.v=v end end,int,function()pcall(function()if writefile and _G.AE_Walk then local d={}if isfile and readfile
+and isfile("aeterna_walk.json")then local ok,old=pcall(HS.JSONDecode,HS,readfile("aeterna_walk.json"))if ok and type(old)=="table"then d=old end end d.v=_G.AE_Walk.v writefile("aeterna_walk.json",HS:JSONEncode(d))end end)end)bTpS.MouseButton1Click:Connect(function()show("tp settings")end)end do local Players=game:GetService("Players")local bAdm=button(A.body,{Size=UDim2.new(1,0,0,RH),LayoutOrder=A.
+nextOrder(),Text="Admin panel",TextColor3=TXT,FontFace=F_REG,TextSize=12,})hover(bAdm)local CD={balloon=30,inverse=60,jail=60,jumpscare=60,morph=60,rocket=120,tiny=60,ragdoll=30,nightvision=60,}local FALLBACK={"rocket","ragdoll","balloon","jail","tiny","inverse","jumpscare","morph","nightvision"}local NEVER={control=true}local ends={}local status="ready"local cfg={prox=true,range=15,excl={}}pcall(function(
+)if _G.AE_UseWorkspace~=false and isfile and readfile and isfile("aeterna_admin.json")then local d=HS:JSONDecode(readfile("aeterna_admin.json"))if type(d)=="table"then cfg.prox=d.prox==true cfg.range=math.clamp(tonumber(d.range)or 15,5,40)if type(d.excl)=="table"then for k,v in pairs(d.excl)do if v==true then cfg.excl[tostring(k)]=true end end end end end end)local function saveAdmin()pcall(function(
+)if writefile then writefile("aeterna_admin.json",HS:JSONEncode(cfg))end end)end local function gamePanel()local sg=pg:FindFirstChild("AdminPanel")if not sg then return nil,nil end local tb local cb=sg:FindFirstChild("CommandBox",true)if cb then tb=cb:IsA("TextBox")and cb or cb:FindFirstChildWhichIsA("TextBox",true)end return tb,sg:FindFirstChild("ScrollingFrame",true)end local function haveAp()local
+v=LocalPlayer:GetAttribute("AdminCommands")return(v~=nil and v~=false)or(gamePanel())~=nil end local function commands()local out,seen={},{}local _,list=gamePanel()for _,c in ipairs(list and list:GetChildren()or{})do if c:IsA("GuiObject")then local n=string.lower(c.Name)if not NEVER[n]and not seen[n]and n:match("^%a+$")then seen[n]=true out[#out+1]=n end end end if#out==0 then out=table.clone(FALLBACK
+)end return out end local function left(cmd)return math.max(0,(ends[cmd]or 0)-os.clock())end local function gameButton(cmd)local _,list=gamePanel()if not list then return nil end for _,c in ipairs(list:GetChildren())do if string.lower(c.Name)==cmd then return c end end end local queue,working={},false local function submit(plr,cmd)local tb=gamePanel()if not(tb and tb:IsA("TextBox"))then return false
+,"the game's admin panel isn't there (no AP on this account?)"end tb.Text=(";%s %s"):format(cmd,plr.Name)RunService.Heartbeat:Wait()local sent=false pcall(function()tb:CaptureFocus()if tb:IsFocused()then tb:ReleaseFocus(true)sent=true end end)if not sent and typeof(firesignal)=="function"then sent=pcall(firesignal,tb.FocusLost,true,nil)end if not sent then return false,"couldn't submit the game's command box"
+end local btn=gameButton(cmd)task.delay(1.5,function()if btn and btn:GetAttribute("OnCooldown")~=nil and btn:GetAttribute("OnCooldown")~=true then status=("%s on %s: not accepted"):format(cmd,plr.Name)ends[cmd]=os.clock()+2 end end)return true end local function run(plr,cmd)if not(plr and plr.Parent and plr~=LocalPlayer)or left(cmd)>0 then return false end if not haveAp()then status="no AP on this account"
+return false end ends[cmd]=os.clock()+(CD[cmd]or 60)queue[#queue+1]={plr,cmd}if working then return true end working=true task.spawn(function()while#queue>0 do local job=table.remove(queue,1)if job[1].Parent then local ok,sent,why=pcall(submit,job[1],job[2])if ok and sent then status=("%s -> %s"):format(job[2],job[1].Name)else status=tostring(ok and why or sent)ends[job[2]]=os.clock()+2 end RunService
+.Heartbeat:Wait()end end local tb=gamePanel()if tb then pcall(function()tb.Text=""end)end working=false end)return true end local function allOn(plr)local any=false for _,c in ipairs(commands())do if run(plr,c)then any=true end end return any end local function root(p)local c=p and p.Character return c and c:FindFirstChild("HumanoidRootPart")end local function lobby()return(getgenv and getgenv().Lobby
+)or _G.Lobby end local function asPlayer(o)if typeof(o)=="Instance"and o:IsA("Player")then return o end if type(o)=="number"then return Players:GetPlayerByUserId(o)end return nil end local function mutOf(ad)local m=ad.Mutation or ad.mutation or ad.Mut if type(m)=="table"then m=m.Name or m.Index or m.Type or m[1]end if type(m)~="string"or m==""or m=="None"then return nil end return m end local function
+stealsNow(L)local out={}if type(L)~="table"then return out end for _,d in pairs(L)do local list=type(d)=="table"and d.AnimalList if type(list)=="table"then for _,ad in pairs(list)do local by=type(ad)=="table"and tonumber(ad.Steal)if by and type(ad.Index)=="string"then local m=mutOf(ad)local gv if _G.AE_GenOf then pcall(function()gv=_G.AE_GenOf({index=ad.Index,mutation=m or"",traits=ad.Traits or ad.
+traits,})end)end out[by]={name=(m and(m.." ")or"")..ad.Index,gen=gv and _G.AE_FmtGen and _G.AE_FmtGen(gv)or nil,}end end end end return out end local function baseOwner(L,me)local Plots=workspace:FindFirstChild("Plots")if not(me and Plots and type(L)=="table")then return nil end local best,bd=nil,70 for _,plot in ipairs(Plots:GetChildren())do local d=L[plot.Name]local o=type(d)=="table"and asPlayer(
+d.Owner)if o and o~=LocalPlayer then local ok,piv=pcall(plot.GetPivot,plot)if ok then local dv=piv.Position-me.Position local dist=Vector3.new(dv.X,0,dv.Z).Magnitude if dist<bd then bd,best=dist,o end end end end return best end local function esc(s)return(tostring(s):gsub("&","&amp;"):gsub("<","&lt;"):gsub(">","&gt;"))end local friendCache={}local function isFriend(p)local v=friendCache[p]if v==nil
+then local ok,f=pcall(LocalPlayer.IsFriendsWith,LocalPlayer,p.UserId)v=ok and f==true friendCache[p]=v end return v end local function tpTo(p)local me,r=root(LocalPlayer),root(p)if not(me and r)then status="can't see "..p.Name return end me.AssemblyLinearVelocity=Vector3.zero me.CFrame=r.CFrame*CFrame.new(0,0,4)status="tp -> "..p.Name end Players.PlayerRemoving:Connect(function(p)friendCache[p]=nil
+end)task.spawn(function()while gui.Parent do local me=root(LocalPlayer)if cfg.prox and me and haveAp()then for _,p in ipairs(Players:GetPlayers())do local r=p~=LocalPlayer and root(p)if r then local dv=r.Position-me.Position local apv=p:GetAttribute("AdminCommands")if Vector3.new(dv.X,0,dv.Z).Magnitude<=cfg.range and math.abs(dv.Y)<=15 and apv~=nil and apv~=false and p:GetAttribute("Stealing")~=true
+and not cfg.excl[tostring(p.UserId)]and not isFriend(p)then allOn(p)end end end end task.wait(0.25)end end)do local ring local function ringOn()if ring and ring.Parent then return ring end ring=Instance.new("CylinderHandleAdornment")ring.Name="AeternaRing"ring.Color3=ACC ring.Transparency=0.25 ring.Height=0.12 ring.AlwaysOnTop=false ring.ZIndex=1 ring.Adornee=workspace.Terrain ring.Parent=host return
+ring end local FLAT=CFrame.Angles(math.rad(90),0,0)RunService.RenderStepped:Connect(function()if not gui.Parent then if ring then ring:Destroy()ring=nil end return end local c=LocalPlayer.Character local r=c and c:FindFirstChild("HumanoidRootPart")local hum=c and c:FindFirstChildOfClass("Humanoid")if not(cfg.prox and r and hum)then if ring then ring.Visible=false end return end local g=ringOn()g.Visible
+=true g.Radius=cfg.range g.InnerRadius=math.max(cfg.range-0.3,0)local y=r.Position.Y-(hum.HipHeight+r.Size.Y/2)+0.15 g.CFrame=CFrame.new(r.Position.X,y,r.Position.Z)*FLAT end)end bAdm.MouseButton1Click:Connect(function()if _G.AE_AdminToggle then _G.AE_AdminToggle()end end)_G.AE_PanelAdmin={cfg=cfg,save=saveAdmin,run=run,allOn=allOn,left=left,stealsNow=stealsNow,baseOwner=baseOwner,isFriend=isFriend
+,}end show("main")local setMenu do local wm=new("TextButton",{Name="Watermark",AutomaticSize=Enum.AutomaticSize.X,Size=UDim2.fromOffset(0,22),BackgroundColor3=BG,BorderSizePixel=0,AutoButtonColor=false,Text="",},gui)corner(wm)new("UIStroke",{Color=LINE,Thickness=1,ApplyStrokeMode=Enum.ApplyStrokeMode.Border},wm)new("UIPadding",{PaddingLeft=UDim.new(0,8),PaddingRight=UDim.new(0,8)},wm)new("UIListLayout"
+,{FillDirection=Enum.FillDirection.Horizontal,VerticalAlignment=Enum.VerticalAlignment.Center,Padding=UDim.new(0,8),SortOrder=Enum.SortOrder.LayoutOrder,},wm)vmark(wm,16).LayoutOrder=1 local fpsL=text(wm,"-- fps",11,DIM,{FontFace=F_MONO,Size=UDim2.new(0,48,1,0),LayoutOrder=2})local pingL=text(wm,"-- ms",11,DIM,{FontFace=F_MONO,Size=UDim2.new(0,44,1,0),LayoutOrder=3})text(wm,"discord.gg/sabtp",11,DIM
+,{AutomaticSize=Enum.AutomaticSize.X,Size=UDim2.fromScale(0,1),LayoutOrder=4})local function place()local ok,ti=pcall(function()return game:GetService("GuiService").TopbarInset end)if ok and ti.Max.Y>0 then wm.Position=UDim2.fromOffset(math.max(ti.Min.X+8,60),math.floor((ti.Max.Y-22)/2+2))else wm.Position=UDim2.fromOffset(60,21)end end place()pcall(function()game:GetService("GuiService"):GetPropertyChangedSignal(
+"TopbarInset"):Connect(place)end)local pingItem pcall(function()pingItem=game:GetService("Stats").Network.ServerStatsItem["Data Ping"]end)task.spawn(function()while gui.Parent do local dt=0 for _=1,4 do dt+=RunService.Heartbeat:Wait()end local ms=0 if pingItem then local ok,v=pcall(pingItem.GetValue,pingItem)ms=ok and tonumber(v)or 0 end local f=math.floor(4/math.max(dt,1e-3)+0.5).." fps"local p=math
+.floor(ms+0.5).." ms"if fpsL.Text~=f then fpsL.Text=f end if pingL.Text~=p then pingL.Text=p end task.wait(0.5)end end)function setMenu(on)win.Visible=on local st=_G.AE_TargetsGui if st then st.Enabled=on end end wm.MouseButton1Click:Connect(function()setMenu(not win.Visible)end)hideBtn.MouseButton1Click:Connect(function()setMenu(false)end)end local ACT={ui=function()setMenu(not win.Visible)end,steal
+=function()task.spawn(stealNearest)end,flash=function()task.spawn(flash)end,wave=toggleWave,clone=function()if Config.AutoClone~=false then task.spawn(instantClone)end end,invis=function()if _G.AeInvisToggle then pcall(_G.AeInvisToggle)end end,}UIS.InputBegan:Connect(function(input,processed)if input.UserInputType~=Enum.UserInputType.Keyboard then return end if _G.AE_KeyCapture then return end if capturing
+then local c=capturing capturing=nil KB[c.id]=(input.KeyCode==Enum.KeyCode.Backspace or input.KeyCode==Enum.KeyCode.Escape)and"NONE"or input.KeyCode.Name saveKeys()c.refresh(false)return end if processed or UIS:GetFocusedTextBox()then return end for _,a in ipairs(ACTIONS)do local k=KB[a.id]if k and k~="NONE"and k~=""and input.KeyCode.Name==k then local f=ACT[a.id]if f then pcall(f)end end end end)_G
+.AE_JoinPS=joinPS _G.AE_Panel={KB=KB,saveKeys=saveKeys,stealNearest=stealNearest,joinPS=joinPS,admin=_G.AE_PanelAdmin}
+]=]
+task.spawn(function()local f=loadstring([=[
+local LocalPlayer=...local pg=LocalPlayer:FindFirstChild("PlayerGui")or LocalPlayer:WaitForChild("PlayerGui",8)if not pg then return end local host=pg pcall(function()local h=gethui and gethui()if typeof(h)=="Instance"then host=h end end)for _,p in ipairs({pg,host})do for _,n in ipairs({"AeternaStealTarget","AeternaTargets"})do local old=p:FindFirstChild(n)if old then old:Destroy()end end end local
+g=Instance.new("ScreenGui")g.Name="AeternaTargets"g.ResetOnSpawn=false g.IgnoreGuiInset=true g.AutoLocalize=false g.DisplayOrder=9998 g.Parent=host _G.AE_TargetsGui=g local GD={}local function _rq(m)if not m then return nil end local ok,r=pcall(require,m)if ok and type(r)=="table"then return r end if getrenv then local o2,r2=pcall(getrenv().require,m)if o2 and type(r2)=="table"then return r2 end end
+return nil end local function genOf(p)if type(_G.AE_Gen)=="function"then local ok,v=pcall(_G.AE_Gen,p.index,p.mutation,p.traits)if ok and tonumber(v)and v>0 then return v end end if not GD.AD then pcall(function()local d=game:GetService("ReplicatedStorage"):FindFirstChild("Datas")if not d then return end GD.AD=_rq(d:FindFirstChild("Animals"))GD.MD=_rq(d:FindFirstChild("Mutations"))GD.TD=_rq(d:FindFirstChild(
+"Traits"))end)end local a=type(GD.AD)=="table"and GD.AD[p.index]if type(a)~="table"or not tonumber(a.Generation)then return nil end local m=1 local mu=p.mutation if mu and mu~=""and mu~="None"and type(GD.MD)=="table"then local x=GD.MD[mu]if type(x)=="table"and tonumber(x.Modifier)then m=m+x.Modifier end end if type(p.traits)=="table"and type(GD.TD)=="table"then for k,v in pairs(p.traits)do local nm
+=(type(v)=="string"and v)or(type(v)=="table"and(v.Name or v.name or v.Trait or v.Id))or(type(k)=="string"and v and k)or nil local x=type(nm)=="string"and GD.TD[nm]if type(x)=="table"and tonumber(x.MultiplierModifier)then m=m+x.MultiplierModifier end end end return a.Generation*m end local function fmtGen(v)v=tonumber(v)if not v then return""end for _,u in ipairs({{1e12,"T"},{1e9,"B"},{1e6,"M"},{1e3
+,"K"}})do if v>=u[1]then return string.format("$%.1f%s/s",v/u[1],u[2])end end return"$"..math.floor(v).."/s"end _G.AE_GenOf=genOf _G.AE_FmtGen=fmtGen _G.AE_PetInfo=function(plot,slot)local L=(getgenv and getgenv().Lobby)or _G.Lobby local d=type(L)=="table"and L[tostring(plot)]local list=type(d)=="table"and d.AnimalList if type(list)~="table"then return nil end local ad=list[tonumber(slot)]or list[tostring(
+slot)]if type(ad)~="table"or type(ad.Index)~="string"then return nil end local m=ad.Mutation or ad.mutation or ad.Mut if type(m)=="table"then m=m.Name or m.Index or m.Type or m[1]end if type(m)~="string"or m==""or m=="None"then m=nil end local gv=genOf({index=ad.Index,mutation=m or"",traits=ad.Traits or ad.traits or ad.TraitList or ad.traitList})return ad.Index,m,gv and fmtGen(gv)or nil end local A_BG
+=Color3.fromRGB(0,0,0)local A_ROW=Color3.fromRGB(21,21,21)local A_HOVER=Color3.fromRGB(29,29,29)local A_SEL=Color3.fromRGB(48,48,48)local PUR=Color3.fromRGB(255,255,255)local A_LINE=Color3.fromRGB(38,38,38)local function ff(w)return Font.new("rbxasset://fonts/families/GothamSSm.json",w)end local function mk(cls,p)local o=Instance.new(cls)local par=p.Parent p.Parent=nil for k,v in pairs(p)do o[k]=v end
+if o:IsA("GuiBase2d")then o.AutoLocalize=false end o.Parent=par return o end do local W,H,RH,GAP=300,204,28,4 local box=mk("Frame",{Name="StealTarget",Size=UDim2.fromOffset(W,H),Position=UDim2.new(1,-W-244,0,10),BackgroundColor3=A_BG,BorderSizePixel=0,ClipsDescendants=true,Parent=g,})mk("UICorner",{CornerRadius=UDim.new(0,6),Parent=box})mk("UIStroke",{Color=A_LINE,Thickness=1,Parent=box})local hd=mk(
+"Frame",{Size=UDim2.new(1,0,0,30),BackgroundTransparency=1,Active=true,ZIndex=3,Parent=box})local ttl=mk("TextLabel",{Size=UDim2.new(1,-20,1,0),Position=UDim2.fromOffset(10,0),BackgroundTransparency=1,Text="",TextColor3=Color3.fromRGB(255,255,255),FontFace=ff(Enum.FontWeight.Bold),TextSize=14,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=4,Parent=hd,})local function vmark(parent,S,z)local u,w=S/24
+,S>=20 and 2 or 1 local function P(v)return math.floor(v*u+0.5)end local L,R=P(3),P(21)local span=L+R+w local m=Instance.new("Frame")m.Name,m.BackgroundTransparency,m.BorderSizePixel,m.ZIndex="Logo",1,0,z or 1 m.Size=UDim2.fromOffset(span,S)local function box(x,y,bw,bh)for _,px in{x,span-x-bw}do local f=Instance.new("Frame")f.BorderSizePixel,f.BackgroundColor3,f.ZIndex=0,Color3.fromRGB(255,255,255)
+,z or 1 f.Position,f.Size=UDim2.fromOffset(px,y),UDim2.fromOffset(bw,bh)f.Parent=m end end local function seg(x0,y0,x1,y1)box(P(x0),P(y0),P(x1)-P(x0)+w,P(y1)-P(y0)+w)end seg(3,3,3,6)seg(3,6,7,6)seg(7,4,7,6)seg(7,4,11,4)seg(11,4,11,6)seg(11,6,12,6)seg(3,9,9.5,9)seg(9.5,9,9.5,13)seg(7,13,9.5,13)seg(3,9,3,13)local y0=P(13)for i=0,math.ceil((R-L)/2)do box(L+i,y0+i,w,w)end local cy=y0+w+2 for dy=-1,1 do
+local bw=(dy==0 and 2 or 0)+2-span%2 box((span-bw)/2,cy+dy,bw,1)end m.Parent=parent return m end vmark(hd,18,4).Position=UDim2.fromOffset(10,6)mk("TextLabel",{Size=UDim2.new(1,-20,1,0),Position=UDim2.fromOffset(10,0),BackgroundTransparency=1,Text="steal targets",TextColor3=Color3.fromRGB(92,92,92),FontFace=ff(Enum.FontWeight.Medium),TextSize=11,TextXAlignment=Enum.TextXAlignment.Right,ZIndex=4,Parent
+=hd,})mk("Frame",{Position=UDim2.fromOffset(0,30),Size=UDim2.new(1,0,0,1),BackgroundColor3=A_LINE,BorderSizePixel=0,ZIndex=4,Parent=box,})do local UIS=game:GetService("UserInputService")local d,ds,sp=false hd.InputBegan:Connect(function(i)if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then d,ds,sp=true,i.Position,box.Position end end)hd.InputEnded:Connect(
+function(i)if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then d=false end end)UIS.InputChanged:Connect(function(i)if d and(i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch)then local m=i.Position-ds box.Position=UDim2.new(sp.X.Scale,sp.X.Offset+m.X,sp.Y.Scale,sp.Y.Offset+m.Y)end end)end local sf=mk("ScrollingFrame"
+,{Position=UDim2.new(0,0,0,31),Size=UDim2.new(1,0,1,-31),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=2,ScrollBarImageColor3=A_LINE,ScrollBarImageTransparency=0.4,CanvasSize=UDim2.new(0,0,0,0),ZIndex=3,Parent=box,})mk("UIPadding",{PaddingLeft=UDim.new(0,8),PaddingRight=UDim.new(0,8),PaddingTop=UDim.new(0,8),PaddingBottom=UDim.new(0,8),Parent=sf,})local empty=mk("TextLabel",{Size=UDim2
+.new(1,0,0,RH),BackgroundTransparency=1,TextColor3=Color3.fromRGB(150,150,150),FontFace=ff(Enum.FontWeight.SemiBold),TextSize=11,Text="",Visible=false,Parent=sf,})local rows,data,selI={},{},nil local function rowAt(i)if rows[i]then return rows[i]end local b=mk("TextButton",{Size=UDim2.new(1,0,0,RH),BackgroundColor3=A_ROW,BorderSizePixel=0,AutoButtonColor=false,Text="",ZIndex=3,Parent=sf,})mk("UICorner"
+,{CornerRadius=UDim.new(0,4),Parent=b})local n=mk("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(10,0),Size=UDim2.new(1,-160,0,RH),TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd,TextColor3=Color3.fromRGB(255,255,255),FontFace=ff(Enum.FontWeight.Bold),TextSize=13,ZIndex=4,Parent=b,})local gl=mk("TextLabel",{BackgroundTransparency=1,Position=UDim2.new(1,
+-146,0,0),Size=UDim2.new(0,78,0,RH),TextXAlignment=Enum.TextXAlignment.Right,TextColor3=PUR,FontFace=ff(Enum.FontWeight.Bold),TextSize=12,ZIndex=4,Parent=b,})local m=mk("TextLabel",{BackgroundTransparency=1,Position=UDim2.new(1,-64,0,0),Size=UDim2.new(0,56,0,RH),TextXAlignment=Enum.TextXAlignment.Right,TextTruncate=Enum.TextTruncate.AtEnd,TextColor3=Color3.fromRGB(150,150,150),FontFace=ff(Enum.FontWeight
+.SemiBold),TextSize=12,ZIndex=4,Parent=b,})local h=mk("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(10,RH-6),Size=UDim2.new(1,-20,0,14),TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd,TextColor3=Color3.fromRGB(200,200,200),FontFace=ff(Enum.FontWeight.SemiBold),TextSize=10,Visible=false,ZIndex=4,Parent=b,})b.MouseEnter:Connect(function()if selI~=i then b
+.BackgroundColor3=A_HOVER end end)b.MouseLeave:Connect(function()b.BackgroundColor3=selI==i and A_SEL or A_ROW end)b.MouseButton1Click:Connect(function()local p=data[i]if p and _G.AE_ArmPet then pcall(_G.AE_ArmPet,p)end if p and _G.AE_GoToPet then _G.AE_GoToPet(p)end end)rows[i]={b=b,n=n,m=m,h=h,g=gl}return rows[i]end local function paintRows()local tg=_G.AE_GetTarget and _G.AE_GetTarget()selI=nil for
+i,p in ipairs(data)do local r=rows[i]if r then local on=tg~=nil and tostring(tg.plot)==p.plot and tostring(tg.slot)==p.slot if on then selI=i end r.b.BackgroundColor3=on and A_SEL or A_ROW end end end _G.AE_PaintTargets=paintRows _G.AE_ShowTargets=function(list)data=type(list)=="table"and list or{}if#data>5 then local top=table.clone(data)table.sort(top,function(a,b)return(tonumber(a.gen)or 0)>(tonumber(
+b.gen)or 0)end)data=table.move(top,1,5,1,{})end local held=type(_G.AE_HeldBy)=="table"and _G.AE_HeldBy or{}local y=0 for i,p in ipairs(data)do local r=rowAt(i)local nm=i.."  "..tostring(p.name)if r.n.Text~=nm then r.n.Text=nm end local mt=string.lower((p.mutation~=""and p.mutation)or"base")if r.m.Text~=mt then r.m.Text=mt end local gt=fmtGen(genOf(p))if r.g.Text~=gt then r.g.Text=gt end local who=held
+[tostring(p.plot)..":"..tostring(p.slot)]local hgt=who and(RH+12)or RH r.b.Position=UDim2.fromOffset(0,y)r.b.Size=UDim2.new(1,0,0,hgt)r.h.Visible=who~=nil if who then r.h.Text="taken by "..tostring(who)end r.b.Visible=true y=y+hgt+GAP end for i=#data+1,#rows do rows[i].b.Visible=false end empty.Visible=(#data==0)if#data==0 then empty.Text="nothing on your list here"end sf.CanvasSize=UDim2.fromOffset(
+0,y+12)paintRows()end _G.AE_RefreshHeld=function()pcall(_G.AE_ShowTargets,data)end LocalPlayer:GetAttributeChangedSignal("Stealing"):Connect(function()task.defer(paintRows)end)if _G.__AE_LastTargets then pcall(_G.AE_ShowTargets,_G.__AE_LastTargets)end _G.AeInvisActive=_G.AeInvisActive or false _G.AeInvisAuto=_G.AeInvisAuto or false _G.AeInvisSet=_G.AeInvisSet or function()end _G.AeInvisToggle=_G.AeInvisToggle
+or function()end _G.AeInvisHeight=_G.AeInvisHeight or function(v)return v or 4 end _G.AE_Walk=_G.AE_Walk or{on=false,v=22}task.spawn(function()task.wait(2)while g.Parent do if not(_G.__AE_TPStarted or _G.__AE_VelFlying or _G.isCloning)and type(_G.AE_ScanPets)=="function"then pcall(_G.AE_ScanPets)end if _G.AE_RefreshHeld then pcall(_G.AE_RefreshHeld)end task.wait(1)end end)end
+]=])if f then f(LocalPlayer)end end)
+local __aePanels=[=[
+local P=_G.AE_Panel for _=1,100 do if P then break end task.wait(0.1)P=_G.AE_Panel end if not P then return end local A,KB=P.admin,P.KB local Players=game:GetService("Players")local TS=game:GetService("TweenService")local UIS=game:GetService("UserInputService")local RS=game:GetService("RunService")local Http=game:GetService("HttpService")local LP=Players.LocalPlayer local genv=(getgenv and getgenv(
+))or{}if genv.__AePanels then pcall(genv.__AePanels)end local U2,off,V2=UDim2.new,UDim2.fromOffset,Vector2.new local FILL=UDim2.fromScale(1,1)local AX,AY,AN=Enum.AutomaticSize.X,Enum.AutomaticSize.Y,Enum.AutomaticSize.None local LEFT,MID=Enum.TextXAlignment.Left,Enum.TextXAlignment.Center local HR,VC=Enum.HorizontalAlignment.Right,Enum.VerticalAlignment.Center local END=Enum.TextTruncate.AtEnd local
+CENTER=V2(0.5,0.5)local W=Color3.new(1,1,1)local rgb=Color3.fromRGB local T={panel=rgb(0,0,0),row=rgb(21,21,21),hover=rgb(29,29,29),line=rgb(38,38,38),text=W,sec=rgb(140,140,140),ter=rgb(92,92,92),acc=W,sel=rgb(48,48,48),green=W,orange=W,}local TI=TweenInfo.new(0.12,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)local RIGHT=Enum.TextXAlignment.Right local RH=28 local State={invisibleSteal=false,kickToPS
+=false,walkSpeed=22,proximity=false,ringSize=15,quickPanel=true,adminWindow=false,adminFilter="All",adminSort="Nearest",keys={stealNearest="G",invisible="Z"},}local conns,binds={},{}local H,ACT,syncing={},{},false local function on(sig,fn)conns[#conns+1]=sig:Connect(fn)end local function act(name,a,b)local f=ACT[name]if f then task.spawn(f,a,b)end end local function get(key)local sub=string.match(key
+,"^keys%.(.+)")if sub then return State.keys[sub]end return State[key]end local function set(key,v,force)if get(key)==v and not force then return end local sub=string.match(key,"^keys%.(.+)")if sub then State.keys[sub]=v else State[key]=v end for _,fn in binds[key]or{}do fn(v)end local h=not syncing and H[key]if h then h(v)end end local function bind(key,fn)local b=binds[key]if not b then b={}binds
+[key]=b end b[#b+1]=fn fn(get(key),true)end local fMed,fBold,fMono local okF=pcall(function()fMed=Font.new("rbxasset://fonts/families/GothamSSm.json",Enum.FontWeight.Medium)fBold=Font.new("rbxasset://fonts/families/GothamSSm.json",Enum.FontWeight.Bold)fMono=Font.new("rbxasset://fonts/families/RobotoMono.json",Enum.FontWeight.Medium)end)local function setFont(o,kind)if okF then o.FontFace=kind=="mono"
+and fMono or(kind and fBold or fMed)else o.Font=kind=="mono"and Enum.Font.RobotoMono or(kind and Enum.Font.GothamBold or Enum.Font.GothamMedium)end end local ord=0 local function mk(class,parent,props)local o=Instance.new(class)if o:IsA("GuiObject")then ord+=1 o.LayoutOrder=ord o.BorderSizePixel=0 o.BackgroundTransparency=1 o.BackgroundColor3=T.row o.AutoLocalize=false if o:IsA("TextLabel")or o:IsA(
+"TextButton")or o:IsA("TextBox")then o.Text=""o.TextColor3=T.text o.TextSize=12 setFont(o)end if o:IsA("GuiButton")then o.AutoButtonColor=false elseif o:IsA("ScrollingFrame")then o.ScrollBarThickness=2 o.ScrollBarImageColor3=T.line o.ScrollBarImageTransparency=0.4 o.CanvasSize=UDim2.new()o.AutomaticCanvasSize=Enum.AutomaticSize.Y end end if props then for k,v in props do o[k]=v end end o.Parent=parent
+return o end local function tw(o,p)TS:Create(o,TI,p):Play()end local function apply(o,p,instant)if instant then for k,v in p do o[k]=v end else tw(o,p)end end local function Corner(o,r)mk("UICorner",o,{CornerRadius=UDim.new(0,r or 4)})end local function Stroke(o,col)return mk("UIStroke",o,{Color=col or T.line,Thickness=1,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})end local function Pad(o,t,r,b,l)
+r=r or t mk("UIPadding",o,{PaddingTop=UDim.new(0,t),PaddingRight=UDim.new(0,r),PaddingBottom=UDim.new(0,b or t),PaddingLeft=UDim.new(0,l or r),})end local function List(o,gap,horiz,ha,va)return mk("UIListLayout",o,{Padding=UDim.new(0,gap or 0),FillDirection=horiz and Enum.FillDirection.Horizontal or Enum.FillDirection.Vertical,SortOrder=Enum.SortOrder.LayoutOrder,HorizontalAlignment=ha or Enum.HorizontalAlignment
+.Left,VerticalAlignment=va or Enum.VerticalAlignment.Top,})end local function Text(parent,str,size,color,kind,props)size=size or 12 local o=mk("TextLabel",parent,{Text=str,TextSize=size,TextColor3=color or T.text,TextXAlignment=LEFT,AutomaticSize=AX,Size=off(0,size>=14 and 18 or(size>=12 and 16 or 14)),})if kind then setFont(o,kind)end if props then for k,v in props do o[k]=v end end return o end local
+function press(i)local t=i.UserInputType return t==Enum.UserInputType.MouseButton1 or t==Enum.UserInputType.Touch end local function hover(b,enter,leave)b.MouseEnter:Connect(enter)b.MouseLeave:Connect(leave)end local function rowHover(b,row)row=row or b hover(b,function()row.BackgroundColor3=T.hover end,function()row.BackgroundColor3=T.row end)end local function rn()return string.gsub(Http:GenerateGUID(
+false),"-","")end local function keyName(n)if n=="NONE"then return"none"end n=string.gsub(string.gsub(n,"^Right(%u)","R%1"),"^Left(%u)","L%1")n=string.gsub(n,"Control","Ctrl")return n end local SHEETS={"rbxassetid://136111683851629","rbxassetid://135883070486325"}local IC={crosshair={1,725,75},x={2,450,100},minus={1,450,725},plus={1,500,825},search={1,650,825},ragdoll={1,750,550},balloon={1,175,200
+},rocket={1,575,825},inverse={1,175,100},jail={1,300,800},login={1,275,825},play={1,675,650},download={1,225,600},}local function Icon(parent,name,color,mid)local e=IC[name]local o=mk("ImageLabel",parent,{Size=off(12,12),Image=SHEETS[e[1]],ImageRectSize=V2(24,24),ImageRectOffset=V2(e[2],e[3]),ImageColor3=color or T.text,})if mid then o.AnchorPoint,o.Position=CENTER,UDim2.fromScale(0.5,0.5)end return
+o end local function Mark(parent,S)local u,w=S/24,S>=20 and 2 or 1 local function P(v)return math.floor(v*u+0.5)end local L,R=P(3),P(21)local span=L+R+w local m=mk("Frame",parent,{Size=off(span,S)})local function box(x,y,bw,bh)for _,px in{x,span-x-bw}do mk("Frame",m,{Position=off(px,y),Size=off(bw,bh),BackgroundColor3=T.text,BackgroundTransparency=0})end end local function seg(x0,y0,x1,y1)box(P(x0)
+,P(y0),P(x1)-P(x0)+w,P(y1)-P(y0)+w)end seg(3,3,3,6)seg(3,6,7,6)seg(7,4,7,6)seg(7,4,11,4)seg(11,4,11,6)seg(11,6,12,6)seg(3,9,9.5,9)seg(9.5,9,9.5,13)seg(7,13,9.5,13)seg(3,9,3,13)local y0=P(13)for i=0,math.ceil((R-L)/2)do box(L+i,y0+i,w,w)end local cy=y0+w+2 for dy=-1,1 do local bw=(dy==0 and 2 or 0)+2-span%2 box((span-bw)/2,cy+dy,bw,1)end return m end local drag local capturing,capDraws=nil,{}local function
+Hit(parent,fn)local b=mk("TextButton",parent,{Size=FILL})b.MouseButton1Click:Connect(fn)return b end local function Check(parent,key)local box=mk("Frame",parent,{Size=off(14,14),BackgroundColor3=T.acc})Corner(box,3)local st=Stroke(box)bind(key,function(v)box.BackgroundTransparency=v and 0 or 1 st.Color=v and T.acc or T.line end)return box end local function Slider(parent,key,lo,hi,step,y,valueLabel
+)local h=mk("TextButton",parent,{Position=U2(0,10,0,y),Size=U2(1,-20,0,12)})local track=mk("Frame",h,{Position=U2(0,0,0.5,-1),Size=U2(1,0,0,2),BackgroundColor3=T.line,BackgroundTransparency=0})local fill=mk("Frame",track,{Size=U2(0,0,1,0),BackgroundColor3=T.acc,BackgroundTransparency=0})local knob=mk("Frame",h,{AnchorPoint=CENTER,Size=off(8,8),BackgroundColor3=W,BackgroundTransparency=0})Corner(knob
+)bind(key,function(v,instant)local a=math.clamp((v-lo)/(hi-lo),0,1)if valueLabel then valueLabel.Text=tostring(v)end apply(fill,{Size=U2(a,0,1,0)},instant)apply(knob,{Position=U2(a,0,0.5,0)},instant)end)local function at(p)local a=math.clamp((p.X-track.AbsolutePosition.X)/math.max(track.AbsoluteSize.X,1),0,1)local v=math.floor((lo+a*(hi-lo))/step+0.5)*step set(key,math.clamp(math.floor(v*100+0.5)/100
+,lo,hi))end h.InputBegan:Connect(function(i)if press(i)then at(i.Position)drag=at end end)end local function Segmented(parent,opts,key,width)local c=mk("Frame",parent,{Size=off(width,24),BackgroundTransparency=0})Corner(c)Pad(c,2)local n,labels=#opts,{}local pill=mk("Frame",c,{Size=U2(1/n,0,1,0),BackgroundColor3=T.sel,BackgroundTransparency=0})Corner(pill,3)for i,name in opts do local b=mk("TextButton"
+,c,{Position=U2((i-1)/n,0,0,0),Size=U2(1/n,0,1,0),Text=string.lower(name),TextSize=11})labels[name]=b b.MouseButton1Click:Connect(function()set(key,name)end)end bind(key,function(v,instant)apply(pill,{Position=U2(((table.find(opts,v)or 1)-1)/n,0,0,0)},instant)for name,b in labels do b.TextColor3=name==v and T.text or T.sec end end)return c end local function Keycap(parent,key)local b=mk("TextButton"
+,parent,{Size=off(0,18),AutomaticSize=AX,TextSize=11,BackgroundColor3=T.panel,BackgroundTransparency=0})setFont(b,"mono")Corner(b,3)Pad(b,0,6)local st=Stroke(b)mk("UISizeConstraint",b,{MinSize=V2(22,18)})local function draw()local cap=capturing==b b.Text=cap and"press a key"or keyName(get(key))b.TextColor3=cap and T.acc or T.sec st.Color=cap and T.acc or T.line end capDraws[b]={draw,key}bind(key,draw
+)b.MouseButton1Click:Connect(function()local was=capturing capturing=was~=b and b or nil _G.AE_KeyCapture=capturing~=nil or nil if was and capDraws[was]then capDraws[was][1]()end draw()end)return b end local function IconBtn(parent,name,fn)local b=mk("TextButton",parent,{Size=off(18,18),BackgroundColor3=T.hover,BackgroundTransparency=0})Corner(b,3)local g=Icon(b,name,T.sec,true)hover(b,function()g.
+ImageColor3=T.text end,function()g.ImageColor3=T.sec end)b.MouseButton1Click:Connect(fn)return b end local function WinBtn(parent,close,fn)local b=mk("TextButton",parent,{Size=off(28,30)})local g=Icon(b,close and"x"or"minus",T.ter,true)hover(b,function()g.ImageColor3=T.text end,function()g.ImageColor3=T.ter end)b.MouseButton1Click:Connect(fn)end local function Line(parent,y)return mk("Frame",parent
+,{Position=off(0,y or 0),Size=U2(1,0,0,1),BackgroundColor3=T.line,BackgroundTransparency=0})end local function Row(parent,label,h,lh)h=h or RH local r=mk("Frame",parent,{Size=U2(1,0,0,h),BackgroundTransparency=0})Corner(r)local lb=label and Text(r,label,12,T.text,nil,{AutomaticSize=AN,Position=off(10,0),Size=U2(1,-20,0,lh or h)})return r,lb end local function Side(r,h,gap)local f=mk("Frame",r,{AnchorPoint
+=V2(1,0),Position=U2(1,-8,0,0),Size=off(0,h or RH),AutomaticSize=AX})List(f,gap or 8,true,HR,VC)return f end local function SwRow(parent,label,key)local r,lb=Row(parent,label)rowHover(Hit(r,function()set(key,not State[key])end),r)local side=Side(r)Check(side,key)bind(key,function(v)lb.TextColor3=v and T.text or T.sec end)return side end local gui=mk("ScreenGui",nil,{Name=rn(),ResetOnSpawn=false,ZIndexBehavior
+=Enum.ZIndexBehavior.Sibling,IgnoreGuiInset=true,AutoLocalize=false,DisplayOrder=9999,})if not pcall(function()gui.Parent=(gethui and gethui())or game:GetService("CoreGui")end)then gui.Parent=LP:WaitForChild("PlayerGui")end local VP=workspace.CurrentCamera.ViewportSize local zTop=10 local function front(win)zTop+=1 win.f.ZIndex=zTop end local function Window(w,h,x,y)local f=mk("Frame",gui,{Name=rn(
+),Position=off(math.floor(math.max(x,8)),math.floor(math.max(y,8))),Size=off(w,h),BackgroundColor3=T.panel,BackgroundTransparency=0,ClipsDescendants=true,Active=true,})Corner(f,6)Stroke(f)local win={f=f,w=w,h=h,open=true}f.InputBegan:Connect(function(i)if press(i)then front(win)end end)return win end local function showWin(win,v)win.open=v win.f.Visible=v if v then front(win)end end local function draggable(
+win,handle)handle.InputBegan:Connect(function(i)if not press(i)then return end local start,p0=i.Position,win.f.Position drag=function(p)local vp,sz=gui.AbsoluteSize,win.f.AbsoluteSize win.f.Position=off(math.floor(math.clamp(p0.X.Offset+p.X-start.X,0,math.max(vp.X-sz.X,0))),math.floor(math.clamp(p0.Y.Offset+p.Y-start.Y,0,math.max(vp.Y-sz.Y,0))))end end)end local function Header(win,title,sub)win.headH
+=31 local hd=mk("Frame",win.f,{Size=U2(1,0,0,31),Active=true})local l=mk("Frame",hd,{Position=off(10,0),Size=off(0,30),AutomaticSize=AX})List(l,8,true,nil,VC)Mark(l,18)if title then Text(l,title,14,T.text,true)end if sub then Text(l,sub,11,T.ter)end local r=mk("Frame",hd,{AnchorPoint=V2(1,0),Position=U2(1,-2,0,0),Size=off(0,30),AutomaticSize=AX})List(r,0,true,HR,VC)Line(hd,30)draggable(win,hd)return
+r end local function autoHeight(win)local lay=List(win.f)function win.fit()win.f.Size=off(win.w,win.min and win.headH or lay.AbsoluteContentSize.Y)end lay:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(win.fit)end local function minimize(win)win.min=not win.min win.fit()end local winQ,winA winQ=Window(240,31,16,72)do autoHeight(winQ)WinBtn(Header(winQ),false,function()minimize(winQ)end)local
+body=mk("Frame",winQ.f,{Size=U2(1,0,0,0),AutomaticSize=AY})Pad(body,8)List(body,4)local sn=mk("TextButton",body,{Size=U2(1,0,0,RH),BackgroundTransparency=0})Corner(sn)Icon(sn,"crosshair",T.sec).Position=off(10,8)Text(sn,"Steal nearest",12,T.text,nil,{AutomaticSize=AN,Position=off(30,0),Size=U2(1,-110,1,0)})local k=Keycap(sn,"keys.stealNearest")k.AnchorPoint,k.Position=V2(1,0.5),U2(1,-8,0.5,0)rowHover(
+sn)sn.MouseButton1Click:Connect(function()act("stealNearest")end)local s=SwRow(body,"Invisible","invisibleSteal")Keycap(s,"keys.invisible").LayoutOrder=0 SwRow(body,"Auto kick to PS","kickToPS")do local r=Row(body,"Walk speed",44,RH)s=Side(r,RH,4)IconBtn(s,"minus",function()set("walkSpeed",math.max(State.walkSpeed-1,16))end)local val=Text(s,"",11,T.acc,"mono",{AutomaticSize=AN,Size=off(22,14),TextXAlignment
+=MID})IconBtn(s,"plus",function()set("walkSpeed",math.min(State.walkSpeed+1,26))end)Slider(r,"walkSpeed",16,26,1,27,val)end local tiles=mk("Frame",body,{Size=U2(1,0,0,44)})for i,t in{{"Join PS","joinPS","login"},{"Exec AJ","execAJ","play"},{"Drop","dropBrainrot","download"}}do local b=mk("TextButton",tiles,{Position=off((i-1)*76,0),Size=off(72,44),BackgroundTransparency=0})Corner(b)Icon(b,t[3],T.sec
+).Position=off(30,9)Text(b,t[1],11,T.text,nil,{AutomaticSize=AN,Position=off(0,24),Size=U2(1,0,0,14),TextXAlignment=MID})rowHover(b)b.MouseButton1Click:Connect(function()act(t[2])end)end local ft=mk("Frame",body,{Size=U2(1,0,0,14)})Text(ft,"click a key to rebind",10,T.ter,true,{AutomaticSize=AN,Position=off(2,0),Size=U2(1,-4,1,0)})Text(ft,"discord.gg/sabtp",10,T.acc,true,{AutomaticSize=AN,Position=
+off(2,0),Size=U2(1,-4,1,0),TextXAlignment=RIGHT})bind("quickPanel",function(v)showWin(winQ,v)end)end winA=Window(480,31,16,VP.Y-400)local players,renderPlayers,tickCooldowns={},nil,nil local CMDS={"ragdoll","balloon","rocket","inverse","jail"}do autoHeight(winA)WinBtn(Header(winA,"vantage","admin"),true,function()set("adminWindow",false)end)local bar2=mk("Frame",winA.f,{Size=U2(1,0,0,36)})local field
+=mk("Frame",bar2,{Position=off(8,8),Size=off(176,24),BackgroundTransparency=0})Corner(field)Icon(field,"search",T.ter).Position=off(8,6)local search=mk("TextBox",field,{Position=off(26,0),Size=U2(1,-32,1,0),PlaceholderText="search players",PlaceholderColor3=T.ter,TextXAlignment=LEFT,ClearTextOnFocus=false,})Segmented(bar2,{"All","Admin","Stealing"},"adminFilter",172).Position=off(188,8)Segmented(bar2
+,{"Nearest","Name"},"adminSort",108).Position=off(364,8)local wrap=mk("Frame",winA.f,{Size=U2(1,0,0,48)})local grid=mk("ScrollingFrame",wrap,{Position=off(8,0),Size=U2(1,-16,1,-4)})List(grid,4)local function Tag(parent,label,fg,bg,tr)local t=Text(parent,label,10,fg,true,{Size=off(0,14),BackgroundColor3=bg,BackgroundTransparency=tr})Corner(t,3)Pad(t,0,4)return t end local cards={}local function getCard(
+i)local c=cards[i]if c then return c end local f=mk("Frame",grid,{Size=U2(1,0,0,40),BackgroundTransparency=0})Corner(f)local av=mk("Frame",f,{Position=off(8,8),Size=off(24,24),BackgroundColor3=T.hover,BackgroundTransparency=0})Corner(av)local line1=mk("Frame",f,{Position=off(40,5),Size=U2(1,-200,0,16)})List(line1,5,true,nil,VC)c={f=f,initial=Text(av,"",12,T.sec,true,{AutomaticSize=AN,Size=FILL,TextXAlignment
+=MID}),img=mk("ImageLabel",av,{Size=FILL}),name=Text(line1,"",12,T.text,true,{TextTruncate=END}),owner=Tag(line1,"base owner",T.orange,T.orange,0.84),near=Tag(line1,"nearest",T.acc,T.acc,0.84),admin=Tag(line1,"admin",T.sec,T.hover,0),sub=Text(f,"",11,T.sec,nil,{AutomaticSize=AN,Position=off(40,21),Size=U2(1,-200,0,14),RichText=true,TextTruncate=END}),tiles={},}Corner(c.img)mk("UISizeConstraint",c.name
+,{MaxSize=V2(130,16)})for j,cmd in CMDS do local b=mk("TextButton",f,{AnchorPoint=V2(1,0),Position=U2(1,-8-(#CMDS-j)*28,0,8),Size=off(24,24),BackgroundColor3=T.hover,BackgroundTransparency=0,TextColor3=T.sec,TextSize=10,})setFont(b,"mono")Corner(b)local g=Icon(b,cmd,T.text,true)c.tiles[cmd]={b=b,g=g}hover(b,function()b.BackgroundColor3,g.ImageColor3=T.acc,T.panel end,function()b.BackgroundColor3,g.
+ImageColor3=T.hover,T.text end)b.MouseButton1Click:Connect(function()if c.userId and A.left(cmd)<=0 then act("adminCmd",c.userId,cmd)tickCooldowns()end end)end cards[i]=c return c end tickCooldowns=function()for _,c in cards do if c.userId then for cmd,t in c.tiles do local left=A.left(cmd)local txt=left>0 and(math.ceil(left).."s")or""if t.b.Text~=txt then t.b.Text=txt t.g.Visible=txt==""end end end
+end end Line(winA.f)local foot=mk("Frame",winA.f,{Size=U2(1,0,0,40)})local l=mk("Frame",foot,{Position=off(8,0),Size=U2(0,0,1,0),AutomaticSize=AX})List(l,8,true,nil,VC)local pb=mk("TextButton",l,{Size=off(0,24),AutomaticSize=AX,BackgroundTransparency=0})Corner(pb)Pad(pb,0,8)List(pb,8,true,nil,VC)Check(pb,"proximity")local pl=Text(pb,"Proximity",12)rowHover(pb)pb.MouseButton1Click:Connect(function()
+set("proximity",not State.proximity)end)IconBtn(l,"minus",function()set("ringSize",math.max(State.ringSize-5,5))end)local ringL=Text(l,"",11,T.acc,"mono",{AutomaticSize=AN,Size=off(60,14),TextXAlignment=MID})IconBtn(l,"plus",function()set("ringSize",math.min(State.ringSize+5,40))end)local inRing=Text(l,"",11,T.ter)local ringN=0 local hitB=mk("TextButton",foot,{AnchorPoint=V2(1,0.5),Position=U2(1,-8
+,0.5,0),Size=off(0,24),AutomaticSize=AX,BackgroundTransparency=0})setFont(hitB,true)Corner(hitB)Pad(hitB,0,12)hitB.MouseButton1Click:Connect(function()if ringN>0 then act("hitRing")end end)local shownN=-1 renderPlayers=function()local q,filter,byName=string.lower(search.Text),State.adminFilter,State.adminSort=="Name"local nearest,ring,out=nil,0,{}for _,p in players do local d=p.dist or 0 if not nearest
+or d<(nearest.dist or 0)then nearest=p end if State.proximity and p.hasAdmin and not p.pet and not p.excluded and d<=State.ringSize then ring+=1 end if(filter=="All"or(filter=="Admin"and p.hasAdmin)or(filter=="Stealing"and p.pet))and(q==""or string.find(string.lower(p.name),q,1,true)or string.find(string.lower(p.user),q,1,true))then out[#out+1]=p end end table.sort(out,function(x,y)if byName then return
+string.lower(x.name)<string.lower(y.name)end return(x.dist or 0)<(y.dist or 0)end)for i,p in out do local c=getCard(i)c.f.Visible=true c.name.Text=p.name c.owner.Visible,c.near.Visible,c.admin.Visible=p.isOwner==true,p==nearest,p.hasAdmin==true c.sub.Text=p.pet and string.format('@%s · <font color="#%s">stealing %s%s</font>',p.user,T.green:ToHex(),tostring(p.pet),p.rateText and(" · "..p.rateText)or
+"")or string.format("@%s · %d studs away",p.user,p.dist or 0)if c.userId~=p.userId then c.userId=p.userId c.initial.Text=string.upper(string.sub(p.name,1,1))c.img.Image=p.userId>0 and("rbxthumb://type=AvatarHeadShot&id="..p.userId.."&w=48&h=48")or""end end for i=#out+1,#cards do cards[i].f.Visible=false cards[i].userId=nil end if#out~=shownN then shownN=#out wrap.Size=U2(1,0,0,math.clamp(shownN,1,6
+)*44+4)end ringN=ring ringL.Text=State.ringSize.." studs"inRing.Text=State.proximity and(ring.." in ring")or"off"pl.TextColor3=State.proximity and T.text or T.sec hitB.Text="Hit "..ring.." in ring"hitB.BackgroundColor3=ring>0 and T.acc or T.row hitB.TextColor3=ring>0 and T.panel or T.ter tickCooldowns()end search:GetPropertyChangedSignal("Text"):Connect(renderPlayers)for _,key in{"adminFilter","adminSort"
+,"ringSize","proximity"}do bind(key,renderPlayers)end bind("adminWindow",function(v)showWin(winA,v)if v then renderPlayers()end end)end local drawSteal do local bar=Window(300,52,(VP.X-300)/2,VP.Y-52-130)local f=bar.f local name=Text(f,"",12,T.text,true,{AutomaticSize=AN,Position=off(10,8),Size=U2(1,-116,0,16),TextTruncate=END})local rate=Text(f,"",12,T.acc,true,{AutomaticSize=AN,AnchorPoint=V2(1,0
+),Position=U2(1,-10,0,8),Size=off(92,16),TextXAlignment=RIGHT})local track=mk("Frame",f,{Position=off(10,30),Size=U2(1,-20,0,2),BackgroundColor3=T.line,BackgroundTransparency=0})local fill=mk("Frame",track,{Size=U2(0,0,1,0),BackgroundColor3=T.acc,BackgroundTransparency=0})local tm=Text(f,"",10,T.ter,"mono",{AutomaticSize=AN,Position=off(10,36),Size=off(140,12)})local pct=Text(f,"",10,T.sec,"mono",{
+AutomaticSize=AN,AnchorPoint=V2(1,0),Position=U2(1,-10,0,36),Size=off(60,12),TextXAlignment=RIGHT})draggable(bar,f)showWin(bar,false)local lastName drawSteal=function(info)if(info~=nil)~=bar.open then showWin(bar,info~=nil)end if not info then lastName=nil return end local total=math.max(tonumber(info.total)or 1,0.01)local el=math.clamp(tonumber(info.elapsed)or 0,0,total)if info.name~=lastName then
+lastName=info.name name.Text="stealing "..tostring(info.name)rate.Text=tostring(info.rate or"")end fill.Size=U2(el/total,0,1,0)tm.Text=string.format("%.2f / %.2f s",el,total)pct.Text=math.floor(el/total*100+0.5).."%"end end on(UIS.InputChanged,function(i)local t=i.UserInputType if drag and(t==Enum.UserInputType.MouseMovement or t==Enum.UserInputType.Touch)then drag(i.Position)end end)on(UIS.InputEnded
+,function(i)if press(i)then drag=nil end end)on(UIS.InputBegan,function(i)if i.UserInputType~=Enum.UserInputType.Keyboard or not capturing then return end local n=i.KeyCode.Name local c=capDraws[capturing]capturing=nil task.defer(function()_G.AE_KeyCapture=nil end)if n~="Escape"and n~="Unknown"then set(c[2],n=="Backspace"and"NONE"or n)end c[1]()end)H.invisibleSteal=function(v)if _G.AeInvisSet then pcall(
+_G.AeInvisSet,v)end end local function keep()if _G.AE_SaveCfg then _G.AE_SaveCfg()end end H.kickToPS=function(v)_G.AE_KickToPS=v keep()end H.walkSpeed=function(v)if _G.AE_Walk then _G.AE_Walk.v=v end if _G.AE_PaintWalk then _G.AE_PaintWalk()end keep()end H.proximity=function(v)A.cfg.prox=v A.save()end H.ringSize=function(v)A.cfg.range=v A.save()end H["keys.stealNearest"]=function(v)KB.steal=v P.saveKeys(
+)end H["keys.invisible"]=function(v)KB.invis=v P.saveKeys()end ACT.stealNearest=P.stealNearest ACT.joinPS=P.joinPS ACT.adminCmd=function(userId,cmd)A.run(Players:GetPlayerByUserId(userId),cmd)end ACT.hitRing=function()for _,p in players do if p.hasAdmin and not p.pet and not p.excluded and(p.dist or 0)<=State.ringSize then A.allOn(Players:GetPlayerByUserId(p.userId))end end end _G.AE_AdminToggle=function(
+)set("adminWindow",not State.adminWindow)end local function pull()syncing=true set("invisibleSteal",_G.AeInvisAuto~=false)set("kickToPS",_G.AE_KickToPS==true)set("walkSpeed",math.clamp(math.floor((tonumber(_G.AE_Walk and _G.AE_Walk.v)or 22)+0.5),16,26))set("proximity",A.cfg.prox==true)set("ringSize",tonumber(A.cfg.range)or 15)set("keys.stealNearest",tostring(KB.steal))set("keys.invisible",tostring(
+KB.invis))syncing=false end local function root(p)local c=p and p.Character return c and c:FindFirstChild("HumanoidRootPart")end local function feed()local me,L,out=root(LP),genv.Lobby or _G.Lobby,{}local owner,carrying=A.baseOwner(L,me),A.stealsNow(L)for _,p in Players:GetPlayers()do if p~=LP then local r,st=root(p),carrying[p.UserId]if not st and p:GetAttribute("Stealing")==true then st={name="a brainrot"
+}end local ap=p:GetAttribute("AdminCommands")out[#out+1]={userId=p.UserId,name=p.DisplayName,user=p.Name,dist=me and r and(r.Position-me.Position).Magnitude or 999,hasAdmin=ap~=nil and ap~=false,isOwner=p==owner,pet=st and st.name,rateText=st and st.gen,excluded=A.cfg.excl[tostring(p.UserId)]==true or A.isFriend(p),}end end players=out renderPlayers()end pull()local holding,lastTg=false,nil local function
+stealTick()local AU=_G.AE_Auto local h=AU and AU.hold()if h then local tg=(_G.AE_GetTarget and _G.AE_GetTarget())or lastTg lastTg,holding=tg,true local gen=tg and tonumber(tg.gen)drawSteal({name=tg and(tg.name or tg.index)or"brainrot",rate=gen and gen>0 and _G.AE_FmtGen and _G.AE_FmtGen(gen)or"",elapsed=tick()-h,total=tonumber(genv.AE_StealHold)or tonumber(AU.cfg.StealHold)or tonumber(_G.AE_GrabBarTime)or 0.85,})elseif holding then
+holding=false drawSteal(nil)end end local acc,n=0,0 on(RS.Heartbeat,function(dt)pcall(stealTick)acc+=dt if acc<0.25 then return end acc=0 n+=1 if n%2==0 then pcall(pull)if winA.open then pcall(feed)end elseif winA.open then tickCooldowns()end end)bind("adminWindow",function(v)if v then pcall(feed)end end)genv.__AePanels=function()drag,capturing=nil,nil _G.AE_KeyCapture=nil for _,c in conns do c:Disconnect(
+)end gui:Destroy()genv.__AePanels=nil end
+]=]
+_G.AE_At8(function()local f=loadstring(__aePanel)if f then f(LocalPlayer,Config,RunService,instantClone)end f=loadstring(__aePanels)if f then task
+.spawn(f)end end)
+task.spawn(function()local function placed()return _G.__AE_Placed==true end local fired=false local function try()if fired or _G.__AE_TPStarted or _G.__AE_VelFlying then return end if os.clock()-(tonumber(_G.__AE_UserPickAt)or -99)<(tonumber(_G.AE_PickHold)or 20)then if _G.AE_Mark and _G.__AE_PickSkipMk~=_G.__AE_UserPickAt then _G.__AE_PickSkipMk=_G.__AE_UserPickAt _G.AE_Mark("auto TP / TP retry skipped: you picked a brainrot in Steal Target, not taking list #1 over it")end fired=true _G.__AE_FirstTPDone=true _G.__AE_RetryWait=nil return end local ok,pets=pcall(_G.AE_ScanPets)if not(ok and type(pets)=="table"and#pets>0)then return end local char=LocalPlayer.Character local hrp=char and char:FindFirstChild("HumanoidRootPart")if not(hrp and placed()and _G.AE_DoVelocityTP)then return end fired=true if _G.AE_ArmPet then pcall(_G.AE_ArmPet,pets[1])end pcall(_G.AE_DoVelocityTP,pets)if _G.__AE_TPRetry then _G.__AE_TPRetry=nil _G.__AE_TryN=(_G.__AE_TryN or 0)+1 local _rmx=tonumber(_G.AE_TPRetryMax)or 0 if _G.__AE_TryN<=_rmx then fired=false local _rw=tonumber(_G.__AE_RetryWait)or 0.35 _G.__AE_RetryWait=nil task.delay(_rw,try)else _G.__AE_FirstTPDone=true _G.__AE_RetryWait=nil if _G.AE_Mark then _G.AE_Mark(_rmx<=0 and"TP failed: stopped, no retry (_G.AE_TPRetryMax=0)"or("TP gave up after ".._G.__AE_TryN-1 .." retry"))end end end end _G.AE_TryTP=try local L=getgenv and getgenv().LobbyListen if type(L)=="function"then pcall(L,function()task.defer(try)end)end end)
+do local LP=LocalPlayer local hard=false local humRef=nil local n=0 local stealing=LP:GetAttribute("Stealing")==true LP:GetAttributeChangedSignal("Stealing"):Connect(function()stealing=LP:GetAttribute("Stealing")==true end)local function want()return _G.__AE_VelFlying or _G.__AE_TPStarted or _G.isCloning or stealing end local function
+protect()if not want()then if hard then hard=false local hum=humRef if hum and hum.Parent then pcall(function()hum:SetStateEnabled(Enum.HumanoidStateType.Dead,true)hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll,true)hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown,true)end)end humRef=nil end return end n+=1 local hum=humRef if not(hum and hum.Parent)then local char=LP.Character hum=char and
+char:FindFirstChildOfClass("Humanoid")if not hum then return end humRef=hum end if not hard then hard=true pcall(function()hum.BreakJointsOnDeath=false hum.RequiresNeck=false hum:SetStateEnabled(Enum.HumanoidStateType.Dead,false)hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll,false)hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown,false)end)end if n%3~=0 then return end if hum.Health<hum.MaxHealth
+then hum.Health=hum.MaxHealth end end RunService.PreSimulation:Connect(protect)LP.CharacterAdded:Connect(function()hard=false humRef=nil end)end
+task.delay(10,function()local XWorkspace=Workspace local orig=setmetatable({},{__mode="k"})local conns={}local loopId=0 local ALPHA=0.5 local FOLDERS={"Base","PlotSign","FriendPanel","Cash","Laser","Decorations","Skin","Unlock","Purchases"}local function setTransparency(
+instance,alpha,id)if not instance then return end if id~=loopId then return end local function apply(obj)if obj:IsA("BasePart")then if orig[obj]==nil then if obj.Transparency==alpha then orig[obj]=0 else orig[obj]=obj.Transparency end end local o=orig[obj]if o<1 then local target=o+(1-o)*alpha if math.abs(obj.Transparency-target)>0.01 then obj.Transparency=target end end end end apply(instance)for i
+,child in ipairs(instance:GetDescendants())do apply(child)if i%20==0 then task.wait()if id~=loopId then return end end end end local function trackSubtree(root,alpha,id)if not root or id~=loopId then return end setTransparency(root,alpha,id)if id~=loopId then return end conns[#conns+1]=root.DescendantAdded:Connect(function(obj)if id~=loopId then return end setTransparency(obj,alpha,id)end)end local
+function processPlot(plot,alpha,id)if not plot or id~=loopId then return end for _,fname in ipairs(FOLDERS)do if id~=loopId then return end trackSubtree(plot:FindFirstChild(fname),alpha,id)end if id~=loopId then return end conns[#conns+1]=plot.ChildAdded:Connect(function(child)if id~=loopId then return end for _,fname in ipairs(FOLDERS)do if child.Name==fname then trackSubtree(child,alpha,id)break end
+end end)local podiums=plot:FindFirstChild("AnimalPodiums")if podiums then local function processPodium(podium)for _,child in ipairs(podium:GetChildren())do if child.Name=="Claim"then trackSubtree(child,alpha,id)elseif child.Name=="Base"then trackSubtree(child:FindFirstChild("Decorations"),alpha,id)elseif child:IsA("Model")and child.Name~="Decorations"then trackSubtree(child,alpha,id)end end end for
+_,podium in ipairs(podiums:GetChildren())do processPodium(podium)end conns[#conns+1]=podiums.ChildAdded:Connect(function(podium)if id~=loopId then return end task.wait(0.1)if id~=loopId then return end processPodium(podium)end)end end local function applyAllPlots(alpha,id)local plotsFolder=XWorkspace:FindFirstChild("Plots")if not plotsFolder then return end for _,plot in ipairs(plotsFolder:GetChildren(
+))do if id~=loopId then return end processPlot(plot,alpha,id)task.wait()end conns[#conns+1]=plotsFolder.ChildAdded:Connect(function(plot)if id~=loopId then return end task.wait(0.2)processPlot(plot,alpha,id)end)end local function enable()for _,c in ipairs(conns)do if typeof(c)=="RBXScriptConnection"then c:Disconnect()end end conns={}loopId=loopId+1 local id=loopId task.spawn(function()while id==loopId
+and not XWorkspace:FindFirstChild("Plots")do task.wait(0.2)end if id~=loopId then return end pcall(applyAllPlots,ALPHA,id)end)end enable()end)]===]if not _G.AeSyncGet then do local _LobbyWrap={}local function _lobby()local g=getgenv and getgenv()return(g and g.Lobby)or _G.Lobby end local function _wrap(name,d)local w=_LobbyWrap[name]if not w then w={}_LobbyWrap[name]=w end w.CacheTable=d return w end _G.AeSyncAll=function()local L=_lobby()
+local out={}if type(L)=="table"then for name,d in next,L do out[tostring(name)]=_wrap(tostring(name),d)end end return out end _G.AeSyncGet=function(idx)if idx==nil then return nil end local L=_lobby()local d=type(L)=="table"and L[tostring(idx)]if not d then return nil end return _wrap(tostring(idx),d)end _G.AE_IsPlotChanKey=function(k)return type(k)=="string"and#k>=32 and string.find(k,"-",1,true)~=
+nil end _G.sProp=function(ch,key)if type(ch)~="table"or key==nil then return nil end local ct=rawget(ch,"CacheTable")if type(ct)~="table"then local okC,c2=pcall(function()return ch.CacheTable end)if okC and type(c2)=="table"then ct=c2 end end if type(ct)~="table"then return nil end local v=rawget(ct,key)if v~=nil then return v end local okV,v2=pcall(function()return ct[key]end)if okV then return v2
+end return nil end end end do local fn=loadstring(SRC)if fn then pcall(fn)end end
+]====]if not _G.AeKeys then local a={Clone="V",
+Broom="Q",Lift="E",Glide="G"}pcall(function()local b=game:GetService("HttpService")if _G.AE_UseWorkspace~=false and isfile and readfile and isfile("aeterna_binds.json")then local b=b:JSONDecode(readfile("aeterna_binds.json"))if type(b)=="table"then for b,c in pairs(b)do if a[b]~=nil and type(c)=="string"and pcall(function()return Enum.KeyCode[c]end)then a[b]=c end end end end end)_G.AeKeys=a end if
+not _G.AE_Walk then local a={on=true,v=21}pcall(function()local b=game:GetService("HttpService")if _G.AE_UseWorkspace~=false and isfile and readfile and isfile("aeterna_walk.json")then local b=b:JSONDecode(readfile("aeterna_walk.json"))if type(b)=="table"then if type(b.on)=="boolean"then a.on=b.on end if tonumber(b.v)then a.v=math.clamp(tonumber(b.v),16,26)end end end end)_G.AE_Walk=a end _G.AE_AutoKick
+=true local __aeInvisSrc=[=[
+if not game:IsLoaded()then game.Loaded:Wait()end if _G.AeInvisCleanup then pcall(_G.AeInvisCleanup)end local Players=game:GetService("Players")local RunService=game:GetService("RunService")local UIS=game:GetService("UserInputService")local HS=game:GetService("HttpService")local LP=Players.LocalPlayer or Players.PlayerAdded:Wait()local globalConns={}local function keep(c)globalConns[#globalConns+1]=
+c return c end local FILE="aeterna_invis.json"local cfg={auto=true,depth=5,angle=180,autoRotate=false,recover=true,cycle=1.8,gap=0,mode="reapply",swapAngle=0,place="sky",skyHeight=15,}pcall(function()if _G.AE_UseWorkspace~=false and isfile and readfile and isfile(FILE)then local d=HS:JSONDecode(readfile(FILE))if type(d)=="table"then if type(d.auto)=="boolean"then cfg.auto=d.auto end if type(d.depth
+)=="number"then cfg.depth=math.clamp(d.depth,0.5,10)end if type(d.angle)=="number"then cfg.angle=math.clamp(d.angle,180,360)end if type(d.autoRotate)=="boolean"then cfg.autoRotate=d.autoRotate end if type(d.recover)=="boolean"then cfg.recover=d.recover end if type(d.cycle)=="number"then cfg.cycle=math.clamp(d.cycle,0,10)end if type(d.gap)=="number"then cfg.gap=math.clamp(d.gap,0,1)end if d.mode=="reapply"
+or d.mode=="rotate"or d.mode=="off"then cfg.mode=d.mode end if d.place=="floor"or d.place=="sky"or d.place=="auto"then cfg.place=d.place end if type(d.skyHeight)=="number"then cfg.skyHeight=math.clamp(d.skyHeight,0,30)end if type(d.swapAngle)=="number"then cfg.swapAngle=math.clamp(d.swapAngle,0,360)end end end end)cfg.place="sky"cfg.skyHeight=7.5 cfg.auto=true local function save()pcall(function()if
+writefile then writefile(FILE,HS:JSONEncode(cfg))end end)end _G.AeInvisDepth=cfg.depth _G.AeInvisAngle=cfg.angle _G.AeInvisAutoDelay=0.1 _G.AeInvisActive=false _G.AeInvisAuto=cfg.auto do local active,conns=false,{}local realHRP,cloneHRP,hip local restarting=false local start,stop _G.AeInvisCycle=cfg.cycle _G.AeInvisCycleGap=cfg.gap local wanted,since=false,0 local swapUntil=0 local function textHasMe(
+s)if type(s)~="string"or s==""then return false end s=string.lower(s)return s:find(string.lower(LP.DisplayName),1,true)~=nil or s:find(string.lower(LP.Name),1,true)~=nil end local mineCache=setmetatable({},{__mode="k"})local function isMine(plot)local c=mineCache[plot]if c and os.clock()-c.t<5 then return c.v end local v=false local sign=plot:FindFirstChild("PlotSign")if sign then local yb=sign:FindFirstChild(
+"YourBase",true)if yb and(yb:IsA("BillboardGui")or yb:IsA("SurfaceGui"))and yb.Enabled then v=true end if not v then for _,d in ipairs(sign:GetDescendants())do if d:IsA("TextLabel")and textHasMe(d.Text)then v=true break end end end end mineCache[plot]={v=v,t=os.clock()}return v end local STRUCT={Base=true,Floor=true,Wall=true,Roof=true,SecondFloor=true,ThirdFloor=true,MainRoot=true,Spawn=true,AnimalPodiums
+=true,["structure base home"]=true,Skin=true,}local boxes=setmetatable({},{__mode="k"})local function plotBox(plot)local b=boxes[plot]if b and os.clock()-b.t<15 then return b end local ref=plot:GetPivot()local mn,mx=Vector3.new(math.huge,math.huge,math.huge),Vector3.new(-math.huge,-math.huge,-math.huge)local n=0 local function addPart(p)local cf,s=ref:ToObjectSpace(p.CFrame),p.Size/2 for _,sx in ipairs(
+{-1,1})do for _,sy in ipairs({-1,1})do for _,sz in ipairs({-1,1})do local v=cf*Vector3.new(s.X*sx,s.Y*sy,s.Z*sz)mn=Vector3.new(math.min(mn.X,v.X),math.min(mn.Y,v.Y),math.min(mn.Z,v.Z))mx=Vector3.new(math.max(mx.X,v.X),math.max(mx.Y,v.Y),math.max(mx.Z,v.Z))end end end n=n+1 end for _,ch in ipairs(plot:GetChildren())do if STRUCT[ch.Name]then if ch:IsA("BasePart")then addPart(ch)end for _,d in ipairs(
+ch:GetDescendants())do if n>600 then break end if d:IsA("BasePart")then addPart(d)end end end end if n==0 then local ok,cf,size=pcall(function()return plot:GetBoundingBox()end)if not ok then return nil end ref,mn,mx=cf,-size/2,size/2 end b={ref=ref,mn=mn,mx=mx,t=os.clock()}boxes[plot]=b return b end local function inPlot(plot,pos,pad)local b=plotBox(plot)if not b then return false end local lp=b.ref
+:PointToObjectSpace(pos)return lp.X>=b.mn.X-pad and lp.X<=b.mx.X+pad and lp.Z>=b.mn.Z-pad and lp.Z<=b.mx.Z+pad and lp.Y>=b.mn.Y-8 and lp.Y<=b.mx.Y+15 end local victimPlot=nil local function plotAt(pos,pad)local plots=workspace:FindFirstChild("Plots")if not plots then return nil end for _,p in ipairs(plots:GetChildren())do if p:IsA("Model")or p:IsA("Folder")then if not isMine(p)and inPlot(p,pos,pad)
+then return p end end end return nil end local function rootPos()local c=LP.Character local r=c and(c.PrimaryPart or c:FindFirstChild("HumanoidRootPart"))return r and r.Position end keep(LP:GetAttributeChangedSignal("Stealing"):Connect(function()if LP:GetAttribute("Stealing")==true then local pos=rootPos()victimPlot=pos and plotAt(pos,4)or nil else victimPlot=nil end end))local inBaseCache,inBaseAt
+=false,0 local function inVictimBase(pos)local now=os.clock()if now-inBaseAt<0.1 then return inBaseCache end inBaseAt=now if not pos then inBaseCache=false return false end local pad=inBaseCache and 3 or 0 local ok,res=pcall(function()if victimPlot and victimPlot.Parent then return inPlot(victimPlot,pos,pad)end local p=plotAt(pos,pad)if p and LP:GetAttribute("Stealing")==true then victimPlot=p end return
+p~=nil end)inBaseCache=ok and res==true return inBaseCache end local function curPlace(pos)if cfg.place=="auto"then return inVictimBase(pos)and"sky"or"floor"end return cfg.place=="sky"and"sky"or"floor"end local lastPlace=nil local POSE_ID="http=52E4B792-A760-4861-A2F1-E8D025DA910F&12334BC0-59C9-4397-A418-E6F6B91918B3&DBBB80B3-B171-42AF-9183-2D7E986CB6DF&9D62FD73-2CD4-4432-AD1F-7B0621F60FDE&F57F8527-8E86-4A90-8F8C-A99C8D78C57C&824365C2-3AD4-40D7-B01C-560A55E94D53&id=99304685759272"
+local POSE_TIME=0.8 local charHeight=0 local oldBreak,deadOff=nil,false local poseAnim,poseTrack,poseAnimator,poseConn local shadowWM,shadowAnimator,realAnimator local shadowPairs,shadowConns,shadowTracks,shadowSeen,shadowTick={},{},{},{},0 local stealChangedAt=-math.huge local function add(c)conns[#conns+1]=c end local function clearConns()for _,c in ipairs(conns)do pcall(function()c:Disconnect()end
+)end conns={}end local function hui()local ok,h=pcall(function()return gethui and gethui()end)if ok and h then return h end return game:GetService("CoreGui")end local function depthStuds()return math.clamp(tonumber(_G.AeInvisDepth)or 5,0.5,10)*0.5 end local function measureHeight(char)local lo,hi=math.huge,-math.huge for _,p in ipairs(char:GetDescendants())do if p:IsA("BasePart")and p~=cloneHRP then
+lo=math.min(lo,p.Position.Y-p.Size.Y/2)hi=math.max(hi,p.Position.Y+p.Size.Y/2)end end charHeight=math.max(hi-lo,0)end local function angle()if os.clock()<swapUntil then return math.clamp(tonumber(cfg.swapAngle)or 0,0,360)end if cfg.autoRotate then local d=depthStuds()if charHeight<=0 or charHeight<=d then return 180 end return math.clamp(180+math.deg(math.asin(1-d/charHeight))+15,180,270)end return
+math.clamp(tonumber(_G.AeInvisAngle)or 180,0,360)end local function offsetFor(place)if place=="sky"then return Vector3.new(0,math.clamp(tonumber(cfg.skyHeight)or 4,0,30),0)end return Vector3.new(0,-depthStuds(),0)end local function rotFor(place)if place=="sky"and os.clock()>=swapUntil then return 0 end return angle()end local function dropShadow()for _,c in ipairs(shadowConns)do pcall(function()c:Disconnect(
+)end)end table.clear(shadowConns)if shadowWM then pcall(function()shadowWM:Destroy()end)end shadowWM,shadowAnimator,realAnimator=nil,nil,nil table.clear(shadowPairs)table.clear(shadowTracks)table.clear(shadowSeen)end local function stopPose()dropShadow()if poseConn then poseConn:Disconnect()poseConn=nil end if poseTrack then pcall(function()poseTrack:Stop(0)poseTrack:Destroy()end)poseTrack=nil end if
+poseAnim then pcall(function()poseAnim:Destroy()end)poseAnim=nil end poseAnimator=nil end local function antiDie(hum)oldBreak=hum.BreakJointsOnDeath deadOff=true hum.BreakJointsOnDeath=false hum:SetStateEnabled(Enum.HumanoidStateType.Dead,false)add(hum:GetPropertyChangedSignal("Health"):Connect(function()if hum.Health<=0 then hum.Health=hum.MaxHealth end end))end local function removeDoubleRig(char
+)for _,holder in ipairs({char,workspace:FindFirstChild(LP.Name)})do if holder then for _,n in ipairs({"DoubleRig","Constraints"})do local x=holder:FindFirstChild(n)if x then x:Destroy()end end add(holder.ChildAdded:Connect(function(c)if c.Name=="DoubleRig"or c.Name=="Constraints"then task.defer(c.Destroy,c)end end))end end end local function swap(char,fn)local tmp=Instance.new("Model")char.Parent=tmp
+local ok=pcall(fn)char.Parent=workspace tmp:Destroy()return ok end local function rebind(char,from,to)if not from then return end for _,v in ipairs(char:GetDescendants())do if v:IsA("Motor6D")or v:IsA("Weld")then if v.Part0==from then v.Part0=to end if v.Part1==from then v.Part1=to end elseif v:IsA("Constraint")then local a0,a1=v.Attachment0,v.Attachment1 local n0=(a0 and a0.Parent==from)and to:FindFirstChild(
+a0.Name)or nil local n1=(a1 and a1.Parent==from)and to:FindFirstChild(a1.Name)or nil if n0 and n0:IsA("Attachment")then v.Attachment0=n0 end if n1 and n1:IsA("Attachment")then v.Attachment1=n1 end end end end local function doClone(char,hum)local root=char:FindFirstChild("HumanoidRootPart")if not root then return false end hip=hum.HipHeight realHRP=root local vel=root.AssemblyLinearVelocity local ok
+=swap(char,function()local c=root:Clone()for _,d in ipairs(c:GetDescendants())do if d:IsA("WeldConstraint")or d:IsA("JointInstance")then d:Destroy()end end c.Parent=char root.Parent=workspace.CurrentCamera c.CFrame=root.CFrame char.PrimaryPart=c rebind(char,root,c)cloneHRP=c end)if cloneHRP then cloneHRP.AssemblyLinearVelocity=vel end return ok and cloneHRP~=nil and root.Parent~=nil end local function
+revertClone()local char=LP.Character local real,clone=realHRP,cloneHRP realHRP,cloneHRP=nil,nil if not char then if clone then clone:Destroy()end return end if not real or not real.Parent then if clone then clone:Destroy()end if char.Parent~=workspace then char.Parent=workspace end return end local at=(clone and clone.Parent)and clone.CFrame or real.CFrame local vel=(clone and clone.Parent)and clone
+.AssemblyLinearVelocity or Vector3.zero swap(char,function()real.Parent=char char.PrimaryPart=real rebind(char,clone,real)real.CFrame=at real.CanCollide=true end)real.AssemblyLinearVelocity=vel if clone then clone:Destroy()end local hum=char:FindFirstChildOfClass("Humanoid")if hum then if hip then hum.HipHeight=hip end if oldBreak~=nil then hum.BreakJointsOnDeath=oldBreak end if deadOff then hum:SetStateEnabled(
+Enum.HumanoidStateType.Dead,true)end end oldBreak,deadOff=nil,false end local function hold(tr)if tr.Length>0 then tr.TimePosition=POSE_TIME end tr:Play(0,1,0)task.spawn(function()local t0=os.clock()while tr.Length<=0 and os.clock()-t0<5 do task.wait()end if tr==poseTrack then tr.TimePosition=POSE_TIME tr:AdjustSpeed(0)end end)end local function playPose(hum)local animator=hum:FindFirstChildOfClass(
+"Animator")if not animator then return end if poseAnimator~=animator then stopPose()local a=Instance.new("Animation")a.AnimationId=POSE_ID local tr=animator:LoadAnimation(a)tr.Priority=Enum.AnimationPriority.Action4 tr.Looped=true poseAnim,poseTrack,poseAnimator=a,tr,animator poseConn=tr.Stopped:Connect(function()if tr==poseTrack then hold(tr)end end)end if not poseTrack.IsPlaying then hold(poseTrack
+)end end local function buildShadow(char,hum)local model=Instance.new("Model")local parts={}local function partFor(src)local p=parts[src.Name]if p then return p end p=Instance.new("Part")p.Name=src.Name p.Size=src.Size p.CFrame=src.CFrame p.Transparency=1 p.CanCollide=false p.CanQuery=false p.CanTouch=false p.Massless=true p.Anchored=src.Name=="HumanoidRootPart"p.Parent=model parts[src.Name]=p return
+p end local function attFor(src)local p=partFor(src.Parent)local a=p:FindFirstChild(src.Name)if a and a:IsA("Attachment")then return a end a=Instance.new("Attachment")a.Name=src.Name a.CFrame=src.CFrame a.Parent=p return a end for _,d in ipairs(char:GetDescendants())do local copy if d:IsA("AnimationConstraint")and d.IsKinematic and d.Attachment0 and d.Attachment1 and d.Attachment1.Parent and d.Attachment1
+.Parent.Parent==char then copy=Instance.new("AnimationConstraint")copy.Attachment0=attFor(d.Attachment0)copy.Attachment1=attFor(d.Attachment1)copy.IsKinematic=true copy.Parent=copy.Attachment1.Parent elseif d:IsA("Motor6D")and d.Part0 and d.Part1 and d.Part1.Parent==char then copy=Instance.new("Motor6D")copy.Part0=partFor(d.Part0)copy.Part1=partFor(d.Part1)copy.C0,copy.C1=d.C0,d.C1 copy.Parent=copy
+.Part1 end if copy then copy.Name=d.Name shadowPairs[#shadowPairs+1]={d,copy}end end local ac=Instance.new("AnimationController")ac.Parent=model local an=Instance.new("Animator")an.Parent=ac model.PrimaryPart=parts.HumanoidRootPart local wm=Instance.new("WorldModel")model.Parent=wm wm.Parent=hui()shadowWM,shadowAnimator=wm,an realAnimator=hum:FindFirstChildOfClass("Animator")end local function syncShadow(
+)local sa,ra=shadowAnimator,realAnimator if not sa or not ra then return end shadowTick=shadowTick+1 for _,tr in ipairs(ra:GetPlayingAnimationTracks())do local anim=tr.Animation if tr~=poseTrack and anim and anim.AnimationId~=""then local st=shadowTracks[tr]if not st then local a=Instance.new("Animation")a.AnimationId=anim.AnimationId st=sa:LoadAnimation(a)a:Destroy()st.Priority=tr.Priority st.Looped
+=tr.Looped st:Play(0,tr.WeightCurrent,tr.Speed)shadowTracks[tr]=st end shadowSeen[tr]=shadowTick st:AdjustWeight(tr.WeightCurrent,0)st:AdjustSpeed(tr.Speed)st.TimePosition=tr.TimePosition end end for tr,st in pairs(shadowTracks)do if shadowSeen[tr]~=shadowTick then st:Stop(0)st:Destroy()shadowTracks[tr]=nil shadowSeen[tr]=nil end end end local function copyShadow()for _,pr in ipairs(shadowPairs)do pr
+[1].Transform=pr[2].Transform end end local function startLoop(char,hum)local holding=false add(UIS.InputBegan:Connect(function(i,gp)if not gp and i.KeyCode==Enum.KeyCode.Space then holding=true end end))add(UIS.InputEnded:Connect(function(i)if i.KeyCode==Enum.KeyCode.Space then holding=false end end))add(RunService.Heartbeat:Connect(function()if not holding then return end local c=LP.Character local
+h=c and c:FindFirstChildOfClass("Humanoid")local r=c and c.PrimaryPart if h and r and h.Health>0 then local v=r.AssemblyLinearVelocity r.AssemblyLinearVelocity=Vector3.new(v.X,h.JumpPower,v.Z)end end))local skip,last,lastPos=5,os.clock(),nil add(RunService.PreSimulation:Connect(function()local c=LP.Character local h=c and c:FindFirstChildOfClass("Humanoid")local real,base=realHRP,c and c.PrimaryPart
+if not h or h.Health<=0 or not real or not base then return end local now=os.clock()local dt=now-last last=now local place=curPlace(base.Position)if place~=lastPlace then lastPlace=place skip=5 since=os.clock()end local off=offsetFor(place)if skip>0 then skip=skip-1 lastPos=nil elseif dt>0.15 or now-stealChangedAt<1 then lastPos=nil elseif lastPos and cfg.recover then local maxMove=3+real.AssemblyLinearVelocity
+.Magnitude*dt+98.1*dt*dt if(real.Position-lastPos).Magnitude>maxMove then base.CFrame=base.CFrame.Rotation+real.Position-off base.AssemblyLinearVelocity=Vector3.zero real.AssemblyLinearVelocity=Vector3.zero skip=5 end end if cloneHRP then cloneHRP.CanCollide=false end real.CFrame=(base.CFrame+off)*CFrame.Angles(math.rad(rotFor(place)),0,0)real.AssemblyLinearVelocity=base.AssemblyLinearVelocity real
+.CanCollide=false lastPos=real.Position end))end start=function()if active then return false end local char=LP.Character local hum=char and char:FindFirstChildOfClass("Humanoid")if not char or not hum or hum.Health<=0 then return false end active=true clearConns()antiDie(hum)removeDoubleRig(char)measureHeight(char)if not doClone(char,hum)then active=false clearConns()revertClone()return false end local
+place=curPlace(cloneHRP.Position)lastPlace=place realHRP.CFrame=(cloneHRP.CFrame+offsetFor(place))*CFrame.Angles(math.rad(rotFor(place)),0,0)realHRP.AssemblyLinearVelocity=cloneHRP.AssemblyLinearVelocity realHRP.CanCollide=false playPose(hum)startLoop(char,hum)_G.AeInvisActive=true since=os.clock()task.delay(0.05,function()if not active then return end if not shadowWM or realAnimator~=hum:FindFirstChildOfClass(
+"Animator")then dropShadow()pcall(buildShadow,char,hum)shadowConns[#shadowConns+1]=RunService.PreAnimation:Connect(syncShadow)shadowConns[#shadowConns+1]=RunService.PreSimulation:Connect(copyShadow)end end)return true end stop=function(full)local was=active or realHRP~=nil or cloneHRP~=nil active=false clearConns()if was then revertClone()local char=LP.Character if char and char.Parent~=workspace then
+char.Parent=workspace end for _,p in ipairs(workspace.CurrentCamera:GetChildren())do if p:IsA("BasePart")and p.Name=="HumanoidRootPart"then if char and not char:FindFirstChild("HumanoidRootPart")then p.Parent=char char.PrimaryPart=p p.CanCollide=true else p:Destroy()end end end local hum=char and char:FindFirstChildOfClass("Humanoid")if hum then hum:ChangeState(Enum.HumanoidStateType.GettingUp)end end
+if full~=false then stopPose()end _G.AeInvisActive=false end keep(LP.CharacterAdded:Connect(function()clearConns()stopPose()for _,p in ipairs(workspace.CurrentCamera:GetChildren())do if p:IsA("BasePart")and p.Name=="HumanoidRootPart"then p:Destroy()end end if realHRP then pcall(function()realHRP:Destroy()end)end if cloneHRP then pcall(function()cloneHRP:Destroy()end)end realHRP,cloneHRP,active,wanted
+=nil,nil,false,false _G.AeInvisActive=false end))keep(LP.CharacterRemoving:Connect(function(old)if not(active or realHRP or cloneHRP)then return end stopPose()clearConns()if realHRP then realHRP.Parent=old end if cloneHRP then cloneHRP:Destroy()end realHRP,cloneHRP,active=nil,nil,false end))keep(LP:GetAttributeChangedSignal("Stealing"):Connect(function()stealChangedAt=os.clock()end))local resumeAt=
+nil keep(RunService.Heartbeat:Connect(function()local every=tonumber(_G.AeInvisCycle)or 0 if resumeAt then if not wanted then resumeAt=nil return end if os.clock()>=resumeAt then resumeAt=nil if not active then pcall(start)end end return end if cfg.mode=="off"or every<=0 or not(active and wanted)or restarting then return end if lastPlace=="sky"then since=os.clock()return end if os.clock()-since<every
+then return end local gap=tonumber(_G.AeInvisCycleGap)or 0 if cfg.mode=="rotate"then since=os.clock()swapUntil=os.clock()+math.max(gap,1/60)return end pcall(stop,false)if gap>0 then resumeAt=os.clock()+gap else pcall(start)if not active then resumeAt=os.clock()end end end))local armed,autoOn=false,false local function syncAuto()local want=(_G.AeInvisAuto==true)and(LP:GetAttribute("Stealing")==true)
+if not want then armed=false if autoOn then autoOn=false wanted=false pcall(stop)end return end if active or armed then return end armed=true task.delay(tonumber(_G.AeInvisAutoDelay)or 1.5,function()armed=false if _G.AeInvisAuto==true and not active and LP:GetAttribute("Stealing")==true then autoOn=true wanted=true pcall(start)end end)end _G.AeInvisSync=syncAuto keep(LP:GetAttributeChangedSignal("Stealing"
+):Connect(syncAuto))_G.AeInvisCleanup=function()wanted,autoOn=false,false pcall(stop)for _,c in ipairs(globalConns)do pcall(function()c:Disconnect()end)end globalConns={}end end _G.AeInvisSet=function(on)cfg.auto=on and true or false _G.AeInvisAuto=cfg.auto save()if _G.AeInvisSync then pcall(_G.AeInvisSync)end end _G.AeInvisToggle=function()if active then wanted=false autoOn=false pcall(stop)else wanted
+=true pcall(start)end return active end _G.AeInvisHeight=function(v)if v then cfg.skyHeight=v save()end return cfg.skyHeight end
+]=]task.spawn(function()local a=loadstring(__aeInvisSrc)if a then pcall(a)end end)local __aeRestFn=loadstring(__aeRest)if __aeRestFn then __aeRestFn()end local a=game:GetService("Players")local b=game:GetService("RunService")local c=game:GetService("TweenService")local d=game:GetService("UserInputService")local e=a.LocalPlayer while not e do a:GetPropertyChangedSignal(
+"LocalPlayer"):Wait()e=a.LocalPlayer end task.spawn(function()local a={[Enum.HumanoidStateType.Physics]=true,[Enum.HumanoidStateType.Ragdoll]=true,[Enum.HumanoidStateType.FallingDown]=true,[Enum.HumanoidStateType.Freefall]=true,[Enum.HumanoidStateType.Jumping]=true,}local c=_G.AE_StealingNow local d,f,g=false,0,nil b.Heartbeat:Connect(function()local b=_G.AE_Walk if not b.on then return end if _G.__AE_VelFlying
+or _G.__AE_TPStarted then return end if not c()then return end do local a=_G.__AE_MyPlot local c=a and workspace:FindFirstChild("Plots")local a=c and c:FindFirstChild(tostring(a))local c=e.Character local c=c and c:FindFirstChild("HumanoidRootPart")if a and c then if _G.__AE_MyBoxP~=a then local b,c=a:GetBoundingBox()_G.__AE_MyBoxP,_G.__AE_MyBoxCF,_G.__AE_MyBoxSZ=a,b,c end local a=_G.__AE_MyBoxCF:PointToObjectSpace(
+c.Position)local c=_G.__AE_MyBoxSZ local a,c=math.max(math.abs(a.X)-c.X/2,0),math.max(math.abs(a.Z)-c.Z/2,0)if math.sqrt(a*a+c*c)<=50 then b.on=false if _G.AE_PaintWalk then pcall(_G.AE_PaintWalk)end return end end end local b=math.clamp(tonumber(b.v)or 26,16,26)local c=e.Character if c~=g then g=c d,f=false,0 end local e=c and c:FindFirstChild("HumanoidRootPart")local c=c and c:FindFirstChildOfClass(
+"Humanoid")if not(e and c)or c.Health<=0 then return end local g=os.clock()local h=c.MoveDirection local i=h.Magnitude>=0.05 if d and not i then f=g+0.08 end d=i local d=e.AssemblyLinearVelocity.Y if g<f then e.AssemblyLinearVelocity=Vector3.new(0,d,0)return end if not i then local b=c:GetState()if b~=Enum.HumanoidStateType.Freefall and b~=Enum.HumanoidStateType.Jumping and not a[b]then e.AssemblyLinearVelocity
+=Vector3.new(0,d,0)end return end local a=h.Unit e.AssemblyLinearVelocity=Vector3.new(a.X*b,d,a.Z*b)end)end) do local Players=game:GetService("Players") local RunService=game:GetService("RunService") local TS=game:GetService("TweenService") local UIS=game:GetService("UserInputService") local LP=Players.LocalPlayer if type(_G.AE_Mark)~="function" then _G.AE_Mark=function()end end 
 do
-    local Workspace = game:GetService("Workspace")
-    local function getRoot(pl)
-        local c = pl and pl.Character
-        return c and c:FindFirstChild("HumanoidRootPart")
+    -- [meerko] grab remotes, same shape the game uses: ids + (stamp offset, token) pairs.
+    -- The built-in values are only a fallback: AE_LiveGameIds (top of the file) reads the CURRENT ids / offsets /
+    -- tokens straight out of the game's client code, and adopt() below swaps them in the moment they are known.
+    local G_ = (getgenv and getgenv()) or _G
+    local HOLD = {ids = {"03b1acc1-1167-4e5b-8470-8158ee32e889"},
+        tok = {{79, "94fa9dee-cfa2-4cc2-ac2a-0659e5169fac"}, {79, "173cd914-bfdd-4c77-80bc-86864bd1ecb4"}}}
+    local TRIG = {ids = {"3080ba27-ecee-4084-85d5-6f9079d6e93c"},
+        tok = {{141, "859270da-f6e7-4110-af2e-4c58fa259c75"}, {141, "b231811b-fa22-4265-81fe-424ea71ddb92"}}}
+    local liveDone = false
+
+    local function mark(s)
+        local m = _G.AE_Mark
+        if type(m) == "function" then pcall(m, s) end
     end
-    local function findNearest(myRoot)
-        local best, bestD = nil, math.huge
-        for _, pl in ipairs(Players:GetPlayers()) do
-            if pl ~= LP then
-                local r = getRoot(pl)
-                if r then
-                    local d = (r.Position - myRoot.Position).Magnitude
-                    if d < bestD then best, bestD = pl, d end
-                end
+    local function front(L, id)
+        for i = #L, 1, -1 do if L[i] == id then table.remove(L, i) end end
+        table.insert(L, 1, id)
+    end
+    local function sh(x) return x and string.sub(tostring(x), 1, 8) or "-" end
+
+    local function adopt()
+        if liveDone then return end
+        local LV = G_.__AE_LiveIds
+        if type(LV) ~= "table" then return end
+        liveDone = true
+        for _, pr in ipairs({{LV.hold, HOLD}, {LV.trig, TRIG}}) do
+            local v, T = pr[1], pr[2]
+            if v and v.id and v.off and type(v.tok) == "table" and #v.tok > 0 then
+                front(T.ids, v.id)
+                local t = {}
+                for _, tk in ipairs(v.tok) do t[#t + 1] = {v.off, tk} end
+                T.tok = t
+                T.r = nil
             end
         end
-        return best
+        mark(("grab remotes: live from the game code (hold %s +%s x%d, steal %s +%s x%d)"):format(
+            sh(LV.hold and LV.hold.id), tostring(LV.hold and LV.hold.off), (LV.hold and LV.hold.tok) and #LV.hold.tok or 0,
+            sh(LV.trig and LV.trig.id), tostring(LV.trig and LV.trig.off), (LV.trig and LV.trig.tok) and #LV.trig.tok or 0))
     end
-    local function getPlotAtPosition(pos)
-        local plots = Workspace:FindFirstChild("Plots")
-        if not plots then return nil end
-        local best, bestD = nil, math.huge
-        for _, plot in ipairs(plots:GetChildren()) do
-            local pp
-            if plot:IsA("Model") then
-                pp = (plot.PrimaryPart and plot.PrimaryPart.Position) or plot:GetPivot().Position
-            else
-                pp = plot.Position
-            end
-            if pp then
-                local dx, dz = pos.X - pp.X, pos.Z - pp.Z
-                local d = math.sqrt(dx * dx + dz * dz)
-                if d < bestD then bestD, best = d, plot end
-            end
-        end
-        return (best and bestD < 72) and best or nil
-    end
-    local function getPlotOwner(plot)
-        if not plot then return nil end
-        local sign = plot:FindFirstChild("PlotSign")
-        local lbl = sign
-            and sign:FindFirstChild("SurfaceGui")
-            and sign.SurfaceGui:FindFirstChild("Frame")
-            and sign.SurfaceGui.Frame:FindFirstChild("TextLabel")
-        if lbl then
-            local nick = (lbl.Text and lbl.Text:match("^(.-)'")) or lbl.Text
-            if nick and nick ~= "" then
-                for _, pl in ipairs(Players:GetPlayers()) do
-                    if pl.DisplayName == nick or pl.Name == nick then return pl end
+
+    local function remote(T)
+        -- the exact RemoteEvent instance the game's own function holds, captured by AE_LiveGameIds (keyed by first token)
+        local R_ = G_.__AE_R
+        local x = R_ and T.tok[1] and R_[T.tok[1][2]]
+        if typeof(x) == "Instance" and x.Parent then return x end
+        if T.r and T.r.Parent then return T.r end
+        local net = G_.AeNet
+        for _, id in ipairs(T.ids) do
+            local r
+            if net then
+                local ok, v = pcall(function() return net.Event(id) end)
+                if ok then r = v end
+                if not r and type(net.Resolve) == "function" then
+                    local ok2, v2 = pcall(function() return net.Resolve("RE/", id, 0) end)
+                    if ok2 then r = v2 end
                 end
             end
+            if not r then
+                local pk = game:GetService("ReplicatedStorage"):FindFirstChild("Packages")
+                local nm = pk and pk:FindFirstChild("Net")
+                r = nm and nm:FindFirstChild("RE/" .. id)
+            end
+            if typeof(r) == "Instance" and r:IsA("RemoteEvent") then T.r = r return r end
         end
         return nil
     end
-    local _ownerCache, _ownerAt = nil, 0
-    local function resolveTarget(myRoot)
-        if _G.MeerkoFaceAwayNearest == true then
-            return findNearest(myRoot)
-        end
-        if os.clock() - _ownerAt > 0.5 then
-            _ownerAt = os.clock()
-            local owner = getPlotOwner(getPlotAtPosition(myRoot.Position))
-            _ownerCache = (owner ~= LP) and owner or nil
-        end
-        return _ownerCache
+
+    -- Backdate ladder: hold #1 of a grab uses the fast 0.5 s backdate (~1.0 s grab); if no STOLEN comes, the re-holds
+    -- step down to 0.3 s and then to a plain stamp (~1.5 s, slowest but the one the server cannot argue with).
+    -- The rung that finally landed is remembered for this server (5 grabs), so a server that refuses the fast stamp
+    -- is not tried with it again every time.
+    local RUNGS = {0.5, 0.3, 0}
+    local EP = {n = 0, last = -1e9, mineRH = false, sl = 0}
+    G_.__AE_GrabRung = tonumber(G_.__AE_GrabRung) or 1
+    G_.__AE_GrabRungUses = tonumber(G_.__AE_GrabRungUses) or 0
+    -- ladder is opt-in (_G.AE_GrabLadder = true): in the logs the 0.3 s / plain re-holds never landed on their own, and the
+    -- remembered rung made later grabs slower
+    if _G.AE_GrabLadder == nil then _G.AE_GrabLadder = false end
+    if _G.AE_GrabSpamTo == nil and _G.AE_GrabLadder == true then _G.AE_GrabSpamTo = 5.6 end
+
+    -- what the server-visible state looks like at the hold and when it fails (read from the log afterwards)
+    local function attrs(inst, maxn)
+        local out = {}
+        pcall(function()
+            for k, v in pairs(inst:GetAttributes()) do out[#out + 1] = tostring(k) .. "=" .. tostring(v) end
+        end)
+        table.sort(out)
+        local s = table.concat(out, ",")
+        if #s > (maxn or 200) then s = string.sub(s, 1, maxn or 200) .. ".." end
+        return s == "" and "-" or s
     end
-    local _faceWasOn, _stealSince = false, nil
-    local function faceActive()
-        if _G.MeerkoFaceAway ~= true then
-            _stealSince = nil
-            return false
-        end
-        if LP:GetAttribute("Stealing") ~= true then
-            _stealSince = nil
-            return false
-        end
-        if not _stealSince then
-            _stealSince = os.clock()
-            return false
-        end
-        return (os.clock() - _stealSince) >= (tonumber(_G.MeerkoFaceAwayDelay) or 2)
-    end
-    local function faceAwayStep()
-        local char = LP.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        if not faceActive() then
-            if _faceWasOn then
-                _faceWasOn = false
-                if hum then pcall(function() hum.AutoRotate = true end) end
+    local function diag(tag)
+        if _G.AE_GrabDiag == false then return end
+        pcall(function()
+            local lp = game:GetService("Players").LocalPlayer
+            local ch = lp.Character
+            local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+            local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+            local pf = _G.AE_TargetPrompt
+            local okP, pr = pcall(function() return pf and pf() end)
+            if not (okP and typeof(pr) == "Instance") then pr = nil end
+            local pp = pr and pr.Parent
+            local ppos = pp and ((pp:IsA("Attachment") and pp.WorldPosition) or (pp:IsA("BasePart") and pp.Position)) or nil
+            local d3, df, up = -1, -1, 0
+            local los, ys = "-", "-"
+            if hrp and ppos then
+                local v = ppos - hrp.Position
+                d3, df, up = v.Magnitude, math.sqrt(v.X * v.X + v.Z * v.Z), v.Y
+                -- what sits between you and the prompt (the server can only grab through a clear line; stops 0.7 studs short so the podium itself does not count)
+                pcall(function()
+                    local rp = RaycastParams.new()
+                    rp.FilterType = Enum.RaycastFilterType.Exclude
+                    local ex = {ch}
+                    for _, pl in ipairs(game:GetService("Players"):GetPlayers()) do
+                        if pl.Character then ex[#ex + 1] = pl.Character end
+                    end
+                    local pf = workspace:FindFirstChild("AePickupPlatform")
+                    if pf then ex[#ex + 1] = pf end
+                    rp.FilterDescendantsInstances = ex
+                    local len = math.max(0, v.Magnitude - 0.7)
+                    local h = len > 0 and workspace:Raycast(hrp.Position, v.Unit * len, rp) or nil
+                    if h and h.Instance then
+                        local i = h.Instance
+                        los = ("BLOCKED by %s (%s, CanCollide %s, CanQuery %s) %.1f studs out"):format(
+                            string.sub(i:GetFullName(), -70), i.ClassName, tostring(i.CanCollide), tostring(i.CanQuery),
+                            (h.Position - hrp.Position).Magnitude)
+                    else
+                        los = "clear"
+                    end
+                end)
+                local pf2 = workspace:FindFirstChild("AePickupPlatform")
+                ys = ("Y: you %.1f, prompt %.1f, platform %s"):format(hrp.Position.Y, ppos.Y, pf2 and ("%.1f"):format(pf2.Position.Y) or "none")
             end
-            return
-        end
-        _faceWasOn = true
-        local myRoot = getRoot(LP)
-        if not myRoot then return end
-        if hum and hum.AutoRotate then pcall(function() hum.AutoRotate = false end) end
-        local tRoot = getRoot(resolveTarget(myRoot))
-        if not tRoot then return end
-        local flat = Vector3.new(
-            tRoot.Position.X - myRoot.Position.X,
-            0,
-            tRoot.Position.Z - myRoot.Position.Z
-        )
-        if flat.Magnitude < 0.05 then return end
-        myRoot.CFrame = CFrame.lookAt(myRoot.Position, myRoot.Position + Vector3.new(-flat.Z, 0, flat.X).Unit)
-        local av = myRoot.AssemblyAngularVelocity
-        if av.Y ~= 0 then
-            myRoot.AssemblyAngularVelocity = Vector3.new(av.X, 0, av.Z)
-        end
-    end
-    RunService.RenderStepped:Connect(faceAwayStep)
-    RunService.Heartbeat:Connect(faceAwayStep)
-end
-
-do
-    local TweenService = game:GetService("TweenService")
-    -- Meerko Extras palette matched to the reference image:
-    -- dark charcoal panels + teal/green accent + light Gotham typography.
-    local C = {
-        bg = Color3.fromRGB(12,14,16),
-        card = Color3.fromRGB(24,28,32),
-        line = Color3.fromRGB(60,65,68),
-        acc = Color3.fromRGB(0, 180, 255),
-        txt = Color3.fromRGB(233,238,238),
-        dim = Color3.fromRGB(128,135,138),
-        track = Color3.fromRGB(44,49,53),
-        acc2 = Color3.fromRGB(100, 210, 255),
-    }
-    local FB, FR = Enum.Font.GothamBold, Enum.Font.Gotham
-    local EASE = TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-    local function tw(o, p) TweenService:Create(o, EASE, p):Play() end
-    local function mk(cls, parent, props)
-        local o = Instance.new(cls)
-        for k, v in pairs(props or {}) do o[k] = v end
-        o.Parent = parent
-        return o
-    end
-    local function corner(o, r) mk("UICorner", o, { CornerRadius = UDim.new(0, r or 4) }) return o end
-
-    local host = (gethui and gethui()) or game:GetService("CoreGui")
-    pcall(function()
-        local old = host:FindFirstChild("MeerkoExtras")
-        if old then old:Destroy() end
-    end)
-    local sg = mk("ScreenGui", nil, {
-        Name = "MeerkoExtras", ResetOnSpawn = false, IgnoreGuiInset = true,
-        DisplayOrder = 999997, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-    })
-    pcall(function() sg.Parent = host end)
-    if not sg.Parent then sg.Parent = LP:WaitForChild("PlayerGui") end
-
-    local function makeDrag(frame, handle, keyX, keyY)
-        local on, from, base, tracked
-        handle.InputBegan:Connect(function(i)
-            if i.UserInputType ~= Enum.UserInputType.MouseButton1 and i.UserInputType ~= Enum.UserInputType.Touch then return end
-            on, from, base = true, i.Position, frame.Position
-            i.Changed:Connect(function()
-                if i.UserInputState == Enum.UserInputState.End then
-                    on = false
-                    if keyX then _G[keyX] = frame.Position.X.Offset end
-                    if keyY then _G[keyY] = frame.Position.Y.Offset end
-                    pcall(_G.MeerkoSaveSettings)
+            local arr = tonumber(_G.__AE_ArrAt)
+            local cl = workspace:FindFirstChild(tostring(lp.UserId) .. "_Clone")
+            mark(("grab diag [%s]: dist %.1f (flat %.1f, %.1f up) | %s | line to prompt: %s | arrived %s ago | vel %.0f | %s | anchored %s | clone model %s | allowance %s | you: %s | char: %s"):format(
+                tag, d3, df, up, ys, los, arr and ("%.2fs"):format(tick() - arr) or "?",
+                hrp and hrp.AssemblyLinearVelocity.Magnitude or -1, hum and tostring(hum:GetState()) or "?",
+                hrp and tostring(hrp.Anchored) or "?", cl and "there" or "gone",
+                ch and tostring(ch:GetAttribute("SpeedAllowance")) or "?", attrs(lp, 160), ch and attrs(ch, 160) or "-"))
+            if pr then
+                local chain, cur = {}, pr
+                for _ = 1, 6 do
+                    if not cur or cur == workspace then break end
+                    local a = attrs(cur, 140)
+                    if a ~= "-" then chain[#chain + 1] = cur.Name .. "{" .. a .. "}" end
+                    cur = cur.Parent
                 end
+                mark("grab diag [" .. tag .. "]: podium attrs: " .. (#chain > 0 and table.concat(chain, " < ") or "none"))
+            end
+        end)
+    end
+
+    -- The game's own client sends the FIRST token through the raw FireServer function (captured at load) and the second
+    -- through the normal method call, each with its own GetServerTimeNow() (AnimalPrompt.luau). Do the same.
+    local rawFire = nil
+    pcall(function() rawFire = Instance.new("RemoteEvent").FireServer end)
+
+    -- What the server sends back to us right after a hold: logged (first 2 per remote, 16 per grab) so a miss can say why.
+    local WATCH = {conns = {}, on = false, n = 0, names = {}}
+    local function fmtArg(a, depth)
+        local t = typeof(a)
+        if t == "string" then return '"' .. string.sub(a, 1, 60) .. '"'
+        elseif t == "number" then return ("%.2f"):format(a)
+        elseif t == "boolean" or t == "nil" then return tostring(a)
+        elseif t == "Instance" then return "<" .. a.Name .. ">"
+        elseif t == "table" and (depth or 0) < 1 then
+            local out, c = {}, 0
+            for k, v in pairs(a) do
+                c += 1
+                if c > 4 then out[#out + 1] = ".." break end
+                out[#out + 1] = tostring(k) .. "=" .. fmtArg(v, 1)
+            end
+            return "{" .. table.concat(out, ",") .. "}"
+        end
+        return t
+    end
+    local function watchOff()
+        for _, c in ipairs(WATCH.conns) do pcall(function() c:Disconnect() end) end
+        WATCH.conns, WATCH.on = {}, false
+    end
+    -- The server answers a mature hold with ONE red notification "Still loading, try again in a moment" when it is not
+    -- ready for the steal yet (log: first join to a server, same spot/hold timing as the grabs that landed; a rejoin of the
+    -- same server landed on hold #1). That is not a failed grab: the engine (hold loop + Andrey's try loop, patched to read
+    -- _G.__AE_StillLoadingAt) keeps going instead of giving up after ~3 s / 6 s, and the next hold goes out right away.
+    local function stillLoading(since)
+        EP.sl += 1
+        _G.__AE_StillLoadingAt = os.clock()
+        if EP.mineRH then _G.AE_ReHoldEvery = 0.05 end -- fire() puts the normal clock back with the next hold
+        if EP.sl > 25 then return end
+        local extra = ""
+        if EP.sl == 1 then
+            pcall(function()
+                local rf = game:GetService("ReplicatedFirst")
+                local lp = game:GetService("Players").LocalPlayer
+                local n = 0
+                for _ in pairs(lp:GetAttributes()) do n += 1 end
+                extra = (" | ReplicatedFirst DataLoaded=%s ClientLoaded=%s, %d player attributes, %d players"):format(
+                    tostring(rf:GetAttribute("DataLoaded")), tostring(rf:GetAttribute("ClientLoaded")), n, #game:GetService("Players"):GetPlayers())
+            end)
+        end
+        mark(("grab: server says 'Still loading' (#%d, %.2f s after the hold): not ready for the steal yet, holding again right away and not giving up%s"):format(EP.sl, since, extra))
+    end
+    local function watchOn()
+        WATCH.n, WATCH.names = 0, {}
+        if WATCH.on or _G.AE_GrabNetWatch == false then return end
+        pcall(function()
+            local pk = game:GetService("ReplicatedStorage"):FindFirstChild("Packages")
+            local nm = pk and pk:FindFirstChild("Net")
+            if not nm then return end
+            WATCH.on = true
+            for _, r in ipairs(nm:GetChildren()) do
+                if r:IsA("RemoteEvent") then
+                    local ok, c = pcall(function()
+                        return r.OnClientEvent:Connect(function(...)
+                            local since = os.clock() - (tonumber(_G.__AE_LastHoldAt) or -1e9)
+                            if since > 3.2 then return end
+                            local a1 = ...
+                            if type(a1) == "string" and string.find(a1, "Still loading", 1, true) then
+                                stillLoading(since)
+                                return
+                            end
+                            if WATCH.n >= 16 then return end
+                            local nme = r.Name
+                            local cnt = (WATCH.names[nme] or 0) + 1
+                            WATCH.names[nme] = cnt
+                            if cnt > 2 then return end
+                            WATCH.n += 1
+                            local parts = {}
+                            for i = 1, select("#", ...) do
+                                if i > 4 then parts[#parts + 1] = ".." break end
+                                parts[#parts + 1] = fmtArg((select(i, ...)))
+                            end
+                            mark(("grab server event %.2f s after the last hold: %s (%s)"):format(
+                                since, string.sub(nme, 1, 40), table.concat(parts, ", ")))
+                        end)
+                    end)
+                    if ok and c then WATCH.conns[#WATCH.conns + 1] = c end
+                end
+            end
+            task.spawn(function()
+                while WATCH.on do
+                    task.wait(1)
+                    if os.clock() - (tonumber(_G.__AE_LastHoldAt) or 0) > 9 then break end
+                end
+                watchOff()
             end)
         end)
-        handle.InputChanged:Connect(function(i)
-            if i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch then tracked = i end
-        end)
-        UIS.InputChanged:Connect(function(i)
-            if not on or i ~= tracked then return end
-            local d = i.Position - from
-            frame.Position = UDim2.fromOffset(base.X.Offset + d.X, base.Y.Offset + d.Y)
-        end)
     end
 
-    local _ord = 0
-    local function nextOrd() _ord = _ord + 1 return _ord end
-    local _toggleRepaints = {}
-
-    local function toggle(parent, label, get, set)
-        local card = corner(mk("Frame", parent, {
-            Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = C.card, BorderSizePixel = 0, LayoutOrder = nextOrd(),
-        }), 4)
-        mk("TextLabel", card, {
-            Size = UDim2.new(1, -60, 1, 0), Position = UDim2.fromOffset(12, 0),
-            BackgroundTransparency = 1, Text = label, Font = FR, TextSize = 12,
-            TextColor3 = C.txt, TextXAlignment = Enum.TextXAlignment.Left,
-        })
-        local pill = corner(mk("Frame", card, {
-            Size = UDim2.fromOffset(38, 18), Position = UDim2.new(1, -48, 0.5, -9),
-            BackgroundColor3 = C.track, BorderSizePixel = 0,
-        }), 9)
-        local knob = corner(mk("Frame", pill, {
-            Size = UDim2.fromOffset(14, 14), Position = UDim2.fromOffset(2, 2),
-            BackgroundColor3 = C.dim, BorderSizePixel = 0,
-        }), 7)
-        local hit = mk("TextButton", card, { Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Active = true })
-        local _last
-        local function paint(instant)
-            local v = get() and true or false
-            if v == _last and not instant then return end
-            _last = v
-            local pc = v and C.acc or C.track
-            local kc = v and C.bg or C.dim
-            local kp = UDim2.fromOffset(v and 22 or 2, 2)
-            if instant then pill.BackgroundColor3, knob.BackgroundColor3, knob.Position = pc, kc, kp
-            else tw(pill, { BackgroundColor3 = pc }); tw(knob, { BackgroundColor3 = kc, Position = kp }) end
-        end
-        hit.MouseButton1Click:Connect(function() set(); paint(); pcall(_G.MeerkoSaveSettings) end)
-        paint(true)
-        _toggleRepaints[#_toggleRepaints + 1] = paint
-    end
-
-    local function slider(parent, label, min, max, get, set, step)
-        step = step or 1
-        local card = corner(mk("Frame", parent, {
-            Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = C.card, BorderSizePixel = 0, LayoutOrder = nextOrd(),
-        }), 4)
-        mk("TextLabel", card, {
-            Size = UDim2.new(1, -60, 0, 14), Position = UDim2.fromOffset(12, 6),
-            BackgroundTransparency = 1, Text = label, Font = FR, TextSize = 11,
-            TextColor3 = C.dim, TextXAlignment = Enum.TextXAlignment.Left,
-        })
-        local val = mk("TextLabel", card, {
-            Size = UDim2.fromOffset(48, 14), Position = UDim2.new(1, -56, 0, 6),
-            BackgroundTransparency = 1, Font = Enum.Font.Code, TextSize = 12, TextColor3 = C.acc2,
-            TextXAlignment = Enum.TextXAlignment.Right,
-        })
-        local track = corner(mk("TextButton", card, {
-            Size = UDim2.new(1, -24, 0, 6), Position = UDim2.fromOffset(12, 30),
-            BackgroundColor3 = C.track, Text = "", AutoButtonColor = false, BorderSizePixel = 0,
-        }), 3)
-        local fill = corner(mk("Frame", track, { Size = UDim2.new(0,0,1,0), BackgroundColor3 = C.acc, BorderSizePixel = 0 }), 3)
-        local function refresh()
-            local v = math.clamp(tonumber(get()) or min, min, max)
-            local rel = (v - min) / math.max(max - min, 1e-6)
-            fill.Size = UDim2.new(rel, 0, 1, 0)
-            val.Text = step < 1 and string.format("%.2f", v) or tostring(math.floor(v + 0.5))
-        end
-        local function apply(x)
-            local rel = math.clamp((x - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
-            set(math.clamp(math.floor((min + (max - min) * rel) / step + 0.5) * step, min, max))
-            refresh()
-        end
-        local sliding = false
-        track.InputBegan:Connect(function(i)
-            if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then sliding = true; apply(i.Position.X) end
-        end)
-        UIS.InputChanged:Connect(function(i)
-            if sliding and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then apply(i.Position.X) end
-        end)
-        UIS.InputEnded:Connect(function(i)
-            if sliding and (i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch) then sliding = false; pcall(_G.MeerkoSaveSettings) end
-        end)
-        refresh()
-    end
-
-    local function input(parent, label, hint, get, set)
-        local card = corner(mk("Frame", parent, {
-            Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = C.card, BorderSizePixel = 0, LayoutOrder = nextOrd(),
-        }), 4)
-        mk("TextLabel", card, {
-            Size = UDim2.new(1, -20, 0, 12), Position = UDim2.fromOffset(12, 6),
-            BackgroundTransparency = 1, Text = label, Font = FR, TextSize = 10,
-            TextColor3 = C.dim, TextXAlignment = Enum.TextXAlignment.Left,
-        })
-        local box = mk("TextBox", card, {
-            Size = UDim2.new(1, -20, 0, 18), Position = UDim2.fromOffset(12, 22),
-            BackgroundTransparency = 1, Font = FB, TextSize = 12, TextColor3 = C.txt,
-            TextXAlignment = Enum.TextXAlignment.Left, PlaceholderText = hint, PlaceholderColor3 = C.line,
-            ClearTextOnFocus = false, Text = tostring(get() or ""), TextTruncate = Enum.TextTruncate.AtEnd,
-        })
-        box.FocusLost:Connect(function() set(box.Text); pcall(_G.MeerkoSaveSettings) end)
-    end
-
-    local function keybind(parent, labelTxt, getName, setName)
-        local card = corner(mk("Frame", parent, {
-            Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = C.card, BorderSizePixel = 0, LayoutOrder = nextOrd(),
-        }), 4)
-        mk("TextLabel", card, {
-            Size = UDim2.new(1, -104, 1, 0), Position = UDim2.fromOffset(12, 0),
-            BackgroundTransparency = 1, Text = labelTxt, Font = FR, TextSize = 12,
-            TextColor3 = C.txt, TextXAlignment = Enum.TextXAlignment.Left,
-        })
-        local btn = corner(mk("TextButton", card, {
-            Size = UDim2.fromOffset(84, 22), Position = UDim2.new(1, -96, 0.5, -11),
-            BackgroundColor3 = C.track, Text = "", Font = FB, TextSize = 11,
-            TextColor3 = C.txt, AutoButtonColor = false, Active = true,
-        }), 4)
-        local listening, conn = false, nil
-        local function repaint()
-            if listening then btn.Text = "..."; return end
-            local k = getName()
-            btn.Text = (type(k) == "string" and k ~= "") and k or "NONE"
-        end
-        local function stop()
-            listening = false
-            _G.MeerkoBindListening = false
-            if conn then conn:Disconnect(); conn = nil end
-            tw(btn, { BackgroundColor3 = C.track })
-            repaint()
-        end
-        btn.MouseButton1Click:Connect(function()
-            if listening then stop(); return end
-            listening = true
-            _G.MeerkoBindListening = true
-            tw(btn, { BackgroundColor3 = C.line })
-            repaint()
-            conn = UIS.InputBegan:Connect(function(inp)
-                if inp.UserInputType ~= Enum.UserInputType.Keyboard then return end
-                local kn = inp.KeyCode.Name
-                if kn == "Escape" or kn == "Backspace" or kn == "Delete" then setName(nil) else setName(kn) end
-                stop()
-                pcall(_G.MeerkoSaveSettings)
-            end)
-        end)
-        btn.MouseButton2Click:Connect(function()
-            if listening then stop(); return end
-            setName(nil); repaint(); pcall(_G.MeerkoSaveSettings)
-        end)
-        repaint()
-    end
-
-    local function action(parent, label, fn)
-        local card = corner(mk("Frame", parent, {
-            Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = C.card, BorderSizePixel = 0, LayoutOrder = nextOrd(),
-        }), 4)
-        local btn = mk("TextButton", card, {
-            Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = label,
-            Font = FB, TextSize = 12, TextColor3 = C.acc, AutoButtonColor = false, Active = true,
-        })
-        btn.MouseEnter:Connect(function() tw(card, { BackgroundColor3 = C.track }) end)
-        btn.MouseLeave:Connect(function() tw(card, { BackgroundColor3 = C.card }) end)
-        btn.MouseButton1Click:Connect(fn)
-    end
-
-    local function makeSub(titleText, sx, sy, keyX, keyY)
-        local frame = corner(mk("Frame", sg, {
-            Name = titleText, Active = true, BackgroundColor3 = C.bg, BorderSizePixel = 0,
-            Size = UDim2.fromOffset(248, 380), Visible = false,
-            Position = UDim2.fromOffset(tonumber(_G[keyX]) or sx, tonumber(_G[keyY]) or sy),
-        }), 6)
-        mk("UIStroke", frame, { Thickness = 1, Transparency = 0.4, Color = C.acc })
-        local head = mk("TextLabel", frame, {
-            Position = UDim2.fromOffset(14, 12), Size = UDim2.new(1, -52, 0, 18),
-            BackgroundTransparency = 1, Text = titleText, Font = FB, TextSize = 13,
-            TextColor3 = C.txt, TextXAlignment = Enum.TextXAlignment.Left,
-        })
-        local close = corner(mk("TextButton", frame, {
-            Size = UDim2.fromOffset(24, 20), Position = UDim2.new(1, -32, 0, 11),
-            BackgroundColor3 = C.card, Text = "X", Font = FB, TextSize = 11,
-            TextColor3 = C.txt, AutoButtonColor = false, Active = true,
-        }), 4)
-        close.MouseButton1Click:Connect(function() frame.Visible = false end)
-        local list = mk("ScrollingFrame", frame, {
-            Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 1, -48),
-            BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3,
-            ScrollBarImageColor3 = C.line, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
-        })
-        mk("UIListLayout", list, { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center })
-        mk("UIPadding", list, { PaddingTop = UDim.new(0,4), PaddingBottom = UDim.new(0,10), PaddingLeft = UDim.new(0,12), PaddingRight = UDim.new(0,12) })
-        makeDrag(frame, head, keyX, keyY)
-        return frame, list
-    end
-
-    local featFrame, featList = makeSub("FEATURES", 560, 250, "_meerko_fX", "_meerko_fY")
-    local keysFrame, keysList = makeSub("KEYBINDS", 560, 250, "_meerko_kX", "_meerko_kY")
-
-    local main = corner(mk("Frame", sg, {
-        Name = "Main", Active = true, BackgroundColor3 = C.bg, BorderSizePixel = 0,
-        Size = UDim2.fromOffset(240, 0), AutomaticSize = Enum.AutomaticSize.Y,
-        Position = UDim2.fromOffset(tonumber(_G._meerko_exX) or 300, tonumber(_G._meerko_exY) or 250),
-    }), 6)
-    mk("UIStroke", main, { Thickness = 1, Transparency = 0.4, Color = C.acc })
-    mk("UIListLayout", main, { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center })
-    mk("UIPadding", main, { PaddingTop = UDim.new(0,12), PaddingBottom = UDim.new(0,12), PaddingLeft = UDim.new(0,12), PaddingRight = UDim.new(0,12) })
-    local mHead = mk("TextLabel", main, {
-        Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "MEERKO EXTRAS",
-        Font = FB, TextSize = 12, TextColor3 = C.txt, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = nextOrd(),
-    })
-    makeDrag(main, mHead, "_meerko_exX", "_meerko_exY")
-
-    local navRow = mk("Frame", main, { Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, LayoutOrder = nextOrd() })
-    mk("UIListLayout", navRow, { Padding = UDim.new(0, 8), FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center })
-    local function navBtn(txt)
-        local b = corner(mk("TextButton", navRow, {
-            Size = UDim2.fromOffset(100, 28), BackgroundColor3 = C.card, Text = txt,
-            Font = FB, TextSize = 11, TextColor3 = C.txt, AutoButtonColor = false, Active = true,
-        }), 4)
-        b.MouseEnter:Connect(function() tw(b, { BackgroundColor3 = C.track }) end)
-        b.MouseLeave:Connect(function() tw(b, { BackgroundColor3 = C.card }) end)
-        return b
-    end
-    local featBtn = navBtn("FEATURES")
-    local keysBtn = navBtn("KEYBINDS")
-    featBtn.MouseButton1Click:Connect(function() keysFrame.Visible = false; featFrame.Visible = not featFrame.Visible end)
-    keysBtn.MouseButton1Click:Connect(function() featFrame.Visible = false; keysFrame.Visible = not keysFrame.Visible end)
-
-    toggle(main, "AUTO INVIS ON STEAL",
-        function() return _G.MeerkoInvisAuto == true end,
-        function() _G.MeerkoInvisAuto = not (_G.MeerkoInvisAuto == true); if _G.MeerkoInvisSync then pcall(_G.MeerkoInvisSync) end end)
-    slider(main, "Invis Depth", 0, 10, function() return _G.MeerkoInvisDepth end, function(v) _G.MeerkoInvisDepth = v end, 0.1)
-    slider(main, "Invis Rotation", 0, 360, function() return _G.MeerkoInvisAngle end, function(v) _G.MeerkoInvisAngle = v end, 1)
-    toggle(main, "AUTO KICK ON STEAL",
-        function() return _G.MeerkoAutoKickOnSteal == true end,
-        function() _G.MeerkoAutoKickOnSteal = not (_G.MeerkoAutoKickOnSteal == true) end)
-    toggle(main, "AUTO BUY",
-        function() return _G.MeerkoAutoBuy == true end,
-        function()
-            _G.MeerkoAutoBuy = not (_G.MeerkoAutoBuy == true)
-            if _G.MeerkoRepaintAutoBuy then pcall(_G.MeerkoRepaintAutoBuy) end
-            pcall(_G.MeerkoSaveSettings)
-        end)
-
-    -- ============================================================
-    -- WALK SPEED: 24 / 29 buttons
-    -- Two large buttons, evenly split across the card width, with
-    -- the active speed highlighted in the teal accent colour.
-    -- ============================================================
-    if _G.MeerkoWalkSpeed == nil then _G.MeerkoWalkSpeed = 24 end
-    if _G.MeerkoWalkSpeedOn == nil then _G.MeerkoWalkSpeedOn = true end
-    do
-        local card = corner(mk("Frame", main, {
-            Size = UDim2.new(1, 0, 0, 54), BackgroundColor3 = C.card,
-            BorderSizePixel = 0, LayoutOrder = nextOrd(),
-        }), 4)
-
-        mk("TextLabel", card, {
-            Size = UDim2.new(1, -20, 0, 14), Position = UDim2.fromOffset(10, 7),
-            BackgroundTransparency = 1, Text = "WALKSPEED", Font = FB, TextSize = 11,
-            TextColor3 = C.dim, TextXAlignment = Enum.TextXAlignment.Left,
-        })
-
-        -- Container row: stretches across the card with 8px side padding,
-        -- buttons split via UIListLayout so both stay perfectly even.
-        local row = mk("Frame", card, {
-            Size = UDim2.new(1, -16, 0, 26), Position = UDim2.fromOffset(8, 24),
-            BackgroundTransparency = 1,
-        })
-        mk("UIListLayout", row, {
-            Padding = UDim.new(0, 8),
-            FillDirection = Enum.FillDirection.Horizontal,
-            HorizontalAlignment = Enum.HorizontalAlignment.Center,
-            VerticalAlignment = Enum.VerticalAlignment.Center,
-            SortOrder = Enum.SortOrder.LayoutOrder,
-        })
-
-        local btns = {}
-        local function paintSpeeds()
-            local cur = tonumber(_G.MeerkoWalkSpeed) or 24
-            local on  = _G.MeerkoWalkSpeedOn ~= false
-            for v, b in pairs(btns) do
-                local active = on and (v == cur)
-                b.BackgroundColor3 = active and C.acc or C.track
-                b.TextColor3     = active and C.bg  or C.txt
+    local function fire(T, isHold, ...)
+        adopt() -- before the remote is picked: live ids can change which RemoteEvent that is
+        local r = remote(T)
+        if not r then return false end
+        local bk = 0
+        if isHold then
+            local now = os.clock()
+            if now - EP.last > 4.5 then
+                EP.n = 0
+                EP.sl = 0
+                if EP.mineRH then _G.AE_ReHoldEvery = nil EP.mineRH = false end
+            end
+            EP.last = now
+            EP.n += 1
+            local explicit = tonumber(_G.AE_GrabHoldBack)
+            if explicit then
+                bk = explicit
+            elseif _G.AE_GrabLadder ~= true then
+                bk = tonumber(_G.__AE_HoldBackNow)
+                    or ((_G.AE_GrabFast == true and not _G.__AE_FastBackBad) and (tonumber(_G.AE_GrabFastBack) or 0.75))
+                    or 0.5
+            else
+                local rung = math.max(math.min(EP.n, #RUNGS), tonumber(G_.__AE_GrabRung) or 1)
+                bk = RUNGS[rung]
+                -- time the hold we just sent needs to mature before the engine may re-hold again
+                local gap = (rung == 2 and 1.55) or (rung >= 3 and 2.3) or nil
+                if gap and (_G.AE_ReHoldEvery == nil or EP.mineRH) then
+                    _G.AE_ReHoldEvery = gap
+                    EP.mineRH = true
+                elseif not gap and EP.mineRH then
+                    _G.AE_ReHoldEvery = nil
+                    EP.mineRH = false
+                end
+            end
+            _G.__AE_LastHoldBack = bk
+            _G.__AE_LastHoldAt = os.clock()
+            mark(("grab hold #%d sent: backdate %.2f s%s"):format(EP.n, bk, liveDone and "" or " (built-in ids)"))
+            -- a hold that works lands ~1.0 s + ping after it (logs: 1.03-1.13 s), so a miss is known by then: re-hold right
+            -- after that window instead of the old 1.3-1.6 s (set only while nobody else set it)
+            if _G.AE_GrabFastRehold ~= false and (_G.AE_ReHoldEvery == nil or EP.mineRH) then
+                local okP, pg = pcall(function() return game:GetService("Players").LocalPlayer:GetNetworkPing() end)
+                _G.AE_ReHoldEvery = math.clamp(1.0 + ((okP and tonumber(pg)) or 0.1) + 0.15, 1.15, 1.45)
+                EP.mineRH = true
+            end
+            if EP.n == 1 then
+                task.spawn(watchOn)
+                local epLast = EP.last
+                task.spawn(diag, "hold #1")
+                task.delay(1.3, function()
+                    local lp = game:GetService("Players").LocalPlayer
+                    if EP.last == epLast and EP.n >= 1 and lp and lp:GetAttribute("Stealing") ~= true then
+                        diag("1.3 s after hold #1, no STOLEN")
+                    end
+                end)
             end
         end
-
-        local function speedButton(txt)
-            local v = tonumber(txt) or 24
-            -- 0.5 scale width minus half of the 8px gap => perfectly even split
-            local b = corner(mk("TextButton", row, {
-                Size = UDim2.new(0.5, -4, 1, 0),
-                BackgroundColor3 = C.track, Text = txt,
-                Font = FB, TextSize = 14, TextColor3 = C.txt,
-                AutoButtonColor = false, BorderSizePixel = 0,
-                LayoutOrder = v,
-            }), 4)
-            b.MouseEnter:Connect(function()
-                if not ((_G.MeerkoWalkSpeedOn ~= false) and ((tonumber(_G.MeerkoWalkSpeed) or 24) == v)) then
-                    tw(b, { BackgroundColor3 = C.line })
-                end
-            end)
-            b.MouseLeave:Connect(function() paintSpeeds() end)
-            b.MouseButton1Click:Connect(function()
-                _G.MeerkoWalkSpeed = v
-                _G.MeerkoWalkSpeedOn = true
-                if _G.MeerkoSetWalkSpeed then pcall(_G.MeerkoSetWalkSpeed, true) end
-                paintSpeeds()
-                pcall(_G.MeerkoSaveSettings)
-            end)
-            btns[v] = b
-            return b
+        for i, m in ipairs(T.tok) do
+            local stamp = workspace:GetServerTimeNow() - bk + m[1]
+            if i == 1 and rawFire and _G.AE_GrabRawFire ~= false then
+                if not pcall(rawFire, r, stamp, m[2], ...) then r:FireServer(stamp, m[2], ...) end
+            else
+                r:FireServer(stamp, m[2], ...)
+            end
         end
-
-        speedButton("24")
-        speedButton("29")
-        paintSpeeds()
-
-        -- Keep the buttons visually in sync if anything else changes the value.
-        _toggleRepaints[#_toggleRepaints + 1] = paintSpeeds
+        return true
     end
 
-    action(main, "KICK", function()
-        task.spawn(function() if _G.MeerkoKickOut then pcall(_G.MeerkoKickOut) end end)
-    end)
+    if type(_G.AE_GrabHold) ~= "function" then
+        _G.AE_GrabHold = function() return fire(HOLD, true) end
+        _G.AE_GrabTrig = function(plot, slot) return fire(TRIG, false, plot, slot) end
+    end
 
-    toggle(featList, "ANTI FLASH",             function() return _G.MeerkoAntiFlash ~= false end,      function() _G.MeerkoAntiFlash = not (_G.MeerkoAntiFlash ~= false) end)
-    toggle(featList, "ANTI BEE",               function() return _G.MeerkoAntiBee ~= false end,        function() _G.MeerkoAntiBee = not (_G.MeerkoAntiBee ~= false) end)
-    toggle(featList, "INF JUMP",               function() return _G.MeerkoInfJump ~= false end,        function() _G.MeerkoInfJump = not (_G.MeerkoInfJump ~= false) end)
-    toggle(featList, "ANTI DIE",               function() return _G.AntiDieDisabled ~= true end,       function() _G.AntiDieDisabled = (_G.AntiDieDisabled ~= true) end)
-    toggle(featList, "WALK SPEED",             function() return _G.MeerkoWalkSpeedOn ~= false end,    function() if _G.MeerkoSetWalkSpeed then _G.MeerkoSetWalkSpeed(_G.MeerkoWalkSpeedOn == false) end end)
-    toggle(featList, "CARPET SPEED",           function() return _G.MeerkoCarpetSpeed == true end,     function() if _G.MeerkoSetCarpetSpeed then _G.MeerkoSetCarpetSpeed(not (_G.MeerkoCarpetSpeed == true)) end end)
-    toggle(featList, "XRAY BASES",             function() return _G.MeerkoXray ~= false end,           function() if _G.MeerkoToggleXray then _G.MeerkoToggleXray() end end)
-    toggle(featList, "AUTO KICK ON STEAL",     function() return _G.MeerkoAutoKickOnSteal == true end, function() _G.MeerkoAutoKickOnSteal = not (_G.MeerkoAutoKickOnSteal == true) end)
-    toggle(featList, "KICK TO PRIVATE SERVER", function() return _G.MeerkoKickToPS == true end,        function() _G.MeerkoKickToPS = not (_G.MeerkoKickToPS == true) end)
-    toggle(featList, "PRIORITY ALERT",         function() return _G.MeerkoPriAlert == true end,        function() _G.MeerkoPriAlert = not (_G.MeerkoPriAlert == true) end)
-    toggle(featList, "FACE AWAY",              function() return _G.MeerkoFaceAway == true end,        function() _G.MeerkoFaceAway = not (_G.MeerkoFaceAway == true) end)
-    toggle(featList, "FACE AWAY: NEAREST",     function() return _G.MeerkoFaceAwayNearest == true end, function() _G.MeerkoFaceAwayNearest = not (_G.MeerkoFaceAwayNearest == true) end)
-    toggle(featList, "FOV",                    function() return _G.MeerkoFOVEnabled == true end,      function() _G.MeerkoFOVEnabled = not (_G.MeerkoFOVEnabled == true) end)
-    slider(featList, "FOV Value", 50, 120, function() return tonumber(_G.MeerkoFOV) or 70 end, function(v) _G.MeerkoFOV = v end, 1)
-    slider(featList, "Auto Buy Range", 5, 40, function() return _G.MeerkoAutoBuyRange end, function(v) _G.MeerkoAutoBuyRange = v end, 1)
-    slider(featList, "Auto Buy Float", 0, 20, function() return _G.MeerkoAutoBuyHover end, function(v) _G.MeerkoAutoBuyHover = v end, 1)
-    slider(featList, "Carpet Speed", 20, 400, function() return _G.MeerkoCarpetSpeedValue end, function(v) _G.MeerkoCarpetSpeedValue = v end, 5)
-    slider(featList, "Alert Min M/s", 0, 500, function() return (tonumber(_G.MeerkoAlertMinGen) or 80e6)/1e6 end, function(v) _G.MeerkoAlertMinGen = v * 1e6 end, 5)
-    input(featList, "PRIVATE SERVER LINK", "paste link or share code", function() return _G.MeerkoPrivateServerLink end, function(v) _G.MeerkoPrivateServerLink = (v or ""):match("^%s*(.-)%s*$") end)
-    input(featList, "ALERT SOUND ID", "111786441593851", function() return _G.MeerkoAlertSound end, function(v) _G.MeerkoAlertSound = (v or ""):match("%d+") or "111786441593851" end)
-
-    keybind(keysList, "AUTO CLONE",             function() return _G.MeerkoCloneKeyName end,   function(k) _G.MeerkoCloneKeyName = k end)
-    keybind(keysList, "KICK TO PRIVATE SERVER", function() return _G.MeerkoKickKeyName end,    function(k) _G.MeerkoKickKeyName = k end)
-    keybind(keysList, "STOP TP",                function() return _G.MeerkoStopTPKeyName end,  function(k) _G.MeerkoStopTPKeyName = k end)
-    keybind(keysList, "PRIORITY / NEAREST",     function() return _G.MeerkoNearestKey end,     function(k) _G.MeerkoNearestKey = k end)
-    keybind(keysList, "DROP BRAINROT",          function() return _G.MeerkoDropKeyName end,    function(k) _G.MeerkoDropKeyName = k end)
-    keybind(keysList, "INSTA RESET",            function() return _G.MeerkoResetKeyName end,   function(k) _G.MeerkoResetKeyName = k end)
-    keybind(keysList, "AUTO TELEPORT",          function() return _G.MeerkoAutoTPKeyName end,  function(k) _G.MeerkoAutoTPKeyName = k end)
-    keybind(keysList, "AUTO BUY",               function() return _G.MeerkoAutoBuyKeyName end, function(k) _G.MeerkoAutoBuyKeyName = k end)
-
+    -- which hold finally landed -> remember the rung
     task.spawn(function()
-        while sg.Parent do
-            for _, r in ipairs(_toggleRepaints) do pcall(r) end
-            task.wait(0.3)
-        end
+        local Pl = game:GetService("Players")
+        local lp = Pl.LocalPlayer
+        while not lp do task.wait() lp = Pl.LocalPlayer end
+        lp:GetAttributeChangedSignal("Stealing"):Connect(function()
+            if lp:GetAttribute("Stealing") ~= true then return end
+            if EP.n == 0 or os.clock() - EP.last > 6 then return end
+            local used = math.max(math.min(EP.n, #RUNGS), tonumber(G_.__AE_GrabRung) or 1)
+            mark(("grab landed on hold #%d (backdate %.2f s), %.2f s after it%s%s"):format(
+                EP.n, tonumber(_G.__AE_LastHoldBack) or 0, os.clock() - EP.last, liveDone and "" or " (built-in ids)",
+                EP.sl > 0 and (", after %d 'Still loading' replies"):format(EP.sl) or ""))
+            if _G.AE_GrabLadder == true and used > 1 then
+                G_.__AE_GrabRung = used
+                G_.__AE_GrabRungUses = (tonumber(G_.__AE_GrabRungUses) or 0) + 1
+                if G_.__AE_GrabRungUses >= 5 then
+                    G_.__AE_GrabRung, G_.__AE_GrabRungUses = 1, 0
+                    mark("grab: trying the fast backdate again")
+                end
+            end
+            EP.n = 0
+            EP.sl = 0
+            _G.__AE_StillLoadingAt = nil
+        end)
     end)
 end
-script_key = "MICRO-FZ7Q-YV45-LKCT-76M6"
-loadstring(game:HttpGet("https://protect.blackair.dev/api/v1/load/afc68b37-f597-48d6-99ab-c6abc0058256"))()
+local function __aeGrabCtx(prompt)local s="prompt "..((prompt.Parent and prompt.Enabled)and"on"or"OFF")local par=prompt.Parent local pos=par and((par:IsA("Attachment")and par.WorldPosition)or(par:IsA("BasePart")and par.Position))or nil if pos then local bn,bd=nil,1e9 for _,pl in ipairs(Players:GetPlayers())do if pl~=LP then local c=pl.Character local r=c and c:FindFirstChild("HumanoidRootPart")if r then local d=(r.Position-pos).Magnitude if d<bd then bn,bd=pl,d end end end end if bn and bd<40 then s=s..(", %s %.0f studs from the brainrot%s"):format(bn.DisplayName,bd,bn:GetAttribute("Stealing")==true and" (stealing)"or"")else s=s..", no other player within 40 studs"end end return s end local Wint={AutoStealEnabled=false,HalfHoldMin=1.0,HoldAfterArrive=0,SpamFrom=tonumber(_G.AE_GrabSpamFrom) or 0.86,SpamTo=1.0,TrigEvery=1/60,Data={},}local isStealing=false local stealStartTime=nil local autoConn=nil local Theme={FillDark=Color3.fromRGB(45,20,90),FillMid=Color3.fromRGB(120,55,210),FillLight=Color3.fromRGB(175,110,255),Bg=Color3.fromRGB(10,6,16),Text=Color3.fromRGB(235,245,255),Ready=Color3.fromRGB(190,130,255),Stroke=Color3.fromRGB(150,90,230),}local function promptPos(p)local pp=p.Parent if not pp then return nil end return pp:IsA("BasePart")and pp.Position or pp:IsA("Attachment")and pp.WorldPosition or nil end local function promptDist(p)local char=LP.Character local hrp=char and char:FindFirstChild("HumanoidRootPart")local ppos=promptPos(p)if not(hrp and ppos)then return nil end return(ppos-hrp.Position).Magnitude end local function __aeFreeGrab()return _G.AE_AlwaysGrab~=false and not _G.__AE_TPStarted and not _G.__AE_InGtb and not _G.__AE_VelFlying and not _G.isCloning and not LP:GetAttribute("Stealing")end local function findNearestPrompt()local f=_G.AE_TargetPrompt if not f then return nil end if not _G.__AE_Swapped and not __aeFreeGrab()then return nil end local ok,p=pcall(f)if not(ok and p and p.Parent)then return nil end if(not _G.__AE_ArrAt or tick()-_G.__AE_ArrAt<Wint.HoldAfterArrive)and not __aeFreeGrab()then return nil end local d=promptDist(p)if not d then return nil end if d>9 then local c=LP.Character local r=c and c:FindFirstChild("HumanoidRootPart")local pp=promptPos(p)local up=(r and pp)and(pp.Y-r.Position.Y)or 0 local flat=(r and pp)and Vector3.new(pp.X-r.Position.X,0,pp.Z-r.Position.Z).Magnitude or 99 if not(up>1.5 and flat<=(tonumber(_G.AE_UnderGrabFlat)or 6)and up<=(tonumber(_G.AE_UnderGrabUp)or 18))then if _G.AE_Mark and _G.__AE_FnpWhyAt~=_G.__AE_ArrAt then _G.__AE_FnpWhyAt=_G.__AE_ArrAt _G.AE_Mark(("grab waiting: brainrot %.1f studs away (%.1f up, %.1f flat)"):format(d,up,flat))end return nil end if _G.AE_Mark and _G.__AE_FnpUnderAt~=_G.__AE_ArrAt then _G.__AE_FnpUnderAt=_G.__AE_ArrAt _G.AE_Mark(("grab from under: %.1f up, %.1f flat"):format(up,flat))end end return p end local function __sxeGrabPos(pr)local a=pr.Parent local sp=a and a.Parent local base=sp and sp.Parent local pod=base and base.Parent local pods=pod and pod.Parent local plot=pods and pods.Parent if not(pods and pods.Name=='AnimalPodiums'and plot)then local tg=_G.AE_GetTarget and _G.AE_GetTarget()if tg and tg.plot and tg.slot then return tostring(tg.plot),tonumber(tg.slot)end return nil end return plot.Name,tonumber(pod.Name)end local function __sxeHold()local f=_G.AE_GrabHold return type(f)=='function'and f()==true end local function __sxeTrig(pl,sl)local f=_G.AE_GrabTrig return pl~=nil and sl~=nil and type(f)=='function'and f(pl,sl)==true end local __sxeBad,__sxeFails,__sxeOffAt={},{},{}local function __sxeKey(pl,sl)return tostring(pl)..":"..tostring(sl)end local function __sxeRetarget(pl,sl,why)if LP:GetAttribute("Stealing")then return end local key=__sxeKey(pl,sl)local b=__sxeBad[key]if b and os.clock()-b<30 then return end __sxeBad[key]=os.clock()if true then if _G.AE_Mark then _G.AE_Mark("grab: "..why.." on "..key..", staying on it (auto-switch off)")end return end local L=_G.__AE_LastTargets local same,other if type(L)=="table"then for _,q in ipairs(L)do local k=__sxeKey(q.plot,q.slot)local bq=__sxeBad[k]if k~=key and not(bq and os.clock()-bq<30)then if tostring(q.plot)==tostring(pl)then same=same or q else other=other or q end end end end local nx=same or other if not nx then if _G.AE_Mark then _G.AE_Mark("grab: "..why.." on "..key..", no other target")end return end if _G.AE_Mark then _G.AE_Mark("grab: "..why.." on "..key..", switching to "..tostring(nx.name).." ("..(nx==same and"same base"or"other base")..")")end _G.__AE_AbortHold=true task.spawn(function()local t0=os.clock()while _G.__AE_TPStarted and os.clock()-t0<2 do task.wait()end _G.__AE_AbortHold=nil if LP:GetAttribute("Stealing")then return end if nx==same and _G.AE_GoToPet then pcall(_G.AE_GoToPet,nx)elseif _G.AE_DoVelocityTP then if _G.AE_ArmPet then pcall(_G.AE_ArmPet,nx)end pcall(_G.AE_DoVelocityTP,nx)end end)end local function executeSteal(prompt)if isStealing then return end if LP:GetAttribute("Stealing")then return end if prompt.Enabled==false then local pl,sl=__sxeGrabPos(prompt)local k=__sxeKey(pl,sl)__sxeOffAt[k]=__sxeOffAt[k]or os.clock()if os.clock()-__sxeOffAt[k]>=0.5 then __sxeRetarget(pl,sl,"brainrot not stealable (someone has it; "..tostring(select(2,pcall(__aeGrabCtx,prompt)))..")")end if _G.AE_GrabTaken~=false and not _G.__AE_TPStarted and tick()-(tonumber(_G.__AE_TakenHoldAt)or 0)>=(tonumber(_G.AE_TakenHoldEvery)or 0.5)then _G.__AE_TakenHoldAt=tick()pcall(__sxeHold)if _G.AE_Mark and _G.__AE_TakenMk~=k then _G.__AE_TakenMk=k _G.AE_Mark("grab: "..k.." is taken by someone, holding the grab anyway every 0.5 s so it starts the moment it is free")end end return end do local pl,sl=__sxeGrabPos(prompt)__sxeOffAt[__sxeKey(pl,sl)]=nil end if not Wint.Data[prompt]then Wint.Data[prompt]={hold={},trigger={},holdEnd={},ready=true}if getconnections then for _,c in ipairs(getconnections(prompt.PromptButtonHoldBegan))do if c.Function then table.insert(Wint.Data[prompt].hold,c.Function)end end for _,c in ipairs(getconnections(prompt.Triggered))do if c.Function then table.insert(Wint.Data[prompt].trigger,c.Function)end end for _,c in ipairs(getconnections(prompt.PromptButtonHoldEnded))do if c.Function then table.insert(Wint.Data[prompt].holdEnd,c.Function)end end end end local data=Wint.Data[prompt]if not data.ready then return end local _aeCg0=_G.__AE_ClickGen data.ready=false isStealing=true stealStartTime=tick()pcall(function()local tg=_G.AE_GetTarget and _G.AE_GetTarget()if not tg then return end local tr=tg.traits if tr==nil and type(_G.__AE_LastTargets)=="table"then for _,q in ipairs(_G.__AE_LastTargets)do if q.plot==tostring(tg.plot)and q.slot==tostring(tg.slot)then tr=q.traits break end end end local mu=tg.mutation or""local q={index=tg.index or tg.name,mutation=mu,traits=tr}local g=_G.AE_GenOf and _G.AE_GenOf(q)local s=tostring(tg.name or tg.index or"?").."  •  "..((mu~=""and mu~="None")and mu or"Normal")if g and _G.AE_FmtGen then s=s.."  •  ".._G.AE_FmtGen(g)end _G.__AE_GrabInfo=s _G.__AE_GrabInfoT=tg end)task.spawn(function()if _G.AE_GrabWaitArrive~=false and _G.__AE_TPStarted then local function arrived()local a=_G.__AE_ArrAt return type(a)=="number"and tick()-a<8 end if not arrived()then stealStartTime=nil local t0=tick()local tw=t0+(tonumber(_G.AE_GrabArriveMax)or 4)while tick()<tw and _G.__AE_TPStarted and not arrived()and prompt.Parent and not LP:GetAttribute("Stealing")do RunService.Heartbeat:Wait()end if LP:GetAttribute("Stealing")then data.ready=true isStealing=false return end stealStartTime=tick()if _G.AE_Mark then _G.AE_Mark(("grab: waited %d ms for arriving before the first hold (no early hold that gets reset)"):format(math.floor((tick()-t0)*1000+0.5)))end end end local oldMax=prompt.MaxActivationDistance pcall(function()prompt.MaxActivationDistance=math.huge prompt.HoldDuration=Wint.HalfHoldMin end)local gPl,gSl=__sxeGrabPos(prompt)local trigSent=false do local a0=_G.__AE_ArrAt if type(a0)=="number"and _G.AE_HoldDelay~=false then local okP,pg=pcall(LP.GetNetworkPing,LP)local dl=tonumber(_G.AE_HoldDelayS)or math.clamp((okP and tonumber(pg)or 0.1)*0.75+0.08,0.1,0.3)local _gs=tonumber(_G.__AE_GtbCFStuds)or 0 if _G.AE_HoldAfterFar~=false and _gs>=(tonumber(_G.AE_HoldFarStuds)or 12)then local d2=tonumber(_G.AE_HoldFarDelay)or math.clamp((okP and tonumber(pg)or 0.1)*1.5+0.2,0.23,0.49)if d2>dl then dl=d2 if _G.AE_Mark then _G.AE_Mark(("grab: waiting %d ms after arriving (moved %.0f studs by CFrame, so the server sees you at the brainrot first)"):format(math.floor(dl*1000+0.5),_gs))end end end local w=a0+dl-tick()if w>0 and w<0.5 then stealStartTime=nil task.wait(w)stealStartTime=tick()end end end do local _ch=LP.Character local _t0=tick() if _G.AE_GrabWaitSA~=false and _ch and _ch:GetAttribute('SpeedAllowance')~=nil then stealStartTime=nil while _ch.Parent and _ch:GetAttribute('SpeedAllowance')~=nil and tick()-_t0<(tonumber(_G.AE_GrabWaitSAMax) or 0.39) do RunService.Heartbeat:Wait() end stealStartTime=tick() if _G.AE_Mark then _G.AE_Mark(('grab: held the first hold back %d ms until the speed allowance was gone'):format(math.floor((tick()-_t0)*1000+0.5))) end end end local _phAt=_G.__AE_PreHoldAt _G.__AE_PreHoldAt=nil local _phUsed=_G.AE_PreHold==true and type(_phAt)=="number"and tick()-_phAt<1.3 local viaRemote if _phUsed then viaRemote=true stealStartTime=_phAt if _G.AE_Mark then _G.AE_Mark(("grab: using the pre-hold from %d ms ago, no new hold"):format(math.floor((tick()-_phAt)*1000+0.5)))end else viaRemote=__sxeHold()end if _G.AE_Mark then local a=_G.__AE_ArrAt local tp=_G.__AE_TPStarted _G.AE_Mark((type(a)=="number"and tick()-a<8)and("grab try start %d ms after arrival (%s)"):format(math.floor((tick()-a)*1000+0.5),__aeGrabCtx(prompt))or("grab try start, not arrived yet"..(tp and" (TP running)"or"")))end do local _pc _pc=prompt:GetPropertyChangedSignal("Enabled"):Connect(function()if _G.AE_Mark then pcall(function()_G.AE_Mark("grab: prompt switched "..(prompt.Enabled and"ON"or"OFF").." ("..__aeGrabCtx(prompt)..")")end)end end)task.delay(8,function()pcall(function()_pc:Disconnect()end)end)end  if viaRemote then  else  for _,fn in ipairs(data.hold)do pcall(fn,LP)end end local remain=Wint.SpamFrom-(tick()-stealStartTime)if remain>0 then task.wait(remain)end local lastTrig=-1 local spamTo=tonumber(_G.AE_GrabSpamTo)if not spamTo then local okP,pg=pcall(LP.GetNetworkPing,LP)spamTo=math.max(Wint.SpamTo,2.6+math.min(1,(okP and tonumber(pg)or 0.1)*2))end local lastHold=stealStartTime local nHold=1 local _tgChk,_switched=0,false while prompt.Parent do local now=tick()if _G.AE_GrabSwitchStop~=false and now-_tgChk>=0.05 then _tgChk=now local tf=_G.AE_TargetPrompt local okq,cp=pcall(function()return tf and tf()end)if okq and typeof(cp)=="Instance"and cp~=prompt then _switched=true if _G.AE_Mark then _G.AE_Mark("grab: target changed, ended the old hold (back to 0%), grabbing the new one")end break end end local _slx=now-stealStartTime>=spamTo and os.clock()-(tonumber(_G.__AE_StillLoadingAt)or -1e9)<2.5 and now-stealStartTime<(tonumber(_G.AE_GrabLoadWait)or 20) local over=now-stealStartTime>=spamTo and not _slx local _arr=_G.__AE_ArrAt local _lb=tonumber(_G.__AE_LastHoldBack)or 0 if viaRemote and not over and _lb>0.55 and not _G.__AE_FastBackBad and _G.__AE_LastHoldAt and os.clock()-_G.__AE_LastHoldAt>=(tonumber(_G.AE_StealHoldS)or 1.6)-_lb+(tonumber(_G.AE_GrabFastMargin)or 0.15)+(function()local o,v=pcall(LP.GetNetworkPing,LP)return o and tonumber(v)or 0.1 end)()then _G.__AE_FastBackBad=true lastHold=now nHold+=1 for _,fn in ipairs(data.holdEnd)do pcall(fn,LP)end task.wait(0.03)pcall(__sxeHold)if _G.AE_Mark then _G.AE_Mark(("grab: fast hold (%.2f s backdate, ~%.2f s grab) got no STOLEN, server wants the normal hold: holding again at 0.5 s for the rest of this server (%s)"):format(_lb,(tonumber(_G.AE_StealHoldS)or 1.6)-_lb,__aeGrabCtx(prompt)))end elseif viaRemote and not over and not _phUsed and _G.AE_HoldOnArrive~=false and type(_arr)=="number"and _arr>lastHold+0.02 and now>=_arr then lastHold=now stealStartTime=now nHold+=1 for _,fn in ipairs(data.holdEnd)do pcall(fn,LP)end task.wait(0.03)pcall(__sxeHold)if _G.AE_Mark then _G.AE_Mark("grab: try began before arriving, fresh hold now")end elseif viaRemote and not over and _G.AE_ReHold~=false and now-lastHold>=(tonumber(_G.AE_ReHoldEvery)or math.clamp(1.25+1.5*(function()local o,v=pcall(LP.GetNetworkPing,LP)return o and tonumber(v)or 0.1 end)(),1.3,1.6))then lastHold=now nHold+=1 if _G.AE_ReHoldEnd~=false then for _,fn in ipairs(data.holdEnd)do pcall(fn,LP)end task.wait(0.03)end if _G.AE_GrabHoldBack==nil and _G.__AE_HoldBackNow==nil then _G.__AE_BackMiss=(tonumber(_G.__AE_BackMiss)or 0)+1 if _G.__AE_BackMiss>=2 then _G.__AE_HoldBackNow=0.5 if _G.AE_Mark then _G.AE_Mark("grab: needed a re-hold twice on this server (hold backdate 0.5 s)")end end end pcall(__sxeHold)if _G.AE_Mark then _G.AE_Mark(("grab: no STOLEN after %.1fs, hold again (#%d) (%s)"):format(now-stealStartTime,nHold,__aeGrabCtx(prompt)))end end if over or now-lastTrig>=(_slx and 0.3 or Wint.TrigEvery)then lastTrig=now local okT=viaRemote and __sxeTrig(gPl,gSl)if okT then trigSent=true else for _,fn in ipairs(data.trigger)do pcall(fn,LP)end end end if over then break end RunService.Heartbeat:Wait()if LP:GetAttribute("Stealing")then break end end if prompt.Parent then for _,fn in ipairs(data.holdEnd)do pcall(fn,LP)end end pcall(function()if oldMax~=nil then prompt.MaxActivationDistance=oldMax end end)if _switched then data.ready=true isStealing=false if _G.AE_SwitchGo~=false and not _G.__AE_ClickSwitchTo and _G.__AE_ClickGen==_aeCg0 then _G.__AE_NoRedo="switched target" task.spawn(function()local t0=os.clock()while _G.__AE_TPStarted and os.clock()-t0<(tonumber(_G.AE_SwitchGoWait)or 3)do task.wait()end if LP:GetAttribute("Stealing")or _G.__AE_ClickSwitchTo then return end if os.clock()-(tonumber(_G.__AE_ClickGoAt)or -99)<1 then return end local np=_G.AE_GetTarget and _G.AE_GetTarget()if type(np)~="table"then return end local c=LP.Character local h=c and c:FindFirstChild("HumanoidRootPart")local pos=np.position or np.plotHint local d=(h and typeof(pos)=="Vector3")and(h.Position-pos).Magnitude or 999 if d<=6 then return end if _G.AE_Mark then _G.AE_Mark(("grab: going to the new target %s (%.0f studs) after the switch, %d ms after it"):format(tostring(np.name),d,math.floor((os.clock()-t0)*1000+0.5)))end local r=nil if _G.AE_ClickGo then local ok,v=pcall(_G.AE_ClickGo,np)r=ok and v or nil end if r~=true and r~="floor"then if _G.AE_IsOtherBase and _G.AE_IsOtherBase(np)and _G.AE_DoVelocityTP then if _G.AE_Mark then _G.AE_Mark("grab: "..tostring(np.name).." is in another base, TP instead of gtb")end if _G.AE_SwitchBaseClone==false then np.__noClone=true end pcall(_G.AE_DoVelocityTP,np)elseif _G.AE_GoToPet then pcall(_G.AE_GoToPet,np)end end end)end return end if not LP:GetAttribute("Stealing")then task.wait(0.25)end if not LP:GetAttribute("Stealing")then local k=__sxeKey(gPl,gSl)__sxeFails[k]=(__sxeFails[k]or 0)+1 local n=__sxeFails[k]local en=prompt.Parent~=nil and prompt.Enabled if _G.AE_Mark then _G.AE_Mark("grab try "..n.." on "..k.." got no STOLEN (prompt "..(prompt.Parent and(en and"on"or"OFF")or"gone")..", trig "..(trigSent and"sent"or(viaRemote and"NOT sent"or"via prompt"))..")")end if n>=2 and en then __sxeFails[k]=0 _G.__AE_AbortHold=true  end if not en or n>=2 then __sxeRetarget(gPl,gSl,n>=2 and"2 grab tries failed"or"brainrot not stealable")end end task.wait(0.05)data.ready=true isStealing=false end)end local function startAutoSteal()if autoConn then return end autoConn=RunService.Heartbeat:Connect(function()if not Wint.AutoStealEnabled or isStealing then return end local p=findNearestPrompt()if p then executeSteal(p)end end)end local function stopAutoSteal()if autoConn then autoConn:Disconnect()autoConn=nil end isStealing=false end do local old=LP:WaitForChild("PlayerGui"):FindFirstChild("AeStealProgressGui")if old then old:Destroy()end local screen=Instance.new("ScreenGui")screen.Name="AeStealProgressGui"screen.ResetOnSpawn=false screen.DisplayOrder=200 screen.IgnoreGuiInset=true screen.ZIndexBehavior=Enum.ZIndexBehavior.Sibling screen.Enabled=false screen.Parent=LP.PlayerGui local bar=Instance.new("Frame")bar.Name="AeProgressBar"bar.Size=UDim2.new(0,320,0,26)bar.Position=UDim2.new(0.5,0,1,-115)bar.AnchorPoint=Vector2.new(0.5,1)bar.BackgroundColor3=Theme.Bg bar.BackgroundTransparency=0.15 bar.BorderSizePixel=0 bar.Active=true bar.Visible=false bar.ZIndex=300 bar.ClipsDescendants=true bar.Parent=screen if _G.AE_PosSave then _G.AE_PosSave("stealbar",bar)end if _G.AE_ScaleObj then _G.AE_ScaleObj("stealbar",bar)end  Instance.new("UICorner",bar).CornerRadius=UDim.new(0,0)local stroke=Instance.new("UIStroke",bar)stroke.Color=Theme.Stroke stroke.Thickness=1.5 stroke.Transparency=0.25 local fill=Instance.new("Frame")fill.Name="ProgressFill"fill.Size=UDim2.new(0,0,1,-6)fill.Position=UDim2.new(0,3,0,3)fill.BackgroundColor3=Theme.FillMid fill.BorderSizePixel=0 fill.ZIndex=301 fill.ClipsDescendants=true fill.Parent=bar Instance.new("UICorner",fill).CornerRadius=UDim.new(0,0)local gradient=Instance.new("UIGradient",fill)gradient.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Theme.FillDark),ColorSequenceKeypoint.new(0.5,Theme.FillMid),ColorSequenceKeypoint.new(1,Theme.FillLight),})gradient.Rotation=90 local label=Instance.new("TextLabel")label.Size=UDim2.new(1,-16,1,0)label.Position=UDim2.new(0,8,0,0)label.BackgroundTransparency=1 label.Text="UNREADY"label.TextColor3=Theme.Text label.Font=Enum.Font.GothamBold label.TextSize=13 label.TextStrokeTransparency=0.5 label.TextStrokeColor3=Color3.fromRGB(0,0,0)label.TextXAlignment=Enum.TextXAlignment.Center label.ZIndex=304 label.Parent=bar local info=Instance.new("TextLabel")info.Name="GrabInfo"info.AnchorPoint=Vector2.new(0.5,1)info.Position=UDim2.new(0.5,0,1,-145)info.Size=UDim2.new(0,0,0,22)info.AutomaticSize=Enum.AutomaticSize.X info.BackgroundColor3=Theme.Bg info.BackgroundTransparency=0.15 info.BorderSizePixel=0 info.TextColor3=Theme.Text info.Font=Enum.Font.GothamBold info.TextSize=13 info.TextStrokeTransparency=0.5 info.Text=""info.Visible=false info.ZIndex=300 info.Parent=screen local ip=Instance.new("UIPadding",info)ip.PaddingLeft=UDim.new(0,10)ip.PaddingRight=UDim.new(0,10)local is=Instance.new("UIStroke",info)is.Color=Theme.Stroke is.Thickness=1.5 is.Transparency=0.25 is.ApplyStrokeMode=Enum.ApplyStrokeMode.Border local toggleBtn=Instance.new("TextButton")toggleBtn.Name="ToggleBtn"toggleBtn.Size=UDim2.new(1,0,1,0)toggleBtn.BackgroundTransparency=1 toggleBtn.Text=""toggleBtn.AutoButtonColor=false toggleBtn.ZIndex=310 toggleBtn.Parent=bar local wasDragged=false toggleBtn.Activated:Connect(function()if wasDragged then return end Wint.AutoStealEnabled=not Wint.AutoStealEnabled if Wint.AutoStealEnabled then startAutoSteal()else stopAutoSteal()end local base=bar.Size TS:Create(bar,TweenInfo.new(0.08),{Size=UDim2.new(base.X.Scale,base.X.Offset*0.95,base.Y.Scale,base.Y.Offset*0.9),}):Play()task.delay(0.1,function()TS:Create(bar,TweenInfo.new(0.16,Enum.EasingStyle.Back),{Size=base}):Play()end)end)local _gdT,_gdUntil,_gdStart=nil,0,nil LP:GetAttributeChangedSignal("Stealing"):Connect(function()if LP:GetAttribute("Stealing")then if _gdStart then _gdT=tick()-_gdStart _gdUntil=tick()+(tonumber(_G.AE_BarDoneShow)or 2)end else _gdStart=nil end end)RunService.RenderStepped:Connect(function()if not bar.Visible then return end local T=tonumber(_G.AE_GrabBarTime)or 0.85 local pct,el=0,0 local done=_gdT~=nil and tick()<_gdUntil if isStealing and stealStartTime and not done then _gdStart=stealStartTime el=tick()-stealStartTime pct=math.clamp(el/T,0,1)end if done then pct=1 end fill.Size=UDim2.new(pct,-6*pct,1,-6)local over=(not done)and el>T gradient.Enabled=not(done or over)fill.BackgroundColor3=done and Color3.fromRGB(70,215,110)or(over and Color3.fromRGB(255,150,50)or Theme.FillMid)local tg0=_G.AE_GetTarget and _G.AE_GetTarget()local gi=(tg0~=nil and tg0==_G.__AE_GrabInfoT and LP:GetAttribute("Stealing")~=true)and _G.__AE_GrabInfo or nil info.Visible=gi~=nil and gi~=false if gi and info.Text~=gi then info.Text=gi end if not Wint.AutoStealEnabled then label.Text="OFF"label.TextColor3=Color3.fromRGB(160,170,190)elseif isStealing and _G.__AE_RagdollLeft then label.Text=string.format("RAGDOLL  •  %.1fs",_G.__AE_RagdollLeft)label.TextColor3=Color3.fromRGB(255,90,90)elseif done then label.Text=_gdT<=T+0.005 and string.format("STOLEN  %.2fs",_gdT)or string.format("STOLEN  %.2fs  +%.2fs",T,_gdT-T)label.TextColor3=Color3.fromRGB(255,255,255)elseif isStealing then if el<=T then label.Text=string.format("%.2fs / %.2fs",el,T)label.TextColor3=Theme.Text else label.Text=string.format("%.2fs  +%.2fs",T,el-T)label.TextColor3=Color3.fromRGB(255,255,255)end else label.Text=gi and"RETRYING..."or"READY"label.TextColor3=Theme.Ready end end)local dragging,dragStart,startPos=false,nil,nil toggleBtn.InputBegan:Connect(function(inp)if inp.UserInputType==Enum.UserInputType.MouseButton1 or inp.UserInputType==Enum.UserInputType.Touch then dragging=true wasDragged=false dragStart=inp.Position startPos=bar.Position inp.Changed:Connect(function()if inp.UserInputState==Enum.UserInputState.End then dragging=false end end)end end)UIS.InputChanged:Connect(function(inp)if not dragging then return end if inp.UserInputType==Enum.UserInputType.MouseMovement or inp.UserInputType==Enum.UserInputType.Touch then local dx=inp.Position.X-dragStart.X local dy=inp.Position.Y-dragStart.Y if math.abs(dx)>5 or math.abs(dy)>5 then wasDragged=true end local cam=workspace.CurrentCamera local vp=cam and cam.ViewportSize or Vector2.new(1000,1000)local sz=bar.AbsoluteSize local newXScalePx=startPos.X.Scale*vp.X local newX=math.clamp(newXScalePx+startPos.X.Offset+dx,sz.X/2,vp.X-sz.X/2)local newY=math.clamp(startPos.Y.Scale*vp.Y+startPos.Y.Offset+dy,sz.Y,vp.Y)bar.Position=UDim2.new(startPos.X.Scale,newX-newXScalePx,startPos.Y.Scale,newY-startPos.Y.Scale*vp.Y)end end)end RunService.Heartbeat:Connect(function()_G.__AE_GrabOn=isStealing==true _G.__AE_GrabT0=stealStartTime _G.__AE_AutoOn=Wint.AutoStealEnabled if isStealing then local re=tonumber(LP:GetAttribute("RagdollEndTime"))local rl=re and(re-workspace:GetServerTimeNow())or 0 _G.__AE_RagdollLeft=rl>0 and rl or nil elseif _G.__AE_RagdollLeft then _G.__AE_RagdollLeft=nil end end)Wint.AutoStealEnabled=true pcall(startAutoSteal) _G.AE_Auto={cfg=Wint,start=startAutoSteal,stop=stopAutoSteal,hold=function()return isStealing and stealStartTime or nil end} end do local function a()local a=(getgenv and getgenv().Lobby)or _G.Lobby local
+a=type(a)=="table"and _G.__AE_MyPlot and a[tostring(_G.__AE_MyPlot)]local a=type(a)=="table"and a.AnimalList local b=0 if type(a)=="table"then for a,a in pairs(a)do if type(a)=="table"then b+=1 end end end return b end local b e:GetAttributeChangedSignal("Stealing"):Connect(function()if not(_G.AE_AutoKick or _G.AE_KickToPS)then b=nil return end if e:GetAttribute("Stealing")then b=a()return end if not
+b then return end local c=b b=nil local b=os.clock()while os.clock()-b<3 do if a()>c and(_G.AE_AutoKick or _G.AE_KickToPS)then local a=_G.AE_KickToPS pcall(function()e:Kick("Steal complete")end)if a and _G.AE_JoinPS then task.spawn(pcall,_G.AE_JoinPS)end return end task.wait()end end)end local __aeTimerSrc=[=[
+local LP=...local Plots=workspace:FindFirstChild("Plots")or workspace:WaitForChild("Plots",15)if not Plots then return end local FLOORS={"BlockEndTimeFirstFloor","BlockEndTimeSecondFloor","BlockEndTimeThirdFloor"}local tags={}local names={}local function blockSeconds(d,floor,now)local v=d[FLOORS[floor]]if v==nil then local any=false for _,k in ipairs(FLOORS)do any=any or d[k]~=nil end if not any then
+v=d.BlockEndTime end end return type(v)=="number"and math.max(v-now,0)or 0 end local function tagFor(plot)local t=tags[plot]if t and t.Parent and t.Adornee and t.Adornee.Parent then return t end if t then t:Destroy()end local root=plot:FindFirstChild("MainRoot")if not root then return nil end t=Instance.new("BillboardGui")t.Size=UDim2.fromOffset(120,44)t.StudsOffsetWorldSpace=Vector3.new(0,30,0)t.AlwaysOnTop
+=true t.LightInfluence=0 t.MaxDistance=600 t.Adornee=root local l=Instance.new("TextLabel")l.Name="L"l.Size=UDim2.fromScale(1,1)l.BackgroundTransparency=1 l.TextStrokeTransparency=0.4 l.TextColor3=Color3.fromRGB(255,255,255)l.Font=Enum.Font.GothamBold l.TextSize=30 l.Parent=t t.ResetOnSpawn=false t.Parent=LP:FindFirstChildOfClass("PlayerGui")tags[plot]=t return t end local ESP_FONT="rbxasset://fonts/families/BuilderSans.json"
+local ESP_MUT={gold=Color3.fromRGB(255,205,70),diamond=Color3.fromRGB(120,220,255),rainbow=Color3.fromRGB(255,255,255),galaxy=Color3.fromRGB(190,120,255),candy=Color3.fromRGB(255,130,200),lava=Color3.fromRGB(255,120,50),bloodrot=Color3.fromRGB(215,45,60),["yin yang"]=Color3.fromRGB(255,255,255),radioactive=Color3.fromRGB(120,255,90),cursed=Color3.fromRGB(235,60,60),celestial=Color3.fromRGB(150,200,
+255),divine=Color3.fromRGB(255,235,150),}local ESP_TRAITS={{"taco","🌮"},{"nyan","🐱"},{"galactic","🌌"},{"galaxy","🌌"},{"firework","🎆"},{"zombie","🧟"},{"claw","🐾"},{"glitch","👾"},{"bubblegum","🍬"},{"fire","🔥"},{"solar","☀️"},{"rain","🌧️"},{"snow","❄️"},{"starfall","🌠"},{"star","⭐"},{"comet","☄️"},{"shark","🦈"},{"crab","🦀"},{"spider","🕷️"},{"ufo","🛸"},{"sombrero","🌵"},{"mexico","🌵"},{"brazil","⚽"},{"indonesia"
+,"🏝️"},{"strawberry","🍓"},{"paint","🎨"},{"lightning","⚡"},{"sleep","💤"},{"pumpkin","🎃"},{"jack","🎃"},{"rip","⚰️"},{"tomb","⚰️"},{"witch","🧙"},{"santa","🎅"},{"10b","💰"},{"bombardiro","💣"},{"explosive","💥"},{"tung","🥁"},{"matteo","🎩"},{"hat","🎩"},{"meowl","🦉"},{"tie","👔"},{"disco","🕺"},{"wet","💧"},{"extinct","🦴"},{"lava","🌋"},{"cursed","👹"},}local function espTraits(tr)if type(tr)~="table"then return
+""end local out,seen={},{}for k,v in pairs(tr)do local nm=(type(v)=="string"and v)or(type(v)=="table"and(v.Name or v.name or v.Trait or v.Id))or(type(k)=="string"and v and k)or nil if type(nm)=="string"and not seen[nm]then seen[nm]=true local low,em=string.lower(nm),"✨"for _,e in ipairs(ESP_TRAITS)do if string.find(low,e[1],1,true)then em=e[2]break end end out[#out+1]=em end end table.sort(out)return
+table.concat(out," ")end local espSig=setmetatable({},{__mode="k"})local function espLine(parent,name,order,h,size,weight,color,stroke)local l=Instance.new("TextLabel")l.Name=name l.AutoLocalize=false l.LayoutOrder=order l.Size=UDim2.new(1,0,0,h)l.BackgroundTransparency=1 l.TextColor3=color l.FontFace=Font.new(ESP_FONT,weight)l.TextSize=size l.TextStrokeTransparency=1 if stroke then local s=Instance
+.new("UIStroke")s.Thickness=1.6 s.Color=Color3.fromRGB(0,0,0)s.Transparency=0.1 s.Parent=l end l.Parent=parent return l end local function espPaint(att,g,ad,plotName,slot)local mu=ad.Mutation or ad.mutation or ad.Mut if type(mu)=="table"then mu=mu.Name or mu.Index or mu.Type or mu[1]end if type(mu)~="string"or mu==""or mu=="None"then mu=nil end local gt if _G.AE_PetInfo then local ok,_,_,x=pcall(_G
+.AE_PetInfo,plotName,slot)if ok and type(x)=="string"and x~=""then gt=x end end local em=espTraits(ad.Traits or ad.traits or ad.TraitList or ad.traitList)local sig=ad.Index.."|"..(mu or"").."|"..(gt or"").."|"..em if g and espSig[g]==sig then return end if not g then g=Instance.new("BillboardGui")g.Name="AE_Prio"g.AutoLocalize=false g.Size=UDim2.fromOffset(280,74)g.StudsOffset=Vector3.new(0,1,0)g.SizeOffset
+=Vector2.new(0,0.5)g.AlwaysOnTop=true g.LightInfluence=0 g.MaxDistance=400 g.ResetOnSpawn=false g.Adornee=att local lay=Instance.new("UIListLayout")lay.FillDirection=Enum.FillDirection.Vertical lay.HorizontalAlignment=Enum.HorizontalAlignment.Center lay.VerticalAlignment=Enum.VerticalAlignment.Bottom lay.SortOrder=Enum.SortOrder.LayoutOrder lay.Parent=g espLine(g,"N",1,21,18,Enum.FontWeight.ExtraBold
+,Color3.fromRGB(255,255,255),true)local m=espLine(g,"M",2,15,13,Enum.FontWeight.Bold,Color3.fromRGB(255,255,255),true)local rg=Instance.new("UIGradient")rg.Name="RG"rg.Enabled=false rg.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromRGB(255,90,90)),ColorSequenceKeypoint.new(0.25,Color3.fromRGB(255,210,80)),ColorSequenceKeypoint.new(0.5,Color3.fromRGB(110,235,130)),ColorSequenceKeypoint
+.new(0.75,Color3.fromRGB(90,170,255)),ColorSequenceKeypoint.new(1,Color3.fromRGB(200,120,255)),})rg.Parent=m espLine(g,"G",3,17,15,Enum.FontWeight.Bold,Color3.fromRGB(110,165,255),true)espLine(g,"T",4,19,14,Enum.FontWeight.Medium,Color3.fromRGB(255,255,255),false)g.Parent=att end local low=mu and string.lower(mu)or nil g.N.Text=ad.Index g.M.Visible=mu~=nil g.M.Text=mu or""g.M.TextColor3=(low and ESP_MUT
+[low])or Color3.fromRGB(200,200,200)g.M.RG.Enabled=low=="rainbow"g.G.Visible=gt~=nil g.G.Text=gt or""g.T.Visible=em~=""g.T.Text=em espSig[g]=sig end task.spawn(function()local Players=game:GetService("Players")local function everyone()return Players:GetPlayers()end local host=LP:FindFirstChildOfClass("PlayerGui")pcall(function()local h=gethui and gethui()if typeof(h)=="Instance"then host=h end end)
+local OWNER,THIEF=Color3.fromRGB(255,71,117),Color3.fromRGB(255,170,60)local made={}local function drop(p)local m=made[p]if m then made[p]=nil pcall(m.hl.Destroy,m.hl)pcall(m.tag.Destroy,m.tag)end end local function show(p,title,color,sub)local ch=p.Character local head=ch and(ch:FindFirstChild("Head")or ch:FindFirstChild("HumanoidRootPart"))if not head then drop(p)return end local m=made[p]if not m
+or not m.hl.Parent or m.hl.Adornee~=ch or not m.tag.Parent then drop(p)local hl=Instance.new("Highlight")hl.Name="AeternaCham"hl.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop hl.FillTransparency=0.7 hl.OutlineTransparency=0 hl.Adornee=ch hl.Parent=host local tag=Instance.new("BillboardGui")tag.Name="AeternaChamTag"tag.AutoLocalize=false tag.Size=UDim2.fromOffset(300,34)tag.StudsOffset=Vector3.new(0
+,3.2,0)tag.SizeOffset=Vector2.new(0,0.5)tag.AlwaysOnTop=true tag.LightInfluence=0 tag.MaxDistance=600 tag.ResetOnSpawn=false tag.Adornee=head local lay=Instance.new("UIListLayout")lay.HorizontalAlignment=Enum.HorizontalAlignment.Center lay.VerticalAlignment=Enum.VerticalAlignment.Bottom lay.SortOrder=Enum.SortOrder.LayoutOrder lay.Parent=tag local a=espLine(tag,"A",1,17,14,Enum.FontWeight.ExtraBold
+,color,true)local b=espLine(tag,"B",2,15,13,Enum.FontWeight.Bold,Color3.fromRGB(255,255,255),true)b.RichText=true tag.Parent=host m={hl=hl,tag=tag,a=a,b=b}made[p]=m end if m.hl.FillColor~=color then m.hl.FillColor=color m.hl.OutlineColor=color m.a.TextColor3=color end if m.tag.Adornee~=head then m.tag.Adornee=head end if m.a.Text~=title then m.a.Text=title end if m.b.Text~=sub then m.b.Text=sub m.b
+.Visible=sub~=""end end local function idOf(o)if type(o)=="number"then return o end if typeof(o)=="Instance"or type(o)=="table"then local ok,id=pcall(function()return o.UserId end)return ok and id or nil end return nil end local function esc(x)return(tostring(x):gsub("&","&amp;"):gsub("<","&lt;"):gsub(">","&gt;"))end while true do if _G.AE_Chams==false then for p in pairs(made)do drop(p)end else local
+L=(getgenv and getgenv().Lobby)or _G.Lobby local ch=LP.Character local me=ch and ch:FindFirstChild("HumanoidRootPart")local carrying,ownerId={},nil if type(L)=="table"then local bd=70 for plotName,d in pairs(L)do local list=type(d)=="table"and d.AnimalList if type(list)=="table"then for _,ad in pairs(list)do local by=type(ad)=="table"and tonumber(ad.Steal)if by and type(ad.Index)=="string"then local
+mu=ad.Mutation or ad.mutation or ad.Mut if type(mu)=="table"then mu=mu.Name or mu.Index or mu.Type or mu[1]end if type(mu)~="string"or mu==""or mu=="None"then mu=nil end local gt if _G.AE_GenOf and _G.AE_FmtGen then pcall(function()local gv=_G.AE_GenOf({index=ad.Index,mutation=mu or"",traits=ad.Traits or ad.traits,})gt=gv and _G.AE_FmtGen(gv)or nil end)end carrying[by]=esc((mu and(mu.." ")or"")..ad
+.Index)..(gt and('  <font color="#6EA5FF">'..gt.."</font>")or"")end end end local plot=me and plotName~=tostring(_G.__AE_MyPlot)and type(d)=="table"and Plots:FindFirstChild(plotName)if plot and d.Owner~=nil then local ok,piv=pcall(plot.GetPivot,plot)if ok then local dv=piv.Position-me.Position local dist=Vector3.new(dv.X,0,dv.Z).Magnitude if dist<bd then bd,ownerId=dist,idOf(d.Owner)end end end end
+end local alive={}for _,p in ipairs(everyone())do if p~=LP then local id=p.UserId local held=carrying[id]if held==nil then local ok,st=pcall(p.GetAttribute,p,"Stealing")if ok and st~=nil and st~=false then held=""end end if held~=nil then alive[p]=true show(p,"BRAINROT THIEF",THIEF,held)elseif ownerId and id==ownerId then alive[p]=true show(p,"BASE OWNER",OWNER,"")end end end for p in pairs(made)do
+if not alive[p]then drop(p)end end end task.wait(0.25)end end)task.spawn(function()local BB={}local hb,hl local function box(plot)local c=BB[plot]if c and os.clock()-c[3]<10 then return c end local ok,cf,sz=pcall(function()return plot:GetBoundingBox()end)if ok and cf then c={cf,sz,os.clock()}BB[plot]=c end return c end while true do task.wait(0.2)local ch=LP.Character local hrp=ch and ch:FindFirstChild(
+"HumanoidRootPart")local head=ch and ch:FindFirstChild("Head")local cur=nil if hrp then for _,plot in ipairs(Plots:GetChildren())do local b=box(plot)if b then local o=b[1]:PointToObjectSpace(hrp.Position)if math.abs(o.X)<=b[2].X/2 and math.abs(o.Z)<=b[2].Z/2 and o.Y<=b[2].Y/2+20 and o.Y>=-b[2].Y/2-10 then cur=plot break end end end end local txt,col=nil,nil if cur then local L=(getgenv and getgenv(
+).Lobby)or _G.Lobby local d=type(L)=="table"and L[cur.Name]if type(d)=="table"and d.Owner~=nil then local now=workspace:GetServerTimeNow()local s=0 for f=1,3 do s=math.max(s,blockSeconds(d,f,now))end if s>0 then txt=math.ceil(s).."s"col=Color3.fromRGB(255,255,255)end end end if txt then if not(hb and hb.Parent)then hb=Instance.new("ScreenGui")hb.Name="AE_MyBaseTimer"hb.ResetOnSpawn=false hb.IgnoreGuiInset
+=true hb.DisplayOrder=50 hl=Instance.new("TextLabel")hl.AutoLocalize=false hl.AnchorPoint=Vector2.new(0.5,0)hl.Position=UDim2.new(0.5,0,0,50)hl.Size=UDim2.fromOffset(120,36)hl.BackgroundTransparency=1 hl.TextStrokeTransparency=0.4 hl.Font=Enum.Font.GothamBold hl.TextSize=30 hl.Parent=hb hb.Parent=LP:FindFirstChildOfClass("PlayerGui")end hl.Text=txt hl.TextColor3=col hb.Enabled=true elseif hb then hb
+.Enabled=false end end end)task.wait(math.max(0,8-(os.clock()-(_G.__AE_T0 or os.clock()))))while true do local L=(getgenv and getgenv().Lobby)or _G.Lobby local now=workspace:GetServerTimeNow()for _,plot in ipairs(Plots:GetChildren())do local d=type(L)=="table"and L[plot.Name]local txt=""if type(d)=="table"and plot.Name~=_G.__AE_MyPlot and d.Owner~=nil then local s=0 for f=1,3 do s=math.max(s,blockSeconds(
+d,f,now))end if s>0 then txt=math.ceil(s).."s"end end local t=(txt~=""or tags[plot])and tagFor(plot)if t then t.Enabled=txt~=""if txt~=""then t.L.Text=txt end end local pods=plot:FindFirstChild("AnimalPodiums")local list=(pods and type(d)=="table"and plot.Name~=_G.__AE_MyPlot and d.Owner~=nil)and d.AnimalList or nil if pods then local rank=_G.AE_PrioRank for _,podium in ipairs(pods:GetChildren())do
+local base=podium:FindFirstChild("Base")local sp=base and base:FindFirstChild("Spawn")local att=sp and sp:FindFirstChild("PromptAttachment")if att then local ad=type(list)=="table"and(list[tonumber(podium.Name)]or list[podium.Name])or nil local isP=type(ad)=="table"and type(ad.Index)=="string"and type(rank)=="table"and rank[string.lower(ad.Index)]~=nil local g=att:FindFirstChild("AE_Prio")if isP then
+espPaint(att,g,ad,plot.Name,podium.Name)elseif g then g:Destroy()end end end end end task.wait(1)end
+]=]task.delay(math.max(0,3-(os.clock()-(_G.__AE_T0 or os.clock()))),function(
+)local a=loadstring(__aeTimerSrc)if a then a(e)end end)local __aeUi=[=[
+local function svc(b)local c=game:FindFirstChildOfClass(b)while not c do task.wait()c=game:FindFirstChildOfClass(b)end return c end local m1=(function()local b=svc local c=Color3.fromRGB local d={Window=c(0,0,0),Slot=c(21,21,21),Edge=c(38,38,38),Accent=c(255,255,255),Text=c(255,255,255),Sub=c(140,140,140),}local e="rbxasset://fonts/families/GothamSSm.json"local f=Font.new(e,Enum.FontWeight.Medium)local
+g=Font.new(e,Enum.FontWeight.SemiBold)local h,i,j=58,6,9 local k=j*h+(j-1)*i local l=14 local m={[Enum.KeyCode.One]=1,[Enum.KeyCode.Two]=2,[Enum.KeyCode.Three]=3,[Enum.KeyCode.Four]=4,[Enum.KeyCode.Five]=5,[Enum.KeyCode.Six]=6,[Enum.KeyCode.Seven]=7,[Enum.KeyCode.Eight]=8,[Enum.KeyCode.Nine]=9,}local function Spring(n,o,p)return{D=p,K=o,V=0,T=n,X=n}end local function Step(n,o)n.V=math.exp(-n.D*o)*((
+n.T-n.X)*n.K*o+n.V)n.X+=n.V*o end local function Ease(n,o,p,q)return n+(o-n)*(1-math.exp(-p*q))end local function Make(n,o,p)local q=Instance.new(n)for r,s in o do q[r]=s end if p then q.Parent=p end return q end local function Round(n,o)Make("UICorner",{CornerRadius=UDim.new(0,o)},n)end local function NewCell(n,o)local p=Make("Frame",{Size=UDim2.fromOffset(h,h),BackgroundTransparency=1,LayoutOrder
+=o or 0},n)local q=Make("TextButton",{AnchorPoint=Vector2.new(0.500000000993,0.500000000799),Position=UDim2.fromScale(0.500000000476,0.500000000769),Size=UDim2.fromScale(1,1),BackgroundColor3=d.Slot,BackgroundTransparency=0.100000000765,BorderSizePixel=0,AutoButtonColor=false,Text="",},p)Round(q,5)local r=Make("UIScale",{},q)local s=Make("UIStroke",{Color=d.Edge,ApplyStrokeMode=Enum.ApplyStrokeMode
+.Border},q)local t=Make("ImageLabel",{AnchorPoint=Vector2.new(0.500000000892,0.500000000928),Position=UDim2.fromScale(0.500000000534,0.500000000202),Size=UDim2.fromOffset(36,36),BackgroundTransparency=1,ScaleType=Enum.ScaleType.Fit,},q)local u=Make("TextLabel",{Position=UDim2.fromOffset(4,12),Size=UDim2.new(1,-8,1,-16),BackgroundTransparency=1,FontFace=f,TextSize=12,TextColor3=d.Text,TextWrapped=true
+,TextTruncate=Enum.TextTruncate.AtEnd,Text="",},q)local v=Make("Frame",{AnchorPoint=Vector2.new(0,1),Position=UDim2.fromScale(0,1),Size=UDim2.fromScale(1,0),BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=0.450000000215,BorderSizePixel=0,Visible=false,ZIndex=3,},q)Round(v,5)local w=Make("TextLabel",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,FontFace=g,TextSize=16,TextColor3=d.Text
+,TextStrokeTransparency=0.600000000401,Text="",Visible=false,ZIndex=4,},q)if o then Make("TextLabel",{Position=UDim2.fromOffset(6,3),Size=UDim2.fromOffset(12,12),BackgroundTransparency=1,FontFace=g,TextSize=11,TextColor3=d.Sub,TextXAlignment=Enum.TextXAlignment.Left,Text=tostring(o),ZIndex=2,},q)end return{Holder=p,Button=q,Scale=r,Stroke=s,Icon=t,Label=u,Press=Spring(1,600,30),Lift=Spring(0,450,24
+),Pop=Spring(1,380,16),Glow=0,Delay=0,Held=false,Worn=false,Aimed=false,Tool=nil,Slot=o,Shade=v,Timer=w,Total=0,}end local function Held(n,o)if not n or not o or n.Name=="Heatseeker"then return false end if n.Name=="Taser Gun"and o:FindFirstChild("Heatseeker")~=nil then return true end return n.Parent==o end local function Show(n,o)if n.Tool~=o then n.Total=0 end n.Tool=o local p=if o then o.TextureId
+else""n.Icon.Image=p n.Icon.Visible=p~=""n.Label.Text=if o and p==""then o.Name else""n.Button.BackgroundTransparency=if o then 0.100000000176 else 0.600000000828 end local function Cooldown(n)if not n or n.Name=="Heatseeker"then return 0 end local o=n:GetAttribute("CooldownTime")if type(o)=="number"and 0<o then return o end local p=n:GetAttribute("CooldownUntil")return if type(p)=="number"then math
+.max(p-workspace:GetServerTimeNow(),0)else 0 end local function Cool(n)local o=Cooldown(n.Tool)if o<=0 then n.Total=0 n.Shade.Visible=false n.Timer.Visible=false return end n.Total=math.max(n.Total,o)n.Shade.Size=UDim2.fromScale(1,o/n.Total)n.Shade.Visible=true n.Timer.Text=if o<10 then string.format("%.1f",o)else tostring(math.ceil(o))n.Timer.Visible=true end local function Animate(n,o,p,q)if p and
+not n.Worn then n.Press.V+=3 end n.Worn=p n.Press.T=if n.Held then 0.900000000113 else 1 n.Lift.T=if n.Aimed then-7 elseif p and n.Slot then-5 else 0 if q>=n.Delay then n.Pop.T=1 end Step(n.Press,o)Step(n.Lift,o)Step(n.Pop,o)n.Glow=Ease(n.Glow,if p or n.Aimed then 1 else 0,14,o)n.Scale.Scale=n.Press.X*n.Pop.X n.Button.Position=UDim2.new(0.500000000512,0,0.500000000198,n.Lift.X)n.Stroke.Color=d.Edge
+:Lerp(d.Accent,n.Glow)n.Stroke.Thickness=1+n.Glow*0.600000000392 n.Button.BackgroundColor3=d.Slot:Lerp(d.Accent,n.Glow*0.120000000199)Cool(n)end return function()task.spawn(function()local n=b("Players")local o=b("UserInputService")local p=b("RunService")while not n.LocalPlayer do task.wait()end local q=n.LocalPlayer task.spawn(function()local r=b("StarterGui")for s=1,100 do if pcall(r.SetCoreGuiEnabled
+,r,Enum.CoreGuiType.Backpack,false)and not r:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack)then break end task.wait(0.200000000992)end end)local r=Make("ScreenGui",{DisplayOrder=50,IgnoreGuiInset=true,ResetOnSpawn=false,Name="AeternaHotbar"})local s=Make("Frame",{AnchorPoint=Vector2.new(0.500000000823,1),Position=UDim2.new(0.500000000681,0,1,-l),Size=UDim2.fromOffset(k,h),BackgroundTransparency=1,},r
+)Make("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,SortOrder=Enum.SortOrder.LayoutOrder,Padding=UDim.new(0,i),},s)local t=Make("TextButton",{AnchorPoint=Vector2.new(0.500000000576,1),Position=UDim2.new(0.500000000203,0,1,-(l+h+10)),Size=UDim2.fromOffset(124,28),BackgroundColor3=d.Window,BackgroundTransparency=0.100000000686,BorderSizePixel=0,AutoButtonColor=false,FontFace=g,TextSize=
+12,TextColor3=d.Text,RichText=true,Text="Backpack",},r)Round(t,4)Make("UIStroke",{Color=d.Edge,ApplyStrokeMode=Enum.ApplyStrokeMode.Border},t)local u=Make("UIScale",{},t)local v=Spring(1,600,32)local w=false local x=4 local y=l+h+10+28+10 local z=Make("CanvasGroup",{AnchorPoint=Vector2.new(0.500000000897,1),Position=UDim2.new(0.500000000462,0,1,-y),Size=UDim2.fromOffset(k+24,x*h+(x-1)*i+24),BackgroundColor3
+=d.Window,BackgroundTransparency=0.080000000284,BorderSizePixel=0,GroupTransparency=1,Visible=false,},r)Round(z,6)Make("UIStroke",{Color=d.Edge,ApplyStrokeMode=Enum.ApplyStrokeMode.Border},z)local A=Make("UIScale",{Scale=0.900000000453},z)local B=Make("ScrollingFrame",{Position=UDim2.fromOffset(12,12),Size=UDim2.new(1,-18,1,-24),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,ScrollBarImageColor3
+=d.Sub,CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,},z)Make("UIGridLayout",{CellSize=UDim2.fromOffset(h,h),CellPadding=UDim2.fromOffset(i,i),SortOrder=Enum.SortOrder.LayoutOrder},B)local C=Spring(0,350,22)local D=Make("Frame",{AnchorPoint=Vector2.new(0.500000000757,0.500000000251),Size=UDim2.fromOffset(h,h),BackgroundColor3=d.Slot,BorderSizePixel=0,Visible=false,ZIndex=10,},r)Round(
+D,5)Make("UIStroke",{Color=d.Accent,Thickness=1.600000000601,ApplyStrokeMode=Enum.ApplyStrokeMode.Border},D)local E=Make("ImageLabel",{AnchorPoint=Vector2.new(0.500000000195,0.500000000556),Position=UDim2.fromScale(0.500000000703,0.500000000222),Size=UDim2.fromOffset(36,36),BackgroundTransparency=1,ScaleType=Enum.ScaleType.Fit,ZIndex=11,},D)local F=Make("TextLabel",{Position=UDim2.fromOffset(4,12),
+Size=UDim2.new(1,-8,1,-16),BackgroundTransparency=1,FontFace=f,TextSize=12,TextColor3=d.Text,TextWrapped=true,TextTruncate=Enum.TextTruncate.AtEnd,Text="",ZIndex=11,},D)r.Parent=q:WaitForChild("PlayerGui")local H=table.create(j)local I={}for J=1,j do I[J]=NewCell(s,J)end local J={}local K={}local L={}local M=b("HttpService")local N="aeterna_hotbar.json"local O={}local P=0 local Q=false do local R,S
+=pcall(M.JSONDecode,M,(_G.AE_UseWorkspace~=false and isfile and isfile(N))and readfile(N)or[==[{"Slots":["Grapple Hook","Bat","Waverider","Quantum Cloner","Flash Teleport","Body Swap Potion","Agarrini Shovel","Cursed Skul Skuli Skuli (2/2)","Santa's Sleigh"],"Order":["Rainbowrath Sword","Flying Carpet","Quantum Cloner","Boogie Bomb","Bat","Body Swap Potion","Agarrini Shovel","Grapple Hook","Santa's Sleigh","Medusa's Head","Web Slinger","Paintball Gun","Laser Gun","Invisibility Cloak","Gummy Bear","Megaphone","Trap","BeeHive","Splatter Slap","Taser Gun","Attack Doge","Laser Cape","Coil Combo","Magnet","Glitched Slap","All Seeing Sentry","Heatseeker","Bee Launcher","Cupid's Wings","Cursed Skul Skuli Skuli (2/2)","Skooter Skelly (1/2)","Skul Skuli Skuli (2/2)","Cursed Slap","Witch's Broom","Flying Bee","Flash Teleport","Divine Slap","Rage Table","Yin Yang Lamp","Slap","Gold Slap","Emerald Slap","Nuclear Slap","Diamond Slap","Radioactive Slap","Yin Yang Slap","Iron Slap","Speed Coil","Gravity Coil","Galaxy Slap","Dark Matter Slap","Radioactive Airstrike","Flame Slap","Blackhole Slap","Waverider"]}]==])
+if R and type(S)=="table"then for T=1,j do local U=if type(S.Slots)=="table"then S.Slots[T]else nil if type(U)=="string"and""~=U then H[T]=U end end if type(S.Order)=="table"then for T,U in S.Order do if type(U)=="string"and not O[U]then P+=1 O[U]=P end end end end end local function Save()if not Q then return end Q=false local R={}for S in O do R[#R+1]=S end table.sort(R,function(S,T)return O[S]<O
+[T]end)local S=table.create(j)for T=1,j do S[T]=H[T]or""end writefile(N,M:JSONEncode({Slots=S,Order=R}))end local function Body()local R=q.Character return R and R:FindFirstChildOfClass("Humanoid")end local function Use(R)local S=Body()if not(R and S)then return end if R.Parent==q.Character then S:UnequipTools()else S:EquipTool(R)end end local function Find(R)for S=1,j do if H[S]==R then return S end
+end return nil end local function Shown(R)if R and C.T==0 then local S=os.clock()for T,U in J do U.Pop.X,U.Pop.T,U.Pop.V=0.750000000961,0.750000000549,0 U.Delay=S+math.min(T-1,14)*0.020000000292 end end C.T=if R then 1 else 0 end local function Sync()table.clear(L)local R={}local S={}for T,U in{q:FindFirstChildOfClass("Backpack"),q.Character}do if U then for V,W in U:GetChildren()do if W:IsA("Tool"
+)then R[W]=true L[W.Name]=W end end end end for T in R do S[#S+1]=T if not O[T.Name]then P+=1 O[T.Name]=P Q=true if not Find(T.Name)then for U=1,j do if H[U]==nil then H[U]=T.Name break end end end end end table.sort(S,function(T,U)return O[T.Name]<O[U.Name]end)K=S for T,U in I do local V=H[T]local W=if V then L[V]else nil if U.Tool~=W then Show(U,W)end end for T,U in K do local V=J[T]if not V then
+local W=NewCell(B,nil)J[T]=W V=W end local W=V W.Holder.LayoutOrder=T W.Holder.Visible=true if W.Tool~=U then Show(W,U)end end for T=#K+1,#J do J[T].Holder.Visible=false Show(J[T],nil)end t.Text=string.format('backpack <font color="#%s">%d</font>',d.Sub:ToHex(),#K)Save()end local R local S=Vector2.zero local T local U=Vector2.zero local V=0 local function Under(W,X,Y)local Z=Y or 0 local _,aa=X.AbsolutePosition
+,X.AbsoluteSize return W.X>=_.X-Z and W.Y>=_.Y-Z and W.X<=_.X+aa.X+Z and W.Y<=_.Y+aa.Y+Z end local function Snap(aa)local W,X=h for Y,Z in I do local _=Z.Holder.AbsolutePosition+Z.Holder.AbsoluteSize*0.500000000498 local ab=(aa-_).Magnitude if W>ab then X,W=Y,ab end end return X end local function Drop(aa)local ab=T local W=(R).Slot local X=Snap(aa)if X then local Y=Find(ab.Name)if Y then H[Y]=H[X]
+end H[X]=ab.Name Q=true I[X].Press.V+=3 elseif W and z.Visible then H[W]=nil Q=true end end local function Bind(aa)aa.Button.InputBegan:Connect(function(ab)if ab.UserInputType==Enum.UserInputType.MouseButton1 then aa.Held=true R=aa S=o:GetMouseLocation()end end)end for aa,ab in I do Bind(ab)end local aa={}t.InputBegan:Connect(function(ab)if ab.UserInputType==Enum.UserInputType.MouseButton1 then w=true
+end end)t.Activated:Connect(function()Shown(C.T==0)end)o.InputBegan:Connect(function(ab,W)if ab.UserInputType==Enum.UserInputType.MouseButton1 and C.T>0 then local X=o:GetMouseLocation()if not(Under(X,z)or Under(X,t)or Under(X,s,12))then Shown(false)end end if W then return end local X=m[ab.KeyCode]if X then local Y=H[X]Use(if Y then L[Y]else nil)elseif ab.KeyCode==Enum.KeyCode.Backquote then Shown(
+C.T==0)end end)o.InputChanged:Connect(function(ab)if ab.UserInputType~=Enum.UserInputType.MouseMovement or not R or T then return end local W=R local X=o:GetMouseLocation()if W.Tool and(X-S).Magnitude>4 then T=W.Tool local Y=(W.Tool).TextureId E.Image=Y E.Visible=Y~=""F.Text=if Y==""then(W.Tool).Name else""U=X V=0 D.Visible=true end end)o.InputEnded:Connect(function(ab)if ab.UserInputType~=Enum.UserInputType
+.MouseButton1 then return end w=false local W=R if not W then return end W.Held=false if T then Drop(o:GetMouseLocation())else Use(W.Tool)end R,T=nil,nil D.Visible=false for X,Y in I do Y.Aimed=false end end)p.RenderStepped:Connect(function(ab)local W=os.clock()local X=q.Character local Y=if T then Snap(o:GetMouseLocation())else nil for Z,_ in I do _.Aimed=Z==Y Animate(_,ab,Held(_.Tool,X),W)end for
+Z,_ in J do if not aa[_]then aa[_]=true Bind(_)end if _.Holder.Visible then Animate(_,ab,Held(_.Tool,X),W)end end Step(C,ab)local Z=math.clamp(C.X,0,1)z.Visible=C.X>0.010000000811 or C.T>0 z.GroupTransparency=1-Z A.Scale=0.900000000961+0.100000000394*C.X z.Position=UDim2.new(0.500000000364,0,1,-y+(1-Z)*10)v.T=if w then 0.950000000813 else 1 Step(v,ab)u.Scale=v.X if T then local _=o:GetMouseLocation(
+)local ac=U U=U:Lerp(_,1-math.exp(-35*ab))local ad=if ab>0 then(U.X-ac.X)/ab else 0 V=Ease(V,math.clamp(0.015000000984*ad,-10,10),16,ab)D.Position=UDim2.fromOffset(U.X,U.Y)D.Rotation=V end end)while true do Sync()task.wait(0.150000000521)end end)end end)()m1()local m2=(function()local aa=svc local ab=Color3.fromRGB local ac={Window=ab(0,0,0),Row=ab(29,29,29),Edge=ab(38,38,38),Text=ab(255,255,255),Bad
+=ab(255,120,130)}local ad=Font.new("rbxasset://fonts/families/GothamSSm.json",Enum.FontWeight.SemiBold)local function Make(b,c,d)local e=Instance.new(b)for f,g in c do e[f]=g end if d then e.Parent=d end return e end local function Round(b,c)Make("UICorner",{CornerRadius=UDim.new(0,c)},b)end return function()task.spawn(function()local b=aa("Players")local c=aa("UserInputService")while not b.LocalPlayer
+do task.wait()end local d=b.LocalPlayer local e=Make("ScreenGui",{Name="AeternaMenu",ResetOnSpawn=false,IgnoreGuiInset=true,DisplayOrder=60})local f=Make("TextButton",{Position=UDim2.fromOffset(12,12),Size=UDim2.fromOffset(40,40),BackgroundColor3=ac.Window,BackgroundTransparency=0.050000000994,BorderSizePixel=0,AutoButtonColor=false,Text="",},e)Round(f,5)Make("UIStroke",{Color=ac.Edge,ApplyStrokeMode
+=Enum.ApplyStrokeMode.Border},f)for g=-1,1 do local h=Make("Frame",{AnchorPoint=Vector2.new(0.500000000664,0.500000000883),Position=UDim2.new(0.500000000461,0,0.500000000826,6*g),Size=UDim2.fromOffset(16,2),BackgroundColor3=ac.Text,BorderSizePixel=0,},f)Round(h,1)end local g=Make("Frame",{Position=UDim2.fromOffset(12,60),Size=UDim2.fromOffset(180,88),BackgroundColor3=ac.Window,BackgroundTransparency
+=0.050000000806,BorderSizePixel=0,Visible=false,},e)Round(g,6)Make("UIStroke",{Color=ac.Edge,ApplyStrokeMode=Enum.ApplyStrokeMode.Border},g)Make("UIPadding",{PaddingTop=UDim.new(0,8),PaddingBottom=UDim.new(0,8),PaddingLeft=UDim.new(0,8),PaddingRight=UDim.new(0,8),},g)Make("UIListLayout",{Padding=UDim.new(0,4),SortOrder=Enum.SortOrder.LayoutOrder},g)local h={}local function Paint(i)i.Button.BackgroundTransparency
+=if i.Hovered then 0 else 1 end local function Show(i)g.Visible=i end local function Add(i,j,k,l,m)local n=Make("TextButton",{LayoutOrder=i,Size=UDim2.new(1,0,0,34),BackgroundColor3=ac.Row,BackgroundTransparency=1,BorderSizePixel=0,AutoButtonColor=false,FontFace=ad,TextSize=13,TextColor3=l,TextXAlignment=Enum.TextXAlignment.Left,Text=k,},g)Round(n,4)Make("UIPadding",{PaddingLeft=UDim.new(0,12),PaddingRight
+=UDim.new(0,12)},n)Make("TextLabel",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,FontFace=ad,TextSize=13,TextColor3=ac.Edge:Lerp(ac.Text,0.450000000836),TextXAlignment=Enum.TextXAlignment.Right,Text=string.sub(j.Name,1,1),},n)local o={Button=n,Action=m,Hovered=false}n.MouseEnter:Connect(function()o.Hovered=true Paint(o)end)n.MouseLeave:Connect(function()o.Hovered=false Paint(o)end)n.Activated
+:Connect(function()Show(false)m()end)h[j]=o end Add(1,Enum.KeyCode.R,"Reset",ac.Text,function()local i=d.Character local j=i and i:FindFirstChildOfClass("Humanoid")if j then j.Health=0 end end)Add(2,Enum.KeyCode.L,"Leave",ac.Bad,function()game:Shutdown()end)f.Activated:Connect(function()Show(not g.Visible)end)c.InputBegan:Connect(function(i)local j=i.KeyCode if j==Enum.KeyCode.Escape then Show(not g
+.Visible)elseif g.Visible and h[j]then Show(false)h[j].Action()end end)e.Parent=d:WaitForChild("PlayerGui")end)end end)()m2()local m3=(function()local aa=svc local ab=Color3.fromRGB local ac={Window=ab(0,0,0),Slot=ab(21,21,21),Edge=ab(38,38,38),Accent=ab(255,255,255),Text=ab(255,255,255),Sub=ab(140,140,140),}local ad="rbxasset://fonts/families/GothamSSm.json"local b=Font.new(ad,Enum.FontWeight.Medium
+)local c=Font.new(ad,Enum.FontWeight.SemiBold)local function Make(d,e,f)local g=Instance.new(d)for h,i in e do g[h]=i end if f then g.Parent=f end return g end local function Key(d)local e=d.KeyboardKeyCode.Name return if#e>3 then string.sub(e,1,3)else e end return function()task.spawn(function()local d=aa("ProximityPromptService")local e=aa("TweenService")local f={}local function Hide(g)local h=f[g
+]if h then f[g]=nil h.Board:Destroy()end end local function Show(g)Hide(g)if g.Style~=Enum.ProximityPromptStyle.Custom then g.Style=Enum.ProximityPromptStyle.Custom end local h=g.Parent if not h or not(h:IsA("Attachment")or h:IsA("BasePart"))then return end local i=Make("BillboardGui",{Name="AeternaHint",Size=UDim2.fromOffset(150,40),SizeOffset=Vector2.new(0,0.600000000301),AlwaysOnTop=true,Active=
+true,LightInfluence=0,Adornee=h,ResetOnSpawn=false,})local j=Make("TextButton",{Size=UDim2.fromScale(1,1),BackgroundColor3=ac.Window,BackgroundTransparency=0.100000000372,AutoButtonColor=false,Text="",},i)Make("UICorner",{CornerRadius=UDim.new(0,5)},j)Make("UIStroke",{Color=ac.Edge,Thickness=1},j)local k=Make("Frame",{Position=UDim2.fromOffset(6,6),Size=UDim2.fromOffset(28,28),BackgroundColor3=ac.Slot
+},j)Make("UICorner",{CornerRadius=UDim.new(0,4)},k)Make("TextLabel",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,FontFace=c,TextSize=15,TextColor3=ac.Accent,Text=Key(g),},k)Make("TextLabel",{Position=UDim2.fromOffset(40,5),Size=UDim2.new(1,-46,0,16),BackgroundTransparency=1,FontFace=c,TextSize=13,TextColor3=ac.Text,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd,
+Text=g.ActionText,},j)Make("TextLabel",{Position=UDim2.fromOffset(40,20),Size=UDim2.new(1,-46,0,14),BackgroundTransparency=1,FontFace=b,TextSize=11,TextColor3=ac.Sub,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd,Text=g.ObjectText,},j)local l=Make("Frame",{AnchorPoint=Vector2.new(0,1),Position=UDim2.new(0,6,1,-2),Size=UDim2.new(0,0,0,2),BackgroundColor3=ac.Accent,BorderSizePixel
+=0,},j)j.MouseButton1Down:Connect(function()g:InputHoldBegin()end)j.MouseButton1Up:Connect(function()g:InputHoldEnd()end)j.MouseLeave:Connect(function()g:InputHoldEnd()end)i.Parent=h f[g]={Board=i,Fill=l}end local function Hold(g,h)local i=f[g]if not i then return end if i.Tween then i.Tween:Cancel()end local j=if h then UDim2.new(1,-12,0,2)else UDim2.new(0,0,0,2)local k=if h then g.HoldDuration else
+0.150000000417 local l=e:Create(i.Fill,TweenInfo.new(k,Enum.EasingStyle.Linear),{Size=j})i.Tween=l l:Play()end d.PromptShown:Connect(Show)d.PromptHidden:Connect(Hide)d.PromptButtonHoldBegan:Connect(function(g)Hold(g,true)end)d.PromptButtonHoldEnded:Connect(function(g)Hold(g,false)end)d.PromptTriggered:Connect(function(g)Hold(g,false)end)end)end end)()m3()do local Players=game:GetService("Players")local
+UIS=game:GetService("UserInputService")local RunService=game:GetService("RunService")local LP=Players.LocalPlayer or Players.PlayerAdded:Wait()local KEY=Enum.KeyCode.R local plat local function lift()local c=LP.Character local hrp=c and c:FindFirstChild("HumanoidRootPart")local hum=c and c:FindFirstChildOfClass("Humanoid")if not(hrp and hum)then return end if plat then plat:Destroy()plat=nil end local
+hip=hum.HipHeight+hrp.Size.Y*0.5 local p=Instance.new("Part")p.Name="AE_Lift"p.Size=Vector3.new(6,1,6)p.Anchored=true p.CanCollide=true p.CanTouch=false p.CanQuery=false p.Transparency=0.6 p.Color=Color3.fromRGB(255,255,255)p.Material=Enum.Material.SmoothPlastic p.Position=Vector3.new(hrp.Position.X,hrp.Position.Y-hip-0.5,hrp.Position.Z)p.Parent=workspace plat=p local y0=p.Position.Y local t0=os.clock(
+)local D=0.25 while plat==p and os.clock()-t0<D do RunService.Heartbeat:Wait()if LP.Character~=c or not hrp.Parent then break end local k=math.min((os.clock()-t0)/D,1)k=k*k*(3-2*k)local y=y0+2*k p.Position=Vector3.new(p.Position.X,y,p.Position.Z)hrp.CFrame=CFrame.new(hrp.Position.X,y+0.5+hip,hrp.Position.Z)*hrp.CFrame.Rotation hrp.AssemblyLinearVelocity=Vector3.new(hrp.AssemblyLinearVelocity.X,0,hrp
+.AssemblyLinearVelocity.Z)end if plat==p then p.Position=Vector3.new(p.Position.X,y0+2,p.Position.Z)end end UIS.InputBegan:Connect(function(i,g)if g then return end if i.KeyCode==KEY then task.spawn(lift)end end)LP.CharacterAdded:Connect(function()if plat then plat:Destroy()plat=nil end end)end
+]=]_G.AE_At8(function()local a=loadstring(__aeUi)if a then a()end end)task.spawn(function()local a=game:GetService("Players").LocalPlayer local function b()local b=a:GetAttribute("Stealing")if b==nil or b==false then local a=a.Character b=a and a:GetAttribute("Stealing")end return b~=nil and b~=false end local function
+c(a,b)local a=a and a:FindFirstChild("HumanoidRootPart")local c=(getgenv and getgenv().Lobby)or _G.Lobby local d=workspace:FindFirstChild("Plots")if not(a and d and type(c)=="table")then return nil end local e,f,g,h=nil,nil,nil,35 for d,d in ipairs(d:GetChildren())do local b=d.Name~=b and c[d.Name]local b=type(b)=="table"and b.AnimalList local c=type(b)=="table"and d:FindFirstChild("AnimalPodiums")
+if c then for c,c in ipairs(c:GetChildren())do local i=c:FindFirstChild("Base")local i=i and i:FindFirstChild("Spawn")local b=b[tonumber(c.Name)]or b[c.Name]if i and i:IsA("BasePart")and type(b)=="table"and type(b.Index)=="string"then local a=(i.Position-a.Position).Magnitude if a<h then h,e,f,g=a,b.Index,d.Name,c.Name end end end end end return e,f,g end local function d()return(c(a.Character,tostring(
+_G.__AE_MyPlot)))end _G.AE_HeldBy=_G.AE_HeldBy or{}local d={}local function e(a,b)local c=d[a]if c==b then return end if c and _G.AE_HeldBy[c]==a.Name then _G.AE_HeldBy[c]=nil end d[a]=b if b then _G.AE_HeldBy[b]=a.Name end if _G.AE_RefreshHeld then pcall(_G.AE_RefreshHeld)end end local function f(b)if b==a then return end local function a()local a=b:GetAttribute("Stealing")if a==nil or a==false then
+local b=b.Character a=b and b:GetAttribute("Stealing")end return a~=nil and a~=false end local function f()if not a()then e(b,nil)return end if d[b]then return end local a,a,c=c(b.Character,nil)if a then e(b,a..":"..c)end end b:GetAttributeChangedSignal("Stealing"):Connect(f)local function a(a)if a then a:GetAttributeChangedSignal("Stealing"):Connect(f)task.defer(f)end end a(b.Character)b.CharacterAdded
+:Connect(a)task.defer(f)end for a,a in ipairs(game:GetService("Players"):GetPlayers())do f(a)end game:GetService("Players").PlayerAdded:Connect(f)game:GetService("Players").PlayerRemoving:Connect(function(a)e(a,nil)d[a]=nil end)local d,e local function f()if d and d.Parent then return end d=Instance.new("BillboardGui")d.Name="AeHolding"d.Size=UDim2.fromOffset(440,30)d.StudsOffset=Vector3.new(0,2.6,
+0)d.AlwaysOnTop=true d.LightInfluence=0 d.ResetOnSpawn=false d.Enabled=false d.AutoLocalize=false e=Instance.new("TextLabel")e.AutoLocalize=false e.AnchorPoint=Vector2.new(0.5,0.5)e.Position=UDim2.fromScale(0.5,0.5)e.Size=UDim2.fromOffset(0,22)e.AutomaticSize=Enum.AutomaticSize.X e.BackgroundColor3=Color3.fromRGB(0,0,0)e.BackgroundTransparency=0.1 e.BorderSizePixel=0 e.TextColor3=Color3.fromRGB(255
+,255,255)e.TextStrokeTransparency=1 e.FontFace=Font.new("rbxasset://fonts/families/GothamSSm.json",Enum.FontWeight.Medium)e.TextSize=12 e.RichText=true Instance.new("UICorner",e).CornerRadius=UDim.new(0,4)do local s=Instance.new("UIStroke",e)s.Color=Color3.fromRGB(38,38,38)s.ApplyStrokeMode=Enum.ApplyStrokeMode.Border local pad=Instance.new("UIPadding",e)pad.PaddingLeft=UDim.new(0,8)pad.PaddingRight
+=UDim.new(0,8)end e.Parent=d d.Parent=a:FindFirstChildOfClass("PlayerGui")or a:WaitForChild("PlayerGui",8)end local g=false local function h()local b=b()if b==g then return end g=b f()if not b then d.Enabled=false return end local b=a.Character d.Adornee=b and(b:FindFirstChild("Head")or b:FindFirstChild("HumanoidRootPart"))or nil local a,b,c=c(a.Character,tostring(_G.__AE_MyPlot))a=a or"Brainrot"local
+f=""if b and _G.AE_PetInfo then local b,c,d,d=pcall(_G.AE_PetInfo,b,c)if b and c then a=c f=d and('   <font color="#5892FF">'..d.."</font>")or""end end e.Text=(a:gsub("&","&amp;"):gsub("<","&lt;"):gsub(">","&gt;"))..f d.Enabled=d.Adornee~=nil end a:GetAttributeChangedSignal("Stealing"):Connect(h)local function b(a)if not a then return end a:GetAttributeChangedSignal("Stealing"):Connect(h)task.defer(
+h)end b(a.Character)a.CharacterAdded:Connect(b)end)
